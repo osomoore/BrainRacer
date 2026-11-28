@@ -28,6 +28,8 @@ export interface Shell {
   titleFrame: number;
   panes: PaneScene[];
   adminOpen: boolean;
+  adminGatePending: boolean;
+  adminGearFocused: boolean;
   adminMode(): boolean;
   setAdminMode(on: boolean): void;
   /** Per-pane hand-off from the World (profile + workshop), consumed by the pane's first screen. */
@@ -36,7 +38,7 @@ export interface Shell {
   startPanes(devices: readonly DeviceId[], resume?: readonly HandoffPlayer[]): void;
   toTitle(fromBoot?: boolean): void;
   /** Opens the grown-up admin (gate = ask the multiplication question first: gear). */
-  openAdmin(gate: boolean): void;
+  openAdmin(gate: boolean): Promise<boolean>;
   closeAdmin(): void;
 }
 

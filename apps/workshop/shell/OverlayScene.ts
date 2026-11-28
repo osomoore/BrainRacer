@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { STAGE, WS_ADMIN, WS_UI } from '../config';
 import { COLORS, makeText, roundedOriginY, roundedTexture } from '../ui/style';
 import { shell } from './shell';
+import { isStore } from '../platform/target';
 
 const GEAR = 'ws:gear';
 
@@ -31,6 +32,8 @@ export class OverlayScene extends Phaser.Scene {
   private divider?: Phaser.GameObjects.Rectangle;
   private adminPill?: Phaser.GameObjects.Container;
   private gear?: Phaser.GameObjects.Image;
+  private gearFocusRing?: Phaser.GameObjects.Arc;
+  private gearHint?: Phaser.GameObjects.Text;
   private zone?: Phaser.GameObjects.Zone;
 
   constructor() { super('overlay'); }
@@ -52,8 +55,12 @@ export class OverlayScene extends Phaser.Scene {
     const sz = WS_ADMIN.gearSize;
     const x = STAGE.w - WS_ADMIN.gearHit / 2, y = WS_ADMIN.gearHit / 2;
     this.gear = this.add.image(x, y, gearTexture(this)).setDisplaySize(sz, sz).setAlpha(WS_ADMIN.gearAlpha).setVisible(false);
+    if (isStore) {
+      this.gearFocusRing = this.add.circle(x, y, WS_ADMIN.gearHit / 2, 0x000000, 0).setStrokeStyle(8, COLORS.yellow).setVisible(false);
+      this.gearHint = makeText(this, x - 55, y + WS_ADMIN.gearHit / 2 + 28, 'Select: grown-up settings', { size: 40, color: COLORS.paper, origin: [1, 0], small: true }).setVisible(false);
+    }
     this.zone = this.add.zone(x, y, WS_ADMIN.gearHit, WS_ADMIN.gearHit).setInteractive({ useHandCursor: true });
-    this.zone.on('pointerdown', () => { if (this.gear?.visible) shell.openAdmin(true); });
+    this.zone.on('pointerdown', () => { if (this.gear?.visible) { shell.adminGearFocused = false; void shell.openAdmin(true); } });
     this.zone.input!.enabled = false;
   }
 
@@ -71,6 +78,8 @@ export class OverlayScene extends Phaser.Scene {
     if (this.gear && this.zone) {
       const show = !shell.adminOpen && (shell.count === 0 || (shell.count === 1 && shell.panes[0]?.screenId === 'profile'));
       this.gear.setVisible(show);
+      this.gearFocusRing?.setVisible(show && shell.adminGearFocused);
+      this.gearHint?.setVisible(show && shell.adminGearFocused);
       this.zone.input!.enabled = show;
     }
   }
