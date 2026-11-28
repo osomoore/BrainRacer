@@ -20,6 +20,12 @@ main > * + *{margin-top:10px}
 .card.chosen h4 i{background:var(--ok)}
 .pic{display:flex;align-items:center;justify-content:center;border-radius:6px;padding:6px;min-width:120px}
 .pic img{display:block}
+.world-comparison{display:flex;align-items:flex-start;gap:14px}
+.world-shape{position:sticky;top:0;flex-shrink:0}
+.world-candidates{display:grid;gap:14px;justify-items:start;min-width:0}
+.world-angles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.world-angles figure{margin:0;text-align:center}
+.world-pic{min-width:0;overflow:hidden}
 .bg-checker{background:repeating-conic-gradient(#bbb 0 25%,#eee 0 50%) 0 0/20px 20px}
 .bg-sky{background:var(--sky)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -44,7 +50,7 @@ main > * + *{margin-top:10px}
   <span class="sp"></span>
   <label>Zoom <select id="zoom"><option>1</option><option selected>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
   <label><input type="checkbox" id="auto" checked> auto-advance</label>
-  <span class="help"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <kbd>0</kbd> keep code shape &middot; <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move &middot; <kbd>B</kbd> background &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
+  <span class="help"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <kbd>0</kbd> keep code shape &middot; <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move<span id="bgHelp"> &middot; <kbd>B</kbd> background</span> &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
 </header>
 <main id="main"></main>
 <footer class="comment-editor" id="commentEditor" hidden>
@@ -57,10 +63,10 @@ main > * + *{margin-top:10px}
 </footer>
 <script>
 const $ = (id) => document.getElementById(id);
-let index = { jobs: {} }, picks = {}, list = [], cur = 0, bgMode = 'checker';
+let index = { jobs: {} }, picks = {}, list = [], cur = 0, bgMode = 'checker', worldMode = false;
 const status = (k) => { const p = picks[k]; if (!p || p.pick === 'pending') return 'none'; return p.pick === 'shape' ? 'shape' : p.pick === 'more' ? 'more' : 'seed'; };
 const cache = Date.now();
-const imgUrl = (j, name) => '/cand/' + encodeURIComponent(j.file) + '/' + name + '?' + cache;
+const imgUrl = (j, name) => '/cand/' + encodeURIComponent(j.file) + '/' + encodeURIComponent(name) + '?' + cache;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function fillSelect(sel, values, label) {
@@ -70,6 +76,7 @@ function fillSelect(sel, values, label) {
 }
 function allJobs() { return Object.entries(index.jobs).filter(([, j]) => j.seeds && j.seeds.length).map(([key, j]) => ({ key, ...j })); }
 function refreshFilters() {
+  if (worldMode) ['fWs', 'fView'].forEach((id) => { $(id).parentElement.hidden = true; });
   const js = allJobs(); const uniq = (f) => [...new Set(js.map(f).filter(Boolean))].sort();
   fillSelect($('fWs'), uniq((j) => j.workshop), 'all'); fillSelect($('fAsp'), uniq((j) => j.aspect), 'all');
   fillSelect($('fPart'), uniq((j) => j.part), 'all'); fillSelect($('fView'), uniq((j) => j.view), 'all');
@@ -110,7 +117,7 @@ let pendingWrite = Promise.resolve();
 async function render() {
   const seq = ++renderSeq;
   const j = list[cur];
-  if (j) await getBBox(j);
+  if (j && !worldMode) await getBBox(j);
   if (seq !== renderSeq) return;
   if (commentKey !== j?.key) {
     saveComment();
@@ -126,24 +133,38 @@ async function render() {
     $('comment').value = j ? picks[j.key]?.comment ?? '' : '';
     main.scrollTo(0, 0);
   }
-  if (!j) { main.innerHTML = '<div class="empty">No jobs match. Generate candidates with <code>npm run art:paint -- --candidates 4 --only "..."</code> or change the filters.</div>'; return; }
+  if (!j) {
+    const command = worldMode ? 'art:world:paint' : 'art:paint';
+    main.innerHTML = '<div class="empty">No jobs match. Generate candidates with <code>npm run ' + command + ' -- --candidates 4</code> or change the filters.</div>';
+    return;
+  }
   const p = picks[j.key], st = status(j.key), z = Number($('zoom').value);
   const stTxt = st === 'none' ? 'not voted' : st === 'shape' ? 'keep CODE SHAPE' : st === 'more' ? 'wants MORE candidates' : 'picked seed ' + p.pick;
   const bg = bgMode === 'checker' ? 'bg-checker' : 'bg-sky';
   const bb = bboxes[j.key];
+  const terrain = /^#[0-9a-f]{6}$/i.test(j.terrainColor || '') ? j.terrainColor : '#86ad5b';
+  const tileSize = Math.ceil(Math.max(j.w, j.h) * z) + 12;
+  const worldPreview = (name, deg, label) => '<div class="pic world-pic" style="background:' + terrain + ';width:' + tileSize + 'px;height:' + tileSize + 'px">' +
+    '<img width="' + Math.round(j.w * z) + '" height="' + Math.round(j.h * z) + '" style="transform:rotate(' + deg + 'deg)" src="' + imgUrl(j, name) + '" alt="' + label + '"></div>';
   // show only the painted area (the texture has transparent padding); image offset inside a clipping box
   const frame = (url) => '<div style="position:relative;overflow:hidden;width:' + Math.round(bb.w * z) + 'px;height:' + Math.round(bb.h * z) + 'px"><img style="position:absolute;left:' + (-Math.round(bb.x * z)) + 'px;top:' + (-Math.round(bb.y * z)) + 'px;width:' + Math.round(j.w * z) + 'px;height:' + Math.round(j.h * z) + 'px" src="' + url + '"></div>';
   const cards = j.seeds.map((s, i) => {
+    if (worldMode) {
+      const orientations = [0, 90, 180, 270].map((deg) => '<figure>' + worldPreview(s + '.png', deg, 'Candidate rotated ' + deg + ' degrees') + '<figcaption>' + deg + '°</figcaption></figure>').join('');
+      return '<div class="card cand ' + (p && p.pick === s ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>seed ' + s + '</h4><div class="world-angles">' + orientations + '</div></div>';
+    }
     const pattern = j.patterns?.[s];
     const preview = pattern
       ? '<details><summary>Pattern ' + esc(String(pattern.seed)) + '</summary><div class="pic ' + bg + '">' + frame(imgUrl(j, pattern.shape)) + '</div></details>'
       : '';
     return '<div class="card cand ' + (p && p.pick === s ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>seed ' + s + '</h4><div class="pic ' + bg + '">' + frame(imgUrl(j, s + '.png')) + '</div>' + preview + '</div>';
   }).join('');
-  const shape = j.shape ? '<div class="card ' + (p && p.pick === 'shape' ? 'chosen' : '') + '"><h4><i>0</i>code shape</h4><div class="pic ' + bg + '">' + frame(imgUrl(j, j.shape)) + '</div></div>' : '';
-  main.innerHTML = '<div class="title"><b>' + esc(j.part) + ' ' + esc(j.view || '') + '</b> &middot; ' + esc(j.workshop) + ' / ' + esc(j.aspect) + '<br>' + esc(j.key) + '</div>' +
+  const shape = j.shape ? '<div class="card ' + (worldMode ? 'world-shape ' : '') + (p && p.pick === 'shape' ? 'chosen' : '') + '"><h4><i>0</i>code shape</h4>' +
+    (worldMode ? worldPreview(j.shape, 0, 'Code shape') : '<div class="pic ' + bg + '">' + frame(imgUrl(j, j.shape)) + '</div>') + '</div>' : '';
+  const comparison = worldMode ? '<div class="world-comparison">' + shape + '<div class="world-candidates">' + cards + '</div></div>' : '<div class="row">' + shape + cards + '</div>';
+  main.innerHTML = '<div class="title"><b>' + esc(j.part + ' ' + (j.view || '')) + '</b> &middot; ' + esc(j.workshop) + ' / ' + esc(j.aspect) + '<br>' + esc(j.key) + '</div>' +
     '<div class="status st-' + st + '">' + stTxt + '</div>' +
-    '<div class="row">' + shape + cards + '</div>' +
+    comparison +
     '<div class="actions"><button data-a="shape" class="' + (st === 'shape' ? 'on' : '') + '">0 Keep code shape (reject all)</button><button data-a="more" class="' + (st === 'more' ? 'on' : '') + '">M Need more candidates</button><button data-a="clear">U Clear vote</button></div>' +
     '<div class="help">' + (j.prompt ? 'Prompt: ' + esc(j.prompt) : '') + '</div>';
   main.querySelectorAll('.cand').forEach((el) => { el.onclick = (e) => { if (!e.target.closest('details')) vote(j.seeds[Number(el.dataset.i)]); }; });
@@ -198,7 +219,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === '0') vote('shape');
   else if (k === 'm') vote('more');
   else if (k === 'u') vote(null);
-  else if (k === 'b') { bgMode = bgMode === 'checker' ? 'sky' : 'checker'; render(); }
+  else if (k === 'b' && !worldMode) { bgMode = bgMode === 'checker' ? 'sky' : 'checker'; render(); }
   else if (k === 'z') { const s = $('zoom'); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; render(); }
   else if (k === 'c') { e.preventDefault(); $('comment').focus(); }
   else if (/^[1-9]$/.test(k) && j && j.seeds[Number(k) - 1] !== undefined) vote(j.seeds[Number(k) - 1]);
@@ -206,6 +227,8 @@ document.addEventListener('keydown', (e) => {
 ['fWs', 'fAsp', 'fPart', 'fView', 'fSt'].forEach((id) => { $(id).onchange = () => applyFilter(); });
 $('zoom').onchange = render; $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 (async () => {
+  worldMode = (await (await fetch('/api/mode')).json()).world;
+  if (worldMode) { document.title = 'World art pick'; $('bgHelp').hidden = true; }
   index = await (await fetch('/api/index')).json();
   picks = await (await fetch('/api/picks')).json();
   refreshFilters(); applyFilter();
