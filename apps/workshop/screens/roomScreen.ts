@@ -26,6 +26,7 @@ import { dist, roomLayout, standOf, type Point } from './room/layout';
 import { isBackGuarded } from './backGuard';
 import { shell } from '../shell/shell';
 import { goToWorld } from '../shell/worldSwap';
+import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
 
 const roomScreen: ScreenFactory = (): Screen => {
@@ -217,11 +218,13 @@ const roomScreen: ScreenFactory = (): Screen => {
           if (!solo) showWorldBanner('Waiting…');
         } else if (!solo) showDecline();
       };
-      const globe = L.worldButton;
-      const image = scene.add.image(globe.x, globe.y, globeTexture(scene)).setDisplaySize(WS_UI.worldButton.diameter, WS_UI.worldButton.diameter).setDepth(140);
-      const zone = scene.add.zone(globe.x, globe.y, globe.w, globe.h).setName('world-globe').setDepth(140).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', requestWorld);
-      objs.push(image, zone);
+      if (!isStore) {
+        const globe = L.worldButton;
+        const image = scene.add.image(globe.x, globe.y, globeTexture(scene)).setDisplaySize(WS_UI.worldButton.diameter, WS_UI.worldButton.diameter).setDepth(140);
+        const zone = scene.add.zone(globe.x, globe.y, globe.w, globe.h).setName('world-globe').setDepth(140).setInteractive({ useHandCursor: true });
+        zone.on('pointerdown', requestWorld);
+        objs.push(image, zone);
+      }
       group.set([...signs, buddies, board]);
       const from = data.from;
       const fi = L.stations.findIndex((st) => st.aspect === from);
@@ -283,7 +286,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         return;
       }
       for (const a of actions) {
-        if (a === 'topFace') {
+        if (!isStore && a === 'topFace') {
           requestWorld();
           return;
         }

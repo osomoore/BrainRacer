@@ -23,6 +23,21 @@ the decisions made on top of it and how the code is split.
   `?dev=DinoStages` (Dino Lab scenes), `?dev=WorkshopSounds` (audio), `?dev=RigPreview`.
 - **Not yet checked**: real controllers, phones, the TV box, audio by ear, projector legibility.
 
+## Store build (S1)
+
+Run `npm run build:store` to produce `dist-store/index.html` and its offline bundle. The command uses Vite
+mode `store` with relative URLs, checks the shipped public assets and legacy profile names, and prints the
+bundle size. The title reads **Adventure Workshop** and still shows the build stamp in-game.
+
+The bundle includes Workshop art and audio. It excludes the launcher and its icons, Brain Racer and
+Adventure World assets, the web app manifest and service worker, dev scenes, and the private legacy
+profile migration. **Leave** calls the platform's `exitApp()` hook, which is a no-op on the web.
+
+Family sync is off by default. An opt-in build requires `VITE_STORE_SYNC=1` and `VITE_SYNC_URL` for the
+sync server. `npm run build` still produces the normal multi-game web build.
+
+Run `npx playwright test -c playwright.store.config.ts` after building to smoke-test the bundle on port 5231.
+
 ## Decisions (agreed with the user, 2026-11-22)
 
 - **Phaser 3.90**, one game at 1920×1080. Arcade physics only for cosmetic motion (bounces, tumbles, debris);

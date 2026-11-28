@@ -6,14 +6,15 @@ import { FamilySyncClient } from './client';
 import { FakeFamilyServer } from './fake';
 import { FamilyApi } from './protocol';
 import { applyLocalProfile, listLocalProfileIds, readLocalProfile, rekeyLocalProfile } from './storage';
+import { isStore } from '../../apps/workshop/platform/target';
 
 const SYNC_KEY = 'hub.familySync.v1';
 const FAKE_KEY = 'hub.familySyncFake.v1';
 const FAKE_SERVER_KEY = 'hub.familySyncFakeServer.v1';
 const params = new URLSearchParams(globalThis.location?.search);
-const devFake = (import.meta.env.DEV || import.meta.env.VITE_SYNC_TEST_FAKE === '1') && params.get('syncfake') === '1';
+const devFake = !isStore && (import.meta.env.DEV || import.meta.env.VITE_SYNC_TEST_FAKE === '1') && params.get('syncfake') === '1';
 const syncUrl = import.meta.env.VITE_SYNC_URL?.trim();
-const enabled = !!syncUrl || devFake;
+const enabled = (!isStore || import.meta.env.VITE_STORE_SYNC === '1') && (!!syncUrl || devFake);
 const storage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
 
 function api(): FamilyApi | undefined {

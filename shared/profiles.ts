@@ -10,6 +10,7 @@ import { runLegacyMigration } from './legacyProfiles';
 import { newSyncProfileId, notifyProfileChanged, notifyProfileDeleted, notifyProfileRenamed, PROFILE_IDENTITY_TIMES,
   PROFILE_REPLACEMENTS, profileIdentityTime, useSyncProfileIds } from './sync/changes';
 export { PROFILE_REPLACEMENTS } from './sync/changes';
+import { isStore } from '../apps/workshop/platform/target';
 
 export interface PlayerProfile { id: string; name: string; createdAt: number }
 
@@ -124,6 +125,6 @@ export function legacyIdMap(): Record<string, string> {
 export function ensureProfiles(): void {
   if (readShared<unknown>(PROFILES_KEY, null) !== null) return;
   writeShared(PROFILES_KEY, []);
-  const map = runLegacyMigration(createProfile);
+  const map = isStore ? {} : runLegacyMigration(createProfile);
   if (Object.keys(map).length) writeShared(LEGACY_IDS_KEY, map);
 }

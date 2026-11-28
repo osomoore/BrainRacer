@@ -3,9 +3,11 @@ import { listManagedProfiles, renameManagedProfile, deleteManagedProfile, mergeM
 import { PROFILE_NAME } from './profiles';
 import { createAdminPanelRoot, styleAdminPanelButton } from './sync/panel';
 import { familySync } from './sync/runtime';
+import { isStore } from '../apps/workshop/platform/target';
+
+type PanelWindow = Window & { __profilesPanelOpen?: boolean };
 
 type ManagedProfile = ReturnType<typeof listManagedProfiles>[number];
-type PanelWindow = Window & { __profilesPanelOpen?: boolean };
 
 /** Shared grown-up profile manager, usable from either game's admin menu. */
 export function openProfilesPanel(options: { onClose?: () => void; profileId?: string; initialAction?: 'delete' } = {}): () => void {
@@ -13,7 +15,7 @@ export function openProfilesPanel(options: { onClose?: () => void; profileId?: s
   const root = createAdminPanelRoot('Profiles', 'profilesPanel');
   root.style.zIndex = '2147483001';
   const inner = document.createElement('div'); Object.assign(inner.style, { maxWidth: '1250px', margin: '0 auto' }); root.append(inner); document.body.append(root);
-  (window as PanelWindow).__profilesPanelOpen = true;
+  if (!isStore) (window as PanelWindow).__profilesPanelOpen = true;
   let closed = false, raf = 0, focus = 0, message = '';
   let view: 'list' | 'rename' | 'delete' | 'confirmDelete' | 'merge' | 'confirmMerge' = options.initialAction ? 'delete' : 'list';
   let selected = options.profileId ?? '', mergeTarget = '';
@@ -31,7 +33,7 @@ export function openProfilesPanel(options: { onClose?: () => void; profileId?: s
     root.remove();
     window.removeEventListener('keydown', onKey, true);
     unsubscribeProfiles();
-    delete (window as PanelWindow).__profilesPanelOpen;
+    if (!isStore) delete (window as PanelWindow).__profilesPanelOpen;
     options.onClose?.();
   };
   const text = (s: string, size = 30) => { const p = document.createElement('p'); p.textContent = s; Object.assign(p.style, { fontSize: `${size}px`, margin: '8px' }); inner.append(p); };

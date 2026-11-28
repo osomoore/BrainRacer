@@ -4,6 +4,7 @@ import { preloadWorkshopAudio } from '../audio';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { takeHandoff } from '../../../shared/handoff';
 import { shell } from './shell';
+import { isStore } from '../platform/target';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
@@ -14,7 +15,7 @@ export class BootScene extends Phaser.Scene {
     shell.initAudio();
     void paintedReady().then(() => {
       // Coming from the World: same players and devices, straight into their workshop rooms.
-      const handoff = takeHandoff('workshop');
+      const handoff = isStore ? null : takeHandoff('workshop');
       if (handoff) shell.startPanes(handoff.players.map((p) => p.device), handoff.players);
       else shell.toTitle(true);
     });

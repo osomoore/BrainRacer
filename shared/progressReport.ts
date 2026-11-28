@@ -3,9 +3,11 @@ import { isLearningChallenge } from '../apps/workshop/logic/learning';
 import { challengeTitle } from '../apps/workshop/logic/wording';
 import { createMenuInput, keyActions, type MenuAction } from './input/menuInput';
 import { createAdminPanelRoot, styleAdminPanelButton } from './sync/panel';
+import { isStore } from '../apps/workshop/platform/target';
+
+type ReportWindow = Window & { __progressReportOpen?: boolean };
 
 type Entry = { title: string; at: number; activeMs?: number; tries?: number; hintShown?: boolean };
-type ReportWindow = Window & { __progressReportOpen?: boolean };
 const ROWS_PER_PAGE = 8;
 const DASH = '—';
 const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -74,7 +76,7 @@ export function openProgressReport(save: PlayerSave, options: { playerName: stri
   const inner = document.createElement('main');
   root.append(style, inner);
   document.body.append(root);
-  (window as ReportWindow).__progressReportOpen = true;
+  if (!isStore) (window as ReportWindow).__progressReportOpen = true;
 
   let closed = false;
   let raf = 0;
@@ -90,7 +92,7 @@ export function openProgressReport(save: PlayerSave, options: { playerName: stri
     input.dispose();
     window.removeEventListener('keydown', onKey, true);
     root.remove();
-    delete (window as ReportWindow).__progressReportOpen;
+    if (!isStore) delete (window as ReportWindow).__progressReportOpen;
     options.onClose?.();
   }
 

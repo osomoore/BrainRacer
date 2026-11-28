@@ -19,6 +19,8 @@ import { shell } from './shell';
 import { SaveStore } from './store';
 import { TitleScene } from './TitleScene';
 import { subscribeProfileReplacements } from '../../../shared/sync/changes';
+import { isStore } from '../platform/target';
+import { isAdminPanelOpen } from '../../../shared/sync/panel';
 
 const MAIN_SCENES = ['title', 'pane0', 'pane1'] as const;
 
@@ -111,8 +113,7 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
     },
   });
   router.onAdmin = () => {
-    const panels = window as Window & { __familySyncDialogOpen?: boolean; __profilesPanelOpen?: boolean; __progressReportOpen?: boolean };
-    if (panels.__familySyncDialogOpen || panels.__profilesPanelOpen || panels.__progressReportOpen) return;
+    if (isAdminPanelOpen()) return;
     if (shell.adminOpen) shell.closeAdmin();
     else shell.openAdmin(false);
   };
@@ -140,7 +141,7 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
 
-  (window as unknown as { __ws: unknown }).__ws = {
+  if (!isStore) (window as unknown as { __ws: unknown }).__ws = {
     game, shell, engine, store, router,
     panes,
     contexts: () => panes.slice(0, shell.count).map((p) => p.ctx),

@@ -2,8 +2,14 @@ import { createMenuInput, keyActions, type MenuAction } from '../input/menuInput
 import { familySync } from './runtime';
 import { normalizeFamilyCode } from './code';
 import { encodeQr, qrPixelScale } from './qr';
+import { isStore } from '../../apps/workshop/platform/target';
 
 type DialogWindow = Window & { __familySyncDialogOpen?: boolean };
+
+export function isAdminPanelOpen(): boolean {
+  return !!document.querySelector('[data-family-sync-panel], [data-profiles-panel], [data-progress-report]');
+}
+
 const qrCache = new Map<string, { url: string; canvas?: HTMLCanvasElement }>();
 
 /** Shared grown-up panel shell and button treatment for DOM admin panels. */
@@ -37,6 +43,7 @@ export function consumeFamilyJoinCode(): string | undefined {
 }
 
 function siteRoot(): string {
+  if (isStore) return new URL('./', location.href).pathname;
   const path = location.pathname.replace(/(?:racer|workshop)\.html$/i, '');
   return path.endsWith('/') ? path : `${path}/`;
 }
@@ -49,7 +56,7 @@ export function openFamilySyncPanel(options: { joinCode?: string; onClose?: () =
   const inner = document.createElement('div');
   Object.assign(inner.style, { maxWidth: '1200px', margin: '0 auto' });
   root.append(inner); document.body.append(root);
-  (window as DialogWindow).__familySyncDialogOpen = true;
+  if (!isStore) (window as DialogWindow).__familySyncDialogOpen = true;
 
   let view: 'home' | 'leave' | 'delete' | 'deleteFinal' = 'home';
   let focus = 0;
@@ -76,7 +83,7 @@ export function openFamilySyncPanel(options: { joinCode?: string; onClose?: () =
     if (closed) return;
     closed = true;
     cancelAnimationFrame(raf); unsub(); input.dispose(); root.remove();
-    delete (window as DialogWindow).__familySyncDialogOpen;
+    if (!isStore) delete (window as DialogWindow).__familySyncDialogOpen;
     window.removeEventListener('keydown', onKey, true);
     options.onClose?.();
   };

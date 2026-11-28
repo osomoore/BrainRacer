@@ -3,7 +3,7 @@ import { deviceKey, type DeviceAction, type DeviceId } from '../../../shared/inp
 
 export interface JoinState { slots: readonly DeviceId[] }
 
-export type JoinResult = 'joined' | 'left' | 'start' | 'hub' | 'none';
+export type JoinResult = 'joined' | 'left' | 'start' | 'hub' | 'leave' | 'none';
 
 export const emptyJoin: JoinState = { slots: [] };
 
@@ -18,11 +18,11 @@ export function slotOf(state: JoinState, device: DeviceId): number {
  * Player 1's confirm (or menu from a joined device) starts. back: a joined device leaves; with nobody joined it
  * leaves the game (back to the launcher).
  */
-export function reduceJoin(state: JoinState, device: DeviceId, action: DeviceAction, max: number): { state: JoinState; result: JoinResult } {
+export function reduceJoin(state: JoinState, device: DeviceId, action: DeviceAction, max: number, store = false): { state: JoinState; result: JoinResult } {
   const slot = slotOf(state, device);
   if (action === 'back') {
     if (slot >= 0) return { state: { slots: state.slots.filter((_, i) => i !== slot) }, result: 'left' };
-    return { state, result: state.slots.length === 0 ? 'hub' : 'none' };
+    return { state, result: state.slots.length === 0 ? (store ? 'leave' : 'hub') : 'none' };
   }
   if (slot < 0) {
     const first = state.slots.length === 0;

@@ -3,6 +3,7 @@ node_modules/
 Thumbs.db
 .env
 dist/
+dist-store/
 build/
 public/scenes/
 test-results/

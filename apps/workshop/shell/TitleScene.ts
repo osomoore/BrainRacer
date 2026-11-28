@@ -16,15 +16,17 @@ import { emptyJoin, goButtonLabel, reduceJoin, type JoinState } from './joinLogi
 import { shell } from './shell';
 import { consumeFamilyJoinCode, openFamilySyncPanel } from '../../../shared/sync/panel';
 import { familySync } from '../../../shared/sync/runtime';
+import { isStore, platform } from '../platform/target';
 
 export class TitleScene extends Phaser.Scene {
   private join: JoinState = emptyJoin;
   private cards: JoinCard[] = [];
   private play?: ProfileMenuButton;
   private leaving = false;
-  private readonly fromWorld = new URLSearchParams(location.search).get('from') === 'world';
+  private readonly fromWorld = !isStore && new URLSearchParams(location.search).get('from') === 'world';
 
   private leaveTitle(): void {
+    if (isStore) { platform.exitApp(); return; }
     if (this.leaving) return;
     this.leaving = true;
     if (this.fromWorld) goToGame('world');
@@ -42,7 +44,7 @@ export class TitleScene extends Phaser.Scene {
     bigText(this, STAGE.w / 2, shell.mobile ? 230 : 125, 'Adventure Workshop', 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 }).setDepth(1);
     shell.baseAudio.music('title');
 
-    this.buildBetaNotice();
+    if (!isStore) this.buildBetaNotice();
     if (shell.mobile) this.buildMobile();
     else this.buildJoin();
     const joinCode = consumeFamilyJoinCode();
@@ -70,7 +72,7 @@ export class TitleScene extends Phaser.Scene {
     new ProfileMenuButton(this, STAGE.w / 2, WS_UI.beta.mobile.playY, 780, 180, 'Tap to play', COLORS.p1, 100, start);
     addTouchBackButton(this, () => this.leaveTitle(),
       this.fromWorld ? { x: 195, y: 118, w: 330, h: 100, fontSize: 44 } : undefined,
-      this.fromWorld ? 'Back to World' : 'Back');
+      this.fromWorld ? 'Back to World' : isStore ? 'Leave' : 'Back');
     this.input.on('pointerdown', start);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off('pointerdown', start));
   }
@@ -90,8 +92,8 @@ export class TitleScene extends Phaser.Scene {
     }
     this.play = new ProfileMenuButton(this, center, 752, 660, 112, '', COLORS.green, 60, () => this.begin(this.join.slots));
     new FaceButtonBadge(this, 67, STAGE.h - 63, 58, 'right', 'xbox', 'B');
-    bigText(this, 111, STAGE.h - 63, this.fromWorld ? 'Back to World' : 'Back to games', 44, MENU.white, { origin: [0, 0.5] });
-    if (this.fromWorld) {
+    bigText(this, 111, STAGE.h - 63, this.fromWorld ? 'Back to World' : isStore ? 'Leave' : 'Back to games', 44, MENU.white, { origin: [0, 0.5] });
+    if (this.fromWorld || isStore) {
       this.add.zone(270, STAGE.h - 63, 470, 110).setInteractive({ useHandCursor: true })
         .on('pointerdown', () => this.leaveTitle());
     }
@@ -122,9 +124,9 @@ export class TitleScene extends Phaser.Scene {
     if (shell.mobile || this.leaving || shell.adminOpen || this.game.getFrame() === shell.titleFrame) return;
     for (const ev of shell.router.raw) {
       if (ev.type !== 'action') continue;
-      const r = reduceJoin(this.join, ev.device, ev.action, WS_UI.maxPlayers);
+      const r = reduceJoin(this.join, ev.device, ev.action, WS_UI.maxPlayers, isStore);
       this.join = r.state;
-      if (r.result === 'hub') { this.leaveTitle(); return; }
+      if (r.result === 'hub' || r.result === 'leave') { this.leaveTitle(); return; }
       if (r.result === 'start') { this.begin(this.join.slots); return; }
       if (r.result === 'joined') shell.baseAudio.sfx('select');
       if (r.result !== 'none') this.refresh();

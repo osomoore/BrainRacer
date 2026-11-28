@@ -26,6 +26,7 @@ describe('reduceJoin', () => {
     const s = { slots: [kb1, kb2] };
     expect(reduceJoin(s, kb1, 'back', 2).state.slots).toEqual([kb2]);
     expect(reduceJoin(emptyJoin, kb1, 'back', 2).result).toBe('hub');
+    expect(reduceJoin(emptyJoin, kb1, 'back', 2, true).result).toBe('leave');
     expect(reduceJoin({ slots: [kb1] }, kb2, 'back', 2).result).toBe('none');
   });
 });

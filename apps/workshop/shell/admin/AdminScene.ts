@@ -18,6 +18,7 @@ import { shell } from '../shell';
 import { applyKey, firstRow, scrollTop, type AdminRow, type ListKey, type ListState } from './adminModel';
 import { openFamilySyncPanel } from '../../../../shared/sync/panel';
 import { familySync } from '../../../../shared/sync/runtime';
+import { isAdminPanelOpen } from '../../../../shared/sync/panel';
 import { openProfilesPanel } from '../../../../shared/profilesPanel';
 import { openProgressReport } from '../../../../shared/progressReport';
 
@@ -360,9 +361,8 @@ export class AdminScene extends Phaser.Scene {
   }
 
   override update(): void {
-    const panels = window as Window & { __familySyncDialogOpen?: boolean; __profilesPanelOpen?: boolean; __progressReportOpen?: boolean };
     shell.router.step(this.game.getFrame());
-    if (panels.__familySyncDialogOpen || panels.__profilesPanelOpen || panels.__progressReportOpen) return;
+    if (isAdminPanelOpen()) return;
     if (this.suppressNextAdminActions) { this.suppressNextAdminActions = false; return; }
     if (this.game.getFrame() === this.opened) return;
     const actions = shell.router.rawActions();

@@ -1,3 +1,4 @@
+import { isStore } from '../apps/workshop/platform/target';
 async function registerOfflineWorker(): Promise<void> {
   const scope = new URL('./', location.href);
   const workerUrl = new URL('sw.js', scope);
@@ -16,6 +17,6 @@ async function registerOfflineWorker(): Promise<void> {
   }
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!isStore && import.meta.env.PROD && 'serviceWorker' in navigator) {
   void registerOfflineWorker().catch((error: unknown) => console.warn('Offline setup failed', error));
 }

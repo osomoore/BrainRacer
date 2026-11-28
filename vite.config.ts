@@ -1,6 +1,8 @@
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import type { UserConfig } from 'vite';
+import { runStoreBuildAudit } from './scripts/storeBuildAudit';
 
 const page = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 
@@ -15,9 +17,29 @@ function gitHash(): string {
   }
 }
 
-export default defineConfig(async ({ command }) => ({
+export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
+  const storeBuild = mode === 'store';
+  return ({
   base: './',
-  plugins: command === 'build' ? [
+  appType: storeBuild ? 'mpa' : 'spa',
+  plugins: storeBuild ? [{
+    name: 'workshop-store-html',
+    transformIndexHtml: {
+      order: 'pre' as const,
+      handler(html: string) {
+      return html
+        .replace(/<script\s+type="module"\s+src="\.\/apps\/workshop\/main\.ts"><\/script>/i, '<script type="module" src="./apps/workshop/mainStore.ts"></script>')
+        .replace(/<meta\s+name="theme-color"[^>]*>\s*/i, '')
+        .replace(/<meta\s+name="mobile-web-app-capable"[^>]*>\s*/i, '')
+        .replace(/<meta\s+name="apple-mobile-web-app-capable"[^>]*>\s*/i, '')
+        .replace(/<meta\s+name="apple-mobile-web-app-status-bar-style"[^>]*>\s*/i, '')
+        .replace(/<link\s+rel="manifest"[^>]*>\s*/i, '')
+        .replace(/<link\s+rel="apple-touch-icon"[^>]*>\s*/i, '')
+        .replace(/<title>[^<]*<\/title>/i, '<title>Adventure Workshop</title>');
+      },
+    },
+    async writeBundle() { await runStoreBuildAudit(); },
+  }] : command === 'build' ? [
     (await import('vite-plugin-pwa')).VitePWA({
       strategies: 'generateSW',
       registerType: 'autoUpdate',
@@ -46,7 +68,12 @@ export default defineConfig(async ({ command }) => ({
   build: {
     chunkSizeWarningLimit: 4000,
     // Multi-page site: launcher + one page per game (all at the root, relative paths).
-    rolldownOptions: { input: { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html') } },
+    outDir: storeBuild ? 'dist-store' : 'dist',
+    copyPublicDir: !storeBuild,
+    rolldownOptions: { input: storeBuild
+      ? { index: page('workshop.html') }
+      : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html') },
+    },
   },
   define: {
     __BUILD_ID__: JSON.stringify(process.env.BRAINRACER_BUILD_ID || gitHash()),
@@ -56,4 +83,5 @@ export default defineConfig(async ({ command }) => ({
     include: ['src/**/*.test.ts', 'shared/**/*.test.ts', 'apps/**/*.test.ts', 'scripts/**/*.test.ts', 'server/**/*.test.ts'],
     environment: 'node',
   },
-}));
+  });
+});

@@ -2,6 +2,7 @@
 import { writeHandoff, type HandoffPlayer } from '../../../shared/handoff';
 import { goToGame } from '../../../shared/hub';
 import { shell } from './shell';
+import { isStore } from '../platform/target';
 
 export function worldHandoffPlayers(): HandoffPlayer[] {
   return shell.panes.slice(0, shell.count).flatMap((pane, i): HandoffPlayer[] => {
@@ -12,6 +13,7 @@ export function worldHandoffPlayers(): HandoffPlayer[] {
 }
 
 export function goToWorld(): void {
+  if (isStore) return;
   writeHandoff({ to: 'world', players: worldHandoffPlayers() });
   goToGame('world');
 }
