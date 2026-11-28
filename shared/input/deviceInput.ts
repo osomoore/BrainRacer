@@ -122,7 +122,9 @@ export function createDeviceInput(target: Window = window): DeviceInput {
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === ADMIN_KEY) { e.preventDefault(); if (!e.repeat) queued.push({ type: 'admin' }); return; }
-    const ka = keyAction(e.code);
+    // Some WebView remote events have a semantic key but no physical scan code.
+    const code = e.code && e.code !== 'Unidentified' ? e.code : e.key;
+    const ka = keyAction(code);
     const text = keyText(e.code, e.key, e.shiftKey);
     if (!ka && text === null) return;
     // Tab / Space / arrows must not scroll or move browser focus.
@@ -132,7 +134,7 @@ export function createDeviceInput(target: Window = window): DeviceInput {
     if (text !== null) queued.push({ type: 'text', device, text });
     else if (ka) {
       queued.push({ type: 'action', device: { kind: 'kb', layout: ka.layout }, action: ka.action });
-      if (e.code === 'Enter' || e.code === 'NumpadEnter') queued.push({ type: 'text', device: { kind: 'kb', layout: 2 }, text: '\n' });
+      if (code === 'Enter' || code === 'NumpadEnter') queued.push({ type: 'text', device: { kind: 'kb', layout: 2 }, text: '\n' });
     }
   };
   target.addEventListener('keydown', onKey);

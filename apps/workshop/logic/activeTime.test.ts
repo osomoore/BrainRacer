@@ -55,6 +55,25 @@ describe('active challenge time tracker', () => {
     expect(eligibleActiveChallenge({ ...progress, active: [b] }, a)).toBeUndefined();
   });
 
+  it('excludes hidden time from the selected challenge and resumes attribution when visible', () => {
+    let time = 0;
+    const tracker = createActiveTimeTracker(() => time);
+    const attribution = new ActiveChallengeAttribution(tracker);
+    const progress = engine.refreshBoard('race', engine.newProgress('race'));
+    const selected = progress.active.find(id => eligibleActiveChallenge(progress, id));
+    if (!selected) throw new Error('fixture needs an eligible learning challenge');
+    attribution.select('profile', 'race', selected);
+    const state = { profileId: 'profile', workshop: 'race', admin: false, visible: true, active: true, screen: 'board', progress };
+    attribution.sync(state);
+    time += 300;
+    attribution.sync({ ...state, visible: false });
+    time += 5000;
+    attribution.sync(state);
+    time += 200;
+    attribution.pause();
+    expect(tracker.flush(`profile|race|${selected}`)).toBe(500);
+  });
+
   it('accumulates across pause and resume, keeping IDs separate', () => {
     let time = 0;
     const tracker = createActiveTimeTracker(() => time);

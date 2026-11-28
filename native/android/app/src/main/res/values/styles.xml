@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WorkshopTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#14213D</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
