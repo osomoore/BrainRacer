@@ -98,6 +98,25 @@ apps/workshop  ──npm run build:store──►  dist-store/      (one offline
 | CI workflow `ios-release` | `.ipa` uploaded to TestFlight | App Store |
 | `npm run desktop:dist` | `desktop/out/AdventureWorkshop-win32-x64/` | SteamPipe depot |
 
+## Local play server
+
+Run `npm run play` to start both versions with hot reload.
+
+| URL | Version |
+|---|---|
+| http://localhost:5192/ | Web launcher with Brain Racer, Adventure Workshop, and Adventure World |
+| http://localhost:5193/ | Store Workshop with a ` · store` title stamp and a parental gate on the gear |
+
+The store version opens Workshop directly and disables World swap, family sync by default, `?dev=` scenes,
+and service worker registration. In the browser it uses the web host for exit and saves.
+
+- `npm run play -- --web` or `npm run play -- --store` starts just that version.
+- `npm run play -- --built` builds and previews `dist/` and `dist-store/` on the same ports. Combine it with
+  `--store` to preview only the bundle packaged in the APK.
+- `npm run play -- --host` also prints LAN URLs for tablets on the same Wi-Fi. Ctrl+C stops the servers.
+- `npm run e2e:all` runs the web suite and the store smoke check. `npm run e2e:store` builds and checks just
+  the store bundle. `npm run e2e` still accepts Playwright options and spec paths for the web suite.
+
 ## Jobs (division of labor)
 
 Claude (Opus) owns this doc, the specs, reviews, merges and the open decisions with the user. A Haiku
@@ -105,13 +124,14 @@ sub-agent runs the e2e and screenshot checks. Codex implements. Each job gets it
 
 | Job | What | Depends on | Status |
 |---|---|---|---|
-| **S1** | `build:store`: Workshop-only offline bundle, store flags (no SW, hub, world swap, dev hooks, legacy names, Beta), `platform/` seam | — | running |
+| **S1** | `build:store`: Workshop-only offline bundle, store flags (no SW, hub, world swap, dev hooks, legacy names, Beta), `platform/` seam | — | done (merged 2026-11-28) |
 | **S2** | AAC `.m4a` copies of Workshop audio + loader picks a playable format | — | **parked** (WIP commit on codex/s2) |
-| **S3** | Capacitor Android shell: AAB/APK, targetSdk 36, Fire TV leanback + D-pad/back, immersive landscape, pause/resume, new upload key | S1 | queued |
-| **S4** | Store compliance in-game: parental gate on the admin gear, background pause, native save mirror via `platform/` | S1 | queued |
+| **S3** | Capacitor Android shell: AAB/APK, targetSdk 36, Fire TV leanback + D-pad/back, immersive landscape, pause/resume, new upload key | S1 | done (merged 2026-11-28) |
+| **S4** | Store compliance in-game: parental gate on the admin gear, background pause, native save mirror via `platform/` | S1 | done (merged 2026-11-28) |
 | **S5** | Capacitor iOS project (iPad, landscape, privacy manifest) + GitHub Actions macOS build → TestFlight (unsigned first, signing via secrets) | S1, S2, S3 | **parked** |
 | **S6** | Electron Steam build: `app://` protocol, fullscreen, steamworks.js, save file in userData, Windows folder output, SteamPipe scripts | S1, S4 | **later** |
 | **S7** | Store screenshots + icon set generator (Playwright at each store's sizes, `@capacitor/assets` from one 1024 master) | S1 | queued |
+| **S8** | Local side-by-side web and store play servers, build stamp, and store smoke check | S1, S4 | implemented |
 
 **Priority (user, 2026-11-28): Android + Amazon first.** Keep iOS in mind (no Android-only shortcuts in the
 shared code, keep the `platform/` seam generic) but spend tokens only on S1, S3, S4, S7 for now. Order:

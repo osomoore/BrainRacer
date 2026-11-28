@@ -24,6 +24,29 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   appType: storeBuild ? 'mpa' : 'spa',
   plugins: storeBuild ? [{
     name: 'workshop-store-html',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const requestUrl = req.url ?? '/';
+        const queryAt = requestUrl.indexOf('?');
+        const pathname = queryAt < 0 ? requestUrl : requestUrl.slice(0, queryAt);
+        const query = queryAt < 0 ? '' : requestUrl.slice(queryAt);
+        if (pathname === '/' || pathname === '/index.html' || pathname === '/index') {
+          req.url = `/workshop.html${query}`;
+          next();
+          return;
+        }
+
+        const pwaEndpoint = /\/(?:sw(?:-navigation)?\.js|manifest\.webmanifest|registerSW\.js|workbox-[^/]+\.js)$/i.test(pathname);
+        const otherHtml = pathname.endsWith('.html') && pathname !== '/workshop.html';
+        const extensionlessRoute = !pathname.includes('.') && !pathname.startsWith('/@');
+        if (pwaEndpoint || otherHtml || extensionlessRoute) {
+          res.statusCode = 404;
+          res.end('Not found');
+          return;
+        }
+        next();
+      });
+    },
     transformIndexHtml: {
       order: 'pre' as const,
       handler(html: string) {
@@ -58,7 +81,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
       },
     }),
   ] : [],
-  cacheDir: '.vite-cache',
+  cacheDir: storeBuild ? '.vite-cache/store' : '.vite-cache',
   // Ignore only this checkout's nested .worktrees: a glob would also match the root of a server started inside a worktree.
   server: {
     port: 5173,

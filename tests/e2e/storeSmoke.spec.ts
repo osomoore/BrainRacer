@@ -52,6 +52,7 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   await expect.poll(() => page.evaluate(() => (window as any).__storeSmokeDrawnText.includes('Adventure Workshop'))).toBe(true);
   const drawnText = await page.evaluate(() => (window as any).__storeSmokeDrawnText as string[]);
   expect(drawnText.some(text => text.startsWith('Build '))).toBe(true);
+  expect(drawnText.some(text => text.includes(' · store'))).toBe(true);
   expect(drawnText.some(text => text.includes('(Beta)'))).toBe(false);
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();

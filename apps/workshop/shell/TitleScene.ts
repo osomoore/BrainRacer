@@ -55,7 +55,7 @@ export class TitleScene extends Phaser.Scene {
       });
     });
     const mobile = shell.mobile;
-    bigText(this, mobile ? 285 : STAGE.w - 24, mobile ? 16 : STAGE.h - 16, buildLabel(), 32, '#ffffff',
+    bigText(this, mobile ? 285 : STAGE.w - 24, mobile ? 16 : STAGE.h - 16, `${buildLabel()}${isStore ? ' · store' : ''}`, 32, '#ffffff',
       { origin: mobile ? [0, 0] : [1, 1], bold: false, shadow: false, stroke: 6 }).setAlpha(0.85);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.tweens.killAll());
     const remoteKey = (event: KeyboardEvent): void => {
