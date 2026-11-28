@@ -21,6 +21,8 @@ import { TitleScene } from './TitleScene';
 import { subscribeProfileReplacements } from '../../../shared/sync/changes';
 import { isStore } from '../platform/target';
 import { isAdminPanelOpen } from '../../../shared/sync/panel';
+import { requireParentalGate } from './storeParentalGate';
+import { bindWorkshopLifecycle } from './lifecycle';
 
 const MAIN_SCENES = ['title', 'pane0', 'pane1'] as const;
 
@@ -33,6 +35,7 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
     input: { gamepad: false },
     scene: [new BootScene(), new TitleScene(), ...panes, new OverlayScene(), new AdminScene()],
   });
+  const unbindLifecycle = bindWorkshopLifecycle(game);
 
   const store = new SaveStore();
   const sandboxes = new AdminSandboxes();
@@ -49,6 +52,18 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
   let adminFlag = store.device().adminMode;
   let paused: string[] = [];
 
+  const openAdminScene = (gate: boolean, alreadyPaused?: string[]): void => {
+    if (shell.adminOpen) return;
+    shell.adminOpen = true;
+    router.panesLive = false;
+    if (alreadyPaused) paused = alreadyPaused;
+    else {
+      paused = MAIN_SCENES.filter((k) => game.scene.isActive(k));
+      paused.forEach((k) => game.scene.pause(k));
+    }
+    game.scene.start('admin', { gate });
+  };
+
   Object.assign(shell, {
     game, store, router, baseAudio, panes,
     sandboxes,
@@ -61,6 +76,8 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
     count: 0,
     titleFrame: -1,
     adminOpen: false,
+    adminGatePending: false,
+    adminGearFocused: false,
     adminMode: () => adminFlag,
     setAdminMode(on: boolean) {
       adminFlag = on;
@@ -94,12 +111,29 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
       if (!game.scene.isActive('overlay')) game.scene.start('overlay');
     },
     openAdmin(gate: boolean) {
-      if (shell.adminOpen) return;
-      shell.adminOpen = true;
+      if (shell.adminOpen || shell.adminGatePending) return Promise.resolve(false);
+      if (!isStore) { openAdminScene(gate); return Promise.resolve(true); }
+      shell.adminGatePending = true;
+      const gatePaused = MAIN_SCENES.filter((k) => game.scene.isActive(k));
       router.panesLive = false;
-      paused = MAIN_SCENES.filter((k) => game.scene.isActive(k));
-      paused.forEach((k) => game.scene.pause(k));
-      game.scene.start('admin', { gate });
+      router.clearQueues();
+      gatePaused.forEach((k) => game.scene.pause(k));
+      const restoreGatePause = (): void => {
+        gatePaused.forEach((k) => game.scene.resume(k));
+        router.clearQueues();
+        router.panesLive = shell.count > 0;
+      };
+      return requireParentalGate().then((allowed) => {
+        shell.adminGatePending = false;
+        if (allowed) {
+          openAdminScene(false, gatePaused);
+        } else restoreGatePause();
+        return allowed;
+      }).catch(() => {
+        shell.adminGatePending = false;
+        restoreGatePause();
+        return false;
+      });
     },
     closeAdmin() {
       if (!shell.adminOpen) return;
@@ -115,7 +149,7 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
   router.onAdmin = () => {
     if (isAdminPanelOpen()) return;
     if (shell.adminOpen) shell.closeAdmin();
-    else shell.openAdmin(false);
+    else void shell.openAdmin(false);
   };
 
   const unsubscribeProfileReplacements = subscribeProfileReplacements((sourceId, targetId) => {
@@ -128,6 +162,7 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
     panes.slice(0, shell.count).forEach((pane) => pane.refresh());
   });
   game.events.once(Phaser.Core.Events.DESTROY, unsubscribeProfileReplacements);
+  game.events.once(Phaser.Core.Events.DESTROY, unbindLifecycle);
 
   // Mobile / browser audio unlock on the first gesture (Phaser also unlocks its own context on touch).
   const unlock = () => {

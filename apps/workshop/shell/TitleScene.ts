@@ -39,6 +39,7 @@ export class TitleScene extends Phaser.Scene {
     this.join = emptyJoin;
     this.leaving = false;
     this.cards = [];
+    if (isStore) shell.adminGearFocused = false;
     this.cameras.main.setViewport(0, 0, STAGE.w, STAGE.h);
     menuBackground(this, STAGE.w, STAGE.h);
     bigText(this, STAGE.w / 2, shell.mobile ? 230 : 125, 'Adventure Workshop', 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 }).setDepth(1);
@@ -48,11 +49,29 @@ export class TitleScene extends Phaser.Scene {
     if (shell.mobile) this.buildMobile();
     else this.buildJoin();
     const joinCode = consumeFamilyJoinCode();
-    if (joinCode && familySync.enabled) this.time.delayedCall(0, () => { shell.openAdmin(false); openFamilySyncPanel({ joinCode }); });
+    if (joinCode && familySync.enabled) this.time.delayedCall(0, () => {
+      void shell.openAdmin(false).then((allowed) => {
+        if (allowed && familySync.enabled) openFamilySyncPanel({ joinCode });
+      });
+    });
     const mobile = shell.mobile;
     bigText(this, mobile ? 285 : STAGE.w - 24, mobile ? 16 : STAGE.h - 16, buildLabel(), 32, '#ffffff',
       { origin: mobile ? [0, 0] : [1, 1], bold: false, shadow: false, stroke: 6 }).setAlpha(0.85);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.tweens.killAll());
+    const remoteKey = (event: KeyboardEvent): void => {
+      if (!isStore || !shell.adminGearFocused || this.join.slots.length > 0) return;
+      if (['Select', 'TVSelect', 'XF86Select'].includes(event.code) || event.key === 'Select') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        shell.adminGearFocused = false;
+        void shell.openAdmin(false);
+      } else if (['BrowserBack', 'GoBack', 'TVBack', 'XF86Back'].includes(event.code) || event.key === 'BrowserBack') {
+        event.preventDefault(); event.stopImmediatePropagation(); shell.adminGearFocused = false;
+      }
+    };
+    if (isStore) {
+      window.addEventListener('keydown', remoteKey, true);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', remoteKey, true));
+    }
   }
 
   private buildBetaNotice(): void {
@@ -121,9 +140,18 @@ export class TitleScene extends Phaser.Scene {
   override update(): void {
     shell.router.step(this.game.getFrame());
     // The events of the frame the title was opened in belong to the pane that just closed.
-    if (shell.mobile || this.leaving || shell.adminOpen || this.game.getFrame() === shell.titleFrame) return;
+    if (shell.mobile || this.leaving || shell.adminOpen || shell.adminGatePending || this.game.getFrame() === shell.titleFrame) return;
     for (const ev of shell.router.raw) {
       if (ev.type !== 'action') continue;
+      if (isStore && this.join.slots.length === 0 && ev.action === 'up') {
+        shell.adminGearFocused = true;
+        continue;
+      }
+      if (isStore && shell.adminGearFocused && this.join.slots.length === 0) {
+        if (ev.action === 'confirm') { shell.adminGearFocused = false; void shell.openAdmin(false); return; }
+        if (ev.action === 'back') { shell.adminGearFocused = false; continue; }
+        if (ev.action === 'left' || ev.action === 'right' || ev.action === 'down') shell.adminGearFocused = false;
+      }
       const r = reduceJoin(this.join, ev.device, ev.action, WS_UI.maxPlayers, isStore);
       this.join = r.state;
       if (r.result === 'hub' || r.result === 'leave') { this.leaveTitle(); return; }
