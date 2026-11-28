@@ -1,0 +1,62 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+def releaseVersion = new JsonSlurper().parse(rootProject.file('../version.json'))
+def credentialsPath = System.getenv('ADVENTURE_WORKSHOP_SIGNING_PROPERTIES')
+def credentialsFile = credentialsPath ? file(credentialsPath) : null
+def credentials = new Properties()
+if (credentialsFile != null) {
+    credentialsFile.withInputStream { credentials.load(it) }
+}
+def releaseRequested = gradle.startParameter.taskNames.any {
+    it.toLowerCase(Locale.ROOT).contains('release')
+}
+if (releaseRequested && credentialsFile == null) {
+    throw new GradleException('Use npm run android:release to build with the Workshop upload key.')
+}
+
+android {
+    namespace = 'com.osomoore.adventureworkshop'
+    compileSdk = rootProject.ext.compileSdkVersion
+    buildToolsVersion = '36.0.0'
+
+    defaultConfig {
+        applicationId = 'com.osomoore.adventureworkshop'
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = releaseVersion.versionCode as int
+        versionName = releaseVersion.versionName as String
+    }
+
+    signingConfigs {
+        if (credentialsFile != null) {
+            release {
+                storeFile = new File(credentials.getProperty('storeFile'))
+                if (!storeFile.isAbsolute()) {
+                    storeFile = new File(credentialsFile.parentFile, credentials.getProperty('storeFile'))
+                }
+                storePassword = credentials.getProperty('storePassword')
+                keyAlias = credentials.getProperty('keyAlias')
+                keyPassword = credentials.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (credentialsFile != null) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

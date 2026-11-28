@@ -10,6 +10,15 @@ test-results/
 playwright-report/
 .worktrees/
 .vite-cache/
+native/out/
+/native/android/.gradle/
+/native/android/.idea/
+/native/android/local.properties
+/native/android/capacitor.settings.gradle
+/native/android/capacitor-cordova-android-plugins/
+/native/android/app/capacitor.build.gradle
+/native/android/app/src/main/assets/
+/native/android/app/src/main/res/xml/config.xml
 
 # ComfyUI art pipeline: exported shape PNGs (regenerate with npm run art:shapes)
 art-src/

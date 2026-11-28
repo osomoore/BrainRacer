@@ -9,6 +9,9 @@
     "dev:questions": "vite --mode questions",
     "build": "npm run assets && tsc --noEmit && vite build",
     "build:store": "vite build --configLoader runner --mode store",
+    "android:sync": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1 -Mode Sync",
+    "android:debug": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1 -Mode Debug",
+    "android:release": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1 -Mode Release",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/vitest.mjs",
@@ -23,11 +26,16 @@
     "art:pick": "node tools/art-pick/server.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/preferences": "8.0.1",
     "@tonejs/midi": "2.0.28",
     "phaser": "3.90.0",
     "tone": "15.1.22"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@playwright/test": "1.65.1",
     "@types/node": "22.20.5",
     "tsx": "4.23.15",

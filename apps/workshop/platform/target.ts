@@ -19,10 +19,16 @@ function listen(event: 'pause' | 'resume', callback: () => void): () => void {
   return () => document.removeEventListener('visibilitychange', handler);
 }
 
-export const platform: Platform = {
+export let platform: Platform = {
   name: 'web',
   isStore,
   exitApp() {},
   onPause: callback => listen('pause', callback),
   onResume: callback => listen('resume', callback),
 };
+
+export async function initStorePlatform(): Promise<void> {
+  const { initNativePlatform } = await import('./native');
+  const native = await initNativePlatform(isStore);
+  if (native) platform = native;
+}
