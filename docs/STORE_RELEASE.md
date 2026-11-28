@@ -35,7 +35,7 @@ apps/workshop  ──npm run build:store──►  dist-store/      (one offline
   no launcher/hub exit, no swap to Adventure World, no Brain Racer/World assets.
 - **No family names in the binary.** `shared/legacyProfiles.ts` holds real family names. It must not reach
   a store build.
-- **Family sync off by default** in store builds (decision pending, see "Open decisions"). With sync off,
+- **Family sync off** in store builds (decided). With sync off,
   the app collects nothing, which keeps Apple's privacy label "Data Not Collected" and Play's Data safety
   form simple, and avoids COPPA questions for a kids app.
 - **Parental gate** in front of the admin gear (Progress report, Profiles, Family sync, settings). Apple
@@ -113,15 +113,11 @@ sub-agent runs the e2e and screenshot checks. Codex implements. Each job gets it
 | **S6** | Electron Steam build: `app://` protocol, fullscreen, steamworks.js, save file in userData, Windows folder output, SteamPipe scripts | S1, S4 | queued |
 | **S7** | Store screenshots + icon set generator (Playwright at each store's sizes, `@capacitor/assets` from one 1024 master) | S1 | queued |
 
-## Open decisions (user)
-1. **App ID / bundle ID**, permanent once published. Proposed `com.osomoore.adventureworkshop`
-   (the TV wrapper is `com.osomoore.brainracer.tv`).
-2. **Family sync in store builds**: off for v1 (recommended; no data collected), or on behind the parental gate
-   (needs a privacy policy covering the Cloudflare Worker, and a Data safety / privacy label entry).
-3. **iOS build machine**: GitHub Actions macOS runner (free for public repos, minutes count 10× on private
-   ones), Codemagic, or a Mac the user can borrow.
-4. **Price model**: paid up front vs free. No in-app purchases or ads planned; both keep the kids-category
-   rules simple.
+## Decisions (user, 2026-11-28)
+1. **App ID / bundle ID: `com.osomoore.adventureworkshop`** on every store (permanent).
+2. **Family sync off** in store builds for v1. The app collects no data.
+3. **iOS builds on a GitHub Actions macOS runner**, uploading to TestFlight.
+4. **Paid up front, no in-app purchases, no ads.**
 
 ## What the build hands the user for the store consoles
 - Signed AAB/APK, TestFlight build, Steam depot folder.
