@@ -106,12 +106,16 @@ sub-agent runs the e2e and screenshot checks. Codex implements. Each job gets it
 | Job | What | Depends on | Status |
 |---|---|---|---|
 | **S1** | `build:store`: Workshop-only offline bundle, store flags (no SW, hub, world swap, dev hooks, legacy names, Beta), `platform/` seam | — | running |
-| **S2** | AAC `.m4a` copies of Workshop audio + loader picks a playable format | — | running |
+| **S2** | AAC `.m4a` copies of Workshop audio + loader picks a playable format | — | **parked** (WIP commit on codex/s2) |
 | **S3** | Capacitor Android shell: AAB/APK, targetSdk 36, Fire TV leanback + D-pad/back, immersive landscape, pause/resume, new upload key | S1 | queued |
 | **S4** | Store compliance in-game: parental gate on the admin gear, background pause, native save mirror via `platform/` | S1 | queued |
-| **S5** | Capacitor iOS project (iPad, landscape, privacy manifest) + GitHub Actions macOS build → TestFlight (unsigned first, signing via secrets) | S1, S2, S3 | queued |
-| **S6** | Electron Steam build: `app://` protocol, fullscreen, steamworks.js, save file in userData, Windows folder output, SteamPipe scripts | S1, S4 | queued |
+| **S5** | Capacitor iOS project (iPad, landscape, privacy manifest) + GitHub Actions macOS build → TestFlight (unsigned first, signing via secrets) | S1, S2, S3 | **parked** |
+| **S6** | Electron Steam build: `app://` protocol, fullscreen, steamworks.js, save file in userData, Windows folder output, SteamPipe scripts | S1, S4 | **later** |
 | **S7** | Store screenshots + icon set generator (Playwright at each store's sizes, `@capacitor/assets` from one 1024 master) | S1 | queued |
+
+**Priority (user, 2026-11-28): Android + Amazon first.** Keep iOS in mind (no Android-only shortcuts in the
+shared code, keep the `platform/` seam generic) but spend tokens only on S1, S3, S4, S7 for now. Order:
+S1 → S3 + S4 in parallel → S7 (Play/Amazon sizes only). iPad (S2, S5) and Steam (S6) wait.
 
 ## Decisions (user, 2026-11-28)
 1. **App ID / bundle ID: `com.osomoore.adventureworkshop`** on every store (permanent).
