@@ -173,17 +173,18 @@ describe('starters and board', () => {
     expect(out.progress.active).toEqual(expect.arrayContaining([expensive.id, future]));
   });
 
-  it('fills Affordable before Future when two Ready cards remain', () => {
+  it('restores all three categories when two Ready cards remain after a win', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
+    const before = {
       ...start, bought: ['wheels.mud', 'paint.yellow'], active: [ready, mud, bright.id],
       challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    };
     const out = eng.recordWin('race', before, ready, before.model, 1);
-    expect(out.newChallenges).toHaveLength(1);
-    expect(categories(out.progress)).toEqual(['ready', 'ready', 'affordable']);
+    expect(out.newChallenges).toHaveLength(2);
+    expect(categories(out.progress)).toEqual(['ready', 'affordable', 'future']);
+    expect(out.progress.active).toContain(mud);
   });
 
   it('falls back to another Ready card when all parts are owned', () => {
@@ -202,14 +203,14 @@ describe('starters and board', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
+    const before = {
       ...start, wallet: 0, bought: ['wheels.mud', 'paint.yellow'], active: [ready, mud, bright.id],
       overrides: { 'engine.big': 'locked', 'size.small': 'locked', 'springs.sport': 'locked', 'extra.rocket': 'locked' },
       challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    } satisfies WorkshopProgress;
     const out = eng.recordWin('race', before, ready, before.model, 1);
-    expect(out.newChallenges).toHaveLength(1);
-    expect(categories(out.progress)).toEqual(['ready', 'ready', 'future']);
+    expect(out.newChallenges).toHaveLength(2);
+    expect(categories(out.progress)).toEqual(['ready', 'future', 'future']);
   });
 
   it('pays for every requirement across stages and dedupes reordered requirements', () => {
@@ -219,7 +220,7 @@ describe('starters and board', () => {
     const challenge = { ...mud, id: 'combined', stages: [...mud.stages, ...turn.stages] };
     const reversed = { ...challenge, id: 'reversed', stages: [...challenge.stages].reverse() };
     expect(challengeKey(reversed)).toBe(challengeKey(challenge));
-    const withChallenge = { ...start, active: [challenge.id], challenges: { [challenge.id]: challenge } };
+    const withChallenge = { ...start, active: [start.active[0], challenge.id], challenges: { ...start.challenges, [challenge.id]: challenge } };
     const build = affordableBuild(withChallenge, challenge);
     const prepared = buyBuild(withChallenge, build);
     const out = eng.recordWin('race', prepared, challenge.id, build, 1);
@@ -338,9 +339,9 @@ describe('shop and currency', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
-      ...start, active: [ready, mud, bright.id], challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    const before = {
+      ...start, active: [ready, mud, bright.id], challenges: { ...start.challenges, [bright.id]: { ...bright, boardColor: 2 } },
+    };
     expect(before.active).toEqual([ready, mud, bright.id]);
     expect(categories(before)).toEqual(['ready', 'affordable', 'affordable']);
     const bought = eng.purchase('race', before, 'paint', 'paint.yellow').progress;
@@ -471,17 +472,16 @@ describe('generator rules', () => {
         const m = affordableBuild(p, ch);
         solveSpy.mockClear();
         p = buyBuild(p, m);
-        p = win(p, ch.id, m, 500 + i);
+        const outcome = eng.recordWin('race', p, ch.id, m, 500 + i);
+        p = outcome.progress;
         const calls = solveSpy.mock.calls.length;
         expect(calls, `round ${i + 1} should exercise refill solving`).toBeGreaterThan(0);
-        expect(calls, `round ${i + 1} should keep refill solving bounded`).toBeLessThanOrEqual(300);
+        expect(calls, `round ${i + 1} should keep refill solving bounded`).toBeLessThanOrEqual(300 * outcome.newChallenges.length);
       }
     } finally {
       solveSpy.mockRestore();
     }
-    // Baseline is 242 solve invocations per refill. Cap at 300 to catch candidate-search
-    // growth with room for small generator changes. solver.perf.test.ts checks solver runtime
-    // on its own workload; this count specifically bounds the number of solves per refill.
+    // The refill can draw more than one card to restore the category mix.
   }, 15_000);
 });
 

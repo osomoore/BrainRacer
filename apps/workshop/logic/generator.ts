@@ -109,6 +109,10 @@ function* fallbackSpecs(cat: WorkshopCatalog, rng: Rng, levelOk: (f: FacetDef, l
   }
 }
 
+function* sampledSpecs(cat: WorkshopCatalog, rng: Rng, p: GenParams): Iterable<StarterSpec | null> {
+  for (let i = 0; i < p.attempts; i++) yield buildSpec(rng, cat, p.tier, p.facetOk);
+}
+
 export function generateChallenge(cat: WorkshopCatalog, id: ChallengeId, source: Challenge['source'], seed: number, p: GenParams): GenResult | null {
   const rng = new Rng(seed);
   const wantNewest = p.wantNewest ?? rng.chance(WS_RULES.newestChance);
@@ -116,8 +120,7 @@ export function generateChallenge(cat: WorkshopCatalog, id: ChallengeId, source:
   const curModel = computeModel(cat, p.current);
   const lastModel = p.lastWin ? computeModel(cat, p.lastWin) : null;
   const tried = new Set(p.usedKeys);
-  const randomSpecs = Array.from({ length: p.fallback ? 0 : p.attempts }, () => buildSpec(rng, cat, p.tier, p.facetOk));
-  const specs = p.fallback ? fallbackSpecs(cat, rng, p.facetOk) : randomSpecs;
+  const specs = p.fallback ? fallbackSpecs(cat, rng, p.facetOk) : sampledSpecs(cat, rng, p);
 
   let best: { spec: StarterSpec; rank: number; cost: number } | null = null;
   for (const spec of specs) {

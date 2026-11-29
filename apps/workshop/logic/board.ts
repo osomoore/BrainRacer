@@ -13,7 +13,7 @@ import { catalogFixes } from './text';
 import { computeModel, defaultModel, allPass } from './stats';
 import { currencyStarters } from './starters';
 import { shopOffers } from './shop';
-import { practiceChallenge } from './practice';
+import { makePracticeChallenge, practiceChallenge, repeatReadyPractice } from './practice';
 import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
 import { readingText } from './wording';
@@ -78,27 +78,38 @@ export function sortBoard(p: WorkshopProgress, budget: BoardBudget): void {
   p.active = categories.sort((a, b) => a.rank - b.rank).map(({ id }) => id);
 }
 
-/** Retain unfinished cards and fill only the vacancies. */
+function nextGeneratedId(cat: WorkshopCatalog, p: WorkshopProgress): ChallengeId {
+  while (p.challenges[`${cat.id}-g${p.genSeq}`]) p.genSeq++;
+  return `${cat.id}-g${p.genSeq}`;
+}
+
+function readyFallback(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudget, id: ChallengeId): Challenge {
+  return repeatReadyPractice(cat, id, hashSeed(id), tierOf(p.firstWins), budget.owned, p.model,
+    new Set(visibleAspectIds(cat, p)), new Set(p.active.map((active) => challengeKey(p.challenges[active]))));
+}
+
+/** Keep unfinished cards where they fit the current category mix. */
 export function refreshBoard(cat: WorkshopCatalog, p0: WorkshopProgress): WorkshopProgress {
   const p = copyProgress(p0);
   const budget = affordability(cat, p);
   const usedKeys = new Set(Object.values(p.challenges).map(challengeKey));
   const activeKeys = new Set(Object.keys(p.completed).flatMap((id) =>
     p.challenges[id] ? [challengeKey(p.challenges[id])] : []));
+  const seenIds = new Set<ChallengeId>();
   p.active = p.active.filter((id) => {
     const challenge = p.challenges[id];
-    if (!challenge || p.completed[id]) return false;
+    if (!challenge || p.completed[id] || seenIds.has(id)) return false;
     const key = challengeKey(challenge);
-    if (activeKeys.has(key)) return false;
+    // Practice may repeat when the available parts or requirements are exhausted.
+    if (challenge.stages[0].scenario !== 'practice' && activeKeys.has(key)) return false;
+    seenIds.add(id);
     activeKeys.add(key);
     return true;
   }).slice(0, WS_RULES.boardSize);
 
   sortBoard(p, budget);
-  if (p.active.length < WS_RULES.boardSize) {
-    fillBoard(cat, p, budget, usedKeys);
-    sortBoard(p, budget);
-  }
+  fillBoard(cat, p, budget, usedKeys);
+  sortBoard(p, budget);
   const retained = new Set(p.active);
   const inactive = Object.keys(p.challenges).filter((id) => !p.completed[id] && !retained.has(id));
   // Retain a bounded history of unfinished cards for deduplication.
@@ -111,24 +122,61 @@ export function refreshBoard(cat: WorkshopCatalog, p0: WorkshopProgress): Worksh
 }
 
 function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudget, usedKeys: Set<string>): void {
+  const categories = new Map<ChallengeId, BoardCategory>();
+  p.active = p.active.filter((id) => {
+    const cost = budget.cheapest(flatChecks(p.challenges[id]))?.cost;
+    if (cost === undefined) return false;
+    categories.set(id, boardCategory(cost, p.wallet));
+    return true;
+  });
+  const hadVacancy = p.active.length < WS_RULES.boardSize;
+  // The game also calls refreshBoard when reading a saved board between screens.
+  // Keep an intact board after purchases, which can change its category mix.
+  if (!hadVacancy && [...categories.values()].includes('ready')) return;
   const current = computeModel(cat, p.model);
   const last = p.lastWin && computeModel(cat, p.lastWin);
   const starters = currencyStarters(cat, p.easy);
   const shown = new Set(visibleAspectIds(cat, p));
-  const variantAspect = (id: VariantId) => index(cat).variantById.get(id)?.aspect ?? '';
+  const variants = index(cat).variantById;
+  const variantAspect = (id: VariantId) => variants.get(id)?.aspect ?? '';
   const fixShown = (fixes: readonly (readonly VariantId[])[] | undefined) =>
     !fixes?.length || fixes.some((fix) => fix.every((id) => shown.has(variantAspect(id))));
   // Easy: deal only requirements whose listed fixes include one made from shown stations, so the story,
   // fail lines and hints can always point at a part the kid can reach.
-  const facetOk = p.easy ? (facet: FacetDef, level: number) => fixShown(catalogFixes(cat, facet, level)) : undefined;
+  const facetEligibility = new Map<FacetDef, Set<number>>();
+  const facetOk = p.easy ? (facet: FacetDef, level: number) => {
+    let levels = facetEligibility.get(facet);
+    if (!levels) {
+      levels = new Set(facet.levels.filter((value) => fixShown(catalogFixes(cat, facet, value))));
+      facetEligibility.set(facet, levels);
+    }
+    return levels.has(level);
+  } : undefined;
   const namesShown = (c: Challenge) => !p.easy || c.stages.every((st) => st.requirements.every((r) => fixShown(r.namedFixes)));
   // Give deferred starters the first chance to introduce their challenge before the generator can deal it.
   const generatedKeys = new Set(usedKeys);
   for (const { challenge, shopPart } of starters.slice(p.nextStarter)) {
     if (shopPart) generatedKeys.add(challengeKey(challenge));
   }
-  const occupied = new Set(p.active.map((id) => categoryOf(p.challenges[id], budget, p.wallet)));
-  const exhausted = new Set<BoardCategory>();
+  const ownedAlternatives = cat.variants.some((part) => budget.owned.has(part.id)
+    && shown.has(part.aspect) && p.model[part.aspect] !== part.id);
+  const paidParts = [...budget.routes]
+    .filter(([, route]) => route.cost > 0)
+    .map(([id, route]) => ({ part: variants.get(id)!, cost: route.cost }))
+    .sort((a, b) => b.cost - a.cost);
+  const affordableParts = paidParts.filter(({ cost }) => cost <= p.wallet).reverse();
+  const futureParts: typeof paidParts = [];
+  const covered = new Set<string>();
+  let bundleCost = 0;
+  // A build uses one part per aspect. Take the priciest route at each station
+  // until the bundle exceeds the wallet or every station has been considered.
+  for (const item of paidParts) {
+    if (covered.has(item.part.aspect)) continue;
+    covered.add(item.part.aspect);
+    futureParts.push(item);
+    bundleCost += item.cost;
+    if (bundleCost > p.wallet) break;
+  }
 
   const nextStarter = () => {
     for (let i = p.nextStarter; i < starters.length; i++) {
@@ -151,10 +199,10 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
   };
 
   const draw = (category: BoardCategory): Challenge | null => {
-    if (category === 'affordable' && budget.pool.size === budget.owned.size) return null;
-    if (category === 'future' && budget.futurePool.size === budget.owned.size) return null;
+    if (category === 'affordable' && !affordableParts.length) return null;
+    if (category === 'future' && bundleCost <= p.wallet) return null;
 
-    const id = `${cat.id}-g${p.genSeq}`;
+    const id = nextGeneratedId(cat, p);
     const seed = hashSeed(id);
     const tier = tierOf(p.firstWins);
     const avoidScenarios = new Set(p.active.map((key) => p.challenges[key].stages[0].scenario));
@@ -169,42 +217,79 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
       },
     };
     // The first owned build is the current build, so allow it when no other ready card exists.
-    const onlyCurrent = category === 'ready' && budget.owned.size === cat.aspects.length;
+    const onlyCurrent = category === 'ready' && !ownedAlternatives;
     let challenge = onlyCurrent ? undefined : (generateChallenge(cat, id, 'generated', seed, opts)
       ?? generateChallenge(cat, id, 'generated', seed, { ...opts, fallback: true }))?.challenge;
     if (!challenge && category === 'ready') {
-      challenge = practiceChallenge(cat, id, seed, tier, budget.owned, p.model, p.lastWin, generatedKeys, false, shown)
-        ?? generateChallenge(cat, id, 'generated', seed, { ...opts, fallback: true, strictCurrent: false })?.challenge
-        ?? practiceChallenge(cat, id, seed, tier, budget.owned, p.model, p.lastWin, generatedKeys, true, shown)
-        ?? undefined;
+      challenge = practiceChallenge(cat, id, seed, tier, budget.owned, p.model, p.lastWin, generatedKeys, onlyCurrent, shown)
+        ?? readyFallback(cat, p, budget, id);
     }
-    if (challenge) p.genSeq++;
-    return challenge ?? null;
+    if (!challenge) {
+      // Pin exact parts to guarantee this price band even if authored checks have a cheaper solution.
+      const singleParts = category === 'affordable' ? affordableParts : paidParts.filter(({ cost }) => cost > p.wallet);
+      const make = (parts: typeof futureParts) => makePracticeChallenge(cat, id, seed, tier, parts.map(({ part }) => part));
+      for (const part of singleParts) {
+        const practice = make([part]);
+        if (generatedKeys.has(challengeKey(practice))) continue;
+        challenge = practice;
+        break;
+      }
+      challenge ??= make(category === 'affordable' ? affordableParts.slice(0, 1) : futureParts);
+    }
+    p.genSeq++;
+    return challenge;
   };
 
-  while (p.active.length < WS_RULES.boardSize) {
+  const put = (challenge: Challenge, category: BoardCategory, slot: number) => {
+    categories.delete(p.active[slot]);
+    categories.set(challenge.id, category);
+    p.challenges[challenge.id] = challenge;
+    p.active[slot] = challenge.id;
+    usedKeys.add(challengeKey(challenge));
+    generatedKeys.add(challengeKey(challenge));
+  };
+  const deal = (category: BoardCategory, slot: number) => {
     const starter = nextStarter();
-    // Use the next vacancy for a featured card once its part is affordable, before other cards can spend that balance.
-    const candidates = BOARD_CATEGORIES.filter((category) => category !== starter?.category || !starter.featured);
-    const ordered = candidates.filter((category) => !occupied.has(category));
-    ordered.push(...candidates.filter((category) => occupied.has(category)));
-    if (starter?.featured) ordered.unshift(starter.category);
-    const category = ordered.find((kind) => {
-      if (exhausted.has(kind) && starter?.category !== kind) return false;
-      const challenge = starter?.category === kind ? starter.challenge : draw(kind);
-      if (!challenge) {
-        exhausted.add(kind);
-        return false;
-      }
-      if (challenge === starter?.challenge) p.nextStarter = starter.index + 1;
-      p.challenges[challenge.id] = challenge;
-      p.active.push(challenge.id);
-      usedKeys.add(challengeKey(challenge));
-      generatedKeys.add(challengeKey(challenge));
-      occupied.add(kind);
-      return true;
-    });
-    if (!category) break;
+    if (starter?.category === category) {
+      put(starter.challenge, category, slot);
+      p.nextStarter = starter.index + 1;
+      return;
+    }
+    const challenge = draw(category);
+    if (challenge) put(challenge, category, slot);
+  };
+  const matching = (category: BoardCategory) => p.active.filter((id) => categories.get(id) === category);
+  const surplusIn = (category: BoardCategory) => matching(category)
+    .sort((a, b) => Number(p.challenges[b].source === 'starter') - Number(p.challenges[a].source === 'starter')).slice(1);
+  const vacancy = () => {
+    if (p.active.length < WS_RULES.boardSize) return p.active.length;
+    // Keep one of each category. Preserve authored starters ahead of surplus generated cards.
+    const surplus = BOARD_CATEGORIES.flatMap(surplusIn);
+    const evict = surplus.find((id) => p.challenges[id].source !== 'starter') ?? surplus[0];
+    return p.active.indexOf(evict);
+  };
+
+  if (!matching('ready').length) deal('ready', vacancy());
+  // A featured starter may take over its own category after a win, without consuming the READY slot.
+  const featured = hadVacancy ? nextStarter() : undefined;
+  if (featured?.featured && featured.category !== 'ready') {
+    const sameCategory = matching(featured.category);
+    const slot = sameCategory.length
+      ? p.active.indexOf(sameCategory.find((id) => p.challenges[id].source !== 'starter') ?? '')
+      : vacancy();
+    if (slot >= 0) deal(featured.category, slot);
+  }
+  const paidCategories = ['affordable', 'future'] as const;
+  for (const category of paidCategories) {
+    if (!matching(category).length) deal(category, vacancy());
+  }
+  // When only one paid category is possible, give it the spare slot before dealing another READY.
+  const paidCategory = affordableParts.length ? 'affordable' : bundleCost > p.wallet ? 'future' : null;
+  if (paidCategory) {
+    for (const id of surplusIn('ready')) deal(paidCategory, p.active.indexOf(id));
+  }
+  while (p.active.length < WS_RULES.boardSize) {
+    deal(paidCategory ?? 'ready', p.active.length);
   }
 }
 
@@ -216,7 +301,16 @@ export function purchase(cat: WorkshopCatalog, p: WorkshopProgress, aspect: stri
   const progress = copyProgress(p);
   progress.bought.push(variant);
   progress.wallet -= price;
-  sortBoard(progress, affordability(cat, progress));
+  const budget = affordability(cat, progress);
+  if (progress.active.length && !progress.active.some((id) => categoryOf(progress.challenges[id], budget, progress.wallet) === 'ready')) {
+    const costs = progress.active.map((id) => budget.cheapest(flatChecks(progress.challenges[id]))?.cost ?? Infinity);
+    const slot = costs.indexOf(Math.max(...costs));
+    const id = nextGeneratedId(cat, progress);
+    progress.challenges[id] = readyFallback(cat, progress, budget, id);
+    progress.active[slot] = id;
+    progress.genSeq++;
+  }
+  sortBoard(progress, budget);
   return { progress, status: 'bought', price };
 }
 
