@@ -7,11 +7,11 @@ import { STARTER_FAIL } from '../logic/wording';
 import type { AspectId, FacetStory, LeveledPhrases, Variant, VariantId } from '../core/types';
 
 /** One line per reading level (one row). */
-export const storyRow = (starter: string, easy: string, medium: string, hard: string): LeveledPhrases =>
-  ({ starter: [starter], easy: [easy], medium: [medium], hard: [hard] });
+export const storyRow = (starter: string, medium: string, hard: string): LeveledPhrases =>
+  ({ 1: [starter], 2: [medium], 3: [hard] });
 
-/** Story rows per facet level ([starter, easy, medium, hard] each), then the failure templates. */
-export const story = (levels: ReadonlyArray<readonly [string, string, string, string]>, fail: readonly [string, string, string, string]): FacetStory =>
+/** Story rows per facet level ([1, 2, 3] each), then the failure templates. */
+export const story = (levels: ReadonlyArray<readonly [string, string, string]>, fail: readonly [string, string, string]): FacetStory =>
   ({ story: levels.map((row) => storyRow(...row)), fail: storyRow(...fail) });
 
 /** Each practice target gets a short situation and its station's direct Starter instruction. */
@@ -20,7 +20,7 @@ export function practiceStories(
 ): Record<VariantId, LeveledPhrases> {
   return Object.fromEntries(variants.map(({ id, aspect }) => {
     const clue = clues[id];
-    return [id, storyRow(starter[aspect], clue, clue, clue)];
+    return [id, storyRow(starter[aspect], clue, clue)];
   }));
 }
 
@@ -55,7 +55,6 @@ export function partPhrases(variants: readonly Variant[], words: PartWords): Rec
 /** Failure lines for practice cards (both workshops). */
 export const PRACTICE_FAIL: LeveledPhrases = storyRow(
   STARTER_FAIL,
-  'You need {parts} here.',
   'This place needs {parts}. Try again!',
   'You can make it with {parts}. Put it on and try again.',
 );

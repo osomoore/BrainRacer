@@ -93,7 +93,7 @@ describe('alternative challenge fixes', () => {
       ...initial, active: [legacy.id, peek.id], fails: { [legacy.id]: 2 },
       challenges: { [legacy.id]: legacy, [peek.id]: peek },
     };
-    const save = { ...engine.newPlayerSave('medium'), workshops: { dino: progress } };
+    const save = { ...engine.newPlayerSave(2), workshops: { dino: progress } };
     const normalized = engine.normalizeSave(JSON.parse(JSON.stringify(save)))!;
     expect(normalized.workshops.dino).toMatchObject(progress);
     expect(engine.normalizeSave(JSON.parse(JSON.stringify(normalized)))).toEqual(normalized);
@@ -103,16 +103,15 @@ describe('alternative challenge fixes', () => {
   it('reports guidelines over the limit at every reading level', () => {
     const facetPhrases = dino.facetPhrases.map((phrases) => phrases.facet === requirement.facet ? {
       ...phrases, requirement: [{
-        starter: phrases.requirement[0].starter,
-        easy: ['One two three four five six seven.', 'Stand or use a long neck.'],
-        medium: ['One two three four five six seven eight nine.', 'Stand or use a long neck.'],
-        hard: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'Stand or use a long neck.'],
+        1: ['Get big and run up the tall hill.', 'Stand or use a long neck.'],
+        2: ['One two three four five six seven eight nine.', 'Stand or use a long neck.'],
+        3: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'Stand or use a long neck.'],
       }, ...phrases.requirement.slice(1)],
     } : phrases);
     expect(validateCatalog({ ...dino, facetPhrases })).toEqual(expect.arrayContaining([
-      expect.stringContaining('[easy]: guideline exceeds 6 words'),
-      expect.stringContaining('[medium]: guideline exceeds 8 words'),
-      expect.stringContaining('[hard]: guideline exceeds 12 words'),
+      expect.stringContaining('[1] row 1: guideline sentence exceeds 6 words'),
+      expect.stringContaining('[2]: guideline exceeds 8 words'),
+      expect.stringContaining('[3]: guideline exceeds 12 words'),
     ]));
   });
 });

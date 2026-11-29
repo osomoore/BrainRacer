@@ -34,11 +34,11 @@ export function cleverWinMessage(cat: WorkshopCatalog, reading: ReadingLevel, se
 export function stageTitle(cat: WorkshopCatalog, st: StarterSpec['stages'][number], reading?: ReadingLevel): string {
   const ix = index(cat);
   const scenario = ix.scenarioPhrases.get(st.scenario);
-  const fallback = (reading === 'starter' ? scenario?.starterTitle?.[0] : undefined) ?? scenario?.title[0] ?? ix.scenarioById.get(st.scenario)?.label ?? st.scenario;
+  const fallback = (reading === 1 ? scenario?.starterTitle?.[0] : undefined) ?? scenario?.title[0] ?? ix.scenarioById.get(st.scenario)?.label ?? st.scenario;
   if (st.facets.length !== 1) return fallback;
   const fs = st.facets[0];
   const phrases = ix.facetPhrases.get(fs.facet);
-  const titles = (reading === 'starter' ? phrases?.starterTitle : undefined) ?? phrases?.title;
+  const titles = (reading === 1 ? phrases?.starterTitle : undefined) ?? phrases?.title;
   const def = ix.facetById.get(fs.facet)?.facet;
   if (!titles || titles.length === 0) return fallback;
   return titles[Math.min(def ? levelIndex(def, fs.level) : 0, titles.length - 1)];
@@ -89,11 +89,11 @@ export function resolveSpec(cat: WorkshopCatalog, spec: Pick<StarterSpec, 'stage
   const title = titles.length <= 1 ? (titles[0] ?? 'Challenge')
     : titles.length === 2 ? `${titles[0]} & ${titles[1]}` : `${titles[0]} Adventure`;
 
-  const starterTitles = spec.stages.map((st) => stageTitle(cat, st, 'starter'));
+  const starterTitles = spec.stages.map((st) => stageTitle(cat, st, 1));
   const starterTitle = starterTitles.length === 2 ? starterTitles.join(' & ') : starterTitles[0] ?? STARTER_TEST_TITLE;
 
   // No intro: the title names the problem, each requirement tells its story.
-  const intro: Leveled = { starter: '', easy: '', medium: '', hard: '' };
+  const intro: Leveled = { 1: '', 2: '', 3: '' };
 
   const stages: Stage[] = spec.stages.map((st, si) => {
     const requirements: Requirement[] = [];
@@ -108,7 +108,7 @@ export function resolveSpec(cat: WorkshopCatalog, spec: Pick<StarterSpec, 'stage
         ? phr.requirement[Math.min(def ? levelIndex(def, fs.level) : 0, phr.requirement.length - 1)] : undefined;
       const hintAspect = def?.hintAspect ?? '';
       const aspectLabel = cat.aspects.find((a) => a.id === hintAspect)?.label ?? hintAspect;
-      // One draw picks the row (alternative i) for every reading level, so Easy/Medium/Hard say the same fix.
+      // One draw picks the row (alternative i) for every reading level, so all levels say the same fix.
       // The other two draws are kept so the rng stream (and the hint picks) stay where they were.
       const row = rng.next(); rng.next(); rng.next();
       const text = {} as Leveled;
@@ -117,15 +117,12 @@ export function resolveSpec(cat: WorkshopCatalog, spec: Pick<StarterSpec, 'stage
       const storyRow = stories?.length ? stories[Math.min(def ? levelIndex(def, fs.level) : 0, stories.length - 1)] : undefined;
       for (const r of READING_LEVELS) {
         const lines = readingLines(storyRow, r) ?? readingLines(reqPhr, r);
-        text[r] = pickAt(row, lines, r === 'starter' ? '' : `Build something for ${fs.facet}.`);
+        text[r] = pickAt(row, lines, `Build something for ${fs.facet}.`);
       }
-      text.starter ||= text.easy;
       const hint = {} as Leveled;
-      // Keep the original hint draws for Easy through Hard. Starter shares the Easy draw.
       const hintRoll = rng.next();
-      hint.easy = pickAt(hintRoll, phr?.hint.easy, `Try changing the ${aspectLabel}.`);
-      hint.starter = pickAt(hintRoll, readingLines(phr?.hint, 'starter'), STARTER_HINT[0].replace('{aspect}', aspectLabel));
-      for (const r of ['medium', 'hard'] as const) hint[r] = pick(rng, phr?.hint[r], `Try changing the ${aspectLabel}.`);
+      hint[1] = pickAt(hintRoll, readingLines(phr?.hint, 1), STARTER_HINT[0].replace('{aspect}', aspectLabel));
+      for (const r of [2, 3] as const) hint[r] = pick(rng, phr?.hint[r], `Try changing the ${aspectLabel}.`);
       const namedFixes = def ? catalogFixes(cat, def, fs.level) : [];
       requirements.push({
         id: `s${si}r${ri}`, facet: fs.facet, level: fs.level,

@@ -74,7 +74,7 @@ const newProfileScreen: ScreenFactory = (): Screen => {
     objs.push(...buttons, back);
     group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
     group.set([...buttons, back]);
-    group.focus(buttons[READING_LEVELS.indexOf('medium')]);
+    group.focus(buttons[READING_LEVELS.indexOf(2)]);
   };
 
   const done = (value: string) => {

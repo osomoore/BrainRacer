@@ -18,18 +18,18 @@ async function boot(page: Page): Promise<void> {
 }
 
 /** Enter with a fresh workshop save, reusing the same profile/store setup as workshopScreens. */
-async function enter(page: Page, ws: Ws = 'race', screen = 'room'): Promise<void> {
+async function enter(page: Page, ws: Ws = 'race', screen = 'room', reading: 1 | 2 = 1): Promise<void> {
   await key(page, 'Space');
   await key(page, 'Space');
   await expectScreen(page, 'profile');
-  await page.evaluate(({ ws, screen }) => {
+  await page.evaluate(({ ws, screen, reading }) => {
     const w = (window as any).__ws;
-    let save = w.engine.newPlayerSave('easy');
+    let save = w.engine.newPlayerSave(reading);
     save = { ...save, workshops: { race: w.engine.progressOf(save, 'race'), dino: w.engine.progressOf(save, 'dino') } };
     w.store.setPlayer('p1', save);
     const c = w.contexts()[0];
     c.setProfile('p1'); c.setWorkshop(ws); c.go(screen, screen === 'station' ? { aspect: 'wheels' } : {});
-  }, { ws, screen });
+  }, { ws, screen, reading });
   await expectScreen(page, screen);
   await page.waitForTimeout(350);
 }
@@ -92,8 +92,8 @@ test('buy and install Mud Tires, then win Deep Mud for its payout', async ({ pag
   expect(paid.wallet).toBe(3);
   expect(paid.active).not.toContain(id);
   expect(await visibleText(page)).toContain('+1');
-  expect(await visibleText(page)).toContain('New Tests');
-  expect(await visibleText(page)).not.toContain('Run again');
+  expect(await visibleText(page)).toContain('Pick a Test');
+  expect(await visibleText(page)).not.toContain('Test it!');
 });
 
 test.describe('split-pane shopping', () => {
@@ -111,7 +111,7 @@ test.describe('split-pane shopping', () => {
       w.contexts().forEach((c: any, i: number) => {
         const profile = `p${i + 1}`;
         const ws = i === 0 ? 'race' : 'dino';
-        const save = w.engine.newPlayerSave('easy');
+        const save = w.engine.newPlayerSave(1);
         w.store.setPlayer(profile, save);
         c.setProfile(profile);
         c.setWorkshop(ws);
@@ -189,22 +189,24 @@ test('an unaffordable Bio Juice offer cannot be bought or installed', async ({ p
 });
 
 test('admin adds currency to one workshop and resets both for the selected player', async ({ page }) => {
-  await boot(page); await enter(page);
+  await boot(page); await enter(page, 'race', 'room', 2);
   const before = await saved(page);
-  const dino = await saved(page, 'dino');
+  const adminTexts = () => page.evaluate(() => {
+    const scene = (window as any).__ws.game.scene.getScene('admin');
+    return scene.children.list.filter((o: any) => o.type === 'Text').map((o: any) => String(o.text));
+  });
 
   // Exercise the real admin controls using their keyboard navigation.
   await page.evaluate(() => (window as any).__ws.shell.openAdmin(false));
   await expect.poll(() => page.evaluate(() => (window as any).__ws.state().adminOpen)).toBe(true);
   await key(page, 'ArrowDown'); await key(page, 'ArrowDown'); await key(page, 'Enter'); // Profiles -> p1
+  await expect.poll(adminTexts).toContain('Learning More');
   await key(page, 'Enter'); // edit reading level
-  await key(page, 'ArrowLeft'); await key(page, 'Enter'); // Easy -> Starter
-  await expect.poll(() => page.evaluate(() => (window as any).__ws.store.player('p1').reading)).toBe('starter');
+  await key(page, 'ArrowLeft'); await key(page, 'Enter'); // Learning More -> New Reader
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.store.player('p1').reading)).toBe(1);
+  await expect.poll(adminTexts).toContain('New Reader');
+  const dino = await page.evaluate(() => (window as any).__ws.store.player('p1').workshops.dino);
   await key(page, 'ArrowDown'); await key(page, 'ArrowDown'); await key(page, 'Enter'); // skip Progress report, open Race Shop
-  const adminTexts = () => page.evaluate(() => {
-    const scene = (window as any).__ws.game.scene.getScene('admin');
-    return scene.children.list.filter((o: any) => o.type === 'Text').map((o: any) => String(o.text));
-  });
   await expect.poll(async () => (await adminTexts()).join('|')).toContain('+10 coins');
   // The workshop view starts focused on its currency grant.
   await key(page, 'Enter');
@@ -219,6 +221,6 @@ test('admin adds currency to one workshop and resets both for the selected playe
     const save = w.store.player('p1');
     return { save, race: w.engine.progressOf(save, 'race').wallet, dino: w.engine.progressOf(save, 'dino').wallet };
   });
-  expect(reset).toMatchObject({ save: { reading: 'starter', workshops: {} }, race: 4, dino: 4 });
+  expect(reset).toMatchObject({ save: { reading: 1, workshops: {} }, race: 4, dino: 4 });
   expect(reset.save.workshops).toEqual({});
 });

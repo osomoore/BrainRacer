@@ -56,15 +56,15 @@ describe.each(Object.values(CATALOGS))('$title hybrid requirements', (cat) => {
     }
   });
 
-  it('Starter guideline rows preserve the Easy named fixes', () => {
+  it('level-1 guideline rows name complete fixes', () => {
     for (const scenario of cat.scenarios) for (const facet of scenario.facets) {
       const phrases = cat.facetPhrases.find((p) => p.facet === facet.id)!;
       for (const [i, level] of facet.levels.entries()) {
         const row = phrases.requirement[i];
         const checks = facet.check(level);
-        row.starter.forEach((line, k) => {
+        row[1].forEach((line) => {
           expect(distinctFixes(lineFixes(cat, checks, line)), `${facet.id} level ${level}: ${line}`)
-            .toEqual(distinctFixes(lineFixes(cat, checks, row.easy[k])));
+            .not.toHaveLength(0);
         });
       }
     }
@@ -142,14 +142,12 @@ it('awards one extra buddy point, including an unlock and overflow at ten', () =
 
 it('validates clever-win wording at every reading level', () => {
   const phrases = {
-    starter: ['You did it!', 'A smart fix!'],
-    easy: ['One two three four five six seven.', 'Nice fix!'],
-    medium: ['One two three four five six seven eight nine.', 'Great fix!'],
-    hard: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'You solved the obstacle!'],
+    1: ['You did it!', 'A smart fix!'],
+    2: ['One two three four five six seven eight nine.', 'Great fix!'],
+    3: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'You solved the obstacle!'],
   };
   const problems = validateCatalog({ ...race, cleverWinPhrases: phrases }).join('\n');
-  expect(problems).toContain('clever win [easy]: exceeds 6 words');
-  expect(problems).toContain('clever win [medium]: exceeds 8 words');
-  expect(problems).toContain('clever win [hard]: exceeds 12 words');
-  expect(problems).toContain('clever win [hard]: hard word "obstacle"');
+  expect(problems).toContain('clever win [2]: exceeds 8 words');
+  expect(problems).toContain('clever win [3]: exceeds 12 words');
+  expect(problems).toContain('clever win [3]: hard word "obstacle"');
 });

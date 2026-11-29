@@ -43,7 +43,7 @@ async function touchSetup(page: Page, viewport: { width: number; height: number 
   await page.evaluate(() => {
     const w = (window as any).__ws;
     const ctx = w.contexts()[0];
-    const save = w.engine.newPlayerSave('medium');
+    const save = w.engine.newPlayerSave(2);
     save.workshops.race = w.engine.progressOf(save, 'race');
     w.store.setPlayer('p1', save);
     ctx.setProfile('p1');

@@ -57,9 +57,9 @@ function buyBuild(p: WorkshopProgress, model: Model, engine: WorkshopEngine = en
 }
 
 describe('evaluate', () => {
-  const mk = (stages: Challenge['stages']): Challenge => ({ id: 'c', workshop: 'race', title: '', intro: { easy: '', medium: '', hard: '' }, stages, tier: 0, source: 'generated', seed: 1, genVersion: 1 });
+  const mk = (stages: Challenge['stages']): Challenge => ({ id: 'c', workshop: 'race', title: '', intro: { 1: '', 2: '', 3: '' }, stages, tier: 0, source: 'generated', seed: 1, genVersion: 1 });
   const req = (id: string, passes: boolean) => ({
-    id, facet: 'f', level: 1, text: { easy: '', medium: '', hard: '' }, hint: { aspect: 'wheels', text: { easy: '', medium: '', hard: '' } },
+    id, facet: 'f', level: 1, text: { 1: '', 2: '', 3: '' }, hint: { aspect: 'wheels', text: { 1: '', 2: '', 3: '' } },
     checks: [{ kind: 'tag' as const, tag: passes ? 'canCarry' : 'dark' }],
   });
   const st = (...r: ReturnType<typeof req>[]) => ({ scenario: 'mud', view: 'side' as const, params: {}, requirements: r });
@@ -381,13 +381,13 @@ describe('shop and currency', () => {
   });
 
   it('resets purchased progress and wallet while preserving reading', () => {
-    const save = eng.newPlayerSave('hard');
+    const save = eng.newPlayerSave(3);
     const p = fresh();
     const v = variant(early[0]);
     const purchase = eng.purchase('race', p, v.aspect, early[0]);
     const populated = { ...save, workshops: { race: purchase.progress } };
     const reset = eng.resetPlayer(populated);
-    expect(reset.reading).toBe('hard');
+    expect(reset.reading).toBe(3);
     expect(reset.workshops).toEqual({});
   });
 });
@@ -487,10 +487,10 @@ describe('generator rules', () => {
 describe('text', () => {
   it('fills every reading level and is stable', () => {
     const c = fresh().challenges['st-mud'];
-    for (const r of ['easy', 'medium', 'hard'] as const) {
+    for (const r of [1, 2, 3] as const) {
       expect(c.intro[r]).toBe('');
-      expect(c.stages[0].requirements[0].text[r]).toContain(`(${r}`);
-      expect(c.stages[0].requirements[0].hint.text[r]).toContain(`(${r}`);
+      expect(c.stages[0].requirements[0].text[r]).toContain(r === 1 ? 'Stub' : `(${r}`);
+      expect(c.stages[0].requirements[0].hint.text[r]).toContain(r === 1 ? 'Stub' : `(${r}`);
     }
     expect(c.stages[0].requirements[0].hint.aspect).toBe('wheels');
     expect(fresh().challenges['st-mud']).toEqual(c);
@@ -507,15 +507,15 @@ describe('text', () => {
     const e = createEngine(pair(bare));
     const c = e.refreshBoard('race', e.newProgress('race')).challenges['st-mud'];
     expect(c.title).toBe('Mud');
-    expect(c.stages[0].requirements[0].text.easy.length).toBeGreaterThan(0);
-    expect(c.stages[0].requirements[0].hint.text.easy).toContain('Wheels');
+    expect(c.stages[0].requirements[0].text[1].length).toBeGreaterThan(0);
+    expect(c.stages[0].requirements[0].hint.text[1]).toContain('Wheels');
   });
   it('clamps the level index into the phrase array', () => {
     const short: WorkshopCatalog = { ...C, facetPhrases: C.facetPhrases.map((f) => ({ ...f, requirement: f.requirement.slice(0, 1) })) };
     const challenge = resolveSpec(short, {
       stages: [{ scenario: 'mud', facets: [{ facet: 'mud.grip', level: 3 }] }],
     }, { id: 'clamp', source: 'generated', tier: 2, seed: 1 });
-    expect(challenge.stages[0].requirements[0].text.hard).toContain('level 1');
+    expect(challenge.stages[0].requirements[0].text[3]).toContain('level 1');
   });
 });
 
@@ -524,14 +524,14 @@ describe('fails and hints', () => {
     let p = fresh();
     const ch = p.challenges['st-mud'];
     const res = eng.evaluate('race', p.model, ch);
-    expect(eng.hint(p, ch, res, 'easy')).toBeNull();
+    expect(eng.hint(p, ch, res, 1)).toBeNull();
     p = eng.recordFail('race', p, 'st-mud');
     p = eng.recordFail('race', p, 'st-mud');
-    expect(eng.hint(p, ch, res, 'easy')).toBeNull();
+    expect(eng.hint(p, ch, res, 1)).toBeNull();
     p = eng.recordFail('race', p, 'st-mud');
     expect(p.fails['st-mud']).toBe(3);
-    expect(eng.hint(p, ch, res, 'hard')).toBe(ch.stages[0].requirements[0].hint.text.hard);
-    expect(eng.hint(p, ch, eng.evaluate('race', { ...p.model, wheels: 'wheels.mud' }, ch), 'easy')).toBeNull();
+    expect(eng.hint(p, ch, res, 3)).toBe(ch.stages[0].requirements[0].hint.text[3]);
+    expect(eng.hint(p, ch, eng.evaluate('race', { ...p.model, wheels: 'wheels.mud' }, ch), 1)).toBeNull();
   });
 });
 
@@ -586,7 +586,7 @@ describe('purity', () => {
     expect(() => eng.refreshBoard('race', p)).not.toThrow();
     expect(() => eng.adminSandbox('race', p, 1, 5)).not.toThrow();
     expect(() => eng.sanitizeModel('race', p, p.model)).not.toThrow();
-    const save = deepFreeze(eng.newPlayerSave('easy'));
+    const save = deepFreeze(eng.newPlayerSave(1));
     expect(() => eng.progressOf(save, 'race')).not.toThrow();
     expect(() => eng.normalizeSave(deepFreeze(JSON.parse(JSON.stringify(save))))).not.toThrow();
   });
@@ -601,7 +601,7 @@ describe('saves', () => {
     for (const version of [undefined, CHALLENGE_RULES_VERSION - 1]) {
       const old = { ...won, wallet: 7, rulesVersion: version };
       if (version === undefined) delete old.rulesVersion;
-      const save = { ...eng.newPlayerSave('easy'), workshops: { race: old } };
+      const save = { ...eng.newPlayerSave(1), workshops: { race: old } };
       const r = eng.normalizeSave(JSON.parse(JSON.stringify(save)))!.workshops.race!;
       expect(r.rulesVersion).toBe(CHALLENGE_RULES_VERSION);
       expect(r.active.length).toBe(3);
@@ -618,12 +618,12 @@ describe('saves', () => {
   it('loads a current-version save unchanged', () => {
     const p = fresh();
     expect(p.rulesVersion).toBe(CHALLENGE_RULES_VERSION);
-    const save = { ...eng.newPlayerSave('medium'), workshops: { race: p } };
+    const save = { ...eng.newPlayerSave(2), workshops: { race: p } };
     expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 
   it('creates a progress with a full board when missing and leaves the save untouched', () => {
-    const save = deepFreeze(eng.newPlayerSave('medium'));
+    const save = deepFreeze(eng.newPlayerSave(2));
     expect(eng.progressOf(save, 'race').active.length).toBe(3);
     expect(save.workshops.race).toBeUndefined();
   });
@@ -636,7 +636,7 @@ describe('saves', () => {
       version: 2, reading: 'bogus', lastWorkshop: 'nope',
       workshops: {
         race: {
-          ...p, easy: true,
+          ...p,
           model: { ...p.model, wheels: 'wheels.ghost', engine: 'paint.red' },
           bought: ['wheels.racing', 'wheels.racing', 'ghost.part', 'wheels.road', 5], wallet: 3,
           overrides: { 'wheels.mud': 'open', 'ghost.x': 'open', 'engine.big': 'maybe' },
@@ -650,7 +650,7 @@ describe('saves', () => {
       },
     }));
     const s = eng.normalizeSave(raw)!;
-    expect(s.reading).toBe('easy');
+    expect(s.reading).toBe(2);
     expect(s.lastWorkshop).toBeUndefined();
     expect(s.workshops.dino).toBeUndefined();
     const r = s.workshops.race!;
@@ -674,7 +674,7 @@ describe('saves', () => {
       delete legacy.boardColor;
       return [id, legacy];
     }));
-    const save = { ...eng.newPlayerSave('medium'), workshops: { race: {
+    const save = { ...eng.newPlayerSave(2), workshops: { race: {
       ...p, active: [...p.active].reverse(), challenges,
     } } };
     const normalized = eng.normalizeSave(save)!;
@@ -688,7 +688,7 @@ describe('saves', () => {
     const start = fresh();
     const model = { ...eng.defaultModel('race'), wheels: 'wheels.mud' };
     const p = win(buyBuild(start, model), 'st-mud', model, 3);
-    const save = { ...eng.newPlayerSave('hard'), workshops: { race: p }, lastWorkshop: 'race' as const };
+    const save = { ...eng.newPlayerSave(3), workshops: { race: p }, lastWorkshop: 'race' as const };
     expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 });

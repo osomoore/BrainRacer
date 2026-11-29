@@ -12,7 +12,7 @@ export function newAdminChallenges(ctx: PaneContext): boolean {
   const id = ctx.profileId;
   const ws = ctx.workshop;
   if (!ctx.adminMode || !id || !ws) return false;
-  const real = shell.store.player(id) ?? engine.newPlayerSave('medium');
+  const real = shell.store.player(id) ?? engine.newPlayerSave(2);
   shell.sandboxes.rebuild(id, ws, real);
   return true;
 }

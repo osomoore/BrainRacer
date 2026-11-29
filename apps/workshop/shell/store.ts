@@ -43,18 +43,30 @@ export class SaveStore {
     if (this.playersCache?.raw === raw) return this.playersCache.saves;
 
     const saves = new Map<string, string>();
+    let cachedRaw = raw;
     if (raw !== null) {
       let value: unknown;
       try { value = JSON.parse(raw); } catch { value = null; }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
-        for (const [id, v] of Object.entries(value as Record<string, unknown>)) {
+        const players = value as Record<string, unknown>;
+        let migrated = false;
+        for (const [id, v] of Object.entries(players)) {
           const save = engine.normalizeSave(v);
-          if (save) saves.set(id, JSON.stringify(save));
+          if (!save) continue;
+          saves.set(id, JSON.stringify(save));
+          if (typeof (v as { reading?: unknown }).reading === 'string') {
+            players[id] = save;
+            migrated = true;
+          }
+        }
+        if (migrated) {
+          this.write(PLAYERS_KEY, players);
+          cachedRaw = this.readRaw(PLAYERS_KEY);
         }
       }
     }
 
-    this.playersCache = { raw, saves };
+    this.playersCache = { raw: cachedRaw, saves };
     return saves;
   }
 

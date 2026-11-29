@@ -58,14 +58,14 @@ function shopper(cat: WorkshopCatalog, level: ReadingLevel, seed: number, wins: 
 }
 
 it('keeps a READY card through win 9 and the next purchase in the Dino hard seed-1 shopper run', () => {
-  shopper(CATALOGS.dino, 'hard', 1, 9);
+  shopper(CATALOGS.dino, 3, 1, 9);
 });
 
 it('defers a featured starter until there is a vacancy in its category', () => {
   const cat = CATALOGS.dino;
-  const p = newProgress(cat, 1, 'hard');
+  const p = newProgress(cat, 1, 3);
   const byId = (id: string) => cat.variants.find((part) => part.id === id)!;
-  const starters = currencyStarters(cat, p.easy);
+  const starters = currencyStarters(cat, p.starterOnly);
   const nextStarter = starters.findIndex(({ challenge }) => challenge.id === 'dino-start-river');
   const make = (id: string, part: string) => makePracticeChallenge(cat, id, 1, 0, [byId(part)]);
   const ready = make('ready', p.model.color);
@@ -99,7 +99,7 @@ it.each([
   ['AC', ['wheels.road', 'wheels.monster'], ['ready', 'future'], ['ready', 'affordable', 'future']],
 ] as const)('fills the vacancy on a %s board and retains both cards', (_label, parts, before, after) => {
   const cat = { ...CATALOGS.race, scenarios: [], starters: [] };
-  const p = newProgress(cat, 1, 'hard');
+  const p = newProgress(cat, 1, 3);
   for (const part of parts) {
     const variant = cat.variants.find(({ id }) => id === part)!;
     p.challenges[part] = makePracticeChallenge(cat, part, 1, 0, [variant]);
@@ -114,7 +114,7 @@ it.each([
 
 it('keeps all three cards when reading the board after a purchase changes its mix', () => {
   const cat = CATALOGS.race;
-  const fresh = refreshBoard(cat, newProgress(cat, 1, 'hard'));
+  const fresh = refreshBoard(cat, newProgress(cat, 1, 3));
   const bought = purchase(cat, fresh, 'wheels', 'wheels.mud');
   expect(bought.status).toBe('bought');
   expect(refreshBoard(cat, bought.progress)).toEqual(bought.progress);
@@ -122,7 +122,7 @@ it('keeps all three cards when reading the board after a purchase changes its mi
 
 it('uses the complete build cost to decide whether a FUTURE card is possible', () => {
   const cat = { ...CATALOGS.race, scenarios: [], starters: [] };
-  const fresh = newProgress(cat, 1, 'hard');
+  const fresh = newProgress(cat, 1, 3);
   const largestRoute = Math.max(...[...affordability(cat, fresh).routes.values()].map(({ cost }) => cost));
   const dealt = refreshBoard(cat, { ...fresh, wallet: largestRoute });
   expect(categories(cat, dealt)).toEqual(['ready', 'affordable', 'future']);
@@ -145,7 +145,7 @@ it.each(Object.values(CATALOGS))('maintains the board over 60 shopper wins per s
 
 it('repeats owned practice after all single-part and two-part practice keys were used', () => {
   const cat = { ...CATALOGS.race, scenarios: [], starters: [] };
-  let p = newProgress(cat, 1, 'hard');
+  let p = newProgress(cat, 1, 3);
   p.overrides = Object.fromEntries(cat.variants.map(({ id }) => [id, 'locked']));
   const owned = cat.aspects.map(({ starters: [id] }) => cat.variants.find((part) => part.id === id)!);
   const builds = owned.flatMap((part, i) => [[part], ...owned.slice(i + 1).map((other) => [part, other])]);
@@ -174,7 +174,7 @@ it('repeats owned practice after all single-part and two-part practice keys were
 
 it('preserves every card on a full legacy board without READY through reads and purchases', () => {
   const cat = CATALOGS.dino;
-  const p = newProgress(cat, 1, 'hard');
+  const p = newProgress(cat, 1, 3);
   const budget = affordability(cat, p);
   const parts = [...budget.routes].sort((a, b) => b[1].cost - a[1].cost)
     .slice(0, 3).map(([id]) => cat.variants.find((part) => part.id === id)!);

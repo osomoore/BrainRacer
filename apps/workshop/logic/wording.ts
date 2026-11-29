@@ -1,22 +1,21 @@
 import type { Challenge, Leveled, LeveledPhrases, ReadingLevel } from '../core/types';
 
-export const PHRASE_WORD_LIMIT: Record<ReadingLevel, number> = { starter: 5, easy: 6, medium: 8, hard: 12 };
+export const PHRASE_WORD_LIMIT: Record<ReadingLevel, number> = { 1: 5, 2: 8, 3: 12 };
 /** Story lines on cards (two short sentences are fine). */
-export const STORY_WORD_LIMIT: Record<ReadingLevel, number> = { starter: 12, easy: 10, medium: 12, hard: 14 };
+export const STORY_WORD_LIMIT: Record<ReadingLevel, number> = { 1: 12, 2: 12, 3: 14 };
 /** Failure lines after the part names are filled in. */
-export const FAIL_WORD_LIMIT: Record<ReadingLevel, number> = { starter: 14, easy: 12, medium: 14, hard: 16 };
+export const FAIL_WORD_LIMIT: Record<ReadingLevel, number> = { 1: 14, 2: 14, 3: 16 };
 export const wordCount = (s: string): number => s.trim().split(/\s+/).filter(Boolean).length;
 
 export function readingLines(bank: LeveledPhrases | undefined, reading: ReadingLevel): readonly string[] | undefined {
   const lines = bank?.[reading];
-  if (lines?.length) return lines;
-  return reading === 'starter' && bank?.easy?.length ? bank.easy : undefined;
+  return lines?.length ? lines : undefined;
 }
 
-export const readingText = (text: Leveled, reading: ReadingLevel): string => text[reading] ?? text.easy;
+export const readingText = (text: Leveled, reading: ReadingLevel): string => text[reading];
 
 export const challengeTitle = (challenge: Challenge, reading: ReadingLevel): string =>
-  reading === 'starter' ? challenge.starterTitle ?? challenge.title : challenge.title;
+  reading === 1 ? challenge.starterTitle ?? challenge.title : challenge.title;
 
 
 export const STARTER_HINT = ['Check {aspect}.', 'Go to {aspect}.'] as const;

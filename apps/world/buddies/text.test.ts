@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUDDY_KINDS, buddyName } from '../../../shared/buddies/catalog';
-import { READING_LEVELS } from '../../workshop/core/types';
+import { READING_LEVELS } from '../core/types';
 import { wordCount } from '../../workshop/logic/wording';
 import { QUESTS } from '../config';
 import { questStarterWordProblems } from '../quests/words';

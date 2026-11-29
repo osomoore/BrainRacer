@@ -16,9 +16,9 @@ function result(card: Challenge, failed: string[] = [], endStage = card.stages.l
 }
 
 function player(): PlayerSave {
-  return { ...engine.newPlayerSave('hard'), workshops: {
-    race: engine.progressOf(engine.newPlayerSave('hard'), 'race'),
-    dino: engine.progressOf(engine.newPlayerSave('hard'), 'dino'),
+  return { ...engine.newPlayerSave(3), workshops: {
+    race: engine.progressOf(engine.newPlayerSave(3), 'race'),
+    dino: engine.progressOf(engine.newPlayerSave(3), 'dino'),
   } };
 }
 
@@ -127,7 +127,7 @@ describe('Workshop learning record', () => {
     expect(recent[0]).toBe(11);
     const race = save.workshops.race!;
     const id = testCard(race).id;
-    const loaded = engine.normalizeSave({ ...save, reading: 'easy' })!;
+    const loaded = engine.normalizeSave({ ...save, reading: 1 })!;
     expect(loaded.workshops.race!.learning?.[id]).toMatchObject({ tries: 155, firstTryAt: 1 });
     expect(loaded.workshops.race!.learning?.[id].failedChecks).toHaveLength(155);
   });

@@ -50,7 +50,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[]): RoomLa
     const top = 110, ys = [225, 430, 635, 840];
     const lx = 190, rx = size.w - 190;
     if (aspects.length <= WS_ROOM.fewStations) {
-      // Starter/Easy: three rows on each side leave a wide, clear channel for the model.
+      // Level 1: three rows on each side leave a wide, clear channel for the model.
       for (const y of [225, 420, 615]) slots.push({ x: rx, y }, { x: lx, y });
     } else {
     // clockwise from the top: two on the top wall, four down the right side, four up the left side
@@ -60,7 +60,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[]): RoomLa
     }
   } else {
     const lx = WS_ROOM.tallRoom.stationInset, rx = size.w - lx;
-    // Starter/Easy: three rows on each side leave the central model, buddy, and Test clear.
+    // Level 1: three rows on each side leave the central model, buddy, and Test clear.
     const rows = aspects.length <= WS_ROOM.fewStations ? WS_ROOM.tallRoom.starterRows : WS_ROOM.tallRoom.fullRows;
     for (const y of rows) slots.push({ x: lx, y }, { x: rx, y });
   }

@@ -70,9 +70,9 @@ describe('Starter/Easy shop prices in the shipped catalogs', () => {
     ['dino', 'claws', 'claws.digging'], ['dino', 'tail', 'tail.heavy'],
   ] as const)('raises %s %s prices to 6, 8, 10 ... only in Starter/Easy', (workshop, aspect, variant) => {
     const cat = CATALOGS[workshop];
-    const easy = newProgress(cat, undefined, 'easy');
-    const starter = newProgress(cat, undefined, 'starter');
-    const medium = newProgress(cat, undefined, 'medium');
+    const easy = newProgress(cat, undefined, 1);
+    const starter = newProgress(cat, undefined, 1);
+    const medium = newProgress(cat, undefined, 2);
     const normalPrice = priceOf(cat, variant);
     expect(normalPrice).toBeGreaterThan(0); // legacy two-argument pricing stays normal
     const order = [cat.aspects.find((item) => item.id === aspect)!.starters[1],
@@ -98,7 +98,7 @@ describe('Starter/Easy shop prices in the shipped catalogs', () => {
   it('leaves every other aspect at its normal price during Starter/Easy', () => {
     for (const workshop of ['race', 'dino'] as const) {
       const cat = CATALOGS[workshop];
-      const easy = newProgress(cat, undefined, 'easy');
+      const easy = newProgress(cat, undefined, 1);
       const normalAspect = workshop === 'race' ? 'wheels' : 'color';
       const variant = cat.unlockOrder.find((id) => cat.variants.find((v) => v.id === id)?.aspect === normalAspect)!;
       expect(priceOf(cat, variant, easy)).toBe(3);

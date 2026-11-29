@@ -58,7 +58,7 @@ describe.each(Object.values(CATALOGS))('$title success reasons', (cat) => {
       if (found) break;
     }
     expect(found, 'catalog should provide a named recipe alternative').toBeDefined();
-    const line = successReasons(cat, found!.challenge, found!.result, 'easy')[0];
+    const line = successReasons(cat, found!.challenge, found!.result, 2)[0];
     for (const id of found!.result.requirements[0].parts!) {
       const fullName = cat.variants.find((variant) => variant.id === id)!.name;
       expect(line).toContain(cat.successPartNames?.[id] ?? fullName);
@@ -68,14 +68,14 @@ describe.each(Object.values(CATALOGS))('$title success reasons', (cat) => {
   it('uses a quality reason for stat success without inventing a part', () => {
     const challenge = oneRequirement(cat);
     const req = challenge.stages[0].requirements[0];
-    const line = successReasons(cat, challenge, resultFor(challenge, 'stat'), 'medium')[0];
-    expect(cat.successPhrases![req.facet].quality.medium).toContain(line);
+    const line = successReasons(cat, challenge, resultFor(challenge, 'stat'), 2)[0];
+    expect(cat.successPhrases![req.facet].quality[2]).toContain(line);
     for (const variant of cat.variants) expect(line).not.toContain(variant.name);
   });
 
   it('returns no reasons for a failed run', () => {
     const challenge = oneRequirement(cat);
-    expect(successReasons(cat, challenge, { ...resultFor(challenge), passed: false }, 'easy')).toEqual([]);
+    expect(successReasons(cat, challenge, { ...resultFor(challenge), passed: false }, 1)).toEqual([]);
   });
 
   it('keeps the two highest levels and breaks ties in challenge order', () => {
@@ -95,10 +95,9 @@ describe.each(Object.values(CATALOGS))('$title success reasons', (cat) => {
         const phrase = phraseBanks[facet.id]!;
         const qualityByLevel: Record<number, LeveledPhrases> = {};
         for (const level of [1, 2, 3]) qualityByLevel[level] = {
-          starter: ['You did it!', 'A smart fix!'],
-          easy: [`facet${i}-level${level}-one`, `facet${i}-level${level}-two`],
-          medium: [`facet${i}-level${level}-one`, `facet${i}-level${level}-two`],
-          hard: [`facet${i}-level${level}-one`, `facet${i}-level${level}-two`],
+          1: ['You did it!', 'A smart fix!'],
+          2: [`facet${i}-level${level}-one`, `facet${i}-level${level}-two`],
+          3: [`facet${i}-level${level}-one`, `facet${i}-level${level}-two`],
         };
         return [facet.id, { ...phrase, qualityByLevel }];
       })),
@@ -108,7 +107,7 @@ describe.each(Object.values(CATALOGS))('$title success reasons', (cat) => {
       requirements: c.stages[0].requirements.map((req) => ({ id: req.id, passed: true, reached: true, route: 'stat' })),
     });
     const result = makeResult(challenge);
-    expect(successReasons(markerCatalog, challenge, result, 'easy')).toEqual([
+    expect(successReasons(markerCatalog, challenge, result, 2)).toEqual([
       expect.stringMatching(/^facet1-level3-/), expect.stringMatching(/^facet2-level2-/),
     ]);
 
@@ -116,7 +115,7 @@ describe.each(Object.values(CATALOGS))('$title success reasons', (cat) => {
       ...challenge,
       stages: [{ ...challenge.stages[0], requirements: challenge.stages[0].requirements.map((req) => ({ ...req, level: 2 })) }],
     };
-    expect(successReasons(markerCatalog, tied, makeResult(tied), 'easy')).toEqual([
+    expect(successReasons(markerCatalog, tied, makeResult(tied), 2)).toEqual([
       expect.stringMatching(/^facet0-level2-/), expect.stringMatching(/^facet1-level2-/),
     ]);
   });
@@ -133,22 +132,22 @@ describe('success reason catalog validation', () => {
 
     const missingLevel = { ...race, successPhrases: { ...race.successPhrases } };
     const phrase = { ...race.successPhrases![facet], quality: { ...race.successPhrases![facet].quality } };
-    delete (phrase.quality as Record<string, unknown>).easy;
+    Reflect.deleteProperty(phrase.quality, 1);
     missingLevel.successPhrases = { ...missingLevel.successPhrases, [facet]: phrase };
-    expect(validateCatalog(missingLevel).join('\n')).toMatch(/success.*\[easy\]/i);
+    expect(validateCatalog(missingLevel).join('\n')).toMatch(/success.*\[1\]/i);
   });
 
   it('rejects over-limit and hard words in success reasons', () => {
     const phrases = { ...race.successPhrases![facet] };
-    const quality = { ...phrases.quality, easy: ['This sentence has far too many words today.', 'It works.'] };
+    const quality = { ...phrases.quality, 1: ['This sentence has far too many words today.', 'It works.'] };
     const bad = {
       ...race,
       successPhrases: { ...race.successPhrases, [facet]: { ...phrases, quality } },
     };
-    expect(validateCatalog(bad).join('\n')).toMatch(/success.*easy/i);
+    expect(validateCatalog(bad).join('\n')).toMatch(/success.*\[1\]/i);
     const hard = {
       ...race,
-      successPhrases: { ...race.successPhrases, [facet]: { ...phrases, quality: { ...phrases.quality, easy: ['This is gooey.', 'It works.'] } } },
+      successPhrases: { ...race.successPhrases, [facet]: { ...phrases, quality: { ...phrases.quality, 2: ['This is gooey.', 'It works.'] } } },
     };
     expect(validateCatalog(hard).join('\n')).toMatch(/hard word/i);
   });

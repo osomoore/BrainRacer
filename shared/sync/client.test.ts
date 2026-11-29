@@ -13,7 +13,7 @@ const URL = 'https://family.test';
 const ID = 'juniper';
 
 function baseProfile(): ProfileSnapshot {
-  const workshop = engine.newPlayerSave('medium');
+  const workshop = engine.newPlayerSave(2);
   workshop.workshops.race = engine.progressOf(workshop, 'race');
   return { profile: { id: ID, name: 'June', createdAt: 10 }, racer: {}, workshop };
 }

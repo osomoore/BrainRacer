@@ -4,7 +4,7 @@ import { AdminSandboxes, sandboxSave } from './sandboxes';
 
 describe('AdminSandboxes', () => {
   it('builds once per profile+workshop, rebuilds on demand, never touches the real save', () => {
-    const real = engine.newPlayerSave('medium');
+    const real = engine.newPlayerSave(2);
     const before = JSON.stringify(real);
     const sb = new AdminSandboxes();
     const a = sb.get('p1', 'race', real);
@@ -23,10 +23,10 @@ describe('AdminSandboxes', () => {
     expect(sb.nextSeed()).not.toBe(sb.nextSeed());
   });
   it('sandboxSave swaps only the workshop progress', () => {
-    const real = engine.newPlayerSave('hard');
+    const real = engine.newPlayerSave(3);
     const prog = engine.newProgress('race');
     const s = sandboxSave(real, 'race', prog);
-    expect(s.reading).toBe('hard');
+    expect(s.reading).toBe(3);
     expect(s.workshops.race).toBe(prog);
     expect(real.workshops.race).toBeUndefined();
   });

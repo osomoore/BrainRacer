@@ -6,7 +6,8 @@ import Phaser from 'phaser';
 import { checkGateAnswer, appendGateDigit, makeGateQuestion, type GateQuestion } from '../../../../shared/adminGate';
 import { listProfiles } from '../../../../shared/profiles';
 import { STAGE, WS_ADMIN, WS_RULES, WS_UI } from '../../config';
-import { READING_LABEL, READING_LEVELS, WORKSHOP_IDS, type PlayerSave, type ReadingLevel, type VariantOverride, type WorkshopId } from '../../core/types';
+import { READING_LEVELS, WORKSHOP_IDS, type PlayerSave, type ReadingLevel, type VariantOverride, type WorkshopId } from '../../core/types';
+import { READING_LABEL } from '../../content/readingLevels';
 import { engine } from '../../logic';
 import { Button } from '../../ui/Button';
 import { Confirm } from '../../ui/Confirm';
@@ -138,14 +139,14 @@ export class AdminScene extends Phaser.Scene {
         rows.push({ kind: 'note', label: 'This player has not entered the workshop yet.' });
       } else {
         rows.push({
-          kind: 'value', label: 'Reading level', value: save.reading,
-          options: READING_LEVELS.map((l) => ({ id: l, label: READING_LABEL[l] })),
-          set: (id) => this.mutate(v, (s) => ({ ...s, reading: id as ReadingLevel }), undefined, true),
+          kind: 'value', label: 'Reading level', value: String(save.reading),
+          options: READING_LEVELS.map((l) => ({ id: String(l), label: READING_LABEL[l] })),
+          set: (id) => this.mutate(v, (s) => ({ ...s, reading: Number(id) as ReadingLevel }), undefined, true),
         });
       }
       rows.push({ kind: 'action', label: 'Progress report', tag: '>', run: () => {
         const player = listProfiles().find(profile => profile.id === v.profile);
-        if (player) openProgressReport(this.realSave(player.id) ?? engine.newPlayerSave('medium'), {
+        if (player) openProgressReport(this.realSave(player.id) ?? engine.newPlayerSave(2), {
           playerName: player.name,
           onClose: () => this.parentPanelClosed(),
         });
@@ -160,7 +161,7 @@ export class AdminScene extends Phaser.Scene {
       } });
       rows.push({ kind: 'action', label: 'Back', run: () => this.pop() });
     } else if (v.kind === 'workshop') {
-      const save = this.realSave(v.profile) ?? engine.newPlayerSave('medium');
+      const save = this.realSave(v.profile) ?? engine.newPlayerSave(2);
       const progress = engine.progressOf(save, v.ws);
       const grant = WS_RULES.adminCurrencyGrant;
       rows.push({ kind: 'action', label: `Add +${grant} ${v.ws === 'race' ? 'coins' : 'Bio Juice'} (wallet: ${progress.wallet})`, run: () => this.mutate(v, (s) => {
@@ -204,7 +205,7 @@ export class AdminScene extends Phaser.Scene {
   private mutate(v: View, f: (s: PlayerSave) => PlayerSave, msg?: string, keep = false): void {
     if (v.kind !== 'workshop' && v.kind !== 'player') return;
     if (!listProfiles().some((p) => p.id === v.profile)) { this.stack = []; this.show({ kind: 'main' }); return; }
-    const save = this.realSave(v.profile) ?? engine.newPlayerSave('medium');
+    const save = this.realSave(v.profile) ?? engine.newPlayerSave(2);
     shell.store.setPlayer(v.profile, f(save));
     this.show(v, keep);
     if (msg) showBanner(this, { x: STAGE.w / 2, y: 980, text: msg, depth: 1000 });

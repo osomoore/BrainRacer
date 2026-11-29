@@ -1,11 +1,11 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
 import { CHALLENGE_RULES_VERSION, WS_RULES } from '../config';
 import type {
-  Challenge, ChallengeId, CompletedInfo, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
+  Challenge, ChallengeId, CompletedInfo, Leveled, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
   WorkshopId, WorkshopProgress,
 } from '../core/types';
-import { READING_LEVELS, WORKSHOP_IDS } from '../core/types';
-import { easyFlag } from './aspects';
+import { WORKSHOP_IDS } from '../core/types';
+import { starterAspectFlag } from './aspects';
 import { index } from './catalogIndex';
 import { sanitizeModel } from './available';
 import { affordability } from './affordability';
@@ -16,6 +16,26 @@ import { capRecentTries, validLearningEntry, validLearningId, validLearningTry }
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function savedReadingLevel(value: unknown): ReadingLevel | undefined {
+  switch (value) {
+    case 1: case 'starter': return 1;
+    case 2: case 'easy': case 'medium': return 2;
+    case 3: case 'hard': return 3;
+    default: return undefined;
+  }
+}
+
+/** Completed cards keep their saved copy, including the old Starter fallback. */
+function normalizeCardText(raw: unknown): Leveled {
+  const text = isObj(raw) ? raw : {};
+  const string = (key: string): string | undefined => typeof text[key] === 'string' ? text[key] : undefined;
+  return {
+    1: string('1') ?? string('starter') ?? string('easy') ?? '',
+    2: string('2') ?? string('medium') ?? string('easy') ?? '',
+    3: string('3') ?? string('hard') ?? string('easy') ?? '',
+  };
+}
 
 export function newPlayerSave(reading: ReadingLevel, buddySeed?: number): PlayerSave {
   return buddySeed === undefined ? { version: 2, reading, workshops: {} } : { version: 2, reading, workshops: {}, buddySeed };
@@ -75,6 +95,11 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     for (const [k, v] of Object.entries(raw.challenges)) {
       if (!validChallenge(v, k, cat.id)) continue;
       const challenge = JSON.parse(JSON.stringify(v)) as Challenge;
+      challenge.intro = normalizeCardText(challenge.intro);
+      for (const stage of challenge.stages) for (const req of stage.requirements) {
+        req.text = normalizeCardText(req.text);
+        req.hint.text = normalizeCardText(req.hint.text);
+      }
       const color = challenge.boardColor;
       if (typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color >= WS_RULES.boardSize) {
         delete challenge.boardColor;
@@ -132,7 +157,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   sortBoard(out, affordability(cat, out));
   // Rules changed (or the number of aspects in play changed) since this workshop was saved:
   // don't migrate open cards, re-deal them.
-  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION || !!raw.easy !== !!easyFlag(reading).easy) return redeal(cat, out);
+  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION || !!raw.starterOnly !== (reading === 1)) return redeal(cat, out);
   return out;
 }
 
@@ -152,7 +177,7 @@ function redeal(cat: WorkshopCatalog, p: WorkshopProgress): WorkshopProgress {
 
 export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>>, raw: unknown): PlayerSave | null {
   if (!isObj(raw) || raw.version !== 2) return null;
-  const reading = (READING_LEVELS as readonly unknown[]).includes(raw.reading) ? (raw.reading as ReadingLevel) : 'easy';
+  const reading = savedReadingLevel(raw.reading) ?? 2;
   const save = newPlayerSave(reading, isNum(raw.buddySeed) ? raw.buddySeed : undefined);
   if (isObj(raw.workshops)) {
     for (const id of WORKSHOP_IDS) {
@@ -169,10 +194,10 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
 export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProgress {
   const saved = save.workshops[cat.id];
   if (!saved) return refreshBoard(cat, newProgress(cat, save.buddySeed, save.reading));
-  // The reading level changed since the cards were dealt: Easy and Medium/Hard use different aspects.
-  if (!!saved.easy !== !!easyFlag(save.reading).easy) {
-    const { easy: _easy, ...rest } = saved;
-    return redeal(cat, { ...rest, ...easyFlag(save.reading) });
+  // Re-deal when a level change alters the aspects in play.
+  if (!!saved.starterOnly !== (save.reading === 1)) {
+    const { starterOnly: _starterOnly, ...rest } = saved;
+    return redeal(cat, { ...rest, ...starterAspectFlag(save.reading) });
   }
   return refreshBoard(cat, saved);
 }

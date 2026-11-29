@@ -7,19 +7,19 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
-export const CHALLENGE_RULES_VERSION = 14;
+export const CHALLENGE_RULES_VERSION = 15;
 
-/** Parts whose prices are higher while a workshop is in Starter/Easy progress. */
+/** Parts whose prices are higher while a workshop is in level 1 progress. */
 export const WS_STARTER_PRICE_ASPECTS: Readonly<Record<string, readonly string[]>> = {
   race: ['springs', 'body'],
   dino: ['claws', 'tail'],
 };
 
 /**
- * Starter and Easy share these six aspects per workshop. The others stay pinned to their first starter;
- * parts bought there are kept and return on Medium and Hard.
+ * Level 1 shows these six aspects per workshop. The others stay pinned to their first starter;
+ * parts bought there are kept and return on levels 2 and 3.
  */
-export const WS_EASY_ASPECTS: Readonly<Record<string, readonly string[]>> = {
+export const WS_STARTER_ASPECTS: Readonly<Record<string, readonly string[]>> = {
   race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body'],
   dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail'],
 };
@@ -29,7 +29,7 @@ export const WS_RULES = {
   boardSize: 3,
   startWallet: 4,
   basePrice: 2,
-  /** Starter/Easy prices for WS_STARTER_PRICE_ASPECTS parts: start + step x shop index (6, 8, 10, 12 ...). */
+  /** Level-1 prices for WS_STARTER_PRICE_ASPECTS parts: start + step x shop index (6, 8, 10, 12 ...). */
   starterPriceStart: 6,
   starterPriceStep: 2,
   /** Price of the shop-order index i >= 1 is priceStep x i (index 0 costs basePrice): 2, 3, 6, 9, 12 ... */
@@ -99,10 +99,9 @@ export const WS_UI = {
   adminPill: { inset: 5, h: 40, padX: 16, font: 28 },
   /** Reading-level sample sentences (profile creation / reading screens). */
   readingSamples: {
-    starter: 'Hop in!',
-    easy: 'The red car can go.',
-    medium: 'Build a car that can cross the muddy field.',
-    hard: 'Equip your vehicle with enough traction to cross slippery ground.',
+    1: 'Hop in!',
+    2: 'Build a car that can cross the muddy field.',
+    3: 'Equip your vehicle with enough traction to cross slippery ground.',
   },
   /** Public-beta notice on the title screen (grown-ups read it; never shown during runs). */
   beta: {

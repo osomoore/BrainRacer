@@ -13,7 +13,7 @@ import { flatChecks } from './util';
 export interface SimOptions {
   maxSteps?: number;
   seed?: number;
-  /** Reading level to play at (Easy trims the aspects). Default: every aspect. */
+  /** Reading level to play at (level 1 trims the aspects). Default: every aspect. */
   level?: ReadingLevel;
 }
 

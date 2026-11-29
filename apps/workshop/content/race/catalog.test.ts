@@ -88,7 +88,7 @@ describe('race catalog structure', () => {
   });
 
   it('offers the World extras after the earlier Extra purchases and equips their tags', () => {
-    const progress = { ...newProgress(C, undefined, 'medium'), wallet: 18 };
+    const progress = { ...newProgress(C, undefined, 2), wallet: 18 };
     const earlier = ['extra.rocket', 'extra.snorkel', 'extra.winch', 'extra.floats', 'extra.spoiler'];
     const ready = { ...progress, bought: earlier };
     const initialTags = computeModel(C, progress.model).tags;
@@ -250,11 +250,11 @@ describe('race phrases', () => {
     }
   });
 
-  it('sentences are well formed; Easy <= 6 words, Medium <= 8, Hard <= 12', () => {
+  it('sentences are well formed; level 2 <= 8 words, level 3 <= 12', () => {
     for (const p of C.facetPhrases) {
       const all = [...p.requirement.flatMap((row) => READING_LEVELS.flatMap((r) => [...row[r]])), ...READING_LEVELS.flatMap((r) => [...p.hint[r]])];
       for (const s of all) expect(s, s).toMatch(/^[A-Z].*[.!?]$/);
-      for (const row of p.requirement) for (const [r, max] of [['easy', 6], ['medium', 8], ['hard', 12]] as const) {
+      for (const row of p.requirement) for (const [r, max] of [[2, 8], [3, 12]] as const) {
         for (const s of row[r]) expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(max);
       }
     }

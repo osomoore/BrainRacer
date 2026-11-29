@@ -10,7 +10,7 @@ async function openReport(page: Page, viewport: { width: number; height: number 
   await page.waitForFunction(() => (window as any).__ws?.state().scene === 'title', null, { timeout: 30_000 });
   await page.evaluate(() => {
     const w = (window as any).__ws;
-    let save = w.engine.newPlayerSave('easy');
+    let save = w.engine.newPlayerSave(2);
     for (const ws of ['race', 'dino']) {
       const p = w.engine.progressOf(save, ws);
       const seed = Object.values(p.challenges).find((challenge: any) => !challenge.stages.some((stage: any) => stage.scenario === 'practice'));

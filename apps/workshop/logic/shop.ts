@@ -5,7 +5,7 @@ import type { AspectId, VariantId, WorkshopCatalog, WorkshopProgress } from '../
 import { visibleAspectIds } from './aspects';
 import { index } from './catalogIndex';
 
-type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'easy'>;
+type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'starterOnly'>;
 
 function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
   const a = cat.aspects.find((item) => item.id === aspect);
@@ -15,13 +15,13 @@ function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
 }
 
 /** Fixed price of a variant: basePrice for index 0, then priceStep x index (2, 3, 6, 9, 12 ...). Owned starters are free (0). */
-export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'easy'>): number {
+export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'starterOnly'>): number {
   const aspect = index(cat).variantById.get(variant)?.aspect;
   if (!aspect) return 0;
   const i = aspectOrder(cat, aspect).indexOf(variant);
   if (i < 0) return 0;
   const starterAspects = WS_STARTER_PRICE_ASPECTS[cat.id] ?? [];
-  if (progress?.easy && starterAspects.includes(aspect)) return WS_RULES.starterPriceStart + WS_RULES.starterPriceStep * i;
+  if (progress?.starterOnly && starterAspects.includes(aspect)) return WS_RULES.starterPriceStart + WS_RULES.starterPriceStep * i;
   return i === 0 ? WS_RULES.basePrice : WS_RULES.priceStep * i;
 }
 

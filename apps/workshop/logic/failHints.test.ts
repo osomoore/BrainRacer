@@ -41,30 +41,30 @@ describe('failure part choice', () => {
 
 describe('failure lines', () => {
   it('fill in part names the way a sentence reads them', () => {
-    expect(fillParts(race, 'Get {parts} to pass.', ['size.small', 'engine.electric'], 'starter')).toBe('Get the Small car size and an Electric Motor to pass.');
-    expect(fillParts(race, 'You needed {parts} to grip the mud.', ['wheels.mud'], 'easy')).toBe('You needed Mud Tires to grip the mud.');
-    expect(fillParts(race, '{parts} would grip the mud.', ['wheels.mud', 'body.jeep'], 'medium')).toBe('Mud Tires and a Jeep would grip the mud.');
-    expect(fillParts(race, 'You needed {parts}.', ['size.small'], 'easy')).toBe('You needed the Small car size.');
-    expect(fillParts(race, 'You needed {parts}.', ['engine.electric'], 'easy')).toBe('You needed an Electric Motor.');
+    expect(fillParts(race, 'Get {parts} to pass.', ['size.small', 'engine.electric'], 1)).toBe('Get the Small car size and an Electric Motor to pass.');
+    expect(fillParts(race, 'You needed {parts} to grip the mud.', ['wheels.mud'], 1)).toBe('You needed Mud Tires to grip the mud.');
+    expect(fillParts(race, '{parts} would grip the mud.', ['wheels.mud', 'body.jeep'], 2)).toBe('Mud Tires and a Jeep would grip the mud.');
+    expect(fillParts(race, 'You needed {parts}.', ['size.small'], 1)).toBe('You needed the Small car size.');
+    expect(fillParts(race, 'You needed {parts}.', ['engine.electric'], 1)).toBe('You needed an Electric Motor.');
   });
 
   it('name the first parts and "more" when the whole list is too long', () => {
     const line = fillParts(race, 'You needed {parts} today.',
-      ['engine.efficient', 'size.tiny', 'paint.rainbow', 'body.sports'], 'easy');
-    expect(line).toBe('You needed an Efficient Engine, the Tiny car size, and more today.');
-    expect(line.split(/\s+/).length).toBeLessThanOrEqual(12);
+      ['engine.efficient', 'size.tiny', 'paint.rainbow', 'body.sports'], 2);
+    expect(line).toBe('You needed an Efficient Engine, the Tiny car size, Rainbow paint, and more today.');
+    expect(line.split(/\s+/).length).toBeLessThanOrEqual(14);
   });
 
   it.each(['flat', 'big', 'sharp', 'mega'])('omits the article for %s teeth', (kind) => {
     const dino = CATALOGS.dino;
     const part = dino.variants.find((v) => v.id === 'teeth.' + kind)!;
-    expect(fillParts(dino, 'You needed {parts}.', [part.id], 'easy')).toBe('You needed ' + part.name + '.');
+    expect(fillParts(dino, 'You needed {parts}.', [part.id], 1)).toBe('You needed ' + part.name + '.');
   });
 
   it('practice cards show a direct Starter instruction and a situation at later levels', () => {
-    expect(practiceStory(race, 'extra.winch', 'starter')).toBe('Try a Winch on it.');
+    expect(practiceStory(race, 'extra.winch', 1)).toBe('Try a Winch on it.');
     for (const r of READING_LEVELS) {
-      if (r !== 'starter') expect(practiceStory(race, 'extra.winch', r)).toBe('A friend is stuck in the mud. They need help.');
+      if (r !== 1) expect(practiceStory(race, 'extra.winch', r)).toBe('A friend is stuck in the mud. They need help.');
     }
   });
 });
@@ -91,7 +91,7 @@ describe('hint memory', () => {
     const solution = solve(race, pinned, new Set(race.variants.map((v) => v.id)));
     expect(solution).not.toBeNull();
     expect(evaluate(race, solution!.build, challenge).passed).toBe(true);
-    expect(failLines(race, challenge, notes, 'easy').join(' ')).not.toContain('Racing Tires');
+    expect(failLines(race, challenge, notes, 1).join(' ')).not.toContain('Racing Tires');
     for (const id of parts) expect(Object.values(solution!.build)).toContain(id);
   });
 
@@ -134,7 +134,7 @@ describe('hint memory', () => {
       expect(blocks.filter((b) => b.kind === 'hint').map((b) => b.text)).toEqual(lines);
     }
     // The same notes come back from the save.
-    const saved = eng.normalizeSave(JSON.parse(JSON.stringify({ ...eng.newPlayerSave('medium'), workshops: { race: p } })))!;
+    const saved = eng.normalizeSave(JSON.parse(JSON.stringify({ ...eng.newPlayerSave(2), workshops: { race: p } })))!;
     expect(saved.workshops.race!.failHints?.[id]).toEqual(notes);
     // A win clears them.
     const won = eng.recordWin('race', p, id, winning(p, c), 1).progress;
@@ -155,7 +155,7 @@ describe('hint memory', () => {
     p = eng.recordFail('race', p, id);
     expect(p.failHints?.[id]?.length).toBeGreaterThan(0);
     const old = { ...p, rulesVersion: CHALLENGE_RULES_VERSION - 1 };
-    const save = eng.normalizeSave(JSON.parse(JSON.stringify({ ...eng.newPlayerSave('easy'), workshops: { race: old } })))!;
+    const save = eng.normalizeSave(JSON.parse(JSON.stringify({ ...eng.newPlayerSave(1), workshops: { race: old } })))!;
     const q = save.workshops.race!;
     expect(q.rulesVersion).toBe(CHALLENGE_RULES_VERSION);
     expect(q.failHints ?? {}).toEqual({});

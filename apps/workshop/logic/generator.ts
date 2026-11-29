@@ -28,7 +28,7 @@ export interface GenParams {
   /** Board shop rules: reject candidates outside the requested cost band. */
   accepts?: (checks: readonly Check[]) => boolean;
   fallback?: boolean;
-  /** Optional facet-level filter (Easy: only requirements whose listed fixes use shown stations). */
+  /** Optional facet-level filter (level 1: only requirements whose listed fixes use shown stations). */
   facetOk?: (facet: FacetDef, level: number) => boolean;
 }
 

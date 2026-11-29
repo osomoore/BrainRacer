@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Requirement, Stage, StageResult } from '../../core/types';
 import { facetPlays, orderPlays, planRun, playsUntilGag } from './plan';
 
-const req = (id: string, facet: string, level: number): Requirement => ({ id, facet, level, checks: [], text: { easy: '', medium: '', hard: '' }, hint: { aspect: 'x', text: { easy: '', medium: '', hard: '' } } });
+const req = (id: string, facet: string, level: number): Requirement => ({ id, facet, level, checks: [], text: { 1: '', 2: '', 3: '' }, hint: { aspect: 'x', text: { 1: '', 2: '', 3: '' } } });
 const rocks: Stage = { scenario: 'rocks', view: 'side', params: { 'rocks.tough': 2, 'rocks.clearance': 1, 'rocks.log': 1 }, requirements: [req('s0r0', 'rocks.tough', 2), req('s0r1', 'rocks.clearance', 1), req('s0r2', 'rocks.log', 1)] };
 const top: Stage = { scenario: 'turn', view: 'top', params: { 'turn.handling': 1 }, requirements: [req('s1r0', 'turn.handling', 1)] };
 

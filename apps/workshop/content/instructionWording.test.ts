@@ -17,7 +17,7 @@ const SETTING_NAMES = ['Farmer Jo', 'Red Parade', 'Green Parade'];
 const NICKNAMES = /\b(?:coats?|fluff(?:y)?|big feet|stripes thing|pointy teeth|springy legs|giant wheels|strong jaw|flat tail|hook on a rope|breath(?:e|ing) through a tube)\b/gi;
 const PART_ADVICE = /(?:^|\b(?:so|and|then)\s+)(?:add|change|check|drop|equip|find|fit|get|keep|look|lose|pick|put|remove|replace|skip|swap|take|try|use|wear)\b|\b(?:need(?:s|ed)?|should|must|would help|too (?:hot|warm))\b/i;
 const FIX_COMMAND = /(?:^|[.!?]\s+)(?:add|change|check|drop|equip|fit|leave off|pick|put on|remove|replace|swap|take off|try|use|wear)\b/i;
-const STORY_LEVELS = ['easy', 'medium', 'hard'] as const;
+const STORY_LEVELS = [2, 3] as const;
 const ORDINARY_WORDS = new Set(['big', 'blue', 'body', 'bumper', 'car', 'claws', 'color', 'engine', 'extra', 'flying',
   'gears', 'green', 'head', 'huge', 'legs', 'medium', 'moving', 'orange', 'paint', 'purple', 'rainbow', 'round',
   'shape', 'size', 'small', 'springs', 'standing', 'swimming', 'tail', 'teeth', 'tiny', 'van', 'wheels']);
@@ -62,7 +62,7 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
     expect(problems).toEqual([]);
   });
 
-  it('keeps parts, stations and fix commands off Easy through Hard cards before a try', () => {
+  it('keeps parts, stations and fix commands off level-2 and level-3 cards before a try', () => {
     const names = allLabelNames(cat);
     const labels = namePattern(names);
     // Ordinary words such as "small" and "car" can describe the setting in lowercase.
@@ -98,26 +98,24 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
     expect(copy.filter((line) => !line.match(labels))).toEqual([]);
   });
 
-  it('names only visible shop parts or stations in fallback hints on dealable Starter and Easy cards', () => {
+  it('names only visible shop parts or stations in fallback hints on dealable level-1 cards', () => {
     const shown = new Set(aspectIdsAt(cat, true));
     const hidden = new Set([
       ...cat.aspects.filter((a) => !shown.has(a.id)).map((a) => a.label),
       ...cat.variants.filter((v) => !shown.has(v.aspect)).map((v) => v.name),
     ]);
     const labels = namePattern(allLabelNames(cat));
-    const allowed = available(cat, { easy: true, bought: cat.variants.map((v) => v.id), overrides: {} });
+    const allowed = available(cat, { starterOnly: true, bought: cat.variants.map((v) => v.id), overrides: {} });
     const problems: string[] = [];
     for (const { id: scenario, facets } of cat.scenarios) for (const facet of facets) {
       const phrases = cat.facetPhrases.find(({ facet: id }) => id === facet.id);
       for (const level of facet.levels) {
         const spec = { stages: [{ scenario, facets: [{ facet: facet.id, level }] }] };
         if (!solvable(cat, specChecks(cat, spec), allowed)) continue;
-        for (const reading of ['starter', 'easy'] as const) {
-          const hints = shown.has(facet.hintAspect) ? phrases?.hint[reading] ?? [] : [];
-          for (const line of hints) {
-            const missing = (line.match(labels) ?? []).filter((name) => hidden.has(name));
-            if (missing.length) problems.push(`${facet.id} ${level} ${reading}: ${missing.join(', ')} in "${line}"`);
-          }
+        const hints = shown.has(facet.hintAspect) ? phrases?.hint[1] ?? [] : [];
+        for (const line of hints) {
+          const missing = (line.match(labels) ?? []).filter((name) => hidden.has(name));
+          if (missing.length) problems.push(`${facet.id} ${level}: ${missing.join(', ')} in "${line}"`);
         }
       }
     }
@@ -154,12 +152,10 @@ it('describes working Dino Lab builds at both hot-sun levels', () => {
   expect(evaluate(cat, { ...slim, extra: 'extra.frill' }, hot).passed).toBe(true);
   const first = warm.stages[0].requirements[0];
   const second = hot.stages[0].requirements[0];
-  for (const reading of ['starter', 'easy'] as const) {
-    expect(first.hint.text[reading]).toContain('Body');
-  }
+  expect(first.hint.text[1]).toContain('Body');
   // Starter stories describe the situation too; the part is named only after a miss.
-  expect(first.text.starter).not.toContain('Slim Body');
-  expect(second.text.starter).not.toContain('Slim Body');
+  expect(first.text[1]).not.toContain('Slim Body');
+  expect(second.text[1]).not.toContain('Slim Body');
   for (const reading of STORY_LEVELS) {
     expect(first.text[reading]).toMatch(/sun/i);
     expect(second.text[reading]).toMatch(/sun/i);

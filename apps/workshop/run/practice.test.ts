@@ -47,7 +47,7 @@ describe.each(WORKSHOPS)('$cat.id practice', ({ cat, scenes }) => {
     const second = model[cat.aspects[1].id];
     const requirements: Requirement[] = [wrong, second].map((id, index) => {
       const aspect = cat.variants.find((v) => v.id === id)!.aspect;
-      const text = { easy: '', medium: '', hard: '' };
+      const text = { 1: '', 2: '', 3: '' };
       return { id: String(index), facet: 'practice.' + aspect, level: 1, checks: [{ kind: 'tag', tag: partTag(id) }],
         text, hint: { aspect, text } };
     });

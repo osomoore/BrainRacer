@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { READING_LEVELS } from '../../workshop/core/types';
+import { READING_LEVELS } from '../core/types';
 import { wordCount } from '../../workshop/logic/wording';
 import { QUESTS } from '../config';
 import { BIOME_IDS, ITEM_IDS } from '../core/types';

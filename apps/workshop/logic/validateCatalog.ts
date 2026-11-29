@@ -20,7 +20,7 @@ export { namedVariants, variantHelps } from './namedFixes';
 const MIN_TIER0_STARTER_ONLY_FACETS = 3;
 const TITLE_WORD_LIMIT = 4;
 const STARTER_GUIDELINE_WORD_LIMIT = 6;
-const LATER_LEVELS = ['easy', 'medium', 'hard'] as const;
+const LATER_LEVELS = [2, 3] as const;
 
 function starterWords(cat: WorkshopCatalog, where: string, line: string, err: (m: string) => void): void {
   for (const word of starterWordProblems(cat, line)) err(`${where}: Starter word "${word}" is not decodable: "${line}"`);
@@ -149,7 +149,7 @@ export function validateCatalog(cat: WorkshopCatalog, opts: ValidateOptions = {}
       const arr = rec?.[r];
       if (!arr || arr.length < 2) err(`${where} [${r}]: needs >= 2 sentences`);
       else if (arr.some((s) => !s || !s.trim())) err(`${where} [${r}]: empty sentence`);
-      if (guideline && r !== 'starter') for (const line of arr ?? []) {
+      if (guideline && r !== 1) for (const line of arr ?? []) {
         const limit = PHRASE_WORD_LIMIT[r];
         if (wordCount(line) > limit) err(`${where} [${r}]: guideline exceeds ${limit} words: "${line}"`);
       }
@@ -249,7 +249,7 @@ function wording(cat: WorkshopCatalog, err: (m: string) => void): void {
     starterWords(cat, where, t, err);
   };
   const completeSentence = (where: string, reading: ReadingLevel, phrase: string): void => {
-    if (reading === 'starter') starterSentence(cat, where, phrase, err);
+    if (reading === 1) starterSentence(cat, where, phrase, err);
     else hard(where, phrase);
     if (!/^[A-Z0-9].*[.!?]$/.test(phrase)) err(`${where}: needs a complete sentence: "${phrase}"`);
     const limit = PHRASE_WORD_LIMIT[reading];
@@ -264,12 +264,11 @@ function wording(cat: WorkshopCatalog, err: (m: string) => void): void {
       return phrases;
     });
     if (rows.some((row) => row.length !== rows[0].length)) err(`${where}: all reading levels need the same number of rows`);
-    const [, easyRows, mediumRows, hardRows] = rows;
-    easyRows.forEach((easy, i) => {
-      const medium = mediumRows[i];
+    const [, mediumRows, hardRows] = rows;
+    mediumRows.forEach((medium, i) => {
       const hard = hardRows[i];
-      if (medium && hard && (wordCount(easy) > wordCount(medium) || wordCount(medium) > wordCount(hard))) {
-        err(`${where} row ${i + 1}: words must go Easy <= Medium <= Hard`);
+      if (hard && wordCount(medium) > wordCount(hard)) {
+        err(`${where} row ${i + 1}: words must go level 2 <= level 3`);
       }
     });
   };
@@ -287,8 +286,8 @@ function wording(cat: WorkshopCatalog, err: (m: string) => void): void {
       sp.title.forEach((t) => title(`scenario ${sc.id} title`, t));
       if (sp.starterTitle?.length !== 1) err(`scenario ${sc.id}: needs one Starter title`);
       for (const t of sp.starterTitle ?? []) starterTitle(`scenario ${sc.id} title`, t);
-      if (!sp.intro.starter || sp.intro.starter.length !== sp.intro.easy.length) err(`scenario ${sc.id}: needs matching Starter intro rows`);
-      for (const line of sp.intro.starter ?? []) completeSentence(`scenario ${sc.id} intro [starter]`, 'starter', line);
+      if (!sp.intro[1] || sp.intro[1].length !== sp.intro[2].length) err(`scenario ${sc.id}: needs matching Starter intro rows`);
+      for (const line of sp.intro[1] ?? []) completeSentence(`scenario ${sc.id} intro [1]`, 1, line);
     }
     for (const f of sc.facets) {
       const success = cat.successPhrases?.[f.id];
@@ -316,7 +315,7 @@ function wording(cat: WorkshopCatalog, err: (m: string) => void): void {
       (ph.title ?? []).forEach((t, i) => title(`facet ${f.id} level ${f.levels[i] ?? i + 1} title`, t));
       if (ph.starterTitle?.length !== f.levels.length) err(`facet ${f.id}: needs one Starter title per level`);
       for (const t of ph.starterTitle ?? []) starterTitle(`facet ${f.id} title`, t);
-      for (const line of ph.hint.starter ?? []) completeSentence(`facet ${f.id} hint [starter]`, 'starter', line);
+      for (const line of ph.hint[1] ?? []) completeSentence(`facet ${f.id} hint [1]`, 1, line);
       ph.requirement.forEach((row, i) => facetRow(cat, f, i, row, err, seenLines, hard));
     }
   }
@@ -338,18 +337,18 @@ function facetRow(cat: WorkshopCatalog, f: FacetDef, i: number, row: Readonly<Re
   err: (m: string) => void, seen: Map<string, string>, hard: (where: string, text: string) => void): void {
   const lv = f.levels[Math.min(i, f.levels.length - 1)];
   const where = `facet ${f.id} level ${lv}`;
-  const n = row.easy?.length ?? 0;
+  const n = row[2]?.length ?? 0;
   if (READING_LEVELS.some((r) => (row[r]?.length ?? 0) !== n)) err(`${where}: all reading levels need the same number of rows`);
   const checks = f.check(lv);
   for (let k = 0; k < n; k++) {
     const counts = LATER_LEVELS.map((r) => (row[r]?.[k] !== undefined ? wordCount(row[r][k]) : 0));
     if (outOfOrder(counts)) {
-      err(`${where} row ${k + 1}: words must go Easy <= Medium <= Hard (${counts.join(' / ')})`);
+      err(`${where} row ${k + 1}: words must go level 2 <= level 3 (${counts.join(' / ')})`);
     }
   }
   for (const r of READING_LEVELS) (row[r] ?? []).forEach((line, k) => {
     const at = `${where} [${r}] row ${k + 1}`;
-    if (r === 'starter') {
+    if (r === 1) {
       starterSentence(cat, at, line, err);
       const sentences = line.match(/[^.!?]+/g) ?? [];
       if (sentences.some((sentence) => wordCount(sentence) > STARTER_GUIDELINE_WORD_LIMIT)) {
@@ -360,7 +359,7 @@ function facetRow(cat: WorkshopCatalog, f: FacetDef, i: number, row: Readonly<Re
     for (const p of lineProblems(cat, checks, line)) err(`${at}: ${p}: "${line}"`);
     if (!lineFixes(cat, checks, line).length) err(at + ': names no complete build: ' + line);
     // The same short Starter instruction can fit several problems with the same fix.
-    if (r === 'starter') {
+    if (r === 1) {
       if (row[r].indexOf(line) !== k) err(`${at}: duplicate Starter line: "${line}"`);
       return;
     }
@@ -371,15 +370,14 @@ function facetRow(cat: WorkshopCatalog, f: FacetDef, i: number, row: Readonly<Re
 }
 
 /**
- * Story lines (the card text) and failure templates. Stories: complete sentences within STORY_WORD_LIMIT, Easy <=
- * Medium <= Hard in each row, no duplicates. Failure lines are checked after every listed fix of every level is
+ * Story lines (the card text) and failure templates. Stories: complete sentences within STORY_WORD_LIMIT, level 2 <= level 3 in each row, no duplicates. Failure lines are checked after every listed fix of every level is
  * filled in: within FAIL_WORD_LIMIT and naming a part of that fix. Practice stories and failure lines likewise, for
  * every part of every station.
  */
 function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: string, text: string) => void): void {
   const seen = new Map<string, string>();
   const sentence = (where: string, line: string, limit: number): void => {
-    if (where.endsWith('[starter]')) starterSentence(cat, where, line, err);
+    if (where.endsWith('[1]')) starterSentence(cat, where, line, err);
     else hard(where, line);
     if (!/^[A-Z0-9].*[.!?]$/.test(line)) err(`${where}: needs a complete sentence: "${line}"`);
     if (wordCount(line) > limit) err(`${where}: exceeds ${limit} words: "${line}"`);
@@ -390,11 +388,11 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
     else seen.set(line.toLowerCase(), where);
   };
   const ordered = (where: string, bank: LeveledPhrases, count = wordCount): void => {
-    const n = bank.easy?.length ?? 0;
+    const n = bank[2]?.length ?? 0;
     if (READING_LEVELS.some((r) => (bank[r]?.length ?? 0) !== n)) err(`${where}: all reading levels need the same number of rows`);
     for (let k = 0; k < n; k++) {
       const c = LATER_LEVELS.map((r) => (bank[r]?.[k] !== undefined ? count(bank[r][k]) : 0));
-      if (outOfOrder(c)) err(`${where} row ${k + 1}: words must go Easy <= Medium <= Hard (${c.join(' / ')})`);
+      if (outOfOrder(c)) err(`${where} row ${k + 1}: words must go level 2 <= level 3 (${c.join(' / ')})`);
     }
   };
   const templates = (where: string, bank: LeveledPhrases | undefined, token: string): boolean => {
@@ -402,7 +400,7 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
     ordered(where, bank, (t) => wordCount(t.replace(token, '')));
     for (const r of READING_LEVELS) for (const t of bank[r]) {
       if (t.split(token).length !== 2) err(`${where} [${r}]: needs exactly one ${token}: "${t}"`);
-      if (r === 'starter') starterSentence(cat, `${where} [${r}]`, t, err);
+      if (r === 1) starterSentence(cat, `${where} [${r}]`, t, err);
       else unique(`${where} [${r}]`, t);
     }
     return true;
@@ -418,10 +416,10 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
     st.story.forEach((row, i) => {
       const at = `facet ${f.id} level ${f.levels[i] ?? i + 1} story`;
       ordered(at, row);
-      if (!row.starter?.length) err(`${at}: needs a Starter story line`);
+      if (!row[1]?.length) err(`${at}: needs a Starter story line`);
       for (const r of READING_LEVELS) for (const line of row[r] ?? []) {
         sentence(`${at} [${r}]`, line, STORY_WORD_LIMIT[r]);
-        if (r !== 'starter') unique(`${at} [${r}]`, line);
+        if (r !== 1) unique(`${at} [${r}]`, line);
       }
     });
     if (!templates(`facet ${f.id} fail`, st.fail, '{parts}')) continue;
@@ -446,8 +444,8 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
       const line = practiceStory(cat, v.id, r);
       const at = `${where} [${r}]`;
       sentence(at, line, STORY_WORD_LIMIT[r]);
-      if (r === 'starter') {
-        if (bank?.starter?.[0]?.split('{part}').length !== 2) err(`${at}: needs exactly one {part}`);
+      if (r === 1) {
+        if (bank?.[1]?.[0]?.split('{part}').length !== 2) err(`${at}: needs exactly one {part}`);
         namesOne(at, line, [v.id]);
       } else {
         const previous = practiceSentences.get(line);

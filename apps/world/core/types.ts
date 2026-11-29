@@ -3,10 +3,12 @@
  * Pure data types only (no Phaser). World units are pixels; +x right, +y down; angle 0 faces +x.
  * See docs/WORLD.md for the design and package map.
  */
-import type { Model, ReadingLevel, WorkshopId } from '../../workshop/core/types';
+import type { Model, WorkshopId } from '../../workshop/core/types';
 import type { BuddyKind } from '../../../shared/buddies/catalog';
 
-export type { Model, ReadingLevel, WorkshopId };
+export type { Model, WorkshopId };
+export const READING_LEVELS = ['starter', 'easy', 'medium', 'hard'] as const;
+export type ReadingLevel = typeof READING_LEVELS[number];
 
 // ---------------------------------------------------------------------------------------------
 // Hexes and biomes

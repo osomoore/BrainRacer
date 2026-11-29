@@ -1,15 +1,16 @@
-import { BIOME_IDS, ITEM_IDS, QUEST_SLOTS, QUEST_TARGET_KINDS, type ActiveQuest, type ReadingLevel, type WorldPlayerSave } from '../core/types';
+import { BIOME_IDS, ITEM_IDS, QUEST_SLOTS, QUEST_TARGET_KINDS, READING_LEVELS, type ActiveQuest, type ReadingLevel, type WorldPlayerSave } from '../core/types';
 import { WORLD_SAVE } from '../config';
 import { normalizeBuddies } from '../buddies/ownership';
 import { CATALOGS } from '../../workshop/content';
 import { defaultModel } from '../../workshop/logic/stats';
 import { index } from '../../workshop/logic/catalogIndex';
-import { READING_LEVELS, WORKSHOP_IDS, type PlayerSave, type WorkshopId } from '../../workshop/core/types';
+import { WORKSHOP_IDS, type PlayerSave, type WorkshopId } from '../../workshop/core/types';
+import { savedReadingLevel } from '../../workshop/logic/save';
 
 const KEY = 'world.players.v1';
 const WORKSHOP_KEY = 'workshop.players.v1';
 const memory = new Map<string, string>();
-const READINGS = new Set(READING_LEVELS);
+const WORLD_READING: Readonly<Record<PlayerSave['reading'], ReadingLevel>> = { 1: 'starter', 2: 'medium', 3: 'hard' };
 const WORKSHOPS = new Set(WORKSHOP_IDS);
 const BIOMES = new Set<unknown>(BIOME_IDS);
 const ITEMS = new Set<unknown>(ITEM_IDS);
@@ -30,11 +31,14 @@ function writeJson(key: string, value: unknown): void {
   try { globalThis.localStorage?.setItem(key, raw); } catch { /* memory fallback */ }
 }
 
-export function loadWorkshopPlayer(profileId: string): PlayerSave | undefined {
+type WorkshopPlayer = Pick<PlayerSave, 'lastWorkshop' | 'workshops'> & { reading?: PlayerSave['reading'] };
+
+export function loadWorkshopPlayer(profileId: string): WorkshopPlayer | undefined {
   const all = readJson(WORKSHOP_KEY);
   const player = all && object(all) ? all[profileId] : undefined;
   if (!object(player) || player.version !== 2 || !object(player.workshops)) return undefined;
-  return player as unknown as PlayerSave;
+  const reading = savedReadingLevel(player.reading);
+  return { ...player, reading } as WorkshopPlayer;
 }
 
 function legacyWorkshop(raw: unknown): WorkshopId | undefined {
@@ -114,7 +118,7 @@ export function savePlayerSave(profileId: string, save: WorldPlayerSave): WorldP
 
 export function readingOf(profileId: string): ReadingLevel {
   const reading = loadWorkshopPlayer(profileId)?.reading;
-  return reading && READINGS.has(reading) ? reading : WORLD_SAVE.defaultReading;
+  return reading === undefined ? WORLD_SAVE.defaultReading : WORLD_READING[reading];
 }
 
 export function addStars(profileId: string, amount: number): WorldPlayerSave {

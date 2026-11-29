@@ -161,12 +161,12 @@ describe('dino phrases', () => {
     ...cat.scenarioPhrases.flatMap((p) => READING_LEVELS.flatMap((r) => p.intro[r].map((t) => ({ r, t, id: `${p.scenario} intro` })))),
   ];
 
-  it('sentences are plain ASCII, capitalised, end with a period; Easy <= 6, Medium <= 8, Hard <= 12 words', () => {
+  it('sentences are plain ASCII, capitalised, end with a period; level 2 <= 8 and level 3 <= 12 words', () => {
     for (const { r, t, id } of allSentences()) {
       expect(/^[\x20-\x7e]+$/.test(t), `${id}: ${t}`).toBe(true);
       expect(/^[A-Z]/.test(t), `${id}: ${t}`).toBe(true);
       expect(id.endsWith('hint') ? /[.?]$/.test(t) : t.endsWith('.'), `${id}: ${t}`).toBe(true);
-      expect(words(t), `${id}: ${t}`).toBeLessThanOrEqual(r === 'easy' ? 6 : r === 'medium' ? 8 : 12);
+      if (r !== 1) expect(words(t), `${id}: ${t}`).toBeLessThanOrEqual(r === 2 ? 8 : 12);
     }
   });
 

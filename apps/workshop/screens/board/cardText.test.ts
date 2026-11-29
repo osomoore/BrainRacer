@@ -8,13 +8,13 @@ const measure: Measure = (t, size) => t.length * size * 0.55;
 
 const challenge = (reqs: string[][]): Challenge => ({
   id: 'c', workshop: 'race', title: 'T', tier: 0, source: 'generated', seed: 1, genVersion: 1,
-  intro: { easy: 'Easy intro.', medium: 'Medium intro.', hard: 'Hard intro.' },
+  intro: { 1: 'Easy intro.', 2: 'Medium intro.', 3: 'Hard intro.' },
   stages: reqs.map((rs, i) => ({
     scenario: 's', view: 'side', params: {},
     requirements: rs.map((t, k) => ({
       id: `s${i}r${k}`, facet: 'f', level: 1, checks: [],
-      text: { easy: `E ${t}`, medium: `M ${t}`, hard: `H ${t}` },
-      hint: { aspect: 'wheels', text: { easy: '', medium: '', hard: '' } },
+      text: { 1: `E ${t}`, 2: `M ${t}`, 3: `H ${t}` },
+      hint: { aspect: 'wheels', text: { 1: '', 2: '', 3: '' } },
     })),
   })),
 });
@@ -22,14 +22,14 @@ const challenge = (reqs: string[][]): Challenge => ({
 describe('buildBlocks', () => {
   it('intro first, then every requirement of every stage at the reading level', () => {
     const c = challenge([['a', 'b'], ['c']]);
-    expect(buildBlocks(c, 'easy').map((b) => [b.kind, b.text, b.stage])).toEqual([['intro', 'Easy intro.', 0], ['req', 'E a', 0], ['req', 'E b', 0], ['req', 'E c', 1]]);
-    expect(buildBlocks(c, 'hard')[1].text).toBe('H a');
+    expect(buildBlocks(c, 2).map((b) => [b.kind, b.text, b.stage])).toEqual([['intro', 'Medium intro.', 0], ['req', 'M a', 0], ['req', 'M b', 0], ['req', 'M c', 1]]);
+    expect(buildBlocks(c, 3)[1].text).toBe('H a');
   });
   it('generated cards show the authored story at the chosen reading level', () => {
-    const p = engine.progressOf(engine.newPlayerSave('medium'), 'race');
+    const p = engine.progressOf(engine.newPlayerSave(2), 'race');
     const c = p.active.map((id) => p.challenges[id]).find(({ stages }) => stages[0].scenario !== 'practice')!;
     const requirements = c.stages.flatMap((stage) => stage.requirements);
-    for (const reading of ['easy', 'medium', 'hard'] as const) {
+    for (const reading of [1, 2, 3] as const) {
       const blocks = buildBlocks(c, reading);
       expect(blocks.filter(({ kind }) => kind === 'req').map(({ text }) => text))
         .toEqual(requirements.map(({ text }) => text[reading]));
@@ -38,12 +38,12 @@ describe('buildBlocks', () => {
   });
   it('Starter shows each requirement story once, without the intro', () => {
     const c = challenge([['mud', 'mud2'], ['mud3']]);
-    c.intro.starter = 'A saved story.';
+    c.intro[1] = 'A saved story.';
     c.starterTitle = 'Muddy Road';
-    c.stages[0].requirements[0].text.starter = 'Grip in the mud!';
-    c.stages[0].requirements[1].text.starter = 'Grip in the mud!';
-    c.stages[1].requirements[0].text.starter = 'Get up the hill!';
-    expect(buildBlocks(c, 'starter', ['Put on Mud Tires.']).map((b) => [b.kind, b.text, b.stage])).toEqual([
+    c.stages[0].requirements[0].text[1] = 'Grip in the mud!';
+    c.stages[0].requirements[1].text[1] = 'Grip in the mud!';
+    c.stages[1].requirements[0].text[1] = 'Get up the hill!';
+    expect(buildBlocks(c, 1, ['Put on Mud Tires.']).map((b) => [b.kind, b.text, b.stage])).toEqual([
       ['req', 'Grip in the mud!', 0], ['req', 'Get up the hill!', 1], ['hint', 'Put on Mud Tires.', 0]]);
   });
 });
@@ -86,7 +86,7 @@ describe('planDetail', () => {
       ['Prepare a vehicle that can climb a steep hill.', 'Make it bright enough to be seen through the fog.'],
       ['Add some springs to bounce.', 'Be tough enough to bump gently.'],
     ]);
-    const p = planDetail(buildBlocks(c, 'hard'), { ...base, maxW: 1170, boxH: 560 });
+    const p = planDetail(buildBlocks(c, 3), { ...base, maxW: 1170, boxH: 560 });
     expect(p.size).toBeGreaterThanOrEqual(40);
     expect(p.pages.length).toBeLessThanOrEqual(2);
   });

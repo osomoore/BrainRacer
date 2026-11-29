@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../logic';
+import { CHALLENGE_RULES_VERSION } from '../config';
+import { WORKSHOP_IDS } from '../core/types';
 import { DEVICE_KEY, PLAYERS_KEY, SaveStore, type StorageLike } from './store';
 import { createProfile, deleteProfile, listProfiles } from '../../../shared/profiles';
 import { retireLocalProfile } from '../../../shared/profileManager';
+import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 
 function memStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -16,14 +19,71 @@ describe('SaveStore', () => {
     const store = new SaveStore(st);
     const id = createProfile('Round Trip')!.id;
     expect(store.player(id)).toBeNull();
-    store.setPlayer(id, engine.newPlayerSave('hard'));
-    expect(JSON.parse(st.data.get(PLAYERS_KEY)!)[id].reading).toBe('hard');
-    expect(new SaveStore(st).player(id)?.reading).toBe('hard');
+    store.setPlayer(id, engine.newPlayerSave(3));
+    expect(JSON.parse(st.data.get(PLAYERS_KEY)!)[id].reading).toBe(3);
+    expect(new SaveStore(st).player(id)?.reading).toBe(3);
     expect(store.hasPlayer('p2')).toBe(false);
+  });
+
+  it('migrates all four legacy profile levels and preserves both workshops’ progress', () => {
+    const st = memStorage();
+    const levels = [['starter', 1], ['easy', 2], ['medium', 2], ['hard', 3]] as const;
+    const fixtures = Object.fromEntries(levels.map(([reading, level]) => {
+      const save = engine.newPlayerSave(level, 17);
+      const workshops = Object.fromEntries(WORKSHOP_IDS.map(id => {
+        const { starterOnly, ...board } = engine.progressOf(save, id);
+        const original = board.challenges[board.active[0]];
+        const oldCard = {
+          ...original, id: 'legacy-win', intro: { easy: 'Saved intro.' },
+          stages: original.stages.map(stage => ({
+            ...stage, requirements: stage.requirements.map(req => ({
+              ...req, text: { easy: 'Saved story.', medium: 'Saved level-two story.', hard: 'Saved level-three story.' },
+              hint: { ...req.hint, text: { easy: 'Saved hint.' } },
+            })),
+          })),
+        };
+        const owned = id === 'race' ? 'wheels.mud' : 'teeth.sharp';
+        const part = engine.catalog(id).variants.find(v => v.id === owned)!;
+        const model = { ...board.model, [part.aspect]: part.id };
+        return [id, {
+          ...board, easy: starterOnly || reading === 'easy' || undefined, rulesVersion: 14,
+          model, wallet: 29, bought: [part.id], overrides: { [part.id]: 'open' },
+          buddies: { unlocked: BUDDY_KINDS.slice(0, 2), selected: BUDDY_KINDS[1], progress: 6 },
+          lastWin: model, firstWins: 1, challenges: { ...board.challenges, 'legacy-win': oldCard },
+          completed: { 'legacy-win': { build: model, wonAt: 42, payout: 2 } },
+        }];
+      }));
+      return [reading, { ...save, reading, lastWorkshop: 'dino', workshops }];
+    }));
+    st.data.set(PLAYERS_KEY, JSON.stringify(fixtures));
+
+    const players = new SaveStore(st).players();
+    expect(JSON.parse(st.data.get(PLAYERS_KEY)!)).toEqual(players);
+    for (const [legacy, level] of levels) {
+      const player = players[legacy];
+      expect(player).toMatchObject({ reading: level, lastWorkshop: 'dino', buddySeed: 17 });
+      for (const id of WORKSHOP_IDS) {
+        const progress = player.workshops[id]!;
+        const old = fixtures[legacy].workshops[id];
+        expect(progress).toMatchObject({
+          rulesVersion: CHALLENGE_RULES_VERSION, firstWins: 1, completed: old.completed, wallet: old.wallet,
+          bought: old.bought, buddies: old.buddies, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
+        });
+        expect(progress.starterOnly).toBe(level === 1 ? true : undefined);
+        expect(progress).not.toHaveProperty('easy');
+        expect(progress.active).toHaveLength(3);
+        expect(progress.active.every(card => !old.active.includes(card))).toBe(true);
+        const saved = progress.challenges['legacy-win'];
+        expect(saved.intro[1]).toBe('Saved intro.');
+        expect(saved.stages[0].requirements[0].text).toEqual({ 1: 'Saved story.', 2: 'Saved level-two story.', 3: 'Saved level-three story.' });
+        expect(saved.stages[0].requirements[0].hint.text[1]).toBe('Saved hint.');
+      }
+    }
+    expect(new SaveStore(st).players()).toEqual(players);
   });
   it('reuses normalized player saves but returns detached mutable snapshots', () => {
     const st = memStorage();
-    const save = engine.newPlayerSave('easy');
+    const save = engine.newPlayerSave(1);
     save.workshops.dino = engine.progressOf(save, 'dino');
     st.data.set(PLAYERS_KEY, JSON.stringify({ p1: save }));
     const normalize = vi.spyOn(engine, 'normalizeSave');
@@ -43,22 +103,22 @@ describe('SaveStore', () => {
   });
   it('observes external writes and invalidates normalized saves after setPlayer', () => {
     const st = memStorage();
-    st.data.set(PLAYERS_KEY, JSON.stringify({ external: engine.newPlayerSave('easy') }));
+    st.data.set(PLAYERS_KEY, JSON.stringify({ external: engine.newPlayerSave(1) }));
     const normalize = vi.spyOn(engine, 'normalizeSave');
     const store = new SaveStore(st);
 
-    expect(store.player('external')?.reading).toBe('easy');
+    expect(store.player('external')?.reading).toBe(1);
     expect(normalize).toHaveBeenCalledTimes(1);
-    st.data.set(PLAYERS_KEY, JSON.stringify({ external: engine.newPlayerSave('hard') }));
-    expect(store.player('external')?.reading).toBe('hard');
+    st.data.set(PLAYERS_KEY, JSON.stringify({ external: engine.newPlayerSave(3) }));
+    expect(store.player('external')?.reading).toBe(3);
     expect(normalize).toHaveBeenCalledTimes(2);
 
     const id = createProfile('Cache Test')!.id;
-    store.setPlayer(id, engine.newPlayerSave('medium'));
-    expect(store.player(id)?.reading).toBe('medium');
+    store.setPlayer(id, engine.newPlayerSave(2));
+    expect(store.player(id)?.reading).toBe(2);
     expect(normalize).toHaveBeenCalledTimes(4);
-    store.setPlayer(id, engine.newPlayerSave('hard'));
-    expect(store.player(id)?.reading).toBe('hard');
+    store.setPlayer(id, engine.newPlayerSave(3));
+    expect(store.player(id)?.reading).toBe(3);
     expect(normalize).toHaveBeenCalledTimes(6);
   });
   it('device save defaults to Admin Mode off and persists', () => {
@@ -75,8 +135,8 @@ describe('SaveStore', () => {
     expect(new SaveStore(st).players()).toEqual({});
     const mem = new SaveStore(null);
     const id = createProfile('Memory Save')!.id;
-    mem.setPlayer(id, engine.newPlayerSave('easy'));
-    expect(mem.player(id)?.reading).toBe('easy');
+    mem.setPlayer(id, engine.newPlayerSave(1));
+    expect(mem.player(id)?.reading).toBe(1);
   });
   it('survives a storage that throws', () => {
     const bad: StorageLike = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } };
@@ -89,7 +149,7 @@ describe('SaveStore', () => {
     const store = new SaveStore(st);
     const id = createProfile('Late Write')!.id;
     deleteProfile(id);
-    store.setPlayer(id, engine.newPlayerSave('hard'));
+    store.setPlayer(id, engine.newPlayerSave(3));
     expect(st.data.has(PLAYERS_KEY)).toBe(false);
   });
   it('does not redirect a retired pane save over the merged target save', () => {
@@ -100,11 +160,11 @@ describe('SaveStore', () => {
     const source = createProfile('Old Player')!.id;
     const target = createProfile('Kept Player')!.id;
     shared.setItem('hub.profiles', JSON.stringify(listProfiles()));
-    const combined = engine.newPlayerSave('hard');
+    const combined = engine.newPlayerSave(3);
     store.setPlayer(target, combined);
     expect(retireLocalProfile(source, target)).toBe(true);
-    store.setPlayer(source, engine.newPlayerSave('easy'));
-    expect(store.player(target)?.reading).toBe('hard');
+    store.setPlayer(source, engine.newPlayerSave(1));
+    expect(store.player(target)?.reading).toBe(3);
     expect(store.player(source)).toBeNull();
   });
 });

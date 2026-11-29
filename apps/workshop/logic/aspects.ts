@@ -1,22 +1,22 @@
-/** Aspects in play. On Starter and Easy only WS_EASY_ASPECTS[workshop] are shown and used; the others stay pinned to their first starter. */
-import { WS_EASY_ASPECTS } from '../config';
+/** Aspects in play. At level 1 only WS_STARTER_ASPECTS[workshop] are shown and used; the others stay pinned to their first starter. */
+import { WS_STARTER_ASPECTS } from '../config';
 import type { AspectDef, AspectId, ReadingLevel, VariantId, WorkshopCatalog, WorkshopId, WorkshopProgress } from '../core/types';
 import { index } from './catalogIndex';
 
-type Leveled = Pick<WorkshopProgress, 'easy'>;
+type Leveled = Pick<WorkshopProgress, 'starterOnly'>;
 
-/** Aspect ids in catalog order, trimmed to six on Starter and Easy. */
-export function aspectIdsAt(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, easy: boolean | undefined): AspectId[] {
+/** Aspect ids in catalog order, trimmed to six at level 1. */
+export function aspectIdsAt(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, starterOnly: boolean | undefined): AspectId[] {
   const all = cat.aspects.map((a) => a.id);
-  if (!easy) return all;
-  const keep = new Set<string>(WS_EASY_ASPECTS[cat.id] ?? []);
+  if (!starterOnly) return all;
+  const keep = new Set<string>(WS_STARTER_ASPECTS[cat.id] ?? []);
   const shown = all.filter((id) => keep.has(id));
   return shown.length ? shown : all;
 }
 
 /** Aspect ids used by this board. */
 export function visibleAspectIds(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, p: Leveled): AspectId[] {
-  return aspectIdsAt(cat, p.easy);
+  return aspectIdsAt(cat, p.starterOnly);
 }
 
 export function visibleAspects(cat: WorkshopCatalog, p: Leveled): AspectDef[] {
@@ -26,8 +26,8 @@ export function visibleAspects(cat: WorkshopCatalog, p: Leveled): AspectDef[] {
 
 /** True when `aspect` is trimmed away for this progress. Needs only the workshop id, so it also works from a saved challenge. */
 export function isHiddenAspect(workshop: WorkshopId, p: Leveled, aspect: AspectId): boolean {
-  if (!p.easy) return false;
-  const keep = WS_EASY_ASPECTS[workshop];
+  if (!p.starterOnly) return false;
+  const keep = WS_STARTER_ASPECTS[workshop];
   return !!keep?.length && !keep.includes(aspect);
 }
 
@@ -42,4 +42,4 @@ export function partsVisible(cat: WorkshopCatalog, p: Leveled, parts: readonly V
 }
 
 /** The progress flag that goes with a reading level. */
-export const easyFlag = (reading: ReadingLevel | undefined): { easy?: true } => (reading === 'starter' || reading === 'easy') ? { easy: true } : {};
+export const starterAspectFlag = (reading: ReadingLevel | undefined): { starterOnly?: true } => reading === 1 ? { starterOnly: true } : {};

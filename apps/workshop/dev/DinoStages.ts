@@ -35,7 +35,7 @@ const ALL_OPEN = new Set(CAT.variants.map((v) => v.id));
 export function makeRequirements(facets: FacetDef[], levels: number[]): Requirement[] {
   return facets.map((f, i) => ({
     id: `s0r${i}`, facet: f.id, level: levels[i], checks: f.check(levels[i]),
-    text: { easy: '', medium: '', hard: '' }, hint: { aspect: f.hintAspect, text: { easy: '', medium: '', hard: '' } },
+    text: { 1: '', 2: '', 3: '' }, hint: { aspect: f.hintAspect, text: { 1: '', 2: '', 3: '' } },
   }));
 }
 

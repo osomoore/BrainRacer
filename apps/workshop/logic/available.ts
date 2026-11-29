@@ -3,7 +3,7 @@ import { visibleAspectIds } from './aspects';
 import { index } from './catalogIndex';
 
 /** first starters + bought + 'open' - 'locked'; an aspect never ends up empty (its first starter stays). */
-export function available(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'easy'>): Set<VariantId> {
+export function available(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'starterOnly'>): Set<VariantId> {
   const ix = index(cat);
   // Only the first starter of each aspect is part of a fresh build. The second
   // starter is a normal shop purchase, like every later variant.
@@ -14,7 +14,7 @@ export function available(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bough
     if (o === 'open') set.add(v);
   }
   for (const [v, o] of Object.entries(p.overrides)) if (o === 'locked') set.delete(v);
-  // Aspects trimmed away on Easy stay pinned to their first starter (parts bought there are kept but not usable).
+  // Aspects hidden at level 1 stay pinned to their first starter (parts bought there are kept but not usable).
   const shown = new Set(visibleAspectIds(cat, p));
   for (const a of cat.aspects) {
     if (shown.has(a.id)) continue;
@@ -24,12 +24,12 @@ export function available(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bough
   return set;
 }
 
-export function availableFor(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'easy'>, aspect: AspectId): VariantId[] {
+export function availableFor(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'starterOnly'>, aspect: AspectId): VariantId[] {
   const set = available(cat, p);
   return (index(cat).byAspect.get(aspect) ?? []).filter((v) => set.has(v.id)).map((v) => v.id);
 }
 
-export function sanitizeModel(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'easy'>, model: Model): Model {
+export function sanitizeModel(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'bought' | 'overrides' | 'starterOnly'>, model: Model): Model {
   const ix = index(cat);
   const set = available(cat, p);
   const out: Model = {};
