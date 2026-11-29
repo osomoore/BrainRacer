@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import { workshopName } from '../../shared/brand';
 
 test('store build opens the Workshop title at 1920x1080 with local assets only', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;
@@ -46,10 +47,10 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   });
 
   await page.goto('/?dev=DoesNotExist&from=world&syncfake=1', { waitUntil: 'networkidle' });
-  await expect(page).toHaveTitle('Adventure Workshop');
+  await expect(page).toHaveTitle(workshopName);
   expect(await page.locator('link[rel="manifest"]').count()).toBe(0);
   expect(await page.evaluate(() => ['__ws', '__game', '__race', '__challenge'].filter(key => key in window))).toEqual([]);
-  await expect.poll(() => page.evaluate(() => (window as any).__storeSmokeDrawnText.includes('Adventure Workshop'))).toBe(true);
+  await expect.poll(() => page.evaluate(name => (window as any).__storeSmokeDrawnText.includes(name), workshopName)).toBe(true);
   const drawnText = await page.evaluate(() => (window as any).__storeSmokeDrawnText as string[]);
   expect(drawnText.some(text => text.startsWith('Build '))).toBe(true);
   expect(drawnText.some(text => text.includes(' · store'))).toBe(true);

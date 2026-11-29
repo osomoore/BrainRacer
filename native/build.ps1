@@ -13,6 +13,8 @@ $androidRoot = Join-Path $PSScriptRoot 'android'
 $versionPath = Join-Path $PSScriptRoot 'version.json'
 $outputDir = Join-Path $PSScriptRoot 'out'
 $appId = 'com.osomoore.adventureworkshop'
+$workshopName = (Get-Content -LiteralPath (Join-Path $repoRoot 'brand.json') -Encoding UTF8 -Raw | ConvertFrom-Json).workshopName
+if ([string]::IsNullOrWhiteSpace($workshopName)) { throw 'brand.json needs a workshopName.' }
 
 function Invoke-External {
     param([string] $Program, [string[]] $Arguments)
@@ -135,6 +137,18 @@ function Invoke-Sync {
     if (-not (Test-Path -LiteralPath $capCli)) { throw 'Capacitor CLI missing from node_modules. Run npm ci first; this script will not download a CLI.' }
     Invoke-External 'npm.cmd' @('run', 'build:store')
     Invoke-External $capCli @('sync', 'android')
+    $stringsPath = Join-Path $androidRoot 'app\src\main\res\values\strings.xml'
+    $androidLabel = $workshopName.Replace('\', '\\').Replace("'", "\'").Replace('"', '\"')
+    if ($androidLabel -match '^[@?]') { $androidLabel = "\$androidLabel" }
+    $labelXml = [Security.SecurityElement]::Escape($androidLabel)
+    $stringsXml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from brand.json by native/build.ps1. -->
+<resources>
+    <string name="app_name">$labelXml</string>
+</resources>
+"@
+    [IO.File]::WriteAllText($stringsPath, $stringsXml + "`n", [Text.UTF8Encoding]::new($false))
 }
 
 function Initialize-AndroidBuild([switch] $ForRelease, [switch] $ForInstall) {
@@ -208,7 +222,9 @@ try {
                 throw "APK package/version did not match $appId $($version.versionName) ($($version.versionCode)): $badging"
             }
             if ($badging -notmatch "targetSdkVersion:'36'") { throw 'APK target SDK is not 36.' }
-            if ($badging -notmatch "application-label:'Adventure Workshop'") { throw 'APK app label is not Adventure Workshop.' }
+            if ($badging -cnotmatch "(?m)^application-label:'$([regex]::Escape($workshopName))'\r?$") {
+                throw "APK app label did not match $workshopName from brand.json."
+            }
             if ($badging -notmatch "leanback-launchable-activity:[^\r\n]*banner='[^']+'") {
                 throw 'APK is missing its TV launcher activity or banner.'
             }

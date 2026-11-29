@@ -1,5 +1,6 @@
 /** Store artwork preview and export. Open workshop.html?dev=StoreArt in Vite. */
 import Phaser from 'phaser';
+import { workshopName } from '../../../shared/brand';
 import { FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
 import { buildRig } from '../art';
 import { Q } from '../art/bake';
@@ -138,17 +139,25 @@ function promo(dino: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement
   const dinoH = dinoW * dino.height / dino.width;
   shadow(g, 300, 392, 157, 15);
   g.drawImage(dino, 67, 386 - dinoH, dinoW, dinoH);
-  g.font = `bold 69px ${FONT_HEAD}`;
+  // Keep the two rows centered on the sign and size both to fit the wider line.
+  const lastSpace = workshopName.lastIndexOf(' ');
+  const lines = lastSpace > 0 ? [workshopName.slice(0, lastSpace), workshopName.slice(lastSpace + 1)] : [workshopName];
+  const maxFontSize = 88;
+  g.font = `bold ${maxFontSize}px ${FONT_HEAD}`;
+  const widest = Math.max(...lines.map(line => g.measureText(line).width));
+  const fontSize = Math.min(maxFontSize, Math.floor(maxFontSize * 380 / widest));
+  g.font = `bold ${fontSize}px ${FONT_HEAD}`;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   g.strokeStyle = MENU.navyHex;
   g.lineJoin = 'round';
   g.lineWidth = 11;
   g.fillStyle = MENU.yellow;
-  for (const [line, y] of [['Adventure', 213], ['Workshop', 289]] as const) {
-    g.strokeText(line, 733, y);
-    g.fillText(line, 733, y);
-  }
+  lines.forEach((line, index) => {
+    const baseline = 224 + fontSize * (0.34 + index - (lines.length - 1) / 2);
+    g.strokeText(line, 733, baseline);
+    g.fillText(line, 733, baseline);
+  });
   return g.canvas;
 }
 

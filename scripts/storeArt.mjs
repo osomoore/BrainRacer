@@ -2,6 +2,7 @@ import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import brand from '../brand.json' with { type: 'json' };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = new URL('../native/art/store/', import.meta.url);
@@ -20,6 +21,8 @@ try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });
     page.on('pageerror', (error) => console.error(error));
     await page.goto(`http://127.0.0.1:${port}/workshop.html?dev=StoreArt`);
+    const expectedTitle = `${brand.workshopName} (Beta)`;
+    if (await page.title() !== expectedTitle) throw new Error(`Expected the store-art preview title to be "${expectedTitle}".`);
     await page.waitForFunction(() => typeof window.__storeArt === 'function', null, { timeout: 60_000 });
     const images = await page.evaluate(() => window.__storeArt());
     const opaquePage = await browser.newPage();

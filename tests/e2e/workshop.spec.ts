@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { STAGE, WS_ADMIN } from '../../apps/workshop/config';
+import { workshopName } from '../../shared/brand';
 import { seedProfiles } from './profiles';
 
 /** Adventure Workshop shell: join, panes, profile creation, mobile taps, admin. Hooks: window.__ws. */
@@ -45,7 +46,8 @@ async function expectTitleTextClear(page: Page, expected: string[]) {
 test('wide title keeps both join slots clear before and after joining', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await boot(page, '/workshop.html?mobile=0');
-  await expectTitleTextClear(page, ['Press any button\nor key to join', 'Back to games']);
+  await expect(page).toHaveTitle(`${workshopName} (Beta)`);
+  await expectTitleTextClear(page, [workshopName, 'Press any button\nor key to join', 'Back to games']);
   await page.screenshot({ path: testInfo.outputPath('title-1920x1080.png') });
   await key(page, 'Space');
   await expectTitleTextClear(page, ['PLAYER 1', 'Keyboard: W A S D', 'PLAYER 2', 'to join', 'Press Space to go', 'Back to games']);
@@ -60,7 +62,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     // Use the mobile title on a fine pointer so the shared portrait rotation prompt leaves it visible.
     await boot(page, '/workshop.html?mobile=1');
     const notice = ['Under construction —\nprogress may be lost.', 'Thanks for testing! Tell us what you think.'];
-    const bounds = await expectTitleTextClear(page, ['Adventure Workshop', 'Tap to play', ...notice]);
+    const bounds = await expectTitleTextClear(page, [workshopName, 'Tap to play', ...notice]);
     for (const text of bounds.filter(({ text }) => notice.includes(text))) {
       expect(text.cssFontSize, text.text).toBeGreaterThanOrEqual(15);
     }

@@ -153,6 +153,8 @@ S1 → S3 + S4 in parallel → S7 (Play/Amazon sizes only). iPad (S2, S5) and St
 
 ## Store media
 
+To rename the game, edit [brand.json](../brand.json), run `npm run store:art`, refresh the installed TV banner with `powershell -NoProfile -ExecutionPolicy Bypass -File native/make-icons.ps1 -BannerOnly` (add `-Candidate A` or `-Candidate B` if selected), then run `npm run android:sync`.
+
 For the Amazon Fire tablet listing, use a **512×512** and a **114×114** transparent PNG icon
 and **3–10 screenshots**. Use **1920×1080 PNG** for this release. The **1024×500** promotional image
 and preview video are optional on Amazon. [Amazon listing assets](https://developer.amazon.com/docs/app-submission/add-store-listing-information)

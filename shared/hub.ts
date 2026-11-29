@@ -6,6 +6,7 @@
  * e.g. GitHub Pages `/BrainRacer/`). Navigation is a plain page load, so games never share
  * runtime state: only `shared/storage.ts` data carries over.
  */
+import { workshopName } from './brand';
 import { readShared, writeShared } from './storage';
 
 export type GameId = 'racer' | 'workshop' | 'world';
@@ -24,7 +25,7 @@ export interface GameInfo {
 
 export const GAMES: readonly GameInfo[] = [
   { id: 'racer', title: 'Brain Racer', page: 'racer.html', ready: true },
-  { id: 'workshop', title: 'Adventure Workshop', page: 'workshop.html', ready: true, beta: true },
+  { id: 'workshop', title: workshopName, page: 'workshop.html', ready: true, beta: true },
   { id: 'world', title: 'Adventure World', page: 'world.html', ready: true, beta: true },
 ];
 

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { workshopName } from '../../../shared/brand';
 import { goToGame } from '../../../shared/hub';
 import { sameDevice, type DeviceAction, type DeviceId, type DeviceInput } from '../../../shared/input/deviceInput';
 import { listProfiles, type PlayerProfile } from '../../../shared/profiles';
@@ -61,7 +62,7 @@ export class ProfileScene extends Phaser.Scene {
     this.heading.setText(`Player ${this.players.length + 1}, pick your profile`);
     this.workshop.setFocused(!this.mobile && this.cursor === this.profiles.length);
     if (shown.length === 0) {
-      this.cards.push(bigText(this, center, 465, 'Make a profile in Adventure Workshop to play.', 54));
+      this.cards.push(bigText(this, center, 465, `Make a profile in ${workshopName} to play.`, 54));
     }
     shown.forEach((profile, i) => {
       const row = Math.floor(i / COLUMNS);

@@ -1,8 +1,9 @@
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import type { UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 import { runStoreBuildAudit } from './scripts/storeBuildAudit';
+import { workshopNameHtml } from './shared/brand';
 
 const page = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 
@@ -22,7 +23,12 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   return ({
   base: './',
   appType: storeBuild ? 'mpa' : 'spa',
-  plugins: storeBuild ? [{
+  plugins: [{
+    name: 'workshop-brand-html',
+    transformIndexHtml(html) {
+      return html.replaceAll('%WORKSHOP_NAME%', () => workshopNameHtml);
+    },
+  }, ...(storeBuild ? [{
     name: 'workshop-store-html',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -58,11 +64,11 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
         .replace(/<meta\s+name="apple-mobile-web-app-status-bar-style"[^>]*>\s*/i, '')
         .replace(/<link\s+rel="manifest"[^>]*>\s*/i, '')
         .replace(/<link\s+rel="apple-touch-icon"[^>]*>\s*/i, '')
-        .replace(/<title>[^<]*<\/title>/i, '<title>Adventure Workshop</title>');
+        .replace('<title>%WORKSHOP_NAME% (Beta)</title>', '<title>%WORKSHOP_NAME%</title>');
       },
     },
     async writeBundle() { await runStoreBuildAudit(); },
-  }] : command === 'build' ? [
+  } satisfies Plugin] : command === 'build' ? [
     (await import('vite-plugin-pwa')).VitePWA({
       strategies: 'generateSW',
       registerType: 'autoUpdate',
@@ -80,7 +86,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
         clientsClaim: true,
       },
     }),
-  ] : [],
+  ] : [])],
   cacheDir: storeBuild ? '.vite-cache/store' : '.vite-cache',
   // Ignore only this checkout's nested .worktrees: a glob would also match the root of a server started inside a worktree.
   server: {

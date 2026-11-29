@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from brand.json by native/build.ps1. -->
 <resources>
-    <string name="app_name">Adventure Workshop</string>
+    <string name="app_name">Mix-Up Maker</string>
 </resources>

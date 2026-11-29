@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, readdir, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES } from '../apps/workshop/audio/manifest';
+import { workshopName, workshopNameHtml } from '../shared/brand';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist-store');
@@ -117,8 +118,8 @@ export async function runStoreBuildAudit(): Promise<void> {
   if (missingStorePaths.length) throw new Error(`Store output is missing manifest assets: ${missingStorePaths.join(', ')}`);
   if (builtFiles.length === 0 || !builtFiles.includes('index.html')) throw new Error('Store build did not produce its Workshop index.html.');
   const html = await readFile(path.join(output, 'index.html'), 'utf8');
-  if (!/<title>Adventure Workshop<\/title>/i.test(html) || /<link[^>]+rel=["'](?:manifest|apple-touch-icon)/i.test(html)) {
-    throw new Error('Store HTML is missing the Adventure Workshop title or contains an app manifest link.');
+  if (!html.includes(`<title>${workshopNameHtml}</title>`) || /<link[^>]+rel=["'](?:manifest|apple-touch-icon)/i.test(html)) {
+    throw new Error(`Store HTML is missing the ${workshopName} title or contains an app manifest link.`);
   }
   if (/(?:sw\.js|sw-register|manifest\.webmanifest|apple-mobile-web-app)/i.test(html)) throw new Error('Store HTML contains a PWA or Apple app reference.');
   if (builtFiles.some((p) => /(?:^|\/)(?:sw\.js|sw-navigation\.js|manifest\.webmanifest)$/i.test(p))) {

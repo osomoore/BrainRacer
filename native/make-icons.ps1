@@ -2,7 +2,9 @@
 # After choosing a store icon, add -Candidate A or -Candidate B.
 param(
     [ValidateSet('A', 'B')]
-    [string]$Candidate
+    [string]$Candidate,
+
+    [switch]$BannerOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +53,54 @@ function Draw-Icon([int]$size, [bool]$round) {
     return $bmp
 }
 
+# Fire / Android TV home-screen banner at the required 320 x 180 pixels.
+function Write-TvBanner {
+    $target = Join-Path $res 'drawable-nodpi\tv_banner.png'
+    if ($Candidate) {
+        Copy-Item -LiteralPath $bannerPath -Destination $target -Force
+        return
+    }
+    $brandPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'brand.json'
+    $workshopName = (Get-Content -LiteralPath $brandPath -Encoding UTF8 -Raw | ConvertFrom-Json).workshopName
+    $banner = New-Object System.Drawing.Bitmap 320, 180
+    $g = [System.Drawing.Graphics]::FromImage($banner)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.Clear([System.Drawing.Color]::FromArgb(11, 30, 74))
+    $gold = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 205, 55))
+    $blue = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(44, 137, 255))
+    $g.FillRectangle($blue, 0, 0, 320, 7)
+    $g.FillRectangle($gold, 0, 171, 320, 9)
+    $g.DrawImage($source, 12, 30, 118, 118)
+    $lines = $workshopName -split ' (?=\S+$)'
+    $format = New-Object System.Drawing.StringFormat
+    $format.Alignment = [System.Drawing.StringAlignment]::Center
+    $fontSize = 34
+    $titleFont = New-Object System.Drawing.Font 'Arial', $fontSize, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+    $widest = ($lines | ForEach-Object { $g.MeasureString($_, $titleFont).Width } | Measure-Object -Maximum).Maximum
+    if ($widest -gt 180) {
+        $titleFont.Dispose()
+        $fontSize = [Math]::Floor($fontSize * 180 / $widest)
+        $titleFont = New-Object System.Drawing.Font 'Arial', $fontSize, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+    }
+    $y = if ($lines.Count -eq 1) { 69 } else { 52 }
+    $g.DrawString($lines[0], $titleFont, [System.Drawing.Brushes]::White, 221, $y, $format)
+    if ($lines.Count -gt 1) { $g.DrawString($lines[1], $titleFont, $gold, 221, ($y + 36), $format) }
+    $format.Dispose()
+    $titleFont.Dispose()
+    $gold.Dispose()
+    $blue.Dispose()
+    $g.Dispose()
+    Save-Png $banner $target
+    $banner.Dispose()
+}
+
+if ($BannerOnly) {
+    Write-TvBanner
+    $source.Dispose()
+    return
+}
+
 # Legacy launcher assets for older Android TV launchers.
 $densities = @(@('mdpi',48), @('hdpi',72), @('xhdpi',96), @('xxhdpi',144), @('xxxhdpi',192))
 foreach ($density in $densities) {
@@ -86,30 +136,5 @@ $bg.Dispose()
 Save-Png $background (Join-Path $res 'drawable-nodpi\ic_launcher_background.png')
 $background.Dispose()
 
-# Fire / Android TV home-screen banner at the required 320 x 180 pixels.
-if ($Candidate) {
-    Copy-Item -LiteralPath $bannerPath -Destination (Join-Path $res 'drawable-nodpi\tv_banner.png') -Force
-    $source.Dispose()
-    return
-}
-$banner = New-Object System.Drawing.Bitmap 320, 180
-$g = [System.Drawing.Graphics]::FromImage($banner)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-$g.Clear([System.Drawing.Color]::FromArgb(11, 30, 74))
-$gold = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 205, 55))
-$blue = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(44, 137, 255))
-$g.FillRectangle($blue, 0, 0, 320, 7)
-$g.FillRectangle($gold, 0, 171, 320, 9)
-$g.DrawImage($source, 12, 30, 118, 118)
-$titleFont = New-Object System.Drawing.Font 'Arial', 31, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-$white = [System.Drawing.Brushes]::White
-$g.DrawString('Adventure', $titleFont, $white, 136, 53)
-$g.DrawString('Workshop', $titleFont, $gold, 136, 87)
-$titleFont.Dispose()
-$gold.Dispose()
-$blue.Dispose()
-$g.Dispose()
-Save-Png $banner (Join-Path $res 'drawable-nodpi\tv_banner.png')
-$banner.Dispose()
+Write-TvBanner
 $source.Dispose()

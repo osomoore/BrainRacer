@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { workshopName } from '../shared/brand';
 import { containsLegacyProfileName, filterStoreAssetPaths, findMissingPublicReferences } from './storeBuildAudit';
 
 describe('store build asset filtering', () => {
@@ -31,7 +32,7 @@ describe('store public reference guard', () => {
 
 describe('legacy profile output guard', () => {
   it('detects blocked names without exposing them in the build error', () => {
-    expect(containsLegacyProfileName('Adventure Workshop', ['OldName'])).toBe(false);
+    expect(containsLegacyProfileName(workshopName, ['OldName'])).toBe(false);
     expect(containsLegacyProfileName('profile: OldName', ['OldName'])).toBe(true);
   });
 });

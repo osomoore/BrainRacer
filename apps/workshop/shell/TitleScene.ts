@@ -1,5 +1,6 @@
 /** Desktop joins by device. Touch starts one player directly. */
 import Phaser from 'phaser';
+import { workshopName } from '../../../shared/brand';
 import { goToGame, goToHub } from '../../../shared/hub';
 import type { DeviceId } from '../../../shared/input/deviceInput';
 import { ConfirmPrompt, FaceButtonBadge } from '../../../shared/ui/menu/FaceButtonBadge';
@@ -42,7 +43,7 @@ export class TitleScene extends Phaser.Scene {
     if (isStore) shell.adminGearFocused = false;
     this.cameras.main.setViewport(0, 0, STAGE.w, STAGE.h);
     menuBackground(this, STAGE.w, STAGE.h);
-    bigText(this, STAGE.w / 2, shell.mobile ? 230 : 125, 'Adventure Workshop', 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 }).setDepth(1);
+    bigText(this, STAGE.w / 2, shell.mobile ? 230 : 125, workshopName, 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 }).setDepth(1);
     shell.baseAudio.music('title');
 
     if (!isStore) this.buildBetaNotice();
