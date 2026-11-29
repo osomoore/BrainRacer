@@ -111,16 +111,14 @@ describe('availability', () => {
     p = eng.setOverride('race', p, 'wheels.mud', 'auto');
     expect(p.overrides['wheels.mud']).toBeUndefined();
   });
-  it('locking a required part replaces a card when no route remains', () => {
+  it('keeps an unfinished card when part locks remove its last route', () => {
     let p = fresh();
-    const [ready] = p.active;
+    const before = [...p.active];
     p = eng.setOverride('race', p, 'wheels.mud', 'locked');
     p = eng.setOverride('race', p, 'wheels.snow', 'locked');
     p = eng.setOverride('race', p, 'extra.anchors', 'locked');
-    expect(p.active.length).toBe(3);
-    expect(p.active).not.toContain('st-mud');
-    expect(p.active).toContain(ready);
-    expect(categories(p)).toEqual(['ready', 'affordable', 'future']);
+    expect(new Set(p.active)).toEqual(new Set(before));
+    expect(affordability(C, p).cheapest(flatChecks(p.challenges['st-mud']))).toBeNull();
   });
   it('setPart ignores unavailable parts', () => {
     const p = fresh();
@@ -173,7 +171,7 @@ describe('starters and board', () => {
     expect(out.progress.active).toEqual(expect.arrayContaining([expensive.id, future]));
   });
 
-  it('restores all three categories when two Ready cards remain after a win', () => {
+  it('adds an Affordable card when two Ready cards remain after a win', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
@@ -182,9 +180,9 @@ describe('starters and board', () => {
       challenges: { ...start.challenges, [bright.id]: bright },
     };
     const out = eng.recordWin('race', before, ready, before.model, 1);
-    expect(out.newChallenges).toHaveLength(2);
-    expect(categories(out.progress)).toEqual(['ready', 'affordable', 'future']);
-    expect(out.progress.active).toContain(mud);
+    expect(out.newChallenges).toHaveLength(1);
+    expect(categories(out.progress)).toEqual(['ready', 'ready', 'affordable']);
+    expect(out.progress.active).toEqual(expect.arrayContaining([mud, bright.id]));
   });
 
   it('falls back to another Ready card when all parts are owned', () => {
@@ -209,11 +207,12 @@ describe('starters and board', () => {
       challenges: { ...start.challenges, [bright.id]: bright },
     } satisfies WorkshopProgress;
     const out = eng.recordWin('race', before, ready, before.model, 1);
-    expect(out.newChallenges).toHaveLength(2);
-    expect(categories(out.progress)).toEqual(['ready', 'future', 'future']);
+    expect(out.newChallenges).toHaveLength(1);
+    expect(categories(out.progress)).toEqual(['ready', 'ready', 'future']);
+    expect(out.progress.active).toEqual(expect.arrayContaining([mud, bright.id]));
   });
 
-  it('pays for every requirement across stages and dedupes reordered requirements', () => {
+  it('pays for every requirement across stages and keeps a distinct unfinished card with equivalent checks', () => {
     const start = fresh();
     const mud = start.challenges['st-mud'];
     const turn = starter('st-turn');
@@ -226,10 +225,10 @@ describe('starters and board', () => {
     const out = eng.recordWin('race', prepared, challenge.id, build, 1);
     expect(out.payout).toBe(2);
     const reloaded = eng.refreshBoard('race', {
-      ...out.progress, active: [reversed.id, ...out.progress.active],
+      ...out.progress, active: [reversed.id, ...out.progress.active.slice(0, 2)],
       challenges: { ...out.progress.challenges, [reversed.id]: reversed },
     });
-    expect(reloaded.active).not.toContain(reversed.id);
+    expect(reloaded.active).toContain(reversed.id);
   });
   it('first win records a payout and replays do not pay twice', () => {
     const start = fresh();
@@ -476,12 +475,12 @@ describe('generator rules', () => {
         p = outcome.progress;
         const calls = solveSpy.mock.calls.length;
         expect(calls, `round ${i + 1} should exercise refill solving`).toBeGreaterThan(0);
-        expect(calls, `round ${i + 1} should keep refill solving bounded`).toBeLessThanOrEqual(300 * outcome.newChallenges.length);
+        expect(outcome.newChallenges).toHaveLength(1);
+        expect(calls, `round ${i + 1} should keep refill solving bounded`).toBeLessThanOrEqual(300);
       }
     } finally {
       solveSpy.mockRestore();
     }
-    // The refill can draw more than one card to restore the category mix.
   }, 15_000);
 });
 

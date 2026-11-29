@@ -11,7 +11,7 @@ import { solve } from './solver';
 import { currencyStarters } from './starters';
 import { flatChecks } from './util';
 
-function assertBoard(cat: WorkshopCatalog, p: WorkshopProgress, phase: string, refill: boolean) {
+function assertBoard(cat: WorkshopCatalog, p: WorkshopProgress, phase: string) {
   const budget = affordability(cat, p);
   const context = `${cat.id} win ${p.firstWins} ${phase}, wallet ${p.wallet}`;
   expect(new Set(p.active).size, context).toBe(3);
@@ -25,30 +25,25 @@ function assertBoard(cat: WorkshopCatalog, p: WorkshopProgress, phase: string, r
   expect(ready.length, context).toBeGreaterThanOrEqual(1);
   expect(ready.map(({ id }) => id), context).toEqual(cards.filter((c) => c.category === 'ready').map(({ id }) => id));
 
-  if (refill) {
-    const maximumByAspect = new Map<string, number>();
-    for (const part of cat.variants) {
-      const cost = budget.routes.get(part.id)?.cost ?? 0;
-      maximumByAspect.set(part.aspect, Math.max(maximumByAspect.get(part.aspect) ?? 0, cost));
-    }
-    const maximum = [...maximumByAspect.values()].reduce((sum, cost) => sum + cost, 0);
-    const affordable = [...budget.routes.values()].some(({ cost }) => cost > 0 && cost <= p.wallet);
-    const categories = new Set(cards.map((c) => c.category));
-    expect(categories.has('affordable'), context).toBe(affordable);
-    expect(categories.has('future'), context).toBe(maximum > p.wallet);
-    if (affordable || maximum > p.wallet) expect(ready.length, context).toBe(1);
-  }
   return ready[0];
+}
+
+function categories(cat: WorkshopCatalog, p: WorkshopProgress) {
+  const budget = affordability(cat, p);
+  return p.active.map((id) => boardCategory(budget.cheapest(flatChecks(p.challenges[id]))?.cost ?? Infinity, p.wallet));
 }
 
 function shopper(cat: WorkshopCatalog, level: ReadingLevel, seed: number, wins: number) {
   let p = refreshBoard(cat, { ...newProgress(cat, seed, level), genSeq: seed });
-  let next = assertBoard(cat, p, `${level} seed ${seed} initial`, true);
+  let next = assertBoard(cat, p, `${level} seed ${seed} initial`);
+  expect(categories(cat, p)).toEqual(['ready', 'affordable', 'future']);
   for (let i = 1; i <= wins; i++) {
     const outcome = recordWin(cat, p, next.id, next.ready!.build, i);
     expect(outcome.firstWin, `${level} seed ${seed} win ${i}`).toBe(true);
+    expect(p.active.filter((id) => !outcome.progress.active.includes(id)), `${level} seed ${seed} win ${i} removed cards`).toEqual([next.id]);
+    expect(outcome.newChallenges).toHaveLength(1);
     p = outcome.progress;
-    next = assertBoard(cat, p, `${level} seed ${seed} after win`, true);
+    next = assertBoard(cat, p, `${level} seed ${seed} after win`);
     const cheapest = cat.aspects.flatMap(({ id: aspect }) => shopOffers(cat, p, aspect).map((offer) => ({ ...offer, aspect })))
       .filter(({ affordable }) => affordable).sort((a, b) => a.price - b.price)[0];
     if (!cheapest) continue;
@@ -58,7 +53,7 @@ function shopper(cat: WorkshopCatalog, level: ReadingLevel, seed: number, wins: 
     expect(new Set(bought.progress.active)).toEqual(new Set(p.active));
     expect(evaluate(cat, next.ready!.build, bought.progress.challenges[next.id]).passed).toBe(true);
     p = bought.progress;
-    next = assertBoard(cat, p, `${level} seed ${seed} after purchase`, false);
+    next = assertBoard(cat, p, `${level} seed ${seed} after purchase`);
   }
 }
 
@@ -66,7 +61,7 @@ it('keeps a READY card through win 9 and the next purchase in the Dino hard seed
   shopper(CATALOGS.dino, 'hard', 1, 9);
 });
 
-it('deals READY before a featured starter that becomes affordable from the ninth payout', () => {
+it('defers a featured starter until there is a vacancy in its category', () => {
   const cat = CATALOGS.dino;
   const p = newProgress(cat, 1, 'hard');
   const byId = (id: string) => cat.variants.find((part) => part.id === id)!;
@@ -83,8 +78,38 @@ it('deals READY before a featured starter that becomes affordable from the ninth
   };
   const won = recordWin(cat, state, ready.id, state.model, 9);
   expect(won.firstWin).toBe(true);
-  expect(won.progress.active).toContain('dino-start-river');
-  assertBoard(cat, won.progress, 'featured starter', true);
+  expect(won.progress.active).toEqual(expect.arrayContaining([affordable.id, future.id]));
+  expect(won.progress.active).not.toContain('dino-start-river');
+  expect(won.progress.nextStarter).toBe(nextStarter);
+  assertBoard(cat, won.progress, 'featured starter deferred');
+
+  const needsFuture = refreshBoard(cat, { ...state, wallet: 3, active: [ready.id, affordable.id] });
+  expect(categories(cat, needsFuture)).toEqual(['ready', 'affordable', 'future']);
+  expect(needsFuture.nextStarter).toBe(nextStarter);
+
+  const filled = refreshBoard(cat, { ...state, wallet: 3, active: [ready.id, future.id] });
+  expect(filled.active).toEqual([ready.id, 'dino-start-river', future.id]);
+  expect(filled.nextStarter).toBe(nextStarter + 1);
+});
+
+it.each([
+  ['CC', ['wheels.racing', 'wheels.monster'], ['future', 'future'], ['ready', 'future', 'future']],
+  ['BB', ['wheels.mud', 'engine.big'], ['affordable', 'affordable'], ['ready', 'affordable', 'affordable']],
+  ['AB', ['wheels.road', 'engine.big'], ['ready', 'affordable'], ['ready', 'affordable', 'future']],
+  ['AC', ['wheels.road', 'wheels.monster'], ['ready', 'future'], ['ready', 'affordable', 'future']],
+] as const)('fills the vacancy on a %s board and retains both cards', (_label, parts, before, after) => {
+  const cat = { ...CATALOGS.race, scenarios: [], starters: [] };
+  const p = newProgress(cat, 1, 'hard');
+  for (const part of parts) {
+    const variant = cat.variants.find(({ id }) => id === part)!;
+    p.challenges[part] = makePracticeChallenge(cat, part, 1, 0, [variant]);
+    p.active.push(part);
+  }
+  expect(categories(cat, p)).toEqual(before);
+  const filled = refreshBoard(cat, p);
+  expect(categories(cat, filled)).toEqual(after);
+  expect(filled.active).toEqual(expect.arrayContaining([...parts]));
+  expect(filled.active.filter((id) => !p.active.includes(id))).toHaveLength(1);
 });
 
 it('keeps all three cards when reading the board after a purchase changes its mix', () => {
@@ -100,14 +125,15 @@ it('uses the complete build cost to decide whether a FUTURE card is possible', (
   const fresh = newProgress(cat, 1, 'hard');
   const largestRoute = Math.max(...[...affordability(cat, fresh).routes.values()].map(({ cost }) => cost));
   const dealt = refreshBoard(cat, { ...fresh, wallet: largestRoute });
-  assertBoard(cat, dealt, 'bundle over budget', true);
+  expect(categories(cat, dealt)).toEqual(['ready', 'affordable', 'future']);
+  expect(dealt.challenges[dealt.active[0]].boardColor).toBe(0);
   const future = dealt.challenges[dealt.active[2]];
   expect(flatChecks(future).length).toBeGreaterThan(1);
   expect(future.stages[0].scenario).toBe('practice');
 
   const everyRoute = [...affordability(cat, fresh).routes.values()].reduce((sum, { cost }) => sum + cost, 0);
   const rich = refreshBoard(cat, { ...fresh, wallet: everyRoute });
-  assertBoard(cat, rich, 'every build within budget', true);
+  expect(categories(cat, rich)).toEqual(['ready', 'affordable', 'affordable']);
   expect(new Set(rich.active.map((id) => challengeKey(rich.challenges[id]))).size).toBe(3);
 });
 
@@ -131,7 +157,7 @@ it('repeats owned practice after all single-part and two-part practice keys were
   p.lastWin = p.model;
   const before = p;
   p = refreshBoard(cat, p);
-  assertBoard(cat, p, 'fully locked', true);
+  expect(categories(cat, p)).toEqual(['ready', 'ready', 'ready']);
   expect(p.active.every((id) => evaluate(cat, p.model, p.challenges[id]).passed)).toBe(true);
   expect(refreshBoard(cat, p)).toEqual(p);
 
@@ -146,7 +172,7 @@ it('repeats owned practice after all single-part and two-part practice keys were
   expect(withSwap.active.every((id) => !evaluate(cat, withSwap.model, withSwap.challenges[id]).passed)).toBe(true);
 });
 
-it('replaces only the costliest card if a purchase finds a legacy board without READY', () => {
+it('preserves every card on a full legacy board without READY through reads and purchases', () => {
   const cat = CATALOGS.dino;
   const p = newProgress(cat, 1, 'hard');
   const budget = affordability(cat, p);
@@ -155,13 +181,12 @@ it('replaces only the costliest card if a purchase finds a legacy board without 
   const cards = parts.map((part, i) => makePracticeChallenge(cat, `old-${i}`, i, 0, [part]));
   p.active = cards.map(({ id }) => id);
   p.challenges = Object.fromEntries(cards.map((card) => [card.id, card]));
-  const bought = purchase(cat, p, 'tail', 'tail.long');
-  const after = affordability(cat, bought.progress);
-  const costs = cards.map((card) => after.cheapest(flatChecks(card))!.cost);
-  const costliest = costs.indexOf(Math.max(...costs));
+  const loaded = refreshBoard(cat, p);
+  expect(categories(cat, loaded)).toEqual(['future', 'future', 'future']);
+  expect(loaded.active).toEqual(p.active);
+  const bought = purchase(cat, loaded, 'tail', 'tail.long');
   expect(bought.status).toBe('bought');
-  const ready = assertBoard(cat, bought.progress, 'legacy purchase', false);
-  expect(bought.progress.active.filter((id) => id !== ready.id)).toEqual(cards.filter((_, i) => i !== costliest).map(({ id }) => id));
-  expect(challengeKey(bought.progress.challenges[ready.id])).not.toBe(challengeKey(cards[costliest]));
-  expect(evaluate(cat, p.model, bought.progress.challenges[ready.id]).passed).toBe(false);
+  expect(categories(cat, bought.progress)).toEqual(['future', 'future', 'future']);
+  expect(bought.progress.active).toEqual(loaded.active);
+  expect(bought.progress.challenges).toEqual(loaded.challenges);
 });

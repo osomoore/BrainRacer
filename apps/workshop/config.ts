@@ -7,7 +7,7 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
-export const CHALLENGE_RULES_VERSION = 13;
+export const CHALLENGE_RULES_VERSION = 14;
 
 /** Parts whose prices are higher while a workshop is in Starter/Easy progress. */
 export const WS_STARTER_PRICE_ASPECTS: Readonly<Record<string, readonly string[]>> = {
