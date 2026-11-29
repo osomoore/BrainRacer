@@ -14,12 +14,20 @@ When Claude hands you a job (e.g. a `docs/CODEX_JOBS.md` entry), the user's Code
 - **Model choice:** Sol is for drawing art and shapes only (painted/code-drawn artwork, part silhouettes). Everything else goes to a
   lower-tier sub-agent: UI layout and screen code, moving or renaming files, import rewrites, test runs, builds, screenshots,
   searches. Keep the top model for design decisions and reviewing the helpers' work.
-- **Checks:** run typecheck, `npm test` and at most the one e2e spec your job touches, then commit. Don't loop on screenshots or the
+- **Checks:** run typecheck, `npm test` and (outside a sandboxed worktree only) at most the one e2e spec your job touches, then commit. Don't loop on screenshots or the
   full e2e suite; Claude runs those after your hand-back and sends fixes back to you. This replaces the "`npm run e2e` before
   declaring done" rule above for delegated jobs.
 - **Budget:** stop at about 15% of the 5-hour window used by this job (or 90% of the whole window, whichever comes first): commit WIP
   (`WIP:` message), write a "Resume from here" note under the job, and stop.
 - **Report** which sub-agents/models you used for what, in your final hand-back.
+- **Worktree sandbox (Windows):** a job worktree's `node_modules` is a junction to the main checkout, so your sandbox cannot write
+  into it (EPERM on `node_modules/.vite-temp`, `.vite` caches, Playwright output there). Known-good commands:
+  - `npm run typecheck`, and `npm test` (the wrapper already passes `--configLoader runner`; filter with a path, e.g.
+    `npm test -- apps/workshop/logic/board.test.ts`, while iterating, and run the full suite once at the end).
+  - `npm run build:store` works (it uses the runner loader). The web build (`npm run build`, `npm run e2e`) does NOT work in the
+    sandbox: the PWA plugin breaks under the runner loader. Do not write temporary Vite/Playwright configs to work around it;
+    skip e2e and say so in your hand-back. Claude runs the e2e suite after your hand-back.
+  - Don't start dev/preview servers for checks unless the job is visual; if you must, use `--configLoader runner` and a free port.
 
 ## Environment quick facts
 - Windows, Node 24. Use `npm test`, not `npx vitest` (the wrapper fixes a drive-letter-case bug).
