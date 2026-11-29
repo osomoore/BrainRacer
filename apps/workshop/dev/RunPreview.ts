@@ -112,7 +112,7 @@ export default class RunPreview extends Phaser.Scene {
   // ------------------------------------------------------------------ challenge construction
 
   private makeRequirement(facet: FacetDef, level: number, id: string): Requirement {
-    const t = { easy: facet.id, medium: facet.id, hard: facet.id };
+    const t = { 1: facet.id, 2: facet.id, 3: facet.id };
     return { id, facet: facet.id, level, checks: facet.check(level), text: t, hint: { aspect: facet.hintAspect, text: t } };
   }
 
@@ -131,7 +131,7 @@ export default class RunPreview extends Phaser.Scene {
     const allViews = first.facet.views;
     const view: View = this.viewOverride && allViews.includes(this.viewOverride) ? this.viewOverride : allViews[0];
     const stage: Stage = { scenario: first.scen.id, view, params, requirements: reqs };
-    const challenge: Challenge = { id: 'preview', workshop: this.ws, title: 'Preview', intro: { easy: '', medium: '', hard: '' }, stages: [stage], tier: 0, source: 'admin', seed: this.seed, genVersion: 1 };
+    const challenge: Challenge = { id: 'preview', workshop: this.ws, title: 'Preview', intro: { 1: '', 2: '', 3: '' }, stages: [stage], tier: 0, source: 'admin', seed: this.seed, genVersion: 1 };
     const gagFacet = this.failFacet && params[this.failFacet] !== undefined ? this.failFacet : picks[picks.length - 1].facet;
     return { challenge, gagFacet };
   }

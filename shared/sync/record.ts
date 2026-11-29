@@ -1,9 +1,11 @@
-import { READING_LEVELS, WORKSHOP_IDS, type PlayerSave, type WorkshopProgress } from '../../apps/workshop/core/types';
+import { WORKSHOP_IDS, type PlayerSave, type WorkshopId, type WorkshopProgress } from '../../apps/workshop/core/types';
+import { WS_ASPECT_ORDER } from '../../apps/workshop/config';
 import { challengeKey } from '../../apps/workshop/logic/generator';
 import { capRecentTries, mergeLearning, validLearningEntry, validLearningTry } from '../../apps/workshop/logic/learning';
+import { savedReadingLevel } from '../../apps/workshop/logic/save';
 import { validProfileName } from '../profiles';
 import { object, profileId, stamp } from './protocol';
-import { parseRacerSnapshot, type ProfileSnapshot } from './storage';
+import { migrateWorkshopSnapshot, parseRacerSnapshot, type ProfileSnapshot } from './storage';
 
 export interface ProfileRecord extends ProfileSnapshot { schema: 1; updatedAt: number; identityUpdatedAt?: number }
 export interface Revision { id: string; rev: number; value: ProfileValue }
@@ -64,12 +66,15 @@ function workshopProgress(value: unknown, workshop: string): boolean {
     && stamp(value.firstWins) && stamp(value.nextStarter) && stamp(value.genSeq)
     && (value.rulesVersion === undefined || stamp(value.rulesVersion))
     && (value.easy === undefined || value.easy === true)
+    && (value.starterOnly === undefined || value.starterOnly === true)
+    && (value.unlockedAspects === undefined || (stamp(value.unlockedAspects)
+      && stringList(value.startingAspects) && stringList(value.pendingAspects)))
     && (value.failHints === undefined || (object(value.failHints) && Object.values(value.failHints).every(notes =>
       Array.isArray(notes) && notes.every(note => object(note) && typeof note.req === 'string' && stringList(note.parts)))));
 }
 
 function workshopSave(value: unknown): value is PlayerSave | null {
-  return value === null || (object(value) && value.version === 2 && known(READING_LEVELS, value.reading)
+  return value === null || (object(value) && value.version === 2 && savedReadingLevel(value.reading) !== undefined
     && (value.lastWorkshop === undefined || known(WORKSHOP_IDS, value.lastWorkshop))
     && (value.buddySeed === undefined || (typeof value.buddySeed === 'number' && Number.isSafeInteger(value.buddySeed)))
     && object(value.workshops) && Object.entries(value.workshops).every(([id, progress]) =>
@@ -94,15 +99,16 @@ export function readRevision(value: unknown): Revision | undefined {
   const name = validProfileName(data.profile.name);
   const racer = parseRacerSnapshot(data.racer);
   if (!name || name !== data.profile.name || !racer) return undefined;
+  const workshop = migrateWorkshopSnapshot(data.workshop);
   return { id, rev, value: { deleted: false, data: {
     schema: 1, profile: { id, name, createdAt: data.profile.createdAt }, racer,
-    workshop: data.workshop && capRecentTries(data.workshop), updatedAt: data.updatedAt, identityUpdatedAt: data.identityUpdatedAt,
+    workshop: workshop && capRecentTries(workshop), updatedAt: data.updatedAt, identityUpdatedAt: data.identityUpdatedAt,
   } } };
 }
 
 function union<T>(older: T[], newer: T[]): T[] { return [...new Set([...older, ...newer])]; }
 
-function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress): WorkshopProgress {
+function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress, workshop: WorkshopId): WorkshopProgress {
   const challenges = { ...newer.challenges };
   const completed = { ...newer.completed };
   const aliases = new Map<string, string>();
@@ -123,6 +129,7 @@ function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress): Worksh
       challenges[target] ??= { ...card, id: target };
     }
   }
+  const olderVisible = new Set(WS_ASPECT_ORDER[workshop].slice(0, older.unlockedAspects));
   return {
     ...newer,
     ...mergeLearning(older, newer, aliases),
@@ -130,6 +137,10 @@ function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress): Worksh
     buddies: { ...newer.buddies, unlocked: union(older.buddies.unlocked, newer.buddies.unlocked) },
     challenges, completed, active: newer.active.filter(id => !Object.hasOwn(completed, id)),
     firstWins: Math.max(Object.keys(completed).length, older.firstWins, newer.firstWins),
+    unlockedAspects: Math.max(older.unlockedAspects, newer.unlockedAspects),
+    startingAspects: union(older.startingAspects, newer.startingAspects.filter(id => !olderVisible.has(id))),
+    pendingAspects: union(newer.pendingAspects, older.pendingAspects.filter(id =>
+      WS_ASPECT_ORDER[workshop].indexOf(id) >= newer.unlockedAspects)),
     nextStarter: Math.max(older.nextStarter, newer.nextStarter),
     genSeq: Math.max(older.genSeq, newer.genSeq),
   };
@@ -144,7 +155,7 @@ function mergeWorkshop(older: PlayerSave | null, newer: PlayerSave | null): Play
   for (const id of WORKSHOP_IDS) {
     const a = older.workshops[id];
     const b = newer.workshops[id];
-    if (a && b) workshops[id] = mergeProgress(a, b);
+    if (a && b) workshops[id] = mergeProgress(a, b, id);
   }
   return capRecentTries({ ...newer, workshops });
 }

@@ -1,11 +1,11 @@
 /** Shop offers, prices and purchases. Pure workshop progression rules. */
-import { WS_RULES, WS_STARTER_PRICE_ASPECTS } from '../config';
+import { WS_RULES, WS_PRICES } from '../config';
 import type { ShopOffer } from '../core/engineApi';
 import type { AspectId, VariantId, WorkshopCatalog, WorkshopProgress } from '../core/types';
 import { visibleAspectIds } from './aspects';
 import { index } from './catalogIndex';
 
-type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'easy'>;
+type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>;
 
 function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
   const a = cat.aspects.find((item) => item.id === aspect);
@@ -14,15 +14,15 @@ function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
   return [a.starters[1], ...cat.unlockOrder.filter((id) => variants.get(id)?.aspect === aspect)];
 }
 
-/** Fixed price of a variant: basePrice for index 0, then priceStep x index (2, 3, 6, 9, 12 ...). Owned starters are free (0). */
-export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'easy'>): number {
+/** Price of a variant in its original offer order. The first starter is free. */
+export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'startingAspects'>): number {
   const aspect = index(cat).variantById.get(variant)?.aspect;
   if (!aspect) return 0;
   const i = aspectOrder(cat, aspect).indexOf(variant);
   if (i < 0) return 0;
-  const starterAspects = WS_STARTER_PRICE_ASPECTS[cat.id] ?? [];
-  if (progress?.easy && starterAspects.includes(aspect)) return WS_RULES.starterPriceStart + WS_RULES.starterPriceStep * i;
-  return i === 0 ? WS_RULES.basePrice : WS_RULES.priceStep * i;
+  const starting = progress?.startingAspects.includes(aspect) ?? true;
+  if (starting) return WS_PRICES.starting[i] ?? WS_PRICES.step * i;
+  return WS_PRICES.laterFirst + WS_PRICES.step * i;
 }
 
 function unownedOrder(cat: WorkshopCatalog, p: ShopProgress, aspect: AspectId): VariantId[] {

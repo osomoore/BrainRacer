@@ -104,7 +104,7 @@ const runScreen: ScreenFactory = (): Screen => {
       const progress = ws ? ctx.save().workshops[ws] : undefined;
       const challenge = progress?.challenges[challengeId];
       if (!ws || !progress?.active.includes(challengeId) || !challenge || progress.completed[challengeId]) { ctx.go('board'); return; }
-      testTitle = ctx.reading() === 'starter' ? challengeTitle(challenge, 'starter') : undefined;
+      testTitle = ctx.reading() === 1 ? challengeTitle(challenge, 1) : undefined;
       testedCard = challenge;
       testedBuild = { ...progress.model };
       sandbox = ctx.adminMode;

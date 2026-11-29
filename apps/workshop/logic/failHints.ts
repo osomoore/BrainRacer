@@ -34,7 +34,7 @@ export function joinParts(names: readonly string[]): string {
 
 /**
  * Fill a template's "{parts}" with the parts. When the whole list is too long for the reading level, the first
- * parts are named. Easy through Hard append "and more" when parts are omitted.
+ * parts are named. Levels 2 and 3 append "and more" when parts are omitted.
  */
 export function fillParts(cat: WorkshopCatalog, template: string, parts: readonly VariantId[], reading: ReadingLevel): string {
   const names = parts.map((id) => partPhrase(cat, id, reading));
@@ -44,10 +44,10 @@ export function fillParts(cat: WorkshopCatalog, template: string, parts: readonl
   };
   for (let n = names.length; n >= 1; n--) {
     const shown = names.slice(0, n);
-    const line = render(joinParts(n === names.length || reading === 'starter' ? shown : [...shown, 'more']));
+    const line = render(joinParts(n === names.length || reading === 1 ? shown : [...shown, 'more']));
     if (wordCount(line) <= FAIL_WORD_LIMIT[reading]) return line;
     const short = STARTER_SHORT_FIX.replace(PARTS, joinParts(shown));
-    if (reading === 'starter' && wordCount(short) <= FAIL_WORD_LIMIT.starter) return short;
+    if (reading === 1 && wordCount(short) <= FAIL_WORD_LIMIT[1]) return short;
     if (n === 1) return line;
   }
   return render('');
@@ -56,7 +56,7 @@ export function fillParts(cat: WorkshopCatalog, template: string, parts: readonl
 /** A practice situation, or a direct part instruction at Starter. */
 export function practiceStory(cat: WorkshopCatalog, part: VariantId, reading: ReadingLevel): string {
   const template = cat.practiceStories?.[part]?.[reading]?.[0];
-  if (reading !== 'starter') return template ?? 'The next practice run is ready.';
+  if (reading !== 1) return template ?? 'The next practice run is ready.';
   const instruction = template ?? STARTER_PART;
   return instruction.replace(PART, partPhrase(cat, part, reading));
 }
@@ -69,9 +69,9 @@ export function fixesOf(req: Requirement): VariantId[][] {
 }
 
 /** Owned fix first, then one the wallet covers, then any; cheaper and shorter fixes win ties. */
-export function chooseFix(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'easy'>,
+export function chooseFix(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>,
   allFixes: readonly (readonly VariantId[])[]): VariantId[] | null {
-  // Never name a part from an aspect that is hidden on Easy.
+  // Only suggest parts from visible stations.
   const fixes = allFixes.filter((fix) => partsVisible(cat, p, fix));
   if (!fixes.length) return null;
   const owned = available(cat, p);
@@ -87,7 +87,7 @@ export function chooseFix(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'walle
 /** A direct Starter requirement using one complete currently visible fix, or empty when no fix is visible. */
 export function starterFixLine(cat: WorkshopCatalog, p: WorkshopProgress, req: Requirement): string {
   const fix = chooseFix(cat, p, fixesOf(req));
-  return fix?.length ? STARTER_SHORT_FIX.replace(PARTS, joinParts(fix.map((id) => partPhrase(cat, id, 'starter')))) : '';
+  return fix?.length ? STARTER_SHORT_FIX.replace(PARTS, joinParts(fix.map((id) => partPhrase(cat, id, 1)))) : '';
 }
 
 /** Parts not installed yet come first (they are the news), keeping fix order otherwise. */
@@ -165,7 +165,7 @@ export function failNotes(cat: WorkshopCatalog, p: WorkshopProgress, challenge: 
 /** Failure templates for a requirement: the facet's, or the practice ones. */
 export function failTemplates(cat: WorkshopCatalog, facet: string, reading: ReadingLevel): readonly string[] {
   const bank = facet.startsWith('practice.') ? cat.practiceFail : cat.stories?.[facet]?.fail;
-  return readingLines(bank, reading) ?? [reading === 'starter' ? STARTER_FAIL : `You needed ${PARTS}.`];
+  return readingLines(bank, reading) ?? [reading === 1 ? STARTER_FAIL : `You needed ${PARTS}.`];
 }
 
 /** The lines for saved notes at a reading level (notes for requirements no longer in the challenge are skipped). */
@@ -176,7 +176,6 @@ export function failLines(cat: WorkshopCatalog, challenge: Challenge, notes: rea
     if (!req || !note.parts.length) return [];
     const templates = failTemplates(cat, req.facet, reading);
     const template = templates[Math.abs(challenge.seed + k) % templates.length];
-    const fallback = reading === 'starter' && templates === failTemplates(cat, req.facet, 'easy');
-    return [fillParts(cat, template, note.parts, fallback ? 'easy' : reading)];
+    return [fillParts(cat, template, note.parts, reading)];
   });
 }

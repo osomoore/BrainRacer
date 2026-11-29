@@ -5,7 +5,7 @@ import { installGamepadMock, tapPad } from './gamepadMock';
 
 /** Adventure Workshop: room, station and board screens (keyboard, touch, 2P split). Hooks: window.__ws. */
 
-type Reading = 'starter' | 'easy' | 'medium' | 'hard';
+type Reading = 1 | 2 | 3;
 
 const screens = (page: Page) => page.evaluate(() => (window as any).__ws.screens() as string[]);
 const expectScreens = (page: Page, want: string) => expect.poll(async () => (await screens(page)).join(','), { timeout: 15_000 }).toBe(want);
@@ -45,7 +45,7 @@ async function enter(page: Page, opts: { players: 1 | 2; ws?: 'race' | 'dino'; r
       ctx.setWorkshop(ws);
       ctx.go(screen, data);
     });
-  }, { ws: opts.ws ?? 'race', reading: opts.reading ?? 'medium', screen: opts.screen ?? 'room', data: opts.data ?? {} });
+  }, { ws: opts.ws ?? 'race', reading: opts.reading ?? 2, screen: opts.screen ?? 'room', data: opts.data ?? {} });
   await expectScreens(page, Array(opts.players).fill(opts.screen ?? 'room').join(','));
   await page.waitForTimeout(300);
 }
@@ -81,7 +81,8 @@ const paneTexts = (page: Page, pane = 0) => page.evaluate((pane) => {
 
 const activeChallenges = (page: Page, id = 'p1', ws = 'race') =>
   page.evaluate(({ id, ws }) => {
-    const p = JSON.parse(localStorage.getItem('workshop.players.v1') ?? '{}')[id]?.workshops?.[ws];
+    const w = (window as any).__ws;
+    const p = w.engine.progressOf(w.store.player(id), ws);
     return (p.active as string[]).map((c) => p.challenges[c]) as { title: string; starterTitle: string; intro: Record<string, string>; stages: { requirements: { text: Record<string, string> }[] }[] }[];
   }, { id, ws });
 
@@ -95,7 +96,7 @@ test('room: walk to a station, pick another part, it is saved and the room reope
   const before = await storedModel(page, 'p1', 'race');
   expect(before.wheels).toBe('wheels.road');
   const roomTexts = await paneTexts(page);
-  for (const label of ['Wheels', 'Engine', 'Paint', 'Extra', 'Test']) expect(roomTexts).toContain(label);
+  for (const label of ['Wheels', 'Engine', 'Paint', 'Size', 'Springs', 'Test']) expect(roomTexts).toContain(label);
 
   await key(page, 'Space'); // the focused sign (Wheels): the character walks, then the station opens
   await expectScreens(page, 'station');
@@ -174,53 +175,49 @@ test('buddy station: a split-screen player can pick an unlocked buddy for their 
 
 test('board: three challenge cards at the player reading level, Test it! opens the run', async ({ page }) => {
   await boot(page);
-  await enter(page, { players: 1, reading: 'easy', screen: 'board' });
+  await enter(page, { players: 1, reading: 2, screen: 'board' });
   const ch = await activeChallenges(page);
   expect(ch).toHaveLength(3);
-  const easy = await paneTexts(page);
-  for (const c of ch) expect(easy).toContain(c.title);
-  expect(easy).toContain(ch[0].stages[0].requirements[0].text.easy);
+  const learning = await paneTexts(page);
+  for (const c of ch) expect(learning).toContain(c.title);
+  expect(learning).toContain(ch[0].stages[0].requirements[0].text[2]);
   const first = ch[0].stages[0].requirements[0].text;
-  if (first.hard !== first.easy) expect(easy).not.toContain(first.hard);
-  expect(easy).toContain('Test it!');
-  expect(easy).not.toContain('Wheels: Road Tires'); // no part is highlighted until the vehicle is entered
+  if (first[3] !== first[2]) expect(learning).not.toContain(first[3]);
+  expect(learning).toContain('Test it!');
+  expect(learning).not.toContain('Wheels: Road Tires'); // no part is highlighted until the vehicle is entered
 
-  // Starter shares Easy's board and displays its own wording.
+  // Lowering the reading level changes the wording and keeps the existing board.
   await page.evaluate(() => {
     const w = (window as any).__ws;
-    w.store.setPlayer('p1', { ...w.store.player('p1'), reading: 'starter' });
+    w.store.setPlayer('p1', { ...w.store.player('p1'), reading: 1 });
     w.contexts()[0].go('board');
   });
-  await expect.poll(() => paneTexts(page)).toContain(ch[0].starterTitle);
-  await expect.poll(() => paneTexts(page)).toContain(ch[0].stages[0].requirements[0].text.starter);
-  expect(await activeChallenges(page)).toEqual(ch);
+  const newReaderCards = await activeChallenges(page);
+  expect(newReaderCards).toEqual(ch);
+  await expect.poll(() => paneTexts(page)).toContain(newReaderCards[0].starterTitle);
+  await expect.poll(() => paneTexts(page)).toContain(newReaderCards[0].stages[0].requirements[0].text[1]);
   const starter = await paneTexts(page);
-  if (ch[0].intro.starter) expect(starter).not.toContain(ch[0].intro.starter);
-  expect(starter).not.toContain(ch[0].stages[0].requirements[0].text.easy);
+  if (newReaderCards[0].intro[1]) expect(starter).not.toContain(newReaderCards[0].intro[1]);
 
-  // Leaving Starter changes the aspects in play, so the open cards are re-dealt at the new level
+  // Raising the level opens the next starting station and keeps all three cards.
   await page.evaluate(() => {
     const w = (window as any).__ws;
     const save = w.store.player('p1');
-    w.store.setPlayer('p1', { ...save, reading: 'hard' });
+    w.store.setPlayer('p1', { ...save, reading: 3 });
     w.contexts()[0].go('board');
   });
-  await page.waitForTimeout(500);
-  // read the live save (the stored copy is written later)
-  const dealt = await page.evaluate(() => {
-    const p = (window as any).__ws.contexts()[0].save().workshops.race;
-    return (p.active as string[]).map((c) => p.challenges[c]) as typeof ch;
-  });
-  expect(dealt).toHaveLength(3);
+  const dealt = await activeChallenges(page);
+  expect(dealt).toEqual(ch);
+  expect(await page.evaluate(() => (window as any).__ws.store.player('p1').workshops.race.unlockedAspects)).toBe(6);
+  await expect.poll(() => paneTexts(page)).toContain(dealt[0].stages[0].requirements[0].text[3]);
   const hard = await paneTexts(page);
-  expect(hard).toContain(dealt[0].stages[0].requirements[0].text.hard);
   const dealtFirst = dealt[0].stages[0].requirements[0].text;
-  if (dealtFirst.easy !== dealtFirst.hard) expect(hard).not.toContain(dealtFirst.easy);
+  if (dealtFirst[1] !== dealtFirst[3]) expect(hard).not.toContain(dealtFirst[1]);
 
   // move to the second card: the detail follows; A on a card starts its test run
   await key(page, 'KeyD');
   await page.waitForTimeout(300);
-  expect(await paneTexts(page)).toContain(dealt[1].stages[0].requirements[0].text.hard);
+  expect(await paneTexts(page)).toContain(dealt[1].stages[0].requirements[0].text[3]);
   await key(page, 'Space');
   await expectScreens(page, 'run');
 });
@@ -232,7 +229,7 @@ test('Starter board: numbered cards and readable directions fit desktop and tabl
     for (const players of [1, 2] as const) {
       await page.setViewportSize(viewport);
       await boot(page);
-      await enter(page, { players, reading: 'starter', screen: 'board' });
+      await enter(page, { players, reading: 1, screen: 'board' });
       const suffix = `${viewport.width}x${viewport.height}-${players}p`;
       await page.screenshot({ path: `${shots}/starter-board-${suffix}.png` });
 
@@ -271,10 +268,10 @@ test('Starter board: numbered cards and readable directions fit desktop and tabl
         const rendered = pane.texts.map((t: any) => t.text).join(' ');
         const selected = challenges[0];
         expect(rendered).not.toContain(selected.title);
-        const intro = selected.intro.starter?.replace(/\s+/g, ' ').trim();
+        const intro = selected.intro[1]?.replace(/\s+/g, ' ').trim();
         if (intro) expect(rendered).not.toContain(intro);
         // The selected card shows each Starter story sentence once (the situation; parts are named only after a miss).
-        const stories = [...new Set(selected.stages.flatMap((stage) => stage.requirements.map((r) => r.text.starter)))];
+        const stories = [...new Set(selected.stages.flatMap((stage) => stage.requirements.map((r) => r.text[1])))];
         const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
         const directions = pane.texts.filter((t: any) => stories.some((line) => flat(t.text) === flat(line)));
         expect(directions.length).toBe(stories.length);
@@ -448,6 +445,8 @@ test('room World globe: either split pane can tap to ask, and only the other pan
   await expect.poll(() => paneTexts(page, 1)).toContain('Not now');
   await click(960 + globe.x, globe.y);
   await expect.poll(() => paneTexts(page, 0)).toContain(prompt);
+  // Let Phaser render the replacement modal before clicking its button.
+  await page.evaluate(() => new Promise<void>(resolve => (window as any).__ws.game.events.once('postrender', resolve)));
   await click(280, 650);
   await expect(page).toHaveURL(/\/world\.html/);
   await expectWorldPlayers(page, ['p1', 'p2']);
@@ -461,24 +460,32 @@ test('mobile: tap a station sign, the character walks there and the station open
   await expectScreens(page, 'profile');
   await page.evaluate(() => {
     const w = (window as any).__ws;
-    let save = w.engine.newPlayerSave('medium');
+    let save = w.engine.newPlayerSave(2);
     save = { ...save, workshops: { race: w.engine.progressOf(save, 'race') } };
     w.store.setPlayer('p1', save);
     const c = w.contexts()[0];
     c.setProfile('p1'); c.setWorkshop('race'); c.go('room');
   });
   await expectScreens(page, 'room');
-  const tap = async (label: string, x: number, y: number) => {
+  const tap = async (label: string) => {
     // The next screen can be mounted one frame before its hit targets enter Phaser's input list.
-    await page.waitForFunction((label) => (window as any).__ws.panes[0].input._list.some((obj: any) =>
-      obj.input?.enabled && obj.visible && obj.list?.some((child: any) => child.text === label)), label);
-    await page.mouse.click(x * (1600 / 1920), y * (900 / 1080));
+    const target = await page.waitForFunction((label) => {
+      const w = (window as any).__ws;
+      const button = w.panes[0].input._list.find((obj: any) =>
+        obj.input?.enabled && obj.visible && obj.list?.some((child: any) => child.text === label));
+      if (!button) return null;
+      const bounds = w.game.canvas.getBoundingClientRect();
+      const size = w.game.scale.gameSize;
+      return { x: bounds.left + button.x * bounds.width / size.width, y: bounds.top + button.y * bounds.height / size.height };
+    }, label);
+    const { x, y } = (await target.jsonValue())!;
+    await page.mouse.click(x, y);
   };
-  await tap('Wheels', 760, 110);
+  await tap('Wheels');
   await expectScreens(page, 'station');
-  await tap('Back', 420, 115); // wide layout: Back sits right of the wallet badge (WS_WALLET wide x=126)
+  await tap('Back');
   await expectScreens(page, 'room');
-  await tap('Test', 960, 950);
+  await tap('Test');
   await expectScreens(page, 'board');
   await ctx.close();
 });

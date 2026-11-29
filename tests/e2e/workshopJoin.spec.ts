@@ -135,9 +135,9 @@ test('join, touch: one tap, one player, no key prompts', async ({ browser }) => 
     await tapAt(576, 386); // A
     await tapAt(1216, 898); // Done
     await expect.poll(() => profileTexts(page)).toContain('A, how well do you read?');
-    await expect.poll(() => profileTexts(page)).toEqual(expect.arrayContaining(['Starter', 'Easy', 'Medium', 'Hard']));
-    await tapAt(282, 560); // Starter
-    await expect.poll(() => page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe('starter');
+    await expect.poll(() => profileTexts(page)).toEqual(expect.arrayContaining(['New Reader', 'Learning More', 'Confident Reader']));
+    await tapAt(400, 560); // New Reader
+    await expect.poll(() => page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe(1);
     await screens(page).toBe('pickWorkshop');
   } finally { await ctx.close(); }
 });
@@ -151,9 +151,9 @@ test('profile chooser lists profiles from the shared store, and a Brain Racer pr
   expect(texts).toEqual(expect.arrayContaining(['Robin', 'Sam', '+ New']));
   await key(page, 'Space'); // Robin: never played the workshop -> reading level once
   await screens(page).toBe('reading');
-  await key(page, 'KeyA'); await key(page, 'KeyA'); // Medium -> Easy -> Starter
+  await key(page, 'KeyA'); // Learning More -> New Reader
   await key(page, 'Space');
-  expect(await page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe('starter');
+  expect(await page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe(1);
   await screens(page).toBe('pickWorkshop');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hub.profiles')!).map((p: { id: string; name: string }) => `${p.id}:${p.name}`));
   expect(stored).toEqual(['p1:Robin', 'p2:Sam']);
@@ -169,7 +169,7 @@ test('second keyboard enters a name without sending name keys to Player 1', asyn
   await key(page, 'ArrowRight'); await key(page, 'Enter'); // B
   await key(page, 'ArrowUp'); await key(page, 'ArrowRight'); await key(page, 'ArrowRight');
   await key(page, 'Enter'); // Done
-  await key(page, 'Enter'); // Medium
+  await key(page, 'Enter'); // Learning More
   await screens(page).toBe('profile,pickWorkshop');
   await key(page, 'Space');
   await screens(page).toBe('reading,pickWorkshop');

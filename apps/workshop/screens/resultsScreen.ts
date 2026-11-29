@@ -57,7 +57,7 @@ const resultsScreen: ScreenFactory = (): Screen => {
       const challenge: Challenge | undefined = progress?.challenges[challengeId];
       if (!ws || !progress || !result || !challenge) { toBoard(); return; }
       const reading = ctx.reading();
-      const starter = reading === 'starter';
+      const starter = reading === 1;
       const outcome = getOutcome(ctx.index);
       const displayTitle = starter
         ? outcome.testTitle ?? ''

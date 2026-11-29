@@ -56,15 +56,15 @@ describe.each(Object.values(CATALOGS))('$title hybrid requirements', (cat) => {
     }
   });
 
-  it('Starter guideline rows preserve the Easy named fixes', () => {
+  it('level-1 guideline rows name complete fixes', () => {
     for (const scenario of cat.scenarios) for (const facet of scenario.facets) {
       const phrases = cat.facetPhrases.find((p) => p.facet === facet.id)!;
       for (const [i, level] of facet.levels.entries()) {
         const row = phrases.requirement[i];
         const checks = facet.check(level);
-        row.starter.forEach((line, k) => {
+        row[1].forEach((line) => {
           expect(distinctFixes(lineFixes(cat, checks, line)), `${facet.id} level ${level}: ${line}`)
-            .toEqual(distinctFixes(lineFixes(cat, checks, row.easy[k])));
+            .not.toHaveLength(0);
         });
       }
     }
@@ -121,10 +121,10 @@ it('prefers the named route, marks alternate stat wins and requires the entire r
   });
 });
 
-it('awards one extra buddy point, including an unlock and overflow at ten', () => {
+it('awards one star for a clever fix and unlocks at ten', () => {
   const progress = engine.newProgress('race');
-  for (const [points, expected, unlock] of [[0, 2, false], [8, 0, true], [9, 1, true]] as const) {
-    const p = { ...progress, challenges: { [jump.id]: jump }, active: [jump.id],
+  for (const [points, expected, unlock] of [[0, 1, false], [8, 9, false], [9, 0, true]] as const) {
+    const p = { ...progress, firstWins: points, challenges: { [jump.id]: jump }, active: [jump.id],
       bought: [unusual.wheels, unusual.engine], buddies: { ...progress.buddies, progress: points } };
     const win = engine.recordWin('race', p, jump.id, unusual, 1);
     expect(win).toMatchObject({ firstWin: true, payout: 1, progress: { buddies: { progress: expected } } });
@@ -142,14 +142,12 @@ it('awards one extra buddy point, including an unlock and overflow at ten', () =
 
 it('validates clever-win wording at every reading level', () => {
   const phrases = {
-    starter: ['You did it!', 'A smart fix!'],
-    easy: ['One two three four five six seven.', 'Nice fix!'],
-    medium: ['One two three four five six seven eight nine.', 'Great fix!'],
-    hard: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'You solved the obstacle!'],
+    1: ['You did it!', 'A smart fix!'],
+    2: ['One two three four five six seven eight nine.', 'Great fix!'],
+    3: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'You solved the obstacle!'],
   };
   const problems = validateCatalog({ ...race, cleverWinPhrases: phrases }).join('\n');
-  expect(problems).toContain('clever win [easy]: exceeds 6 words');
-  expect(problems).toContain('clever win [medium]: exceeds 8 words');
-  expect(problems).toContain('clever win [hard]: exceeds 12 words');
-  expect(problems).toContain('clever win [hard]: hard word "obstacle"');
+  expect(problems).toContain('clever win [2]: exceeds 8 words');
+  expect(problems).toContain('clever win [3]: exceeds 12 words');
+  expect(problems).toContain('clever win [3]: hard word "obstacle"');
 });

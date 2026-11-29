@@ -30,9 +30,16 @@ describe('world saves', () => {
     claim('kid', '1,2:a0', 3);
     expect(loadPlayerSave('kid')).toMatchObject({ stars: 11, claimed: ['1,2:a0'] });
   });
-  it('reads Workshop reading level with Easy fallback', () => {
-    storage.setItem('workshop.players.v1', JSON.stringify({ a: { version: 2, reading: 'hard', workshops: {} } }));
-    expect(readingOf('a')).toBe('hard');
+  it('reads numeric and legacy Workshop levels for World quests', () => {
+    storage.setItem('workshop.players.v1', JSON.stringify(Object.fromEntries(
+      Object.entries({ a: 1, b: 2, c: 3, d: 'easy', e: 'hard' }).map(([id, reading]) =>
+        [id, { version: 2, reading, workshops: {} }]),
+    )));
+    expect(readingOf('a')).toBe('starter');
+    expect(readingOf('b')).toBe('medium');
+    expect(readingOf('c')).toBe('hard');
+    expect(readingOf('d')).toBe('medium');
+    expect(readingOf('e')).toBe('hard');
     expect(readingOf('missing')).toBe('easy');
   });
 });

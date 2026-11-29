@@ -1,11 +1,12 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
-import { CHALLENGE_RULES_VERSION, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_RULES } from '../config';
+import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
-  Challenge, ChallengeId, CompletedInfo, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
+  Challenge, ChallengeId, CompletedInfo, Leveled, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
   WorkshopId, WorkshopProgress,
 } from '../core/types';
-import { READING_LEVELS, WORKSHOP_IDS } from '../core/types';
-import { easyFlag } from './aspects';
+import { WORKSHOP_IDS } from '../core/types';
+import { aspectIdsAt, raiseAspectMinimum } from './aspects';
 import { index } from './catalogIndex';
 import { sanitizeModel } from './available';
 import { affordability } from './affordability';
@@ -16,6 +17,26 @@ import { capRecentTries, validLearningEntry, validLearningId, validLearningTry }
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function savedReadingLevel(value: unknown): ReadingLevel | undefined {
+  switch (value) {
+    case 1: case 'starter': return 1;
+    case 2: case 'easy': case 'medium': return 2;
+    case 3: case 'hard': return 3;
+    default: return undefined;
+  }
+}
+
+/** Completed cards keep their saved copy, including the old Starter fallback. */
+function normalizeCardText(raw: unknown): Leveled {
+  const text = isObj(raw) ? raw : {};
+  const string = (key: string): string | undefined => typeof text[key] === 'string' ? text[key] : undefined;
+  return {
+    1: string('1') ?? string('starter') ?? string('easy') ?? '',
+    2: string('2') ?? string('medium') ?? string('easy') ?? '',
+    3: string('3') ?? string('hard') ?? string('easy') ?? '',
+  };
+}
 
 export function newPlayerSave(reading: ReadingLevel, buddySeed?: number): PlayerSave {
   return buddySeed === undefined ? { version: 2, reading, workshops: {} } : { version: 2, reading, workshops: {}, buddySeed };
@@ -75,6 +96,11 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     for (const [k, v] of Object.entries(raw.challenges)) {
       if (!validChallenge(v, k, cat.id)) continue;
       const challenge = JSON.parse(JSON.stringify(v)) as Challenge;
+      challenge.intro = normalizeCardText(challenge.intro);
+      for (const stage of challenge.stages) for (const req of stage.requirements) {
+        req.text = normalizeCardText(req.text);
+        req.hint.text = normalizeCardText(req.hint.text);
+      }
       const color = challenge.boardColor;
       if (typeof color !== 'number' || !Number.isInteger(color) || color < 0 || color >= WS_RULES.boardSize) {
         delete challenge.boardColor;
@@ -116,12 +142,28 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
       if (notes.length) out.failHints[k] = notes;
     }
   }
-  // Existing builds are historical records; only the current editable model is
-  // constrained to today's availability.
+  out.firstWins = Math.max(Object.keys(out.completed).length, isNum(raw.firstWins) ? Math.floor(raw.firstWins) : 0);
+  const count = raw.unlockedAspects;
+  if (isNum(count)) {
+    const visible = new Set(aspectIdsAt(cat, Math.max(0, Math.floor(count))));
+    const aspects = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter(id => visible.has(id)))] : [];
+    out.unlockedAspects = visible.size;
+    out.startingAspects = aspects(raw.startingAspects);
+    out.pendingAspects = aspects(raw.pendingAspects);
+    if (reading !== undefined) Object.assign(out, raiseAspectMinimum(cat, out, reading));
+  } else {
+    // The old restricted roster was the first six of today's order.
+    const formerlyVisible = raw.starterOnly === true || raw.easy === true ? 6 : cat.aspects.length;
+    out.unlockedAspects = Math.min(cat.aspects.length, Math.max(formerlyVisible,
+      base.unlockedAspects + Math.floor(out.firstWins / WS_BUDDIES.winsPerUnlock)));
+    out.pendingAspects = aspectIdsAt(cat, out.unlockedAspects).slice(formerlyVisible);
+    out.nextStarter = 0; // Legacy indexes referred to a filtered list.
+    if (out.buddies.unlocked.length < BUDDY_KINDS.length) out.buddies.progress = out.firstWins % WS_BUDDIES.winsPerUnlock;
+  }
+  // Only the current editable model is constrained to today's availability.
   out.model = sanitizeModel(cat, out, out.model);
   out.lastWin = isObj(raw.lastWin) ? repairModel(cat, raw.lastWin, out.model) : null;
-  out.nextStarter = isNum(raw.nextStarter) ? Math.min(cat.starters.length, Math.max(0, Math.floor(raw.nextStarter))) : 0;
-  out.firstWins = Object.keys(out.completed).length;
+  if (isNum(count) && isNum(raw.nextStarter)) out.nextStarter = Math.min(cat.starters.length, Math.max(0, Math.floor(raw.nextStarter)));
   // genSeq must exceed every generated id in the save so ids are never reused
   let seq = isNum(raw.genSeq) ? Math.max(1, Math.floor(raw.genSeq)) : 1;
   for (const id of Object.keys(out.challenges)) {
@@ -130,9 +172,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   }
   out.genSeq = seq;
   sortBoard(out, affordability(cat, out));
-  // Rules changed (or the number of aspects in play changed) since this workshop was saved:
-  // don't migrate open cards, re-deal them.
-  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION || !!raw.easy !== !!easyFlag(reading).easy) return redeal(cat, out);
+  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) return redeal(cat, out);
   return out;
 }
 
@@ -152,7 +192,7 @@ function redeal(cat: WorkshopCatalog, p: WorkshopProgress): WorkshopProgress {
 
 export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>>, raw: unknown): PlayerSave | null {
   if (!isObj(raw) || raw.version !== 2) return null;
-  const reading = (READING_LEVELS as readonly unknown[]).includes(raw.reading) ? (raw.reading as ReadingLevel) : 'easy';
+  const reading = savedReadingLevel(raw.reading) ?? 2;
   const save = newPlayerSave(reading, isNum(raw.buddySeed) ? raw.buddySeed : undefined);
   if (isObj(raw.workshops)) {
     for (const id of WORKSHOP_IDS) {
@@ -169,10 +209,5 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
 export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProgress {
   const saved = save.workshops[cat.id];
   if (!saved) return refreshBoard(cat, newProgress(cat, save.buddySeed, save.reading));
-  // The reading level changed since the cards were dealt: Easy and Medium/Hard use different aspects.
-  if (!!saved.easy !== !!easyFlag(save.reading).easy) {
-    const { easy: _easy, ...rest } = saved;
-    return redeal(cat, { ...rest, ...easyFlag(save.reading) });
-  }
-  return refreshBoard(cat, saved);
+  return refreshBoard(cat, { ...saved, ...raiseAspectMinimum(cat, saved, save.reading) });
 }

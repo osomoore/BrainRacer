@@ -10,13 +10,11 @@ import type { BuddyKind } from '../../../shared/buddies/catalog';
 export type WorkshopId = 'race' | 'dino';
 export const WORKSHOP_IDS: readonly WorkshopId[] = ['race', 'dino'];
 
-export type ReadingLevel = 'starter' | 'easy' | 'medium' | 'hard';
-export const READING_LEVELS: readonly ReadingLevel[] = ['starter', 'easy', 'medium', 'hard'];
-export const READING_LABEL: Record<ReadingLevel, string> = { starter: 'Starter', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+export const READING_LEVELS = [1, 2, 3] as const;
+export type ReadingLevel = typeof READING_LEVELS[number];
 
 /** The same sentence written for each reading level. */
-/** Starter is optional for old or synthetic cards. Authored banks require all four levels. */
-export type Leveled = Record<Exclude<ReadingLevel, 'starter'>, string> & { starter?: string };
+export type Leveled = Record<ReadingLevel, string>;
 export type LeveledPhrases = Readonly<Record<ReadingLevel, readonly string[]>>;
 
 /** Aspect id inside one workshop, e.g. 'wheels', 'teeth'. */
@@ -364,8 +362,12 @@ export interface WorkshopProgress {
   failHints?: Record<ChallengeId, FailNote[]>;
   /** CHALLENGE_RULES_VERSION the open cards were dealt under; a mismatch on load re-deals them. */
   rulesVersion?: number;
-  /** True when the progress is dealt for Starter or Easy: the workshop is trimmed to WS_EASY_ASPECTS. Absent = every aspect. */
-  easy?: true;
+  /** Number visible from the workshop's fixed aspect order. */
+  unlockedAspects: number;
+  /** Aspects first opened by the starting allowance, which keep its prices. */
+  startingAspects: AspectId[];
+  /** Newly opened aspects still waiting for their first featured card. */
+  pendingAspects: AspectId[];
 }
 
 export interface PlayerSave {

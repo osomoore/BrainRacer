@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { CHALLENGE_RULES_VERSION } from '../config';
+import { CATALOGS } from '../content';
+import { READING_LEVELS, WORKSHOP_IDS, type RunResult } from '../core/types';
+import { isHiddenAspect, visibleAspectIds } from './aspects';
+import { available, availableFor, sanitizeModel } from './available';
+import { hint, newProgress } from './board';
+import { chooseFix } from './failHints';
+import { engine } from './index';
+import { priceOf, shopOffers } from './shop';
+import { successReasons } from './successReasons';
+import { resolveSpec } from './text';
+
+describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
+  const cat = CATALOGS[id];
+  const order = id === 'race'
+    ? ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra']
+    : ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'];
+
+  it.each(READING_LEVELS)('level %i starts with its prefix and one free variant per station', level => {
+    const p = newProgress(cat, undefined, level);
+    expect(visibleAspectIds(cat, p)).toEqual(order.slice(0, level + 3));
+    for (const aspect of cat.aspects) {
+      expect(availableFor(cat, p, aspect.id)).toEqual([aspect.starters[0]]);
+      if (isHiddenAspect(cat, p, aspect.id)) expect(shopOffers(cat, p, aspect.id)).toEqual([]);
+      else expect(shopOffers(cat, p, aspect.id)[0]).toMatchObject({ variant: aspect.starters[1], price: 2 });
+    }
+  });
+
+  it('pins hidden builds despite saved purchases and admin opens', () => {
+    const p = newProgress(cat, undefined, 1);
+    const aspect = cat.aspects.find(a => a.id === order[4])!;
+    const [free, bought] = aspect.starters;
+    p.bought = [bought];
+    p.overrides = { [free]: 'locked', [bought]: 'open' };
+    expect(sanitizeModel(cat, p, { ...p.model, [aspect.id]: bought })[aspect.id]).toBe(free);
+    expect(available(cat, p).has(bought)).toBe(false);
+    expect(chooseFix(cat, p, [[bought]])).toBeNull();
+    const raised = engine.progressOf({ ...engine.newPlayerSave(2), workshops: { [id]: p } }, id);
+    expect(available(cat, raised).has(bought)).toBe(true);
+    expect(raised.bought).toEqual([bought]);
+  });
+
+  it('keeps the maximum and the original price classes when switching levels', () => {
+    const save = engine.newPlayerSave(1);
+    const p = engine.progressOf(save, id);
+    // This station was earned at level 1 before raising the level to 3.
+    const earned = { ...p, unlockedAspects: 5, firstWins: 10 };
+    const raised = engine.progressOf({ ...save, reading: 3, workshops: { [id]: earned } }, id);
+    expect(raised.active).toEqual(p.active);
+    expect(raised.unlockedAspects).toBe(6);
+    expect(raised.pendingAspects).toEqual([order[5]]);
+    const lowered = engine.normalizeSave({ ...save, workshops: { [id]: raised } })!.workshops[id]!;
+    expect(lowered).toEqual(raised);
+    const [earnedPart, raisedPart] = order.slice(4, 6).map(aspect => cat.aspects.find(a => a.id === aspect)!.starters[1]);
+    expect(priceOf(cat, earnedPart, lowered)).toBe(8);
+    expect(priceOf(cat, raisedPart, lowered)).toBe(2);
+  });
+
+  it.each([
+    [1, true, 0, 6], [1, true, 30, 7], [1, true, 90, 10], [2, undefined, 0, 10], [3, undefined, 20, 10],
+  ] as const)('migrates level %i, former restriction %s and %i wins to %i aspects', (reading, starterOnly, firstWins, count) => {
+    const save = engine.newPlayerSave(reading);
+    const {
+      unlockedAspects: _count, startingAspects: _starting, pendingAspects: _pending, ...old
+    } = engine.progressOf(save, id);
+    const raw = { ...old, starterOnly, firstWins, wallet: 17, rulesVersion: 15 };
+    const migrated = engine.normalizeSave({ ...save, workshops: { [id]: raw } })!.workshops[id]!;
+    expect(migrated).toMatchObject({
+      unlockedAspects: count, startingAspects: order.slice(0, reading + 3),
+      rulesVersion: CHALLENGE_RULES_VERSION, firstWins, wallet: 17,
+    });
+    expect(migrated.active).toHaveLength(3);
+    expect(migrated.model).toEqual(raw.model);
+    const opened = starterOnly ? order.slice(6, count) : [];
+    expect(migrated.pendingAspects).toEqual(opened.slice(3));
+    const featured = migrated.active.flatMap(card => migrated.challenges[card].stages[0].requirements.map(req => req.hint.aspect));
+    expect(featured).toEqual(expect.arrayContaining(opened.slice(0, 3)));
+  });
+});
+
+it('suppresses hidden hinted stations and replaces hints that also name hidden stations', () => {
+  const cat = CATALOGS.race;
+  const p = newProgress(cat, undefined, 1);
+  const challenge = resolveSpec(cat, { stages: [{ scenario: 'mud', facets: [{ facet: 'mud.grip', level: 1 }] }] },
+    { id: 'hint-test', source: 'generated', tier: 0, seed: 5 });
+  const req = challenge.stages[0].requirements[0];
+  p.fails[challenge.id] = 9;
+  const failed: RunResult = {
+    passed: false, cleverWin: false, endStage: 0, stages: [{ index: 0, passed: false, reached: true, firstFail: req.id }],
+    requirements: [{ id: req.id, passed: false, reached: true, route: null }],
+  };
+  expect(hint(cat, p, challenge, failed, 1)).toBe(req.hint.text[1]);
+  req.hint.text[3] = 'Look at Wheels or Gears.';
+  expect(hint(cat, p, challenge, failed, 3)).toBe('Check Wheels.');
+  req.hint.aspect = 'gears';
+  expect(hint(cat, p, challenge, failed, 3)).toBeNull();
+});
+
+it('uses a quality line when the named win mentions a hidden part', () => {
+  const cat = CATALOGS.race;
+  const p = newProgress(cat, undefined, 1);
+  const challenge = resolveSpec(cat, { stages: [{ scenario: 'mud', facets: [{ facet: 'mud.grip', level: 1 }] }] },
+    { id: 'reason-test', source: 'generated', tier: 0, seed: 11 });
+  const req = challenge.stages[0].requirements[0];
+  const result: RunResult = {
+    passed: true, cleverWin: false, endStage: 0, stages: [{ index: 0, passed: true, reached: true }],
+    requirements: [{ id: req.id, passed: true, reached: true, route: 'named', parts: ['wheels.mud', 'gears.climbing'] }],
+  };
+  const lines = successReasons(cat, challenge, result, 1, new Set(visibleAspectIds(cat, p)));
+  expect(lines).toHaveLength(1);
+  expect(cat.successPhrases!['mud.grip'].quality[1]).toContain(lines[0]);
+});

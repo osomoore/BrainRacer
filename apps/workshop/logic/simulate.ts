@@ -1,7 +1,6 @@
 /** Simulated player: solves affordable challenges and spends the payouts at the stations. */
 import { WS_RULES } from '../config';
 import type { ReadingLevel, WorkshopCatalog, WorkshopProgress } from '../core/types';
-import { visibleAspectIds } from './aspects';
 import { affordability } from './affordability';
 import { available } from './available';
 import { newProgress, purchase, newestVariant, recordWin, refreshBoard, tierOf } from './board';
@@ -13,7 +12,7 @@ import { flatChecks } from './util';
 export interface SimOptions {
   maxSteps?: number;
   seed?: number;
-  /** Reading level to play at (Easy trims the aspects). Default: every aspect. */
+  /** Reading level to play at. Omit to start with every aspect. */
   level?: ReadingLevel;
 }
 
@@ -38,14 +37,13 @@ export function simulate(cat: WorkshopCatalog, opts: SimOptions = {}): SimReport
   let newestNeeded = 0;
   let changedSum = 0;
   let mismatches = 0;
-  const shown = new Set(visibleAspectIds(cat, p));
-  const target = cat.variants.filter((v) => shown.has(v.aspect)).length - shown.size;
+  const target = cat.variants.length - cat.aspects.length;
   const remainingCost = (): number => cat.variants
-    .filter((v) => shown.has(v.aspect) && !p.bought.includes(v.id) && !cat.aspects.some((a) => a.starters[0] === v.id))
+    .filter((v) => !p.bought.includes(v.id) && !cat.aspects.some((a) => a.starters[0] === v.id))
     .reduce((sum, v) => sum + priceOf(cat, v.id, p), 0);
 
   while (steps < maxSteps && p.bought.length < target) {
-    if (p.wallet >= remainingCost()) {
+    if (p.unlockedAspects === cat.aspects.length && p.wallet >= remainingCost()) {
       for (const aspect of cat.aspects) {
         for (let offer = shopOffers(cat, p, aspect.id)[0]; offer; offer = shopOffers(cat, p, aspect.id)[0]) {
           p = purchase(cat, p, aspect.id, offer.variant).progress;

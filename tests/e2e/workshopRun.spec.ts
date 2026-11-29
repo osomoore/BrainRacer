@@ -14,7 +14,7 @@ import { seedProfiles } from './profiles';
  * Hooks: window.__ws. Set WS_SHOTS=<dir> to also save screenshots of the results screens.
  */
 
-type Reading = 'easy' | 'medium' | 'hard';
+type Reading = 1 | 2 | 3;
 type Ws = 'race' | 'dino';
 
 const screens = (page: Page) => page.evaluate(() => (window as any).__ws.screens() as string[]);
@@ -47,7 +47,7 @@ async function enter(page: Page, opts: { players: 1 | 2; ws?: Ws; reading?: Read
       ctx.setWorkshop(ws);
       ctx.go(screen);
     });
-  }, { ws: opts.ws ?? 'race', reading: opts.reading ?? 'medium', screen: opts.screen ?? 'board' });
+  }, { ws: opts.ws ?? 'race', reading: opts.reading ?? 2, screen: opts.screen ?? 'board' });
   await expectScreens(page, Array(opts.players).fill(opts.screen ?? 'board').join(','));
   await page.waitForTimeout(300);
 }
@@ -177,12 +177,12 @@ async function expectCleanLayout(page: Page, pane: number): Promise<void> {
 
 test('fail: red cross, fail counted, Run again re-runs, the hint appears after three fails', async ({ page }) => {
   await boot(page);
-  await enter(page, { players: 1, reading: 'medium' });
+  await enter(page, { players: 1, reading: 2 });
   const id = (await pickChallenge(page, 0, 'race', false))!;
   expect(id).toBeTruthy();
   const reqText = await page.evaluate((id) => {
     const w = (window as any).__ws;
-    return w.engine.progressOf(w.contexts()[0].save(), 'race').challenges[id].stages[0].requirements[0].text.medium as string;
+    return w.engine.progressOf(w.contexts()[0].save(), 'race').challenges[id].stages[0].requirements[0].text[2] as string;
   }, id);
 
   await goRun(page, 0, id);
@@ -273,7 +273,7 @@ test('run: leaving mid-run (pane exit) cleans up and records nothing', async ({ 
 
 test('win: green check, currency saved, board refills, replay does not pay again', async ({ page }) => {
   await boot(page);
-  await enter(page, { players: 1, reading: 'easy' });
+  await enter(page, { players: 1, reading: 2 });
   const id = (await pickChallenge(page, 0, 'race', false))!;
   await useSolution(page, 0, 'race', id);
   const before = await saved(page);
@@ -301,7 +301,7 @@ test('win: green check, currency saved, board refills, replay does not pay again
     const challenge = p.challenges[id];
     return { challenge, result: w.engine.evaluate('race', p.completed[id].build, challenge) };
   }, id) as { challenge: Challenge; result: RunResult };
-  const reasons = successReasons(CATALOGS.race, challenge, result, 'easy');
+  const reasons = successReasons(CATALOGS.race, challenge, result, 2);
   expect(reasons.length).toBe(result.requirements.filter((r) => r.passed).length);
   expect(texts).toEqual(expect.arrayContaining(reasons));
   await expectCleanLayout(page, 0);
@@ -326,8 +326,8 @@ test('win: green check, currency saved, board refills, replay does not pay again
 
 test('results text follows the reading level', async ({ page }) => {
   await boot(page);
-  await enter(page, { players: 1, reading: 'easy' });
-  for (const level of ['easy', 'medium', 'hard'] as Reading[]) {
+  await enter(page, { players: 1, reading: 1 });
+  for (const level of [1, 2, 3] as Reading[]) {
     const { id, req } = await page.evaluate((level) => {
       const w = (window as any).__ws;
       const save = { ...w.store.player('p1'), reading: level };
@@ -347,16 +347,16 @@ test('results text follows the reading level', async ({ page }) => {
     await skipToResults(page);
     const t = await paneTexts(page);
     expect(t).toContain(req[level]);
-    for (const other of (['easy', 'medium', 'hard'] as Reading[]).filter((l) => l !== level)) expect(t).not.toContain(req[other]);
+    for (const other of ([1, 2, 3] as Reading[]).filter((l) => l !== level)) expect(t).not.toContain(req[other]);
     await expectCleanLayout(page, 0);
     await page.evaluate(() => (window as any).__ws.contexts()[0].go('board'));
     await expectScreens(page, 'board');
   }
 });
 
-test('a stat-route win shows the leveled celebration and unlocks a buddy with the bonus point', async ({ page }) => {
+test('a clever tenth win earns one star, opens Gears, and deals the featured Test', async ({ page }) => {
   await boot(page);
-  await enter(page, { players: 1, reading: 'hard' });
+  await enter(page, { players: 1, reading: 3 });
   const challenge = resolveSpec(CATALOGS.race, {
     stages: [{ scenario: 'jump', facets: [{ facet: 'jump.speed', level: 2 }] }],
   }, { id: 'race-clever', seed: 42, tier: 2, source: 'generated' });
@@ -367,7 +367,7 @@ test('a stat-route win shows the leveled celebration and unlocks a buddy with th
     ctx.commit({ ...save, workshops: { ...save.workshops, race: {
       ...p, active: [challenge.id], challenges: { ...p.challenges, [challenge.id]: challenge },
       model: { ...p.model, wheels: 'wheels.racing', engine: 'engine.turbo' },
-      bought: ['wheels.racing', 'engine.turbo'], buddies: { ...p.buddies, progress: 8 },
+      firstWins: 9, bought: ['wheels.racing', 'engine.turbo'], buddies: { ...p.buddies, progress: 9 },
     } } });
   }, challenge);
   await goRun(page, 0, challenge.id);
@@ -379,14 +379,25 @@ test('a stat-route win shows the leveled celebration and unlocks a buddy with th
     const p = w.engine.progressOf(w.contexts()[0].save(), 'race');
     return w.engine.evaluate('race', p.completed[id].build, p.challenges[id]);
   }, challenge.id) as RunResult;
-  const reasons = successReasons(CATALOGS.race, challenge, result, 'hard');
+  const reasons = successReasons(CATALOGS.race, challenge, result, 3);
   expect(reasons.length).toBe(result.requirements.filter((r) => r.passed).length);
   expect(texts).toEqual(expect.arrayContaining(reasons));
-  expect(texts).toContain(cleverWinMessage(CATALOGS.race, 'hard', challenge.seed));
+  expect(texts).toContain(cleverWinMessage(CATALOGS.race, 3, challenge.seed));
   const progress = await saved(page);
+  expect(progress.firstWins).toBe(10);
   expect(progress.buddies.unlocked).toHaveLength(2);
   expect(progress.buddies.progress).toBe(0);
+  expect(progress.unlockedAspects).toBe(7);
+  expect(progress.challenges[progress.active[0]].stages[0].requirements[0].hint.aspect).toBe('gears');
   await expectCleanLayout(page, 0);
+  await page.evaluate(() => (window as any).__ws.contexts()[0].go('room'));
+  await expectScreens(page, 'room');
+  expect(await paneTexts(page)).toContain('Gears');
+  expect(await paneTexts(page)).not.toContain('Bumpers');
+  await page.evaluate(() => (window as any).__ws.contexts()[0].go('station', { aspect: 'gears' }));
+  await expectScreens(page, 'station');
+  await key(page, 'KeyD');
+  expect(await paneTexts(page)).toContain('Buy for 8');
 });
 
 test('Admin Mode: a failed or passed run never touches the real save', async ({ page }) => {
@@ -511,9 +522,9 @@ async function bigChallenge(page: Page, ws: Ws, minStages: number): Promise<stri
 }
 
 for (const [layout, players] of [['wide', 1], ['tall', 2]] as const) {
-  test(`multi-stage challenge at Hard reading plays to results and fits the ${layout} pane`, async ({ page }) => {
+  test(`multi-stage challenge at Confident Reader plays to results and fits the ${layout} pane`, async ({ page }) => {
     await boot(page);
-    await enter(page, { players, reading: 'hard' });
+    await enter(page, { players, reading: 3 });
     await page.evaluate(() => (window as any).__ws.shell.setAdminMode(true));
     const id = await bigChallenge(page, 'race', 3);
     await goRun(page, 0, id);
@@ -570,13 +581,13 @@ test('Dino Lab: aborting runs early leaves no orphaned tweens behind', async ({ 
 for (const ws of ['race', 'dino'] as const) for (const players of [1, 2] as const) for (const via of ['Pick a Test', 'Back'] as const) {
   test(`${ws} ${players}P: after a failed test, ${via} returns to the same selected challenge`, async ({ page }) => {
     await boot(page);
-    await enter(page, { players, ws, reading: 'medium' });
+    await enter(page, { players, ws, reading: 2 });
     // the last failing challenge on the page, so the default selection (the first card) is not accidentally right
     const pick = await page.evaluate((ws) => {
       const w = (window as any).__ws;
       const p = w.engine.progressOf(w.contexts()[0].save(), ws);
       const idx = p.active.map((id: string, i: number) => (w.engine.evaluate(ws, p.model, p.challenges[id]).passed ? -1 : i)).filter((i: number) => i >= 0).pop() as number;
-      return { idx, id: p.active[idx] as string, text: p.challenges[p.active[idx]].stages[0].requirements[0].text.medium as string };
+      return { idx, id: p.active[idx] as string, text: p.challenges[p.active[idx]].stages[0].requirements[0].text[2] as string };
     }, ws);
     expect(pick.idx).toBeGreaterThanOrEqual(1);
     for (let i = 0; i < pick.idx; i++) await key(page, 'KeyD');

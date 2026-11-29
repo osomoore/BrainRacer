@@ -7,10 +7,10 @@ import { PHRASE_WORD_LIMIT, readingLines, wordCount } from './wording';
 export function namedReason(cat: WorkshopCatalog, parts: readonly VariantId[], ending: string, reading: ReadingLevel): string {
   const variants = index(cat).variantById;
   const full = parts.map((id) => variants.get(id)?.name ?? id);
-  if (reading === 'starter') {
+  if (reading === 1) {
     // Prefer the full fix. If it will not fit, praise its first part using the exact shop name.
     const line = `${full.join(', ')} ${ending}`;
-    return wordCount(line) <= PHRASE_WORD_LIMIT.starter ? line : `${full[0]} ${ending}`;
+    return wordCount(line) <= PHRASE_WORD_LIMIT[1] ? line : `${full[0]} ${ending}`;
   }
   const short = parts.map((id, i) => cat.successPartNames?.[id] ?? full[i]);
   const withAnd = (names: string[]) => names.length <= 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -30,14 +30,13 @@ export function successReasons(cat: WorkshopCatalog, challenge: Challenge, resul
     const phrases = cat.successPhrases?.[req.facet];
     if (!passed?.passed || !passed.reached || !phrases) return [];
     const named = passed.route === 'named' ? passed.parts : undefined;
-    // Easy never names a part from a hidden aspect: such a win is praised by its quality line instead.
+    // Level 1 never names a part from a hidden aspect: such a win is praised by its quality line instead.
     const parts = named && (!visible || named.every((id) => visible.has(index(cat).variantById.get(id)?.aspect ?? ''))) ? named : undefined;
     const bank = parts?.length ? phrases.named : phrases.qualityByLevel?.[req.level] ?? phrases.quality;
     const choices = readingLines(bank, reading);
     if (!choices?.length) return [];
     const phrase = rng.pick(choices);
-    const level = reading === 'starter' && choices === bank.easy ? 'easy' : reading;
-    const text = parts?.length ? namedReason(cat, parts, phrase, level) : phrase;
+    const text = parts?.length ? namedReason(cat, parts, phrase, reading) : phrase;
     return [{ level: req.level, text }];
   }));
   const selected = new Set([...reasons].sort((a, b) => b.level - a.level).slice(0, 2));

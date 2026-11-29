@@ -7,11 +7,11 @@ import { validateCatalog } from './validateCatalog';
 import { engine } from './index';
 import { affordability, BOARD_CATEGORIES, boardCategory } from './affordability';
 import { flatChecks } from './util';
-import { easyFlag, visibleAspectIds } from './aspects';
+import { initialAspects, visibleAspectIds } from './aspects';
 
-describe.each(WORKSHOP_IDS.flatMap((id) => [[id, undefined], [id, 'easy']] as const))('real catalog: %s (%s)', (id, level) => {
+describe.each(WORKSHOP_IDS.flatMap((id) => [[id, undefined], [id, 1]] as const))('real catalog: %s (%s)', (id, level) => {
   const cat = CATALOGS[id];
-  const shown = new Set(visibleAspectIds(cat, easyFlag(level)));
+  const shown = new Set(visibleAspectIds(cat, initialAspects(cat, level)));
   const run = cat.scenarios.length > 0 ? it : it.skip;
   run('passes validateCatalog', () => {
     expect(validateCatalog(cat)).toEqual([]);
@@ -22,8 +22,8 @@ describe.each(WORKSHOP_IDS.flatMap((id) => [[id, undefined], [id, 'easy']] as co
     expect(r.allUnlocked).toBe(true);
     expect(r.mismatches).toBe(0);
     expect(new Set(r.progress.bought).size).toBe(r.progress.bought.length);
-    expect(r.progress.bought.length).toBe(cat.variants.filter((v) => shown.has(v.aspect)).length - shown.size);
-    if (level === 'easy') expect(shown.size).toBe(6);
+    expect(r.progress.bought.length).toBe(cat.variants.length - cat.aspects.length);
+    if (level === 1) expect(shown.size).toBe(4);
   }, 30_000); // a full playthrough takes 2-4 s alone, far longer while the whole suite runs in parallel
   run('deals Ready, Affordable, and Future, then keeps the same cards and colors through every legal two-purchase opening', () => {
     const start = engine.refreshBoard(id, engine.newProgress(id, undefined, level));

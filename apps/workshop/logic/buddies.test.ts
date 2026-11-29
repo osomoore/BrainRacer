@@ -27,11 +27,11 @@ describe('buddy save and progression', () => {
 
   it('preserves version-2 saves and backfills buddy state', () => {
     const progress = fresh();
-    const legacy = engine.newPlayerSave('medium');
+    const legacy = engine.newPlayerSave(2);
     const withProgress = { ...legacy, workshops: { race: { ...progress, buddies: undefined, wallet: 27 } } };
     const restored = engine.normalizeSave(JSON.parse(JSON.stringify(withProgress)))!;
     expect(restored.version).toBe(2);
-    expect(restored.reading).toBe('medium');
+    expect(restored.reading).toBe(2);
     expect(restored.workshops.race).toMatchObject({
       model: progress.model,
       active: progress.active,
@@ -43,7 +43,7 @@ describe('buddy save and progression', () => {
   it('normalizes buddy ownership by validating and deduplicating, then selects an owned buddy', () => {
     const progress = fresh();
     const raw = {
-      ...engine.newPlayerSave('easy'),
+      ...engine.newPlayerSave(1),
       workshops: { race: { ...progress, buddies: { unlocked: ['dino', 'dino', 'bogus'], selected: 'bogus', progress: 10 } } },
     };
     const normalized = engine.normalizeSave(raw)!;
@@ -112,7 +112,7 @@ describe('buddy save and progression', () => {
     const selectedRace = engine.setBuddy(raceWithOwnedBuddy, other);
     expect(selectedRace.buddies.selected).toBe(other);
     expect(dino.buddies).toEqual(race.buddies);
-    const save = { ...engine.newPlayerSave('easy'), workshops: { race: selectedRace, dino } };
+    const save = { ...engine.newPlayerSave(1), workshops: { race: selectedRace, dino } };
     const restored = engine.normalizeSave(JSON.parse(JSON.stringify(save)))!;
     expect(restored.workshops.race?.buddies.selected).toBe(other);
     expect(restored.workshops.dino?.buddies.selected).toBe('dino');
@@ -121,7 +121,7 @@ describe('buddy save and progression', () => {
 
   it('gives each new profile a seeded starting buddy: same profile, same buddy; different profiles differ', () => {
     const profileIds = ['p-ava', 'p-ben', 'p-cy', 'p-dee', 'p-eli', 'p-fay', 'p-gus', 'p-hal'];
-    const start = (id: string) => engine.progressOf(engine.newPlayerSave('easy', hashSeed(id)), 'race').buddies;
+    const start = (id: string) => engine.progressOf(engine.newPlayerSave(1, hashSeed(id)), 'race').buddies;
     for (const id of profileIds) {
       const first = start(id);
       expect(first).toEqual(start(id));
@@ -135,11 +135,11 @@ describe('buddy save and progression', () => {
   });
 
   it('keeps the buddy seed through save normalization and reset, and leaves older saves on the dino', () => {
-    const seeded = engine.newPlayerSave('hard', hashSeed('p-ava'));
+    const seeded = engine.newPlayerSave(3, hashSeed('p-ava'));
     const restored = engine.normalizeSave(JSON.parse(JSON.stringify(seeded)))!;
     expect(restored.buddySeed).toBe(hashSeed('p-ava'));
     expect(engine.resetPlayer(restored).buddySeed).toBe(hashSeed('p-ava'));
-    const legacy = engine.normalizeSave({ version: 2, reading: 'easy', workshops: {} })!;
+    const legacy = engine.normalizeSave({ version: 2, reading: 1, workshops: {} })!;
     expect(legacy.buddySeed).toBeUndefined();
     expect(engine.progressOf(legacy, 'race').buddies.selected).toBe('dino');
   });

@@ -12,7 +12,7 @@ import { readLocalProfile } from './sync/storage';
 
 function records() {
   const make = (id: string, name: string, createdAt: number, updatedAt: number): ProfileRecord => ({
-    schema: 1, profile: { id, name, createdAt }, updatedAt, racer: {}, workshop: engine.newPlayerSave('medium'),
+    schema: 1, profile: { id, name, createdAt }, updatedAt, racer: {}, workshop: engine.newPlayerSave(2),
   });
   const target = make('p1', 'Ada', 1, 4);
   const source = make('p2', 'ADA', 2, 3);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyLocalProfile, hideLocalProfile, listLocalProfileIds, parseRacerSnapshot, readLocalProfile, rekeyLocalProfile } from './storage';
 import { loadSettings, loadoutForProfile } from '../../src/core/settings';
+import { readRevision } from './record';
 
 let values: Map<string, string>;
 let failKey: string | undefined;
@@ -32,11 +33,21 @@ describe('sync storage adapter', () => {
     values.set('workshop.device.v1', '{"adminMode":true}');
     const snapshot = readLocalProfile('p1')!;
     expect(snapshot.racer.jbq).toEqual({ '1': 3 });
-    expect(snapshot.workshop).toEqual({ version: 2, reading: 'easy', workshops: {} });
+    expect(snapshot.workshop).toEqual({ version: 2, reading: 2, workshops: {} });
     applyLocalProfile({ ...snapshot, profile: { ...snapshot.profile, name: 'Rob' } });
+    expect(JSON.parse(values.get('workshop.players.v1')!).p1.reading).toBe(2);
     expect(JSON.parse(values.get('workshop.players.v1')!).p2).toEqual({ marker: true });
     expect(values.get('workshop.device.v1')).toBe('{"adminMode":true}');
     expect(JSON.parse(values.get('hub.profiles')!)[0].name).toBe('Rob');
+  });
+
+  it('imports legacy reading levels from a family-sync revision', () => {
+    const data = {
+      schema: 1, updatedAt: 30, profile: { id: 'p1', name: 'Robin', createdAt: 10 },
+      racer: {}, workshop: { version: 2, reading: 'easy', workshops: {} },
+    };
+    const revision = readRevision({ id: 'p1', rev: 1, updatedAt: 30, data });
+    expect(revision?.value).toMatchObject({ deleted: false, data: { workshop: { reading: 2 } } });
   });
 
   it('syncs loadout without syncing device or slot choices', () => {

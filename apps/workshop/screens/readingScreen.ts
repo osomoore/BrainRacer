@@ -35,7 +35,7 @@ const readingScreen: ScreenFactory = (): Screen => {
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
       group.set([...buttons, back]);
       const cur = ctx.reading();
-      group.focus(buttons[READING_LEVELS.indexOf(cur)] ?? buttons[READING_LEVELS.indexOf('medium')]);
+      group.focus(buttons[READING_LEVELS.indexOf(cur)] ?? buttons[READING_LEVELS.indexOf(2)]);
     },
     update() {
       for (const a of ctx.input.poll()) {

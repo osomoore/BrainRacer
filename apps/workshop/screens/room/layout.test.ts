@@ -35,8 +35,8 @@ describe('roomLayout', () => {
   }
 
   for (const kind of kinds) {
-    for (const workshop of ['race', 'dino'] as const) it(`${kind}/${workshop}: six actual Starter/Easy stations fit, stay tappable, and clear the model, Test, meter, and buddy UI`, () => {
-      const ids = aspectIdsAt(CATALOGS[workshop], true);
+    for (const workshop of ['race', 'dino'] as const) it(`${kind}/${workshop}: six stations fit, stay tappable, and clear the model, Test, meter, and buddy UI`, () => {
+      const ids = aspectIdsAt(CATALOGS[workshop], 6);
       expect(ids).toHaveLength(6);
       expect(ids.every((id) => CATALOGS[workshop].aspects.some((a) => a.id === id))).toBe(true);
       const L = roomLayout(kind, ids);

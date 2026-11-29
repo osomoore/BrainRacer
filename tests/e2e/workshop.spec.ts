@@ -82,8 +82,17 @@ test('keyboard 1P: join, new profile, reading level, workshop, room placeholder,
   await page.keyboard.type('Zoe', { delay: 80 });
   await page.screenshot({ path: testInfo.outputPath('name-1920x1080.png') });
   await key(page, 'Enter'); // done -> reading level
-  await page.waitForTimeout(200);
-  await key(page, 'Space'); // Medium is preselected
+  const pickerLabels = () => page.evaluate(() => {
+    const texts: string[] = [];
+    const visit = (object: any) => {
+      if (object.type === 'Text' && object.visible) texts.push(String(object.text));
+      object.list?.forEach(visit);
+    };
+    (window as any).__ws.panes[0].children.list.forEach(visit);
+    return texts;
+  });
+  await expect.poll(pickerLabels).toEqual(expect.arrayContaining(['New Reader', 'Learning More', 'Confident Reader']));
+  await key(page, 'Space'); // Learning More is preselected
   await screens(page).toBe('pickWorkshop');
 
   const stored = await page.evaluate(() => ({
@@ -91,7 +100,7 @@ test('keyboard 1P: join, new profile, reading level, workshop, room placeholder,
     players: JSON.parse(localStorage.getItem('workshop.players.v1') ?? '{}'),
   }));
   expect(stored.profiles.map((p: { name: string }) => p.name)).toEqual(['Zoe']);
-  expect(stored.players[stored.profiles[0].id].reading).toBe('medium');
+  expect(stored.players[stored.profiles[0].id].reading).toBe(2);
 
   await key(page, 'Space'); // Race Shop
   await screens(page).toBe('room');

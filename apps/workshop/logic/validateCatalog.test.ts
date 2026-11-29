@@ -16,8 +16,8 @@ function patch(cat: WorkshopCatalog, facet: string, level: number, rows: Row[], 
     ...p,
     title: title ?? p.title,
     requirement: p.requirement.map((row, i) => i !== level ? row : {
-      starter: row.starter,
-      easy: rows.map((r) => r[0]), medium: rows.map((r) => r[1]), hard: rows.map((r) => r[2]),
+      1: rows.map((r) => r[0]),
+      2: rows.map((r) => r[1]), 3: rows.map((r) => r[2]),
     } as Record<ReadingLevel, string[]>),
   });
   return { ...cat, facetPhrases };
@@ -31,11 +31,11 @@ describe('validateCatalog wording', () => {
     expect(validateCatalog(dino)).toEqual([]);
   });
 
-  it('enforces word limits and Easy <= Medium <= Hard per row', () => {
-    const long = patch(race, 'mud.grip', 0, [okRow, ['Get Mud Tires so you do not slip.', 'Get Mud Tires.', 'Get Mud Tires please.']]);
+  it('enforces word limits and level 2 <= level 3 per row', () => {
+    const long = patch(race, 'mud.grip', 0, [okRow, ['Get Mud Tires so you do not slip.', 'Get Mud Tires please.', 'Get Mud Tires.']]);
     const e = errors(long);
-    expect(e).toContain('[easy]: guideline exceeds 6 words');
-    expect(e).toContain('row 2: words must go Easy <= Medium <= Hard');
+    expect(e).toContain('[1] row 2: guideline sentence exceeds 6 words');
+    expect(e).toContain('row 2: words must go level 2 <= level 3');
   });
 
   it('needs every line to name a part that helps, for every check and every any-of option', () => {
@@ -66,8 +66,8 @@ describe('validateCatalog wording', () => {
   it('rejects duplicate lines, leftover placeholders and hard words', () => {
     const dupe = patch(race, 'mud.grip', 1, [okRow, ['Get Snow Tires.', 'Get Snow Tires so you do not slide.', 'Put on Snow Tires so the wheels grip the snowy road.']]);
     expect(errors(dupe)).toContain('duplicate line');
-    expect(errors(patch(race, 'mud.grip', 0, [okRow, ['Get {part} now.', 'Get Mud Tires for gooey mud.', 'Put on Mud Tires so you get a grip.']])))
-      .toMatch(/leftover placeholder[\s\S]*hard word "gooey"[\s\S]*hard word "get a grip"/);
+    expect(errors(patch(race, 'mud.grip', 0, [okRow, ['Get Mud Tires.', 'Get {part} for gooey mud.', 'Put on Mud Tires so you get a grip.']])))
+      .toMatch(/hard word "gooey"[\s\S]*leftover placeholder[\s\S]*hard word "get a grip"/);
   });
 
   it('needs one unique title per facet level and one scenario title', () => {
@@ -98,10 +98,10 @@ describe('validateCatalog wording', () => {
     for (let seed = 1; seed < 40; seed++) {
       const text = resolveSpec(race, { stages: [{ scenario: 'hill', facets: [{ facet: 'hill.power', level: 2 }] }] },
         { id: 't', source: 'generated', tier: 1, seed }).stages[0].requirements[0].text;
-      const i = row.easy.indexOf(text.easy);
+      const i = row[1].indexOf(text[1]);
       expect(i).toBeGreaterThanOrEqual(0);
-      expect(text.medium).toBe(row.medium[i]);
-      expect(text.hard).toBe(row.hard[i]);
+      expect(text[2]).toBe(row[2][i]);
+      expect(text[3]).toBe(row[3][i]);
     }
   });
 
@@ -123,12 +123,12 @@ describe('validateCatalog wording', () => {
     const set = (st: Record<string, FacetStory>, r: ReadingLevel, line: string) => {
       (st['mud.grip'].story[0][r] as string[])[0] = line;
     };
-    expect(broken((st) => set(st, 'easy', 'The mud is so very deep and sticky and brown today!')).join('|')).toMatch(/exceeds 10 words/);
-    expect(broken((st) => set(st, 'easy', 'the road is mud')).join('|')).toMatch(/complete sentence/);
-    expect(broken((st) => set(st, 'easy', 'The slippery road is mud.')).join('|')).toMatch(/hard word "slippery"/);
-    expect(broken((st) => set(st, 'hard', 'Mud!')).join('|')).toMatch(/Easy <= Medium <= Hard/);
-    expect(broken((st) => set(st, 'easy', st['mud.pull'].story[0].easy[0])).join('|')).toMatch(/duplicate line/);
-    expect(broken((st) => { (st['mud.grip'].fail.easy as string[])[0] = 'You needed better parts.'; }).join('|')).toMatch(/exactly one \{parts\}/);
+    expect(broken((st) => set(st, 2, 'The mud is so very deep and sticky and brown in every rut today!')).join('|')).toMatch(/exceeds 12 words/);
+    expect(broken((st) => set(st, 2, 'the road is mud')).join('|')).toMatch(/complete sentence/);
+    expect(broken((st) => set(st, 2, 'The slippery road is mud.')).join('|')).toMatch(/hard word "slippery"/);
+    expect(broken((st) => set(st, 3, 'Mud!')).join('|')).toMatch(/level 2 <= level 3/);
+    expect(broken((st) => set(st, 2, st['mud.pull'].story[0][2][0])).join('|')).toMatch(/duplicate line/);
+    expect(broken((st) => { (st['mud.grip'].fail[2] as string[])[0] = 'You needed better parts.'; }).join('|')).toMatch(/exactly one \{parts\}/);
   });
 });
 

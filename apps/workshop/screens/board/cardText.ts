@@ -20,7 +20,7 @@ export interface TextBlock {
  */
 export function buildBlocks(c: Challenge, level: ReadingLevel, hints: readonly string[] = []): TextBlock[] {
   const out: TextBlock[] = [];
-  const intro = level === 'starter' ? '' : readingText(c.intro, level);
+  const intro = level === 1 ? '' : readingText(c.intro, level);
   if (intro) out.push({ kind: 'intro', text: intro, stage: 0 });
   const seen = new Set<string>();
   c.stages.forEach((st, si) => st.requirements.forEach((r) => {

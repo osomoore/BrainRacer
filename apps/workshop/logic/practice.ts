@@ -9,7 +9,7 @@ import { practiceStory } from './failHints';
 
 /** Name the parts in the same order as their requirements on the card. */
 export function practiceTitle(workshop: WorkshopId, parts: readonly Pick<Variant, 'aspect'>[], reading?: ReadingLevel): string {
-  return parts.map(({ aspect }) => (reading === 'starter' ? STARTER_PRACTICE_TITLES[workshop][aspect] : undefined) ?? PRACTICE_TITLES[workshop][aspect] ?? 'Practice').join(' & ');
+  return parts.map(({ aspect }) => (reading === 1 ? STARTER_PRACTICE_TITLES[workshop][aspect] : undefined) ?? PRACTICE_TITLES[workshop][aspect] ?? 'Practice').join(' & ');
 }
 
 /** Each part must belong to a different aspect so the requested build can exist. */
@@ -24,18 +24,17 @@ export function makePracticeChallenge(
       id: 's0r' + i, facet: 'practice.' + part.aspect, level: 1,
       checks: [{ kind: 'tag', tag: partTag(part.id) }],
       text: {
-        starter: practiceStory(cat, part.id, 'starter'),
-        easy: practiceStory(cat, part.id, 'easy'),
-        medium: practiceStory(cat, part.id, 'medium'),
-        hard: practiceStory(cat, part.id, 'hard'),
+        1: practiceStory(cat, part.id, 1),
+        2: practiceStory(cat, part.id, 2),
+        3: practiceStory(cat, part.id, 3),
       },
-      hint: { aspect: part.aspect, text: { starter: STARTER_HINT[1].replace('{aspect}', aspect?.label ?? part.aspect), easy: hint, medium: hint, hard: hint } },
+      hint: { aspect: part.aspect, text: { 1: STARTER_HINT[1].replace('{aspect}', aspect?.label ?? part.aspect), 2: hint, 3: hint } },
     };
   });
   return {
     id, workshop: cat.id, title: practiceTitle(cat.id, variants),
-    starterTitle: practiceTitle(cat.id, variants, 'starter'),
-    intro: { starter: intro, easy: intro, medium: intro, hard: intro },
+    starterTitle: practiceTitle(cat.id, variants, 1),
+    intro: { 1: intro, 2: intro, 3: intro },
     stages: [{ scenario: 'practice', view: 'side', params: {}, requirements }],
     tier, source: 'generated', seed, genVersion: WS_RULES.genVersion,
   };

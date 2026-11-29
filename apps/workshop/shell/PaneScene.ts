@@ -130,7 +130,7 @@ export class PaneScene extends Phaser.Scene {
       get screenId() { return pane.current.id; },
       save(): PlayerSave {
         const id = pane.profileId;
-        const real = (id ? shell.store.player(id) : null) ?? engine.newPlayerSave('medium');
+        const real = (id ? shell.store.player(id) : null) ?? engine.newPlayerSave(2);
         if (!id || !pane.workshopId || !shell.adminMode()) return real;
         return sandboxSave(real, pane.workshopId, shell.sandboxes.get(id, pane.workshopId, real));
       },

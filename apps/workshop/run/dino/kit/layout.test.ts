@@ -11,7 +11,7 @@ import {
 } from './layout';
 
 const req = (id: string, facet: string, level: number): Requirement => ({
-  id, facet, level, checks: [], text: { easy: '', medium: '', hard: '' }, hint: { aspect: 'x', text: { easy: '', medium: '', hard: '' } },
+  id, facet, level, checks: [], text: { 1: '', 2: '', 3: '' }, hint: { aspect: 'x', text: { 1: '', 2: '', 3: '' } },
 });
 
 describe('stage helpers', () => {

@@ -38,7 +38,7 @@ describe('alternative challenge fixes', () => {
   it('selects the cheapest complete option, including owned parts and total cost constraints', () => {
     expect(solveAffordable(dino, peekChecks, initial)).toMatchObject({ cost: 2, build: { move: 'move.stand' } });
     const locked = { ...initial, overrides: { 'move.stand': 'locked' as const } };
-    expect(solveAffordable(dino, peekChecks, locked)?.cost).toBe(3);
+    expect(solveAffordable(dino, peekChecks, locked)?.cost).toBe(4);
     expect(solveAffordable(dino, peekChecks, { ...locked, wallet: 2 })).toBeNull();
     const owned = { ...locked, wallet: 0, bought: ['size.big'] };
     expect(solveAffordable(dino, peekChecks, owned)).toMatchObject({ cost: 0, build: { size: 'size.big' } });
@@ -47,9 +47,9 @@ describe('alternative challenge fixes', () => {
       { kind: 'noTag', tag: 'pose:stand' },
       { kind: 'tag', tag: 'diet:critters' },
     ];
-    // The stand option conflicts with another check. Buying a different fix and teeth costs 5 together.
+    // The stand option conflicts with another check. Buying a different fix and teeth costs 6 together.
     expect(solveAffordable(dino, [...peekChecks, ...extraChecks], initial)).toBeNull();
-    expect(solveAffordable(dino, [...peekChecks, ...extraChecks], { ...initial, wallet: 5 })?.cost).toBe(5);
+    expect(solveAffordable(dino, [...peekChecks, ...extraChecks], { ...initial, wallet: 6 })?.cost).toBe(6);
   });
 
   it('generates for an affordable alternative and rejects builds that already pass via any option', () => {
@@ -61,7 +61,7 @@ describe('alternative challenge fixes', () => {
     const options = {
       tier: 0, avail: budget.pool, current: progress.model, lastWin: null, minChanged: 2,
       newest: null, usedKeys: new Set<string>(), avoidScenarios: new Set<string>(), attempts: 1,
-      strictCurrent: true, accepts: (checks: readonly Check[]) => budget.solve(checks)?.cost === 3,
+      strictCurrent: true, accepts: (checks: readonly Check[]) => budget.solve(checks)?.cost === 4,
     };
     const generate = (params: Parameters<typeof generateChallenge>[4]) =>
       generateChallenge(catalog, 'test', 'generated', 1, params);
@@ -93,7 +93,7 @@ describe('alternative challenge fixes', () => {
       ...initial, active: [legacy.id, peek.id], fails: { [legacy.id]: 2 },
       challenges: { [legacy.id]: legacy, [peek.id]: peek },
     };
-    const save = { ...engine.newPlayerSave('medium'), workshops: { dino: progress } };
+    const save = { ...engine.newPlayerSave(2), workshops: { dino: progress } };
     const normalized = engine.normalizeSave(JSON.parse(JSON.stringify(save)))!;
     expect(normalized.workshops.dino).toMatchObject(progress);
     expect(engine.normalizeSave(JSON.parse(JSON.stringify(normalized)))).toEqual(normalized);
@@ -103,16 +103,15 @@ describe('alternative challenge fixes', () => {
   it('reports guidelines over the limit at every reading level', () => {
     const facetPhrases = dino.facetPhrases.map((phrases) => phrases.facet === requirement.facet ? {
       ...phrases, requirement: [{
-        starter: phrases.requirement[0].starter,
-        easy: ['One two three four five six seven.', 'Stand or use a long neck.'],
-        medium: ['One two three four five six seven eight nine.', 'Stand or use a long neck.'],
-        hard: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'Stand or use a long neck.'],
+        1: ['Get big and run up the tall hill.', 'Stand or use a long neck.'],
+        2: ['One two three four five six seven eight nine.', 'Stand or use a long neck.'],
+        3: ['One two three four five six seven eight nine ten eleven twelve thirteen.', 'Stand or use a long neck.'],
       }, ...phrases.requirement.slice(1)],
     } : phrases);
     expect(validateCatalog({ ...dino, facetPhrases })).toEqual(expect.arrayContaining([
-      expect.stringContaining('[easy]: guideline exceeds 6 words'),
-      expect.stringContaining('[medium]: guideline exceeds 8 words'),
-      expect.stringContaining('[hard]: guideline exceeds 12 words'),
+      expect.stringContaining('[1] row 1: guideline sentence exceeds 6 words'),
+      expect.stringContaining('[2]: guideline exceeds 8 words'),
+      expect.stringContaining('[3]: guideline exceeds 12 words'),
     ]));
   });
 });
