@@ -33,7 +33,12 @@ branch codex/e1 (not merged).
 - The Starter/Easy price bump (WS_STARTER_PRICE_ASPECTS) goes away; gating replaces it.
 - A player keeps the most aspects they ever had. Changing reading level never removes aspects (switching up
   then back down keeps the higher count; accepted as harmless).
-- Existing saves keep every aspect they can see today.
+- An aspect keeps the price curve assigned when it first became visible. A new workshop and any additional
+  aspects opened by raising the reading level use starting prices. Aspects earned in sets of ten use later
+  prices. Changing reading level keeps earlier prices, including for earned aspects now within the starting allowance.
+- Existing saves keep the larger of their visible roster and their current starting allowance plus completed sets,
+  up to the workshop's full roster. The current starting allowance gets starting prices. Other preserved aspects
+  get later prices. The upgrade re-deals open cards and features any aspects newly opened by completed sets.
 
 ## Stars
 - Every win = **1 star** and 1 step toward the next set of 10. Clever wins no longer count double.

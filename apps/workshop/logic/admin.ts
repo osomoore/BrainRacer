@@ -8,6 +8,8 @@ import { hashSeed } from './util';
 
 export function adminSandbox(cat: WorkshopCatalog, p0: WorkshopProgress, seed: number, count: number): WorkshopProgress {
   const p = copyProgress(p0);
+  p.unlockedAspects = cat.aspects.length;
+  p.pendingAspects = [];
   p.overrides = Object.fromEntries(cat.variants.map((v) => [v.id, 'open' as const]));
   p.model = sanitizeModel(cat, p, p.model);
   const avail = new Set(cat.variants.map((v) => v.id));

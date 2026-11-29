@@ -7,33 +7,24 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
-export const CHALLENGE_RULES_VERSION = 15;
+export const CHALLENGE_RULES_VERSION = 16;
 
-/** Parts whose prices are higher while a workshop is in level 1 progress. */
-export const WS_STARTER_PRICE_ASPECTS: Readonly<Record<string, readonly string[]>> = {
-  race: ['springs', 'body'],
-  dino: ['claws', 'tail'],
+export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
+export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {
+  race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra'],
+  dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'],
 };
 
-/**
- * Level 1 shows these six aspects per workshop. The others stay pinned to their first starter;
- * parts bought there are kept and return on levels 2 and 3.
- */
-export const WS_STARTER_ASPECTS: Readonly<Record<string, readonly string[]>> = {
-  race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body'],
-  dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail'],
-};
+export const WS_PRICES = {
+  starting: [2, 4],
+  laterFirst: 8,
+  step: 4,
+} as const;
 
 export const WS_RULES = {
   /** Offered challenges on the board. */
   boardSize: 3,
   startWallet: 4,
-  basePrice: 2,
-  /** Level-1 prices for WS_STARTER_PRICE_ASPECTS parts: start + step x shop index (6, 8, 10, 12 ...). */
-  starterPriceStart: 6,
-  starterPriceStep: 2,
-  /** Price of the shop-order index i >= 1 is priceStep x i (index 0 costs basePrice): 2, 3, 6, 9, 12 ... */
-  priceStep: 3,
   offersPerAspect: 2,
   payoutPerRequirement: 1,
   adminCurrencyGrant: 10,
@@ -165,7 +156,7 @@ export const WS_BUDDIES = {
 
 // ---------------------------------------------------------------- room / station / board (apps/workshop/screens)
 export const WS_ROOM = {
-  /** Use the three-row room layout up to this many stations (Starter and Easy). */
+  /** Use the three-row room layout up to this many visible stations. */
   fewStations: 6,
   /** Character walk speed, px/s. */
   walkSpeed: 520,

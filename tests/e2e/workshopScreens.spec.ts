@@ -96,7 +96,7 @@ test('room: walk to a station, pick another part, it is saved and the room reope
   const before = await storedModel(page, 'p1', 'race');
   expect(before.wheels).toBe('wheels.road');
   const roomTexts = await paneTexts(page);
-  for (const label of ['Wheels', 'Engine', 'Paint', 'Extra', 'Test']) expect(roomTexts).toContain(label);
+  for (const label of ['Wheels', 'Engine', 'Paint', 'Size', 'Springs', 'Test']) expect(roomTexts).toContain(label);
 
   await key(page, 'Space'); // the focused sign (Wheels): the character walks, then the station opens
   await expectScreens(page, 'station');
@@ -186,19 +186,20 @@ test('board: three challenge cards at the player reading level, Test it! opens t
   expect(learning).toContain('Test it!');
   expect(learning).not.toContain('Wheels: Road Tires'); // no part is highlighted until the vehicle is entered
 
-  // Level 1 changes both the wordings and the aspects in play.
+  // Lowering the reading level changes the wording and keeps the existing board.
   await page.evaluate(() => {
     const w = (window as any).__ws;
     w.store.setPlayer('p1', { ...w.store.player('p1'), reading: 1 });
     w.contexts()[0].go('board');
   });
   const newReaderCards = await activeChallenges(page);
+  expect(newReaderCards).toEqual(ch);
   await expect.poll(() => paneTexts(page)).toContain(newReaderCards[0].starterTitle);
   await expect.poll(() => paneTexts(page)).toContain(newReaderCards[0].stages[0].requirements[0].text[1]);
   const starter = await paneTexts(page);
   if (newReaderCards[0].intro[1]) expect(starter).not.toContain(newReaderCards[0].intro[1]);
 
-  // Leaving Starter changes the aspects in play, so the open cards are re-dealt at the new level
+  // Raising the level opens the next starting station and keeps all three cards.
   await page.evaluate(() => {
     const w = (window as any).__ws;
     const save = w.store.player('p1');
@@ -206,7 +207,8 @@ test('board: three challenge cards at the player reading level, Test it! opens t
     w.contexts()[0].go('board');
   });
   const dealt = await activeChallenges(page);
-  expect(dealt).toHaveLength(3);
+  expect(dealt).toEqual(ch);
+  expect(await page.evaluate(() => (window as any).__ws.store.player('p1').workshops.race.unlockedAspects)).toBe(6);
   await expect.poll(() => paneTexts(page)).toContain(dealt[0].stages[0].requirements[0].text[3]);
   const hard = await paneTexts(page);
   const dealtFirst = dealt[0].stages[0].requirements[0].text;
@@ -465,17 +467,25 @@ test('mobile: tap a station sign, the character walks there and the station open
     c.setProfile('p1'); c.setWorkshop('race'); c.go('room');
   });
   await expectScreens(page, 'room');
-  const tap = async (label: string, x: number, y: number) => {
+  const tap = async (label: string) => {
     // The next screen can be mounted one frame before its hit targets enter Phaser's input list.
-    await page.waitForFunction((label) => (window as any).__ws.panes[0].input._list.some((obj: any) =>
-      obj.input?.enabled && obj.visible && obj.list?.some((child: any) => child.text === label)), label);
-    await page.mouse.click(x * (1600 / 1920), y * (900 / 1080));
+    const target = await page.waitForFunction((label) => {
+      const w = (window as any).__ws;
+      const button = w.panes[0].input._list.find((obj: any) =>
+        obj.input?.enabled && obj.visible && obj.list?.some((child: any) => child.text === label));
+      if (!button) return null;
+      const bounds = w.game.canvas.getBoundingClientRect();
+      const size = w.game.scale.gameSize;
+      return { x: bounds.left + button.x * bounds.width / size.width, y: bounds.top + button.y * bounds.height / size.height };
+    }, label);
+    const { x, y } = (await target.jsonValue())!;
+    await page.mouse.click(x, y);
   };
-  await tap('Wheels', 760, 110);
+  await tap('Wheels');
   await expectScreens(page, 'station');
-  await tap('Back', 420, 115); // wide layout: Back sits right of the wallet badge (WS_WALLET wide x=126)
+  await tap('Back');
   await expectScreens(page, 'room');
-  await tap('Test', 960, 950);
+  await tap('Test');
   await expectScreens(page, 'board');
   await ctx.close();
 });

@@ -1,28 +1,29 @@
 /** Board and progression: refill, wins, fails, hints, regenerate, overrides. All functions return new objects. */
-import { CHALLENGE_RULES_VERSION, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_PRICES, WS_RULES } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
   Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
 } from '../core/types';
-import { starterAspectFlag, isHiddenAspect, visibleAspectIds } from './aspects';
+import { initialAspects, isHiddenAspect, partsVisible, unlockAspectForWin, visibleAspectIds } from './aspects';
 import { availableFor, sanitizeModel } from './available';
 import { affordability, BOARD_CATEGORIES, boardCategory, type BoardCategory } from './affordability';
 import { challengeKey, generateChallenge } from './generator';
 import { index } from './catalogIndex';
 import { catalogFixes } from './text';
-import { computeModel, defaultModel, allPass } from './stats';
+import { namedVariants } from './namedFixes';
+import { computeModel, defaultModel, allPass, partTag } from './stats';
 import { currencyStarters } from './starters';
 import { shopOffers } from './shop';
 import { makePracticeChallenge, practiceChallenge, repeatReadyPractice } from './practice';
 import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
-import { readingText } from './wording';
+import { readingText, STARTER_HINT } from './wording';
 import { evaluate } from './evaluate';
 
 /** A fresh workshop; `buddySeed` (the profile's seed) picks the starting buddy. */
 export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: ReadingLevel): WorkshopProgress {
   return {
-    ...starterAspectFlag(reading),
+    ...initialAspects(cat, reading),
     model: defaultModel(cat), wallet: WS_RULES.startWallet, bought: [], overrides: {}, challenges: {}, active: [], completed: {}, fails: {}, failHints: {},
     lastWin: null, nextStarter: 0, firstWins: 0, genSeq: 1, rulesVersion: CHALLENGE_RULES_VERSION,
     buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)),
@@ -32,6 +33,8 @@ export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: 
 export function copyProgress(p: WorkshopProgress): WorkshopProgress {
   return {
     ...p,
+    startingAspects: [...p.startingAspects],
+    pendingAspects: [...p.pendingAspects],
     model: { ...p.model },
     buddies: { ...p.buddies, unlocked: [...p.buddies.unlocked] },
     bought: [...p.bought],
@@ -115,24 +118,40 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
   const usedKeys = new Set(Object.values(p.challenges).map(challengeKey));
   const current = computeModel(cat, p.model);
   const last = p.lastWin && computeModel(cat, p.lastWin);
-  const starters = currencyStarters(cat, p.starterOnly);
+  const starters = currencyStarters(cat);
   const shown = new Set(visibleAspectIds(cat, p));
   const variants = index(cat).variantById;
   const variantAspect = (id: VariantId) => variants.get(id)?.aspect ?? '';
   const fixShown = (fixes: readonly (readonly VariantId[])[] | undefined) =>
     !fixes?.length || fixes.some((fix) => fix.every((id) => shown.has(variantAspect(id))));
-  // Level 1: deal only requirements whose listed fixes include one made from shown stations, so the story,
+  // Deal only requirements whose listed fixes include one made from shown stations, so the story,
   // fail lines and hints can always point at a part the kid can reach.
   const facetEligibility = new Map<FacetDef, Set<number>>();
-  const facetOk = p.starterOnly ? (facet: FacetDef, level: number) => {
+  const facetOk = (facet: FacetDef, level: number) => {
     let levels = facetEligibility.get(facet);
     if (!levels) {
       levels = new Set(facet.levels.filter((value) => fixShown(catalogFixes(cat, facet, value))));
       facetEligibility.set(facet, levels);
     }
     return levels.has(level);
-  } : undefined;
-  const namesShown = (c: Challenge) => !p.starterOnly || c.stages.every((st) => st.requirements.every((r) => fixShown(r.namedFixes)));
+  };
+  const namesShown = (c: Challenge) => c.stages.every(st => st.requirements.every(r => fixShown(r.namedFixes)));
+  const visibleHints = (card: Challenge): Challenge => {
+    if (card.stages.every(st => st.requirements.every(r => shown.has(r.hint.aspect)))) return card;
+    return {
+      ...card,
+      stages: card.stages.map(st => ({
+        ...st,
+        requirements: st.requirements.map(r => {
+          if (shown.has(r.hint.aspect)) return r;
+          const fix = r.namedFixes?.find(parts => parts.every(id => shown.has(variantAspect(id))));
+          const station = cat.aspects.find(a => a.id === variantAspect(fix?.[0] ?? ''));
+          const line = station ? STARTER_HINT[0].replace('{aspect}', station.label) : '';
+          return { ...r, hint: { aspect: station?.id ?? '', text: { 1: line, 2: line, 3: line } } };
+        }),
+      })),
+    };
+  };
   // Give deferred starters the first chance to introduce their challenge before the generator can deal it.
   const generatedKeys = new Set(usedKeys);
   for (const { challenge, shopPart } of starters.slice(p.nextStarter)) {
@@ -173,9 +192,32 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
         return { challenge, index: i, category: boardCategory(solution.cost, p.wallet) };
       }
       if (alreadyPasses) continue;
-      if (budget.solve(checks)?.cost !== WS_RULES.basePrice) continue;
+      if (budget.solve(checks)?.cost !== WS_PRICES.starting[0]) continue;
       return { challenge, index: i, category: 'affordable' as const };
     }
+  };
+
+  const nextFeatured = (needsReady: boolean) => {
+    const aspect = p.pendingAspects[0];
+    if (!aspect) return;
+    for (const { challenge, shopPart } of starters) {
+      if (!shopPart || variantAspect(shopPart) !== aspect || !namesShown(challenge)
+        || p.challenges[challenge.id] || usedKeys.has(challengeKey(challenge))) continue;
+      const checks = flatChecks(challenge);
+      const solution = budget.solve(checks);
+      if (!solution || (needsReady && solution.cost !== 0)
+        || budget.cheapest([...checks, { kind: 'noTag', tag: partTag(shopPart) }])) continue;
+      return { challenge, category: boardCategory(solution.cost, p.wallet) };
+    }
+    // The default part gives every newly opened station a ready introduction.
+    const free = cat.aspects.find(a => a.id === aspect)?.starters[0];
+    const ownedPart = free && budget.owned.has(free) ? free
+      : index(cat).byAspect.get(aspect)?.find(v => budget.owned.has(v.id))?.id;
+    const part = ownedPart ? variants.get(ownedPart) : undefined;
+    if (!part) return;
+    const id = nextGeneratedId(cat, p);
+    p.genSeq++;
+    return { challenge: makePracticeChallenge(cat, id, hashSeed(id), tierOf(p.firstWins), [part]), category: 'ready' as const };
   };
 
   const draw = (category: BoardCategory): Challenge => {
@@ -224,12 +266,14 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
     const category = occupied.has('ready')
       ? paidCategories.find((kind) => !occupied.has(kind)) ?? paidCategories[0] ?? 'ready'
       : 'ready';
-    const starter = nextStarter();
-    const challenge = starter?.category === category ? starter.challenge : draw(category);
+    const featured = nextFeatured(!occupied.has('ready'));
+    const starter = featured ? undefined : nextStarter();
+    const challenge = featured?.challenge ?? (starter?.category === category ? starter.challenge : draw(category));
+    if (featured) p.pendingAspects.shift();
     if (starter?.challenge === challenge) p.nextStarter = starter.index + 1;
-    p.challenges[challenge.id] = challenge;
+    p.challenges[challenge.id] = visibleHints(challenge);
     p.active.push(challenge.id);
-    occupied.add(category);
+    occupied.add(featured?.category ?? category);
     const key = challengeKey(challenge);
     usedKeys.add(key);
     generatedKeys.add(key);
@@ -271,8 +315,9 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
   q.completed[challengeId] = { build: { ...model }, wonAt: now, payout };
   q.lastWin = { ...model };
   q.model = { ...model };
-  const { buddies, unlockedBuddy } = advanceBuddies(q.buddies, challenge.seed, result.cleverWin);
+  const { buddies, unlockedBuddy } = advanceBuddies(q.buddies, challenge.seed, q.firstWins);
   q.buddies = buddies;
+  unlockAspectForWin(cat, q);
   delete q.fails[challengeId];
   if (q.failHints) delete q.failHints[challengeId];
   const progress = refreshBoard(cat, q);
@@ -280,7 +325,7 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
 }
 
 export function regenerate(cat: WorkshopCatalog, p: WorkshopProgress): WorkshopProgress {
-  return refreshBoard(cat, { ...p, active: [], nextStarter: currencyStarters(cat, p.starterOnly).length });
+  return refreshBoard(cat, { ...p, active: [], nextStarter: currencyStarters(cat).length });
 }
 
 export function setOverride(cat: WorkshopCatalog, p: WorkshopProgress, variant: VariantId, value: VariantOverride | 'auto'): WorkshopProgress {
@@ -297,12 +342,19 @@ export function setPart(cat: WorkshopCatalog, p: WorkshopProgress, aspect: strin
 }
 
 /** Hint after enough failed attempts; points at the first failed requirement. */
-export function hint(p: WorkshopProgress, challenge: Challenge, result: RunResult, reading: ReadingLevel): string | null {
+export function hint(cat: WorkshopCatalog, p: WorkshopProgress, challenge: Challenge, result: RunResult, reading: ReadingLevel): string | null {
   if ((p.fails[challenge.id] ?? 0) < WS_RULES.hintAfterFails || result.passed) return null;
   const stage = result.stages[result.endStage];
   const failId = stage?.firstFail ?? result.requirements.find((r) => !r.passed)?.id;
   const req = challenge.stages.flatMap((s) => s.requirements).find((r) => r.id === failId);
-  // A hint that points at a station hidden at level 1 would name a part the kid cannot reach.
-  if (req && isHiddenAspect(challenge.workshop, p, req.hint.aspect)) return null;
-  return req ? readingText(req.hint.text, reading) : null;
+  if (!req?.hint.aspect || isHiddenAspect(cat, p, req.hint.aspect)) return null;
+  const line = readingText(req.hint.text, reading);
+  const shown = new Set(visibleAspectIds(cat, p));
+  const hidden = cat.aspects.filter(a => !shown.has(a.id));
+  if (hidden.length && (!partsVisible(cat, p, [...namedVariants(cat, line)])
+    || hidden.some(a => line.includes(a.label)))) {
+    const label = cat.aspects.find(a => a.id === req.hint.aspect)?.label;
+    return label ? STARTER_HINT[0].replace('{aspect}', label) : null;
+  }
+  return line;
 }

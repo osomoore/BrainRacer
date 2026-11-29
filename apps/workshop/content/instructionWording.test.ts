@@ -99,13 +99,13 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
   });
 
   it('names only visible shop parts or stations in fallback hints on dealable level-1 cards', () => {
-    const shown = new Set(aspectIdsAt(cat, true));
+    const shown = new Set(aspectIdsAt(cat, 4));
     const hidden = new Set([
       ...cat.aspects.filter((a) => !shown.has(a.id)).map((a) => a.label),
       ...cat.variants.filter((v) => !shown.has(v.aspect)).map((v) => v.name),
     ]);
     const labels = namePattern(allLabelNames(cat));
-    const allowed = available(cat, { starterOnly: true, bought: cat.variants.map((v) => v.id), overrides: {} });
+    const allowed = available(cat, { unlockedAspects: 4, bought: cat.variants.map((v) => v.id), overrides: {} });
     const problems: string[] = [];
     for (const { id: scenario, facets } of cat.scenarios) for (const facet of facets) {
       const phrases = cat.facetPhrases.find(({ facet: id }) => id === facet.id);

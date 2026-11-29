@@ -88,7 +88,7 @@ describe('race catalog structure', () => {
   });
 
   it('offers the World extras after the earlier Extra purchases and equips their tags', () => {
-    const progress = { ...newProgress(C, undefined, 2), wallet: 18 };
+    const progress = { ...newProgress(C, undefined, 2), unlockedAspects: 10, wallet: 32 };
     const earlier = ['extra.rocket', 'extra.snorkel', 'extra.winch', 'extra.floats', 'extra.spoiler'];
     const ready = { ...progress, bought: earlier };
     const initialTags = computeModel(C, progress.model).tags;
@@ -96,12 +96,12 @@ describe('race catalog structure', () => {
     expect(initialTags.has('cooling')).toBe(false);
     expect(shopOffers(C, progress, 'extra').map((offer) => offer.variant)).toEqual(earlier.slice(0, 2));
     expect(shopOffers(C, ready, 'extra')).toEqual([
-      { variant: 'extra.rallyLights', price: 15, affordable: true },
-      { variant: 'extra.radiator', price: 18, affordable: true },
+      { variant: 'extra.rallyLights', price: 28, affordable: true },
+      { variant: 'extra.radiator', price: 32, affordable: true },
     ]);
-    for (const [variant, tag, price] of [['extra.rallyLights', 'glow', 15], ['extra.radiator', 'cooling', 18]] as const) {
+    for (const [variant, tag, price] of [['extra.rallyLights', 'glow', 28], ['extra.radiator', 'cooling', 32]] as const) {
       const result = purchase(C, ready, 'extra', variant);
-      expect(result).toMatchObject({ status: 'bought', progress: { wallet: 18 - price, bought: [...earlier, variant] } });
+      expect(result).toMatchObject({ status: 'bought', progress: { wallet: 32 - price, bought: [...earlier, variant] } });
       const equipped = setPart(C, result.progress, 'extra', variant);
       expect(equipped.model.extra).toBe(variant);
       const { tags } = computeModel(C, equipped.model);

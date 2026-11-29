@@ -303,10 +303,10 @@ describe('starters and board', () => {
 
 describe('shop and currency', () => {
   const early = ['wheels.mud', 'wheels.racing', 'wheels.snow'];
-  const PRICES = [2, 3, 6];
+  const PRICES = [2, 4, 8];
   const variant = (id: string) => C.variants.find((v) => v.id === id)!;
 
-  it('offers the first three cards at prices 2, 3, and 6 with seeded availability', () => {
+  it('offers the first three cards at prices 2, 4, and 8 with seeded availability', () => {
     let p = eng.grantCurrency('race', { ...fresh(), wallet: 0 });
     expect(p.wallet).toBe(10);
     for (let i = 0; i < early.length; i++) {
@@ -314,7 +314,7 @@ describe('shop and currency', () => {
       expect(offer).toMatchObject({ variant: early[i], price: PRICES[i], affordable: p.wallet >= PRICES[i] });
       if (i < 2) p = eng.purchase('race', p, 'wheels', early[i]).progress;
     }
-    expect(p.wallet).toBe(5);
+    expect(p.wallet).toBe(4);
     expect(eng.shopOffers('race', p, 'wheels')).toEqual(eng.shopOffers('race', p, 'wheels'));
   });
 
@@ -329,8 +329,8 @@ describe('shop and currency', () => {
       expect(eng.available('race', p).has(id)).toBe(true);
       expect(eng.purchase('race', p, v.aspect, id).status).toBe('unavailable');
     }
-    expect(p.wallet).toBe(5);
-    expect(eng.shopOffers('race', p, 'wheels').find((o) => o.variant === early[2])).toMatchObject({ price: 6, affordable: false });
+    expect(p.wallet).toBe(4);
+    expect(eng.shopOffers('race', p, 'wheels').find((o) => o.variant === early[2])).toMatchObject({ price: 8, affordable: false });
     expect(eng.purchase('race', p, 'wheels', early[2]).status).toBe('unaffordable');
   });
 
@@ -375,8 +375,8 @@ describe('shop and currency', () => {
     expect(result!.cost).toBeLessThanOrEqual(p.wallet);
     expect(solveAffordable(C, checks, { ...p, wallet: 0 })).toBeNull();
     const combined = [...checks, ...flatChecks(p.challenges['st-mud'])];
-    // wheels.mud costs 2 and paint.red costs 3 (fixed shop order), so both together need 5.
-    expect(solveAffordable(C, combined, { ...p, wallet: 5 })?.cost).toBe(5);
+    // wheels.mud costs 2 and paint.red costs 4, so both together need 6.
+    expect(solveAffordable(C, combined, { ...p, wallet: 6 })?.cost).toBe(6);
     expect(solveAffordable(C, combined, { ...p, wallet: 4 })).toBeNull();
   });
 

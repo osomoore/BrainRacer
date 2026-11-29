@@ -1,6 +1,7 @@
 /** Storage bridge between existing app saves and the family-sync profile record. */
 import type { PlayerSave } from '../../apps/workshop/core/types';
 import { engine } from '../../apps/workshop/logic';
+import { CHALLENGE_RULES_VERSION } from '../../apps/workshop/config';
 import { JBQ_PROGRESS_KEY, parseJbqProgress, type JbqCounts } from '../../src/challenge/jbqProgress';
 import { PROGRESS_KEY, parseProgress, type RacerProgress } from '../../src/core/racerProgress';
 import { racerSettingsOf } from '../../src/core/racerProfiles';
@@ -27,7 +28,10 @@ export interface ProfileSnapshot {
 
 /** Upgrade legacy Workshop saves before using them in family sync. */
 export function migrateWorkshopSnapshot(workshop: PlayerSave | null): PlayerSave | null {
-  return typeof workshop?.reading === 'string' ? engine.normalizeSave(workshop) : workshop;
+  if (!workshop) return workshop;
+  const legacy = typeof workshop.reading === 'string' || Object.values(workshop.workshops ?? {}).some(progress =>
+    progress?.rulesVersion !== CHALLENGE_RULES_VERSION || progress.unlockedAspects === undefined);
+  return legacy ? engine.normalizeSave(workshop) : workshop;
 }
 
 export const WORKSHOP_PLAYERS_KEY = 'workshop.players.v1';

@@ -69,9 +69,9 @@ export function fixesOf(req: Requirement): VariantId[][] {
 }
 
 /** Owned fix first, then one the wallet covers, then any; cheaper and shorter fixes win ties. */
-export function chooseFix(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'starterOnly'>,
+export function chooseFix(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>,
   allFixes: readonly (readonly VariantId[])[]): VariantId[] | null {
-  // Never name a part from an aspect that is hidden at level 1.
+  // Only suggest parts from visible stations.
   const fixes = allFixes.filter((fix) => partsVisible(cat, p, fix));
   if (!fixes.length) return null;
   const owned = available(cat, p);

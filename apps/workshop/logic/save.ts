@@ -1,11 +1,12 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
-import { CHALLENGE_RULES_VERSION, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_RULES } from '../config';
+import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
   Challenge, ChallengeId, CompletedInfo, Leveled, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
   WorkshopId, WorkshopProgress,
 } from '../core/types';
 import { WORKSHOP_IDS } from '../core/types';
-import { starterAspectFlag } from './aspects';
+import { aspectIdsAt, raiseAspectMinimum } from './aspects';
 import { index } from './catalogIndex';
 import { sanitizeModel } from './available';
 import { affordability } from './affordability';
@@ -141,12 +142,28 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
       if (notes.length) out.failHints[k] = notes;
     }
   }
-  // Existing builds are historical records; only the current editable model is
-  // constrained to today's availability.
+  out.firstWins = Math.max(Object.keys(out.completed).length, isNum(raw.firstWins) ? Math.floor(raw.firstWins) : 0);
+  const count = raw.unlockedAspects;
+  if (isNum(count)) {
+    const visible = new Set(aspectIdsAt(cat, Math.max(0, Math.floor(count))));
+    const aspects = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter(id => visible.has(id)))] : [];
+    out.unlockedAspects = visible.size;
+    out.startingAspects = aspects(raw.startingAspects);
+    out.pendingAspects = aspects(raw.pendingAspects);
+    if (reading !== undefined) Object.assign(out, raiseAspectMinimum(cat, out, reading));
+  } else {
+    // The old restricted roster was the first six of today's order.
+    const formerlyVisible = raw.starterOnly === true || raw.easy === true ? 6 : cat.aspects.length;
+    out.unlockedAspects = Math.min(cat.aspects.length, Math.max(formerlyVisible,
+      base.unlockedAspects + Math.floor(out.firstWins / WS_BUDDIES.winsPerUnlock)));
+    out.pendingAspects = aspectIdsAt(cat, out.unlockedAspects).slice(formerlyVisible);
+    out.nextStarter = 0; // Legacy indexes referred to a filtered list.
+    if (out.buddies.unlocked.length < BUDDY_KINDS.length) out.buddies.progress = out.firstWins % WS_BUDDIES.winsPerUnlock;
+  }
+  // Only the current editable model is constrained to today's availability.
   out.model = sanitizeModel(cat, out, out.model);
   out.lastWin = isObj(raw.lastWin) ? repairModel(cat, raw.lastWin, out.model) : null;
-  out.nextStarter = isNum(raw.nextStarter) ? Math.min(cat.starters.length, Math.max(0, Math.floor(raw.nextStarter))) : 0;
-  out.firstWins = Object.keys(out.completed).length;
+  if (isNum(count) && isNum(raw.nextStarter)) out.nextStarter = Math.min(cat.starters.length, Math.max(0, Math.floor(raw.nextStarter)));
   // genSeq must exceed every generated id in the save so ids are never reused
   let seq = isNum(raw.genSeq) ? Math.max(1, Math.floor(raw.genSeq)) : 1;
   for (const id of Object.keys(out.challenges)) {
@@ -155,9 +172,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   }
   out.genSeq = seq;
   sortBoard(out, affordability(cat, out));
-  // Rules changed (or the number of aspects in play changed) since this workshop was saved:
-  // don't migrate open cards, re-deal them.
-  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION || !!raw.starterOnly !== (reading === 1)) return redeal(cat, out);
+  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) return redeal(cat, out);
   return out;
 }
 
@@ -194,10 +209,5 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
 export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProgress {
   const saved = save.workshops[cat.id];
   if (!saved) return refreshBoard(cat, newProgress(cat, save.buddySeed, save.reading));
-  // Re-deal when a level change alters the aspects in play.
-  if (!!saved.starterOnly !== (save.reading === 1)) {
-    const { starterOnly: _starterOnly, ...rest } = saved;
-    return redeal(cat, { ...rest, ...starterAspectFlag(save.reading) });
-  }
-  return refreshBoard(cat, saved);
+  return refreshBoard(cat, { ...saved, ...raiseAspectMinimum(cat, saved, save.reading) });
 }

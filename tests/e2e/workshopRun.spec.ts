@@ -354,7 +354,7 @@ test('results text follows the reading level', async ({ page }) => {
   }
 });
 
-test('a stat-route win shows the leveled celebration and unlocks a buddy with the bonus point', async ({ page }) => {
+test('a clever tenth win earns one star, opens Gears, and deals the featured Test', async ({ page }) => {
   await boot(page);
   await enter(page, { players: 1, reading: 3 });
   const challenge = resolveSpec(CATALOGS.race, {
@@ -367,7 +367,7 @@ test('a stat-route win shows the leveled celebration and unlocks a buddy with th
     ctx.commit({ ...save, workshops: { ...save.workshops, race: {
       ...p, active: [challenge.id], challenges: { ...p.challenges, [challenge.id]: challenge },
       model: { ...p.model, wheels: 'wheels.racing', engine: 'engine.turbo' },
-      bought: ['wheels.racing', 'engine.turbo'], buddies: { ...p.buddies, progress: 8 },
+      firstWins: 9, bought: ['wheels.racing', 'engine.turbo'], buddies: { ...p.buddies, progress: 9 },
     } } });
   }, challenge);
   await goRun(page, 0, challenge.id);
@@ -384,9 +384,20 @@ test('a stat-route win shows the leveled celebration and unlocks a buddy with th
   expect(texts).toEqual(expect.arrayContaining(reasons));
   expect(texts).toContain(cleverWinMessage(CATALOGS.race, 3, challenge.seed));
   const progress = await saved(page);
+  expect(progress.firstWins).toBe(10);
   expect(progress.buddies.unlocked).toHaveLength(2);
   expect(progress.buddies.progress).toBe(0);
+  expect(progress.unlockedAspects).toBe(7);
+  expect(progress.challenges[progress.active[0]].stages[0].requirements[0].hint.aspect).toBe('gears');
   await expectCleanLayout(page, 0);
+  await page.evaluate(() => (window as any).__ws.contexts()[0].go('room'));
+  await expectScreens(page, 'room');
+  expect(await paneTexts(page)).toContain('Gears');
+  expect(await paneTexts(page)).not.toContain('Bumpers');
+  await page.evaluate(() => (window as any).__ws.contexts()[0].go('station', { aspect: 'gears' }));
+  await expectScreens(page, 'station');
+  await key(page, 'KeyD');
+  expect(await paneTexts(page)).toContain('Buy for 8');
 });
 
 test('Admin Mode: a failed or passed run never touches the real save', async ({ page }) => {

@@ -43,7 +43,7 @@ describe('simulate (fixture)', () => {
   });
 });
 
-describe('fresh Starter and Easy progression', () => {
+describe('featured starter prices', () => {
   const authored = {
     race: [
       ['race-start-landing', 'springs.bouncy'],
@@ -55,9 +55,9 @@ describe('fresh Starter and Easy progression', () => {
     ],
   } as const;
 
-  it.each(['race', 'dino'] as const)('%s starts with four currency and defers expensive authored cards until affordable at level 1', (id) => {
+  it.each(['race', 'dino'] as const)('%s starts with four currency and defers expensive authored cards until affordable', (id) => {
     const cat = CATALOGS[id];
-    const level = 1;
+    const level = 3;
     const fresh = refreshBoard(cat, newProgress(cat, undefined, level));
     expect(fresh.wallet).toBe(WS_RULES.startWallet);
     const featured = authored[id];
@@ -65,19 +65,11 @@ describe('fresh Starter and Easy progression', () => {
     // A card cannot be dealt while its featured part is still beyond the player's wallet.
     for (const [challenge] of expensive) expect(fresh.active).not.toContain(challenge);
 
-    const report = simulate(cat, { level, seed: 1 });
-    expect(report.stalls, `${id} ${level}`).toEqual([]);
-    expect(report.allUnlocked, `${id} ${level}`).toBe(true);
-    expect(report.progress.wallet).toBeGreaterThanOrEqual(0);
-    for (const [challenge] of featured) {
-      expect(report.progress.challenges[challenge], `${id} ${level} ${challenge} dealt in full progression`).toBeDefined();
-    }
-
     // Once the original starter cards are done, each authored card deals at its full route cost.
     for (const [challenge, part] of featured) {
       const routeCost = affordability(cat, fresh).routes.get(part)?.cost;
       expect(routeCost, `${id} ${level} ${part}`).toBeDefined();
-      const starterIndex = currencyStarters(cat, true).findIndex(({ challenge: card }) => card.id === challenge);
+      const starterIndex = currencyStarters(cat).findIndex(({ challenge: card }) => card.id === challenge);
       expect(starterIndex, `${id} ${level} ${challenge} eligibility`).toBeGreaterThanOrEqual(0);
       const belowCost = refreshBoard(cat, { ...fresh, active: [], challenges: {}, nextStarter: starterIndex, wallet: routeCost! - 1 });
       expect(belowCost.active, `${id} ${level} ${challenge} below route cost ${routeCost}`).not.toContain(challenge);

@@ -362,8 +362,12 @@ export interface WorkshopProgress {
   failHints?: Record<ChallengeId, FailNote[]>;
   /** CHALLENGE_RULES_VERSION the open cards were dealt under; a mismatch on load re-deals them. */
   rulesVersion?: number;
-  /** True when the progress is dealt for level 1. Absent = every aspect. */
-  starterOnly?: true;
+  /** Number visible from the workshop's fixed aspect order. */
+  unlockedAspects: number;
+  /** Aspects first opened by the starting allowance, which keep its prices. */
+  startingAspects: AspectId[];
+  /** Newly opened aspects still waiting for their first featured card. */
+  pendingAspects: AspectId[];
 }
 
 export interface PlayerSave {

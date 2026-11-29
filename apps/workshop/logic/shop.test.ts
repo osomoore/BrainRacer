@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { WS_RULES } from '../config';
 import { CATALOGS } from '../content';
 import { newProgress, purchase } from './board';
 import { FIXTURE_CATALOG as C } from './testing/fixtureCatalog';
@@ -8,12 +7,10 @@ import { priceOf, purchaseRoutes, shopOffers } from './shop';
 const rich = () => ({ ...newProgress(C), wallet: 100 });
 
 describe('fixed shop prices', () => {
-  it('prices each purchasable variant by its place in its aspect shop order: 2, 3, 6', () => {
-    expect(WS_RULES.basePrice).toBe(2);
-    expect(WS_RULES.priceStep).toBe(3);
+  it('prices each purchasable variant by its place in its aspect shop order: 2, 4, 8', () => {
     expect(priceOf(C, 'wheels.mud')).toBe(2);
-    expect(priceOf(C, 'wheels.racing')).toBe(3);
-    expect(priceOf(C, 'wheels.snow')).toBe(6);
+    expect(priceOf(C, 'wheels.racing')).toBe(4);
+    expect(priceOf(C, 'wheels.snow')).toBe(8);
   });
 
   it('keeps a free owned starter at 0', () => {
@@ -23,17 +20,17 @@ describe('fixed shop prices', () => {
   it('shows the next two unowned variants with their fixed prices', () => {
     const p = rich();
     const offers = shopOffers(C, p, 'wheels');
-    expect(offers.map((o) => [o.variant, o.price])).toEqual([['wheels.mud', 2], ['wheels.racing', 3]]);
+    expect(offers.map((o) => [o.variant, o.price])).toEqual([['wheels.mud', 2], ['wheels.racing', 4]]);
   });
 
   it('includes the cheapest prerequisite purchases in a hidden variant’s route', () => {
     const p = newProgress(C);
     expect(purchaseRoutes(C, p).get('wheels.snow')).toEqual({
-      variants: ['wheels.mud', 'wheels.snow'], cost: 8,
+      variants: ['wheels.mud', 'wheels.snow'], cost: 10,
     });
     const bought = purchase(C, p, 'wheels', 'wheels.mud').progress;
     expect(purchaseRoutes(C, bought).get('wheels.snow')).toEqual({
-      variants: ['wheels.snow'], cost: 6,
+      variants: ['wheels.snow'], cost: 8,
     });
   });
 
@@ -42,7 +39,7 @@ describe('fixed shop prices', () => {
     let p = rich();
     p = purchase(C, p, 'wheels', 'wheels.mud').progress;
     const offers = shopOffers(C, p, 'wheels');
-    expect(offers.map((o) => [o.variant, o.price])).toEqual([['wheels.racing', 3], ['wheels.snow', 6]]);
+    expect(offers.map((o) => [o.variant, o.price])).toEqual([['wheels.racing', 4], ['wheels.snow', 8]]);
     for (const v of C.variants) expect(priceOf(C, v.id)).toBe(before[v.id]);
   });
 
@@ -60,50 +57,24 @@ describe('fixed shop prices', () => {
     const p = { ...newProgress(C), wallet: 2 };
     const offers = shopOffers(C, p, 'wheels');
     expect(offers.find((o) => o.variant === 'wheels.mud')).toMatchObject({ price: 2, affordable: true });
-    expect(offers.find((o) => o.variant === 'wheels.racing')).toMatchObject({ price: 3, affordable: false });
+    expect(offers.find((o) => o.variant === 'wheels.racing')).toMatchObject({ price: 4, affordable: false });
   });
 });
 
-describe('Starter/Easy shop prices in the shipped catalogs', () => {
-  it.each([
-    ['race', 'springs', 'springs.lifted'], ['race', 'body', 'body.sports'],
-    ['dino', 'claws', 'claws.digging'], ['dino', 'tail', 'tail.heavy'],
-  ] as const)('raises %s %s prices to 6, 8, 10 ... only in Starter/Easy', (workshop, aspect, variant) => {
-    const cat = CATALOGS[workshop];
-    const easy = newProgress(cat, undefined, 1);
-    const starter = newProgress(cat, undefined, 1);
-    const medium = newProgress(cat, undefined, 2);
-    const normalPrice = priceOf(cat, variant);
-    expect(normalPrice).toBeGreaterThan(0); // legacy two-argument pricing stays normal
-    const order = [cat.aspects.find((item) => item.id === aspect)!.starters[1],
-      ...cat.unlockOrder.filter((id) => cat.variants.find((v) => v.id === id)?.aspect === aspect)];
-    const starterPrice = WS_RULES.starterPriceStart + WS_RULES.starterPriceStep * order.indexOf(variant);
-    expect(priceOf(cat, variant, easy)).toBe(starterPrice);
-    expect(priceOf(cat, variant, starter)).toBe(starterPrice);
-    expect(priceOf(cat, variant, medium)).toBe(normalPrice);
-    const prior = order.slice(0, order.indexOf(variant)).filter((id) => id !== order[0]);
-    const readyEasy = { ...easy, bought: prior };
-    const readyStarter = { ...starter, bought: prior };
-    const readyMedium = { ...medium, bought: prior };
-    expect(shopOffers(cat, readyEasy, aspect).find((offer) => offer.variant === variant)?.price).toBe(starterPrice);
-    expect(shopOffers(cat, readyStarter, aspect).find((offer) => offer.variant === variant)?.price).toBe(starterPrice);
-    expect(shopOffers(cat, readyEasy, aspect).find((offer) => offer.variant === variant)?.affordable).toBe(false);
-    expect(purchase(cat, readyEasy, aspect, variant).status).toBe('unaffordable');
-    const exactWallet = { ...readyStarter, wallet: starterPrice };
-    expect(purchase(cat, exactWallet, aspect, variant)).toMatchObject({ status: 'bought', progress: { wallet: 0 } });
-    expect(purchaseRoutes(cat, easy).get(variant)?.cost).toBeGreaterThanOrEqual(starterPrice);
-    expect(shopOffers(cat, readyMedium, aspect).find((offer) => offer.variant === variant)?.price).toBe(normalPrice);
-  });
-
-  it('leaves every other aspect at its normal price during Starter/Easy', () => {
-    for (const workshop of ['race', 'dino'] as const) {
-      const cat = CATALOGS[workshop];
-      const easy = newProgress(cat, undefined, 1);
-      const normalAspect = workshop === 'race' ? 'wheels' : 'color';
-      const variant = cat.unlockOrder.find((id) => cat.variants.find((v) => v.id === id)?.aspect === normalAspect)!;
-      expect(priceOf(cat, variant, easy)).toBe(3);
-      const starter = cat.aspects.find((item) => item.id === normalAspect)!.starters[1];
-      expect(shopOffers(cat, { ...easy, bought: [starter] }, normalAspect).find((offer) => offer.variant === variant)?.price).toBe(3);
-    }
-  });
+it.each([
+  ['race', 'springs'], ['dino', 'claws'],
+] as const)('charges the later curve for every paid variant when %s %s was earned', (id, aspect) => {
+  const cat = CATALOGS[id];
+  const starting = newProgress(cat, undefined, 2);
+  const earned = { ...newProgress(cat, undefined, 1), unlockedAspects: 5 };
+  const { starters } = cat.aspects.find(a => a.id === aspect)!;
+  const order = [starters[1], ...cat.unlockOrder.filter(id => cat.variants.find(v => v.id === id)?.aspect === aspect)];
+  expect(priceOf(cat, starters[0], earned)).toBe(0);
+  expect(shopOffers(cat, earned, aspect)[0]).toMatchObject({ variant: starters[1], price: 8, affordable: false });
+  expect(purchase(cat, earned, aspect, starters[1]).status).toBe('unaffordable');
+  for (const [i, id] of order.entries()) {
+    expect(priceOf(cat, id, starting)).toBe([2, 4, 8, 12, 16][i]);
+    expect(priceOf(cat, id, earned)).toBe([8, 12, 16, 20, 24][i]);
+  }
+  expect(purchase(cat, { ...earned, wallet: 8 }, aspect, starters[1])).toMatchObject({ status: 'bought', progress: { wallet: 0 } });
 });

@@ -436,6 +436,24 @@ describe('family sync', () => {
 });
 
 describe('mergeProfile', () => {
+  it('preserves the largest visible roster and the original price classes', () => {
+    const a = { ...baseProfile(), schema: 1 as const, updatedAt: 100 };
+    const b = { ...baseProfile(), schema: 1 as const, updatedAt: 101 };
+    const older = a.workshop!.workshops.race!;
+    const newer = b.workshop!.workshops.race!;
+    older.startingAspects = older.startingAspects.slice(0, 4);
+    older.unlockedAspects = 7;
+    older.pendingAspects = ['gears'];
+    const merged = mergeProfile({ deleted: false, data: a }, { deleted: false, data: b });
+    if (merged.deleted) throw new Error('Expected a live profile');
+    expect(merged.data.workshop!.workshops.race).toMatchObject({
+      unlockedAspects: 7,
+      startingAspects: ['wheels', 'engine', 'paint', 'size'],
+      pendingAspects: ['gears'],
+      active: newer.active,
+    });
+  });
+
   it('prefers a tombstone at the same time and keeps a later edit', () => {
     const live: ProfileValue = { deleted: false, data: { ...baseProfile(), schema: 1, updatedAt: 100 } };
     const deleted: ProfileValue = { deleted: true, updatedAt: 100 };

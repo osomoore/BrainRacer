@@ -25,13 +25,30 @@ describe('SaveStore', () => {
     expect(store.hasPlayer('p2')).toBe(false);
   });
 
+  it('persists a reading-level increase for both workshops before either room is opened', () => {
+    const st = memStorage();
+    const id = createProfile('Switch')!.id;
+    const store = new SaveStore(st);
+    const save = engine.newPlayerSave(1);
+    for (const workshop of WORKSHOP_IDS) save.workshops[workshop] = engine.progressOf(save, workshop);
+    store.setPlayer(id, save);
+    store.setPlayer(id, { ...save, reading: 3 });
+    const raised = new SaveStore(st).player(id)!;
+    store.setPlayer(id, { ...raised, reading: 1 });
+    for (const workshop of WORKSHOP_IDS) {
+      expect(store.player(id)!.workshops[workshop]).toMatchObject({
+        unlockedAspects: 6, active: save.workshops[workshop]!.active,
+      });
+    }
+  });
+
   it('migrates all four legacy profile levels and preserves both workshops’ progress', () => {
     const st = memStorage();
     const levels = [['starter', 1], ['easy', 2], ['medium', 2], ['hard', 3]] as const;
     const fixtures = Object.fromEntries(levels.map(([reading, level]) => {
       const save = engine.newPlayerSave(level, 17);
       const workshops = Object.fromEntries(WORKSHOP_IDS.map(id => {
-        const { starterOnly, ...board } = engine.progressOf(save, id);
+        const { unlockedAspects: _count, startingAspects: _starting, pendingAspects: _pending, ...board } = engine.progressOf(save, id);
         const original = board.challenges[board.active[0]];
         const oldCard = {
           ...original, id: 'legacy-win', intro: { easy: 'Saved intro.' },
@@ -46,10 +63,12 @@ describe('SaveStore', () => {
         const part = engine.catalog(id).variants.find(v => v.id === owned)!;
         const model = { ...board.model, [part.aspect]: part.id };
         return [id, {
-          ...board, easy: starterOnly || reading === 'easy' || undefined, rulesVersion: 14,
+          ...board, easy: reading === 'starter' || reading === 'easy' || undefined, rulesVersion: 14,
           model, wallet: 29, bought: [part.id], overrides: { [part.id]: 'open' },
           buddies: { unlocked: BUDDY_KINDS.slice(0, 2), selected: BUDDY_KINDS[1], progress: 6 },
-          lastWin: model, firstWins: 1, challenges: { ...board.challenges, 'legacy-win': oldCard },
+          lastWin: model, firstWins: 1,
+          active: ['legacy-open', ...board.active.slice(1)],
+          challenges: { ...board.challenges, 'legacy-win': oldCard, 'legacy-open': { ...oldCard, id: 'legacy-open' } },
           completed: { 'legacy-win': { build: model, wonAt: 42, payout: 2 } },
         }];
       }));
@@ -67,12 +86,12 @@ describe('SaveStore', () => {
         const old = fixtures[legacy].workshops[id];
         expect(progress).toMatchObject({
           rulesVersion: CHALLENGE_RULES_VERSION, firstWins: 1, completed: old.completed, wallet: old.wallet,
-          bought: old.bought, buddies: old.buddies, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
+          bought: old.bought, buddies: { ...old.buddies, progress: 1 }, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
         });
-        expect(progress.starterOnly).toBe(level === 1 ? true : undefined);
+        expect(progress.unlockedAspects).toBe(legacy === 'starter' || legacy === 'easy' ? 6 : 10);
         expect(progress).not.toHaveProperty('easy');
         expect(progress.active).toHaveLength(3);
-        expect(progress.active.every(card => !old.active.includes(card))).toBe(true);
+        expect(progress.challenges).not.toHaveProperty('legacy-open');
         const saved = progress.challenges['legacy-win'];
         expect(saved.intro[1]).toBe('Saved intro.');
         expect(saved.stages[0].requirements[0].text).toEqual({ 1: 'Saved story.', 2: 'Saved level-two story.', 3: 'Saved level-three story.' });

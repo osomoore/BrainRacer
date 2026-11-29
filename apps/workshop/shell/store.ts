@@ -3,7 +3,8 @@
  * localStorage, with an in-memory fallback when storage is blocked. Pure of Phaser; storage is injectable for tests.
  * Saves are validated through `engine.normalizeSave`; unreadable data is treated as missing.
  */
-import type { DeviceSave, PlayerSave } from '../core/types';
+import { WORKSHOP_IDS, type DeviceSave, type PlayerSave } from '../core/types';
+import { raiseAspectMinimum } from '../logic/aspects';
 import { engine } from '../logic';
 import { notifyProfileChanged } from '../../../shared/sync/changes';
 import { resolveActiveProfileId } from '../../../shared/profiles';
@@ -54,7 +55,12 @@ export class SaveStore {
           const save = engine.normalizeSave(v);
           if (!save) continue;
           saves.set(id, JSON.stringify(save));
-          if (typeof (v as { reading?: unknown }).reading === 'string') {
+          const previous = v as Partial<PlayerSave>;
+          if (previous.reading !== save.reading || WORKSHOP_IDS.some(id => {
+            const progress = save.workshops[id];
+            const old = previous.workshops?.[id];
+            return progress && (old?.rulesVersion !== progress.rulesVersion || old?.unlockedAspects !== progress.unlockedAspects);
+          })) {
             players[id] = save;
             migrated = true;
           }
@@ -95,8 +101,14 @@ export class SaveStore {
     if (!activeId || activeId !== profileId) return;
     const raw = this.read(PLAYERS_KEY);
     const others = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-    const changed = JSON.stringify(others[activeId]) !== JSON.stringify(save);
-    this.write(PLAYERS_KEY, { ...others, [activeId]: save });
+    const workshops = { ...save.workshops };
+    for (const id of WORKSHOP_IDS) {
+      const progress = workshops[id];
+      if (progress) workshops[id] = { ...progress, ...raiseAspectMinimum(engine.catalog(id), progress, save.reading) };
+    }
+    const updated = { ...save, workshops };
+    const changed = JSON.stringify(others[activeId]) !== JSON.stringify(updated);
+    this.write(PLAYERS_KEY, { ...others, [activeId]: updated });
     if (changed) notifyProfileChanged(activeId);
   }
 

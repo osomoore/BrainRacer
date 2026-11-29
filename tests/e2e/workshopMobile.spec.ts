@@ -122,7 +122,7 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 1024, height: 768 
       await tapSwatch(2); // second tap confirms purchase on touch
       await screens(page).toBe('room');
       expect(await page.evaluate(() => (window as any).__ws.contexts()[0].save().workshops.race.model.wheels)).toBe('wheels.snow');
-      expect(await page.evaluate(() => (window as any).__ws.contexts()[0].save().workshops.race.wallet)).toBe(initial.wallet - 3);
+      expect(await page.evaluate(() => (window as any).__ws.contexts()[0].save().workshops.race.wallet)).toBe(initial.wallet - 4);
 
       // The large on-screen confirm button also equips an owned choice directly on touch.
       await page.evaluate(() => (window as any).__ws.contexts()[0].go('station', { aspect: 'wheels' }));

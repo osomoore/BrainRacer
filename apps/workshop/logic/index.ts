@@ -29,7 +29,7 @@ export function createEngine(catalogs: Readonly<Record<WorkshopId, WorkshopCatal
     shopOffers: (id, p, aspect) => shopOffers(c(id), p, aspect),
     purchase: (id, p, aspect, variant) => purchase(c(id), p, aspect, variant),
     evaluate: (id, model, challenge) => evaluate(c(id), model, challenge),
-    hint,
+    hint: (p, challenge, result, reading) => hint(c(challenge.workshop), p, challenge, result, reading),
     newProgress: (id, buddySeed, level) => newProgress(c(id), buddySeed, level),
     refreshBoard: (id, p) => refreshBoard(c(id), p),
     // The run tests the saved model, so evaluating it again tells which requirements failed.

@@ -1,45 +1,59 @@
-/** Aspects in play. At level 1 only WS_STARTER_ASPECTS[workshop] are shown and used; the others stay pinned to their first starter. */
-import { WS_STARTER_ASPECTS } from '../config';
-import type { AspectDef, AspectId, ReadingLevel, VariantId, WorkshopCatalog, WorkshopId, WorkshopProgress } from '../core/types';
+/** Aspect visibility and first-unlock pricing. Hidden stations keep their default part installed. */
+import { WS_ASPECT_ORDER, WS_BUDDIES, WS_START_ASPECTS } from '../config';
+import type { AspectDef, AspectId, ReadingLevel, VariantId, WorkshopCatalog, WorkshopProgress } from '../core/types';
 import { index } from './catalogIndex';
 
-type Leveled = Pick<WorkshopProgress, 'starterOnly'>;
+export type AspectProgress = Pick<WorkshopProgress, 'unlockedAspects' | 'startingAspects' | 'pendingAspects'>;
 
-/** Aspect ids in catalog order, trimmed to six at level 1. */
-export function aspectIdsAt(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, starterOnly: boolean | undefined): AspectId[] {
-  const all = cat.aspects.map((a) => a.id);
-  if (!starterOnly) return all;
-  const keep = new Set<string>(WS_STARTER_ASPECTS[cat.id] ?? []);
-  const shown = all.filter((id) => keep.has(id));
-  return shown.length ? shown : all;
+export function aspectOrder(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>): AspectId[] {
+  const all = cat.aspects.map(a => a.id);
+  const preferred = WS_ASPECT_ORDER[cat.id];
+  return [...preferred.filter(id => all.includes(id)), ...all.filter(id => !preferred.includes(id))];
 }
 
-/** Aspect ids used by this board. */
-export function visibleAspectIds(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, p: Leveled): AspectId[] {
-  return aspectIdsAt(cat, p.starterOnly);
+export function aspectIdsAt(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, count: number): AspectId[] {
+  return aspectOrder(cat).slice(0, count);
 }
 
-export function visibleAspects(cat: WorkshopCatalog, p: Leveled): AspectDef[] {
-  const ids = new Set(visibleAspectIds(cat, p));
-  return cat.aspects.filter((a) => ids.has(a.id));
+export function initialAspects(cat: WorkshopCatalog, reading?: ReadingLevel): AspectProgress {
+  const startingAspects = aspectIdsAt(cat, reading === undefined ? cat.aspects.length : WS_START_ASPECTS[reading]);
+  return { unlockedAspects: startingAspects.length, startingAspects, pendingAspects: [] };
 }
 
-/** True when `aspect` is trimmed away for this progress. Needs only the workshop id, so it also works from a saved challenge. */
-export function isHiddenAspect(workshop: WorkshopId, p: Leveled, aspect: AspectId): boolean {
-  if (!p.starterOnly) return false;
-  const keep = WS_STARTER_ASPECTS[workshop];
-  return !!keep?.length && !keep.includes(aspect);
+export function raiseAspectMinimum(cat: WorkshopCatalog, p: AspectProgress, reading: ReadingLevel): AspectProgress {
+  const minimum = aspectIdsAt(cat, WS_START_ASPECTS[reading]);
+  if (minimum.length <= p.unlockedAspects) return p;
+  const added = minimum.slice(p.unlockedAspects);
+  return {
+    unlockedAspects: minimum.length,
+    startingAspects: [...p.startingAspects, ...added],
+    pendingAspects: [...p.pendingAspects, ...added],
+  };
 }
 
-/** True when every part belongs to a visible aspect (an empty list is fine). */
-export function partsVisible(cat: WorkshopCatalog, p: Leveled, parts: readonly VariantId[]): boolean {
-  const ix = index(cat);
+export function unlockAspectForWin(cat: WorkshopCatalog, p: WorkshopProgress): void {
+  if (p.firstWins % WS_BUDDIES.winsPerUnlock !== 0) return;
+  const aspect = aspectOrder(cat)[p.unlockedAspects];
+  if (!aspect) return;
+  p.unlockedAspects++;
+  p.pendingAspects.push(aspect);
+}
+
+export function visibleAspectIds(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, p: Pick<AspectProgress, 'unlockedAspects'>): AspectId[] {
+  return aspectIdsAt(cat, p.unlockedAspects);
+}
+
+export function visibleAspects(cat: WorkshopCatalog, p: AspectProgress): AspectDef[] {
+  const shown = new Set(visibleAspectIds(cat, p));
+  return cat.aspects.filter(a => shown.has(a.id));
+}
+
+export function isHiddenAspect(cat: WorkshopCatalog, p: Pick<AspectProgress, 'unlockedAspects'>, aspect: AspectId): boolean {
+  return cat.aspects.some(a => a.id === aspect) && !visibleAspectIds(cat, p).includes(aspect);
+}
+
+export function partsVisible(cat: WorkshopCatalog, p: Pick<AspectProgress, 'unlockedAspects'>, parts: readonly VariantId[]): boolean {
+  const variants = index(cat).variantById;
   const visible = new Set(visibleAspectIds(cat, p));
-  return parts.every((id) => {
-    const aspect = ix.variantById.get(id)?.aspect;
-    return aspect !== undefined && visible.has(aspect);
-  });
+  return parts.every(id => visible.has(variants.get(id)?.aspect ?? ''));
 }
-
-/** The progress flag that goes with a reading level. */
-export const starterAspectFlag = (reading: ReadingLevel | undefined): { starterOnly?: true } => reading === 1 ? { starterOnly: true } : {};

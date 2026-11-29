@@ -9,7 +9,7 @@ import { flatChecks } from '../../logic/util';
 export type CardStatus = 'owned' | 'buyable' | 'locked';
 
 /** One affordability budget per board build; call `of` per card. */
-export function cardStatuses(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'starterOnly'>) {
+export function cardStatuses(cat: WorkshopCatalog, p: Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>) {
   const budget = affordability(cat, p);
   return {
     of(c: Pick<Challenge, 'stages'>): CardStatus {

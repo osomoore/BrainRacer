@@ -59,6 +59,33 @@ test('fresh board shows Ready, Affordable, and Future challenges in order', asyn
   expect(costs[2]).toBeGreaterThan(progress.wallet);
 });
 
+test('upgrading a restricted save preserves its build and features the station earned by old wins', async ({ page }) => {
+  await boot(page);
+  await key(page, 'Space');
+  await key(page, 'Space');
+  await expectScreen(page, 'profile');
+  await page.evaluate(() => {
+    const w = (window as any).__ws;
+    const save = w.engine.newPlayerSave(1);
+    const board = w.engine.progressOf(save, 'race');
+    delete board.unlockedAspects;
+    delete board.startingAspects;
+    delete board.pendingAspects;
+    const race = { ...board, rulesVersion: 15, starterOnly: true, firstWins: 30,
+      wallet: 17, bought: ['wheels.mud'], model: { ...board.model, wheels: 'wheels.mud' } };
+    localStorage.setItem('workshop.players.v1', JSON.stringify({ p1: { ...save, workshops: { race } } }));
+    const c = w.contexts()[0];
+    c.setProfile('p1'); c.setWorkshop('race'); c.go('room');
+  });
+  await expectScreen(page, 'room');
+  expect(await visibleText(page)).toContain('Gears');
+  expect(await visibleText(page)).not.toContain('Bumpers');
+  const progress = await saved(page);
+  expect(progress).toMatchObject({ unlockedAspects: 7, firstWins: 30, wallet: 17,
+    bought: ['wheels.mud'], model: { wheels: 'wheels.mud' } });
+  expect(progress.active.some((id: string) => progress.challenges[id].stages[0].requirements[0].facet === 'practice.gears')).toBe(true);
+});
+
 test('buy and install Mud Tires, then win Deep Mud for its payout', async ({ page }) => {
   await boot(page); await enter(page, 'race', 'station');
   const fresh = await saved(page);
@@ -115,7 +142,7 @@ test.describe('split-pane shopping', () => {
         w.store.setPlayer(profile, save);
         c.setProfile(profile);
         c.setWorkshop(ws);
-        c.go('station', { aspect: i === 0 ? 'wheels' : 'head' });
+        c.go('station', { aspect: i === 0 ? 'wheels' : 'teeth' });
       });
     });
     await expectScreen(page, 'station,station');
@@ -175,7 +202,7 @@ test('an unaffordable Bio Juice offer cannot be bought or installed', async ({ p
     const w = (window as any).__ws; const c = w.contexts()[0]; const save = c.save();
     const p = { ...w.engine.progressOf(save, 'dino'), wallet: 0 };
     c.commit({ ...save, workshops: { ...save.workshops, dino: p } });
-    c.go('station', { aspect: 'head' });
+    c.go('station', { aspect: 'teeth' });
     return p;
   });
   await expectScreen(page, 'station');

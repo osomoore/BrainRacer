@@ -121,10 +121,10 @@ it('prefers the named route, marks alternate stat wins and requires the entire r
   });
 });
 
-it('awards one extra buddy point, including an unlock and overflow at ten', () => {
+it('awards one star for a clever fix and unlocks at ten', () => {
   const progress = engine.newProgress('race');
-  for (const [points, expected, unlock] of [[0, 2, false], [8, 0, true], [9, 1, true]] as const) {
-    const p = { ...progress, challenges: { [jump.id]: jump }, active: [jump.id],
+  for (const [points, expected, unlock] of [[0, 1, false], [8, 9, false], [9, 0, true]] as const) {
+    const p = { ...progress, firstWins: points, challenges: { [jump.id]: jump }, active: [jump.id],
       bought: [unusual.wheels, unusual.engine], buddies: { ...progress.buddies, progress: points } };
     const win = engine.recordWin('race', p, jump.id, unusual, 1);
     expect(win).toMatchObject({ firstWin: true, payout: 1, progress: { buddies: { progress: expected } } });
