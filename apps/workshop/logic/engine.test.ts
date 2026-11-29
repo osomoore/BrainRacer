@@ -111,16 +111,14 @@ describe('availability', () => {
     p = eng.setOverride('race', p, 'wheels.mud', 'auto');
     expect(p.overrides['wheels.mud']).toBeUndefined();
   });
-  it('locking a required part replaces a card when no route remains', () => {
+  it('keeps an unfinished card when part locks remove its last route', () => {
     let p = fresh();
-    const [ready] = p.active;
+    const before = [...p.active];
     p = eng.setOverride('race', p, 'wheels.mud', 'locked');
     p = eng.setOverride('race', p, 'wheels.snow', 'locked');
     p = eng.setOverride('race', p, 'extra.anchors', 'locked');
-    expect(p.active.length).toBe(3);
-    expect(p.active).not.toContain('st-mud');
-    expect(p.active).toContain(ready);
-    expect(categories(p)).toEqual(['ready', 'affordable', 'future']);
+    expect(new Set(p.active)).toEqual(new Set(before));
+    expect(affordability(C, p).cheapest(flatChecks(p.challenges['st-mud']))).toBeNull();
   });
   it('setPart ignores unavailable parts', () => {
     const p = fresh();
@@ -173,17 +171,18 @@ describe('starters and board', () => {
     expect(out.progress.active).toEqual(expect.arrayContaining([expensive.id, future]));
   });
 
-  it('fills Affordable before Future when two Ready cards remain', () => {
+  it('adds an Affordable card when two Ready cards remain after a win', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
+    const before = {
       ...start, bought: ['wheels.mud', 'paint.yellow'], active: [ready, mud, bright.id],
       challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    };
     const out = eng.recordWin('race', before, ready, before.model, 1);
     expect(out.newChallenges).toHaveLength(1);
     expect(categories(out.progress)).toEqual(['ready', 'ready', 'affordable']);
+    expect(out.progress.active).toEqual(expect.arrayContaining([mud, bright.id]));
   });
 
   it('falls back to another Ready card when all parts are owned', () => {
@@ -202,33 +201,34 @@ describe('starters and board', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
+    const before = {
       ...start, wallet: 0, bought: ['wheels.mud', 'paint.yellow'], active: [ready, mud, bright.id],
       overrides: { 'engine.big': 'locked', 'size.small': 'locked', 'springs.sport': 'locked', 'extra.rocket': 'locked' },
       challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    } satisfies WorkshopProgress;
     const out = eng.recordWin('race', before, ready, before.model, 1);
     expect(out.newChallenges).toHaveLength(1);
     expect(categories(out.progress)).toEqual(['ready', 'ready', 'future']);
+    expect(out.progress.active).toEqual(expect.arrayContaining([mud, bright.id]));
   });
 
-  it('pays for every requirement across stages and dedupes reordered requirements', () => {
+  it('pays for every requirement across stages and keeps a distinct unfinished card with equivalent checks', () => {
     const start = fresh();
     const mud = start.challenges['st-mud'];
     const turn = starter('st-turn');
     const challenge = { ...mud, id: 'combined', stages: [...mud.stages, ...turn.stages] };
     const reversed = { ...challenge, id: 'reversed', stages: [...challenge.stages].reverse() };
     expect(challengeKey(reversed)).toBe(challengeKey(challenge));
-    const withChallenge = { ...start, active: [challenge.id], challenges: { [challenge.id]: challenge } };
+    const withChallenge = { ...start, active: [start.active[0], challenge.id], challenges: { ...start.challenges, [challenge.id]: challenge } };
     const build = affordableBuild(withChallenge, challenge);
     const prepared = buyBuild(withChallenge, build);
     const out = eng.recordWin('race', prepared, challenge.id, build, 1);
     expect(out.payout).toBe(2);
     const reloaded = eng.refreshBoard('race', {
-      ...out.progress, active: [reversed.id, ...out.progress.active],
+      ...out.progress, active: [reversed.id, ...out.progress.active.slice(0, 2)],
       challenges: { ...out.progress.challenges, [reversed.id]: reversed },
     });
-    expect(reloaded.active).not.toContain(reversed.id);
+    expect(reloaded.active).toContain(reversed.id);
   });
   it('first win records a payout and replays do not pay twice', () => {
     const start = fresh();
@@ -338,9 +338,9 @@ describe('shop and currency', () => {
     const start = fresh();
     const [ready, mud] = start.active;
     const bright = starter('st-bright');
-    const before = eng.refreshBoard('race', {
-      ...start, active: [ready, mud, bright.id], challenges: { ...start.challenges, [bright.id]: bright },
-    });
+    const before = {
+      ...start, active: [ready, mud, bright.id], challenges: { ...start.challenges, [bright.id]: { ...bright, boardColor: 2 } },
+    };
     expect(before.active).toEqual([ready, mud, bright.id]);
     expect(categories(before)).toEqual(['ready', 'affordable', 'affordable']);
     const bought = eng.purchase('race', before, 'paint', 'paint.yellow').progress;
@@ -471,17 +471,16 @@ describe('generator rules', () => {
         const m = affordableBuild(p, ch);
         solveSpy.mockClear();
         p = buyBuild(p, m);
-        p = win(p, ch.id, m, 500 + i);
+        const outcome = eng.recordWin('race', p, ch.id, m, 500 + i);
+        p = outcome.progress;
         const calls = solveSpy.mock.calls.length;
         expect(calls, `round ${i + 1} should exercise refill solving`).toBeGreaterThan(0);
+        expect(outcome.newChallenges).toHaveLength(1);
         expect(calls, `round ${i + 1} should keep refill solving bounded`).toBeLessThanOrEqual(300);
       }
     } finally {
       solveSpy.mockRestore();
     }
-    // Baseline is 242 solve invocations per refill. Cap at 300 to catch candidate-search
-    // growth with room for small generator changes. solver.perf.test.ts checks solver runtime
-    // on its own workload; this count specifically bounds the number of solves per refill.
   }, 15_000);
 });
 
