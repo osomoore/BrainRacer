@@ -10,6 +10,7 @@
     "play": "node scripts/play.mjs",
     "build": "npm run assets && tsc --noEmit && vite build",
     "build:store": "vite build --configLoader runner --mode store",
+    "content:review": "tsx scripts/contentReview.ts",
     "store:art": "node scripts/storeArt.mjs",
     "store:shots": "node scripts/storeShots.mjs",
     "store:video": "node scripts/storeVideo.mjs",

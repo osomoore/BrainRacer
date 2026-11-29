@@ -1,0 +1,422 @@
+<title>Mix-Up Maker Wording Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky toolbar with counts and filters, then sections (one per problem) whose rows show the three
+   reading levels side by side; each line is its own review unit. */
+:root {
+  --bg: #f6f7fb; --panel: #ffffff; --fg: #1b2233; --muted: #5d6680; --line: #dfe3ee; --soft: #eef1f8;
+  --accent: #2f5fd0; --accent-fg: #ffffff;
+  --pass: #1d7a4a; --pass-bg: #e3f4ea; --flag: #a65b00; --flag-bg: #fdf0dc; --chg: #6b3fc4; --chg-bg: #efe8fc;
+  --todo: #5d6680; --todo-bg: #eceff5; --over: #b3261e;
+  --l1: #0f7b8a; --l2: #3a63c9; --l3: #7a4bc0;
+  --kid: "Atkinson Hyperlegible", "Verdana", sans-serif;
+  --ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e6e9f2; --muted: #9aa3ba; --line: #2c3344; --soft: #222838;
+  --accent: #7aa2ff; --accent-fg: #0d1220;
+  --pass: #5fd08f; --pass-bg: #163626; --flag: #f2b25c; --flag-bg: #3a2a12; --chg: #b99bff; --chg-bg: #2c2347;
+  --todo: #9aa3ba; --todo-bg: #252b3a; --over: #ff8a80;
+  --l1: #4fc6d4; --l2: #86a6ff; --l3: #c3a0ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e6e9f2; --muted: #9aa3ba; --line: #2c3344; --soft: #222838;
+  --accent: #7aa2ff; --accent-fg: #0d1220;
+  --pass: #5fd08f; --pass-bg: #163626; --flag: #f2b25c; --flag-bg: #3a2a12; --chg: #b99bff; --chg-bg: #2c2347;
+  --todo: #9aa3ba; --todo-bg: #252b3a; --over: #ff8a80;
+  --l1: #4fc6d4; --l2: #86a6ff; --l3: #c3a0ff; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 14px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1500px; margin: 0 auto; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+header.top .wrap { padding-block: 12px; display: flex; flex-direction: column; gap: 10px; }
+.titlebar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+h1 small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 8px; }
+.counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.count { font: 500 12px var(--ui); padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; background: var(--todo-bg); color: var(--todo); font-variant-numeric: tabular-nums; }
+.count b { font-weight: 700; }
+.count[data-s="pass"] { background: var(--pass-bg); color: var(--pass); }
+.count[data-s="flag"] { background: var(--flag-bg); color: var(--flag); }
+.count[data-s="changed"] { background: var(--chg-bg); color: var(--chg); }
+.count[aria-pressed="true"] { border-color: currentColor; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+select, input[type="search"], textarea, input[type="text"] { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+input[type="search"] { min-width: 0; width: 200px; max-width: 100%; }
+.lv-toggle { display: inline-flex; gap: 4px; }
+.lv-toggle button { font: 600 12px var(--ui); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
+.lv-toggle button[aria-pressed="true"] { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.btn { font: 600 12px var(--ui); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .count:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.spacer { flex: 1; }
+.notice { font-size: 12px; color: var(--flag); }
+main .wrap { padding-block: 16px 64px; display: flex; flex-direction: column; gap: 14px; }
+.legend { color: var(--muted); font-size: 12px; max-width: 80ch; }
+section.sec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+section.sec > h2 { margin: 0; font-size: 15px; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--soft); }
+section.sec > h2 .ws { font: 500 11px var(--ui); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+section.sec > h2 .sid { font: 400 11px var(--mono); color: var(--muted); }
+section.sec > h2 .btn { margin-left: auto; }
+.row { display: grid; grid-template-columns: 190px repeat(var(--cols), minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.rowhead { padding: 10px 12px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rowhead .kind { font-weight: 600; color: var(--fg); }
+.cell { padding: 10px 12px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cell.dim { opacity: 0.45; }
+.cell .lvl { font: 600 11px var(--ui); letter-spacing: 0.04em; text-transform: uppercase; display: flex; gap: 8px; align-items: center; }
+.cell .lvl[data-l="1"] { color: var(--l1); } .cell .lvl[data-l="2"] { color: var(--l2); } .cell .lvl[data-l="3"] { color: var(--l3); }
+.kidtext { font: 400 18px/1.35 var(--kid); overflow-wrap: anywhere; }
+.kidtext .ph { background: var(--soft); border-radius: 4px; padding: 0 3px; font-family: var(--mono); font-size: 14px; }
+.example { font: 400 14px/1.35 var(--kid); color: var(--muted); }
+.example::before { content: "In game: "; font: 500 11px var(--ui); text-transform: uppercase; letter-spacing: 0.04em; }
+.old { font: 400 14px/1.35 var(--kid); color: var(--chg); text-decoration: line-through; }
+.old::before { content: "Was: "; text-decoration: none; display: inline-block; font: 500 11px var(--ui); text-transform: uppercase; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta .over { color: var(--over); font-weight: 700; }
+.chip { font: 600 11px var(--ui); padding: 1px 7px; border-radius: 999px; background: var(--todo-bg); color: var(--todo); }
+.chip[data-s="pass"] { background: var(--pass-bg); color: var(--pass); }
+.chip[data-s="flag"] { background: var(--flag-bg); color: var(--flag); }
+.chip[data-s="changed"] { background: var(--chg-bg); color: var(--chg); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.acts button { font: 600 12px var(--ui); padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.acts button.pass[aria-pressed="true"] { background: var(--pass); border-color: var(--pass); color: var(--panel); }
+.acts button.flag[aria-pressed="true"] { background: var(--flag); border-color: var(--flag); color: var(--panel); }
+.note { font-size: 13px; background: var(--flag-bg); color: var(--fg); border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.noteedit { display: flex; flex-direction: column; gap: 6px; }
+.noteedit textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; }
+.sugg { font-size: 12px; border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+.sugg b { font-weight: 600; }
+.sugg .stale { color: var(--muted); font-style: italic; }
+.id { font: 400 10px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg); max-width: min(720px, calc(100vw - 32px)); width: 100%; padding: 0; }
+dialog::backdrop { background: rgba(10, 14, 24, 0.45); }
+dialog .dlg { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+dialog h3 { margin: 0; font-size: 16px; }
+dialog p { margin: 0; color: var(--muted); font-size: 13px; }
+dialog textarea { width: 100%; box-sizing: border-box; min-height: 220px; font: 12px var(--mono); }
+dialog .acts { justify-content: flex-end; }
+.more { display: flex; justify-content: center; }
+@media (max-width: 760px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .cell { border-left: 0; border-top: 1px dashed var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="titlebar">
+      <h1>Mix-Up Maker wording review <small id="gen">Loading wording…</small></h1>
+      <div class="counts" id="counts" role="group" aria-label="Filter by review status"></div>
+    </div>
+    <div class="filters">
+      <label for="f-ws">Workshop <select id="f-ws"></select></label>
+      <label for="f-kind">Kind <select id="f-kind"></select></label>
+      <span class="lv-toggle" id="f-lv" role="group" aria-label="Reading levels shown"></span>
+      <input type="search" id="f-q" placeholder="Search text or id" aria-label="Search text or id">
+      <span class="spacer"></span>
+      <span class="notice" id="notice" hidden></span>
+      <button class="btn" id="b-import" type="button">Import feedback</button>
+      <button class="btn primary" id="b-export" type="button">Export view</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="legend">Every line a kid can see, at New Reader, Learning More and Confident Reader. Pass a line when it reads right; mark Needs change and say why when it does not. When a line's wording changes after you passed or flagged it, it comes back as <b>Changed</b> with the old text struck through. Export the current view to hand it to another reviewer, and import their answers as suggestions.</p>
+    <div id="list"><p class="empty">Loading wording…</p></div>
+    <div class="more" id="more" hidden><button class="btn" id="b-more" type="button">Show more sections</button></div>
+  </div>
+</main>
+
+<dialog id="d-export">
+  <div class="dlg">
+    <h3>Export this view</h3>
+    <p id="x-sum"></p>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn" type="button" id="x-md">Download Markdown</button>
+      <button class="btn" type="button" id="x-json">Download JSON</button>
+      <button class="btn" type="button" id="x-copy-md">Copy Markdown</button>
+      <button class="btn" type="button" id="x-copy-json">Copy JSON</button>
+    </div>
+    <p id="x-status" aria-live="polite"></p>
+    <textarea id="x-text" readonly hidden aria-label="Export text"></textarea>
+    <div class="acts"><button class="btn" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="d-import">
+  <div class="dlg">
+    <h3>Import feedback</h3>
+    <p>Paste a reviewer's answer: a JSON array of <code>{"id", "verdict": "pass" | "change", "note", "suggestion"?, "hash"}</code>, or an object with a <code>reviews</code> array. Each answer shows under its line as a suggestion. Your own pass or flag stays yours.</p>
+    <label for="i-src" style="font-size:12px;color:var(--muted)">Reviewer name</label>
+    <input type="text" id="i-src" placeholder="e.g. Codex, Gemini, Grandma">
+    <textarea id="i-text" aria-label="Feedback JSON"></textarea>
+    <p id="i-status" aria-live="polite"></p>
+    <div class="acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="i-go">Import</button></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const KIND = {
+    title: 'Card title', story: 'Card text', hint: 'Hint', fail: 'After a miss', 'success-named': 'Win (names parts)',
+    'success-quality': 'Win (how it passed)', 'scenario-title': 'Scene title', clever: 'Clever win',
+    'practice-title': 'Practice title', 'practice-story': 'Practice text', 'practice-fail': 'Practice miss', fixed: 'Fixed line',
+  };
+  const ST = { todo: 'Not reviewed', pass: 'Passed', flag: 'Needs change', changed: 'Changed' };
+  const PAGE = 40;
+  const state = { lines: [], byId: new Map(), reviews: new Map(), suggs: new Map(), levels: {}, workshops: {},
+    f: { status: 'review', ws: '', kind: '', lv: new Set([1, 2, 3]), q: '' }, shown: PAGE, editing: null, db: null, dl: null };
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const key = (id) => id.replace(/\//g, '~');
+  const unkey = (k) => k.replace(/~/g, '/');
+
+  function status(l) {
+    const r = state.reviews.get(l.id);
+    if (!r) return 'todo';
+    if (r.hash !== l.hash) return 'changed';
+    return r.status === 'pass' ? 'pass' : 'flag';
+  }
+  function matches(l) {
+    const f = state.f;
+    if (f.ws && l.workshop !== f.ws) return false;
+    if (f.kind && l.kind !== f.kind) return false;
+    if (!f.lv.has(l.level)) return false;
+    const s = status(l);
+    if (f.status === 'review' && s === 'pass') return false;
+    if (f.status !== 'review' && f.status !== 'all' && s !== f.status) return false;
+    if (f.q) { const q = f.q.toLowerCase(); if (!l.text.toLowerCase().includes(q) && !l.id.toLowerCase().includes(q) && !(l.example || '').toLowerCase().includes(q)) return false; }
+    return true;
+  }
+
+  function renderCounts() {
+    const scope = state.lines.filter((l) => (!state.f.ws || l.workshop === state.f.ws) && (!state.f.kind || l.kind === state.f.kind) && state.f.lv.has(l.level));
+    const c = { todo: 0, pass: 0, flag: 0, changed: 0 };
+    for (const l of scope) c[status(l)]++;
+    const items = [['review', 'To review', c.todo + c.flag + c.changed], ['todo', ST.todo, c.todo], ['changed', ST.changed, c.changed],
+      ['flag', ST.flag, c.flag], ['pass', ST.pass, c.pass], ['all', 'All', scope.length]];
+    $('#counts').innerHTML = items.map(([s, label, n]) => `<button type="button" class="count" data-s="${s}" aria-pressed="${state.f.status === s}"><b>${n}</b> ${esc(label)}</button>`).join('');
+  }
+
+  function groups() {
+    const secs = new Map();
+    for (const l of state.lines) {
+      let s = secs.get(l.sectionId);
+      if (!s) { s = { id: l.sectionId, title: l.section, ws: l.workshop, rows: new Map(), hit: false }; secs.set(l.sectionId, s); }
+      const rk = l.row + '|' + l.kind;
+      let r = s.rows.get(rk);
+      if (!r) { r = { label: l.row, kind: l.kind, cells: {}, hit: false }; s.rows.set(rk, r); }
+      r.cells[l.level] = l;
+      if (matches(l)) { r.hit = true; s.hit = true; }
+    }
+    return [...secs.values()].filter((s) => s.hit);
+  }
+
+  function cellHtml(l) {
+    if (!l) return `<div class="cell dim"></div>`;
+    const s = status(l);
+    const r = state.reviews.get(l.id);
+    const hit = matches(l);
+    const over = l.limit && l.words > l.limit;
+    const text = esc(l.text).replace(/\{parts?\}/g, (m) => `<span class="ph">${m}</span>`);
+    const sugg = state.suggs.get(l.id) || [];
+    const editing = state.editing === l.id;
+    return `<div class="cell${hit ? '' : ' dim'}" data-id="${esc(l.id)}">
+      <div class="lvl" data-l="${l.level}">${esc(state.levels[l.level] || 'Level ' + l.level)} <span class="chip" data-s="${s}">${ST[s]}</span></div>
+      ${s === 'changed' && r && r.text ? `<div class="old">${esc(r.text)}</div>` : ''}
+      <div class="kidtext">${text}</div>
+      ${l.example ? `<div class="example">${esc(l.example)}</div>` : ''}
+      <div class="meta"><span class="${over ? 'over' : ''}">${l.words}${l.limit ? ' / ' + l.limit : ''} words</span>${l.note ? `<span>· ${esc(l.note)}</span>` : ''}</div>
+      ${r && r.note && !editing ? `<div class="note">${esc(r.note)}</div>` : ''}
+      ${sugg.map((g) => `<div class="sugg"><span><b>${esc(g.source)}</b>: ${g.verdict === 'pass' ? 'passes' : 'needs change'}${g.hash && g.hash !== l.hash ? ' <span class="stale">(about older wording)</span>' : ''}</span>${g.note ? `<span>${esc(g.note)}</span>` : ''}${g.suggestion ? `<span>Try: <i>${esc(g.suggestion)}</i></span>` : ''}</div>`).join('')}
+      ${editing ? `<div class="noteedit"><textarea id="note-${esc(key(l.id))}" aria-label="What needs to change">${esc(r && r.status === 'flag' ? r.note || '' : '')}</textarea><div class="acts"><button type="button" data-act="savenote">Save note</button><button type="button" data-act="cancel">Cancel</button></div></div>`
+        : `<div class="acts"><button type="button" class="pass" data-act="pass" aria-pressed="${s === 'pass'}">Pass</button><button type="button" class="flag" data-act="flag" aria-pressed="${s === 'flag'}">Needs change</button>${r ? '<button type="button" data-act="clear">Clear</button>' : ''}</div>`}
+      <div class="id">${esc(l.id)}</div>
+    </div>`;
+  }
+
+  function render() {
+    // Keep a half-typed note when saved data arrives and the list re-renders.
+    const draftEl = state.editing && document.getElementById('note-' + key(state.editing));
+    const draft = draftEl ? draftEl.value : null;
+    renderCounts();
+    if (draft !== null) queueMicrotask(() => { const t = document.getElementById('note-' + key(state.editing || '')); if (t) { t.value = draft; } });
+    const lv = [1, 2, 3].filter((n) => state.f.lv.has(n));
+    const secs = groups();
+    const shown = secs.slice(0, state.shown);
+    $('#list').innerHTML = shown.length ? shown.map((s) => `<section class="sec" style="--cols:${lv.length}">
+      <h2><span class="ws">${esc(state.workshops[s.ws] || s.ws)}</span>${esc(s.title)}<span class="sid">${esc(s.id)}</span><button type="button" class="btn" data-act="passsec" data-sec="${esc(s.id)}">Pass shown lines</button></h2>
+      ${[...s.rows.values()].filter((r) => r.hit).map((r) => `<div class="row">
+        <div class="rowhead"><span class="kind">${esc(KIND[r.kind] || r.kind)}</span><span>${esc(r.label)}</span>${lv.length > 1 ? `<div class="acts"><button type="button" data-act="passrow" data-ids="${esc(lv.map((n) => r.cells[n]?.id).filter(Boolean).join(' '))}">Pass row</button></div>` : ''}</div>
+        ${lv.map((n) => cellHtml(r.cells[n])).join('')}
+      </div>`).join('')}
+    </section>`).join('') : `<p class="empty">Nothing here. ${state.f.status === 'review' ? 'Every line in this view has passed.' : 'Try another filter.'}</p>`;
+    $('#more').hidden = secs.length <= state.shown;
+  }
+
+  async function save(ids, status, note) {
+    const at = new Date().toISOString();
+    for (const id of ids) {
+      const l = state.byId.get(id); if (!l) continue;
+      const doc = { id, status, hash: l.hash, text: l.text, note: note || '', at };
+      state.reviews.set(id, doc);
+    }
+    render();
+    if (!state.db) { persistLocal(); return; }
+    for (const id of ids) {
+      try { await state.db.doc('reviews/' + key(id)).set(state.reviews.get(id)); }
+      catch (e) { showNotice('Could not save: ' + (e && e.code || 'error')); break; }
+    }
+  }
+  async function clear(id) {
+    state.reviews.delete(id); render();
+    if (!state.db) { persistLocal(); return; }
+    try { await state.db.doc('reviews/' + key(id)).delete(); } catch (e) { showNotice('Could not save: ' + (e && e.code || 'error')); }
+  }
+  function persistLocal() { try { localStorage.setItem('reviews', JSON.stringify([...state.reviews.values()])); localStorage.setItem('suggs', JSON.stringify([...state.suggs])); } catch {} }
+  function showNotice(t) { const n = $('#notice'); n.textContent = t; n.hidden = !t; }
+
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.classList.contains('count')) { state.f.status = b.dataset.s; state.shown = PAGE; render(); return; }
+    if (b.closest('#f-lv')) { const n = +b.dataset.l; const lv = state.f.lv; if (lv.has(n) && lv.size > 1) lv.delete(n); else lv.add(n); renderLv(); render(); return; }
+    const act = b.dataset.act; if (!act) return;
+    const cell = b.closest('.cell'); const id = cell && cell.dataset.id;
+    if (act === 'pass' && id) { state.editing = null; save([id], 'pass', ''); }
+    else if (act === 'flag' && id) { state.editing = id; render(); const t = document.getElementById('note-' + key(id)); t && t.focus(); }
+    else if (act === 'savenote' && id) { const t = document.getElementById('note-' + key(id)); state.editing = null; save([id], 'flag', t ? t.value.trim() : ''); }
+    else if (act === 'cancel') { state.editing = null; render(); }
+    else if (act === 'clear' && id) { clear(id); }
+    else if (act === 'passrow') { save(b.dataset.ids.split(' ').filter((i) => status(state.byId.get(i)) !== 'pass'), 'pass', ''); }
+    else if (act === 'passsec') {
+      const ids = state.lines.filter((l) => l.sectionId === b.dataset.sec && matches(l) && status(l) !== 'pass').map((l) => l.id);
+      save(ids, 'pass', '');
+    }
+  });
+  $('#b-more').addEventListener('click', () => { state.shown += PAGE; render(); });
+  $('#f-ws').addEventListener('change', (e) => { state.f.ws = e.target.value; state.shown = PAGE; render(); });
+  $('#f-kind').addEventListener('change', (e) => { state.f.kind = e.target.value; state.shown = PAGE; render(); });
+  let qt; $('#f-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { state.f.q = e.target.value.trim(); state.shown = PAGE; render(); }, 200); });
+  function renderLv() { $('#f-lv').innerHTML = [1, 2, 3].map((n) => `<button type="button" data-l="${n}" aria-pressed="${state.f.lv.has(n)}">${esc(state.levels[n] || n)}</button>`).join(''); }
+
+  // Export
+  const GUIDE = [
+    'You are reviewing on-screen wording for Mix-Up Maker, a building game for kids aged 5 to 9 (a car shop and a dino lab).',
+    'Reading levels: 1 = New Reader (beginning readers; simple sentence shapes, words a 5-year-old can sound out), 2 = Learning More, 3 = Confident Reader.',
+    'Card titles name the problem in a few words (no numbers). Card text describes the situation; above New Reader it does not name the fix. Hints point at a station or part. "After a miss" lines name the fix; {parts} is replaced by part names (see "example"). Win lines praise what worked; "named" ones are sentence endings after the part names.',
+    'Each line has a word limit ("limit"). Keep it kind, concrete, not scary, no violence.',
+    'Answer with JSON only: {"reviews": [{"id": "<line id>", "hash": "<line hash>", "verdict": "pass" | "change", "note": "<why, for change>", "suggestion": "<better wording, optional>"}]}. Include every line you were given.',
+  ];
+  function exportLines() {
+    return state.lines.filter(matches).map((l) => {
+      const r = state.reviews.get(l.id); const s = status(l);
+      return { id: l.id, hash: l.hash, workshop: state.workshops[l.workshop] || l.workshop, section: l.section, kind: KIND[l.kind] || l.kind,
+        row: l.row, level: l.level, levelName: state.levels[l.level], text: l.text, ...(l.example ? { example: l.example } : {}),
+        words: l.words, ...(l.limit ? { limit: l.limit } : {}), ...(l.note ? { context: l.note } : {}), status: ST[s],
+        ...(r && r.note ? { reviewerNote: r.note } : {}), ...(s === 'changed' && r ? { previousText: r.text } : {}) };
+    });
+  }
+  function toJson(ls) { return JSON.stringify({ instructions: GUIDE.join('\n'), exported: new Date().toISOString(), lines: ls }, null, 1); }
+  function toMd(ls) {
+    const out = ['# Mix-Up Maker wording for review', '', ...GUIDE.map((g) => '- ' + g), '', `Exported ${new Date().toISOString().slice(0, 10)} · ${ls.length} lines`, ''];
+    let sec = '', row = '';
+    for (const l of ls) {
+      const s = `${l.workshop} · ${l.section}`;
+      if (s !== sec) { out.push('', `## ${s}`); sec = s; row = ''; }
+      const rw = `${l.kind} — ${l.row}`;
+      if (rw !== row) { out.push('', `### ${rw}`); row = rw; }
+      out.push(`- **${l.levelName}** \`${l.id}\` (hash ${l.hash}): ${l.text}${l.example ? `  \n  In game: ${l.example}` : ''}${l.limit ? `  \n  ${l.words}/${l.limit} words` : ''} · ${l.status}${l.reviewerNote ? `  \n  Note: ${l.reviewerNote}` : ''}${l.previousText ? `  \n  Was: ${l.previousText}` : ''}`);
+    }
+    return out.join('\n') + '\n';
+  }
+  function stamp() { const f = state.f; return ['wording', f.ws || 'all', f.status, f.kind || 'allkinds', [...f.lv].join('')].join('-'); }
+  $('#b-export').addEventListener('click', () => {
+    const n = state.lines.filter(matches).length;
+    $('#x-sum').textContent = `${n} lines from the current view (same filters), with reviewer instructions and the answer format at the top.`;
+    $('#x-status').textContent = ''; $('#x-text').hidden = true; $('#d-export').showModal();
+  });
+  async function dl(ext) {
+    const ls = exportLines(); const data = ext === 'md' ? toMd(ls) : toJson(ls);
+    if (!state.dl) { showText(data, 'Downloads are not available here, so the text is below. Copy it from the box.'); return; }
+    try { await state.dl.save({ filename: `${stamp()}.${ext}`, data }); $('#x-status').textContent = 'Saved.'; }
+    catch (e) { if (e && e.code === 'declined') $('#x-status').textContent = 'Not saved.'; else showText(data, 'The download did not go through, so the text is below.'); }
+  }
+  function showText(data, msg) { const t = $('#x-text'); t.value = data; t.hidden = false; t.select(); $('#x-status').textContent = msg; }
+  function copy(ext) {
+    const ls = exportLines(); const data = ext === 'md' ? toMd(ls) : toJson(ls);
+    const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(data) : Promise.reject();
+    p.then(() => { $('#x-status').textContent = `Copied ${ls.length} lines.`; }, () => showText(data, 'Copying is blocked here. The text is selected below.'));
+  }
+  $('#x-md').addEventListener('click', () => dl('md'));
+  $('#x-json').addEventListener('click', () => dl('json'));
+  $('#x-copy-md').addEventListener('click', () => copy('md'));
+  $('#x-copy-json').addEventListener('click', () => copy('json'));
+  document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  // Import
+  $('#b-import').addEventListener('click', () => { $('#i-status').textContent = ''; $('#d-import').showModal(); });
+  $('#i-go').addEventListener('click', async () => {
+    const src = $('#i-src').value.trim() || 'Reviewer';
+    let data;
+    try { const raw = $('#i-text').value.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''); data = JSON.parse(raw); }
+    catch { $('#i-status').textContent = 'That is not valid JSON. Paste only the JSON answer.'; return; }
+    const arr = Array.isArray(data) ? data : Array.isArray(data && data.reviews) ? data.reviews : null;
+    if (!arr) { $('#i-status').textContent = 'Expected a list of reviews, or an object with a "reviews" list.'; return; }
+    let ok = 0, unknown = 0; const touched = new Set();
+    for (const a of arr) {
+      if (!a || typeof a.id !== 'string' || !state.byId.has(a.id)) { unknown++; continue; }
+      const verdict = String(a.verdict || '').toLowerCase().startsWith('pass') ? 'pass' : 'change';
+      const list = (state.suggs.get(a.id) || []).filter((g) => g.source !== src);
+      list.push({ source: src, verdict, note: String(a.note || '').slice(0, 2000), suggestion: String(a.suggestion || '').slice(0, 500), hash: typeof a.hash === 'string' ? a.hash : '', at: new Date().toISOString() });
+      state.suggs.set(a.id, list); touched.add(a.id); ok++;
+    }
+    render();
+    $('#i-status').textContent = `Imported ${ok} answers from ${src}${unknown ? `; skipped ${unknown} with unknown ids` : ''}. Saving…`;
+    if (!state.db) { persistLocal(); $('#i-status').textContent = `Imported ${ok} answers (saved in this browser only).`; return; }
+    try { for (const id of touched) await state.db.doc('suggestions/' + key(id)).set({ id, items: state.suggs.get(id) }); $('#i-status').textContent = `Imported ${ok} answers from ${src}${unknown ? `; skipped ${unknown} with unknown ids` : ''}.`; }
+    catch (e) { $('#i-status').textContent = 'Some answers could not be saved: ' + (e && e.code || 'error'); }
+  });
+
+  // Boot
+  async function boot() {
+    try {
+      const res = await fetch('content.json'); const d = await res.json();
+      state.lines = d.lines; state.levels = d.levels; state.workshops = d.workshops;
+      for (const l of d.lines) state.byId.set(l.id, l);
+      $('#gen').textContent = `${d.lines.length} lines · exported ${new Date(d.generated).toLocaleDateString()}`;
+    } catch { $('#list').innerHTML = '<p class="empty">The wording file did not load. Reload the page.</p>'; return; }
+    $('#f-ws').innerHTML = '<option value="">All</option>' + Object.entries(state.workshops).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    const kinds = [...new Set(state.lines.map((l) => l.kind))];
+    $('#f-kind').innerHTML = '<option value="">All</option>' + kinds.map((k) => `<option value="${esc(k)}">${esc(KIND[k] || k)}</option>`).join('');
+    renderLv();
+    try { for (const r of JSON.parse(localStorage.getItem('reviews') || '[]')) state.reviews.set(r.id, r); for (const [k, v] of JSON.parse(localStorage.getItem('suggs') || '[]')) state.suggs.set(k, v); } catch {}
+    render();
+    const c = window.claude;
+    if (!c || !c.use) { showNotice('Saving works in this browser only.'); return; }
+    c.use('downloads').then((x) => { state.dl = x; }, () => {});
+    const db = await c.use('db').catch(() => null);
+    if (!db) { showNotice('Saving works in this browser only.'); return; }
+    state.db = db; state.reviews.clear(); state.suggs.clear();
+    const slow = setTimeout(() => showNotice('Saved reviews have not loaded yet.'), 10000);
+    db.collection('reviews').onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) { clearTimeout(slow); showNotice(''); }
+      state.reviews = new Map(snap.docs.map((x) => { const v = x.data(); return [v.id || unkey(x.id), v]; }));
+      render();
+    }, (e) => { clearTimeout(slow); showNotice('Saved reviews could not load (' + (e && e.code) + ').'); });
+    db.collection('suggestions').onSnapshot((snap) => {
+      state.suggs = new Map(snap.docs.map((x) => { const v = x.data(); return [v.id || unkey(x.id), v.items || []]; }));
+      render();
+    }, () => {});
+  }
+  boot();
+})();
+</script>
