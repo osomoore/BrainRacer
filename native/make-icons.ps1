@@ -121,8 +121,15 @@ $fg = [System.Drawing.Graphics]::FromImage($foreground)
 $fg.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $fg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 $fg.Clear([System.Drawing.Color]::Transparent)
+$foregroundArt = $foregroundPath
+if ($Candidate -eq 'B') {
+    # The close-up is cropped at its edges, so use the opaque icon and cover the whole visible
+    # 288px (72dp) mask area plus a little bleed; no cut edge can then show inside any launcher shape.
+    $markSize = 312
+    $foregroundArt = $sourcePath
+}
 $offset = [int](($layerSize - $markSize) / 2)
-$mark = if ($Candidate) { [System.Drawing.Bitmap]::FromFile($foregroundPath) } else { $source }
+$mark = if ($Candidate) { [System.Drawing.Bitmap]::FromFile($foregroundArt) } else { $source }
 $fg.DrawImage($mark, $offset, $offset, $markSize, $markSize)
 if ($Candidate) { $mark.Dispose() }
 $fg.Dispose()
