@@ -130,7 +130,7 @@ sub-agent runs the e2e and screenshot checks. Codex implements. Each job gets it
 | **S4** | Store compliance in-game: parental gate on the admin gear, background pause, native save mirror via `platform/` | S1 | done (merged 2026-11-28) |
 | **S5** | Capacitor iOS project (iPad, landscape, privacy manifest) + GitHub Actions macOS build → TestFlight (unsigned first, signing via secrets) | S1, S2, S3 | **parked** |
 | **S6** | Electron Steam build: `app://` protocol, fullscreen, steamworks.js, save file in userData, Windows folder output, SteamPipe scripts | S1, S4 | **later** |
-| **S7** | Store screenshots + icon set generator (Playwright at each store's sizes, `@capacitor/assets` from one 1024 master) | S1 | queued |
+| **S7** | Dino icon candidates, promo art, and screenshot/video conversion | S1 | Candidates ready. Launcher choice and gameplay captures pending. |
 | **S8** | Local side-by-side web and store play servers, build stamp, and store smoke check | S1, S4 | implemented |
 
 **Priority (user, 2026-11-28): Android + Amazon first.** Keep iOS in mind (no Android-only shortcuts in the
@@ -150,6 +150,44 @@ S1 → S3 + S4 in parallel → S7 (Play/Amazon sizes only). iPad (S2, S5) and St
 - Privacy statement text matching what the app does (no data collected, if sync stays off).
 - Upload keystore location + backup reminder (Play App Signing keeps the app key; lose the upload key and
   you file a reset with Google; Amazon has no such reset).
+
+## Store media
+
+For the Amazon Fire tablet listing, use a **512×512** and a **114×114** transparent PNG icon
+and **3–10 screenshots**. Use **1920×1080 PNG** for this release. The **1024×500** promotional image
+and preview video are optional on Amazon. [Amazon listing assets](https://developer.amazon.com/docs/app-submission/add-store-listing-information)
+
+For Google Play, use the **512×512** icon and the opaque **1024×500** promo as the feature graphic.
+Play takes a YouTube URL for an optional preview video. The **320×180** TV banner here is for the
+installed app launcher. The Android TV Play listing asks for a separate **1280×720** banner.
+[Google Play preview assets](https://support.google.com/googleplay/android-developer/answer/9866151)
+
+Run from the checkout root with Microsoft Edge installed. Video conversion also requires FFmpeg on PATH.
+On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+
+```powershell
+npm run store:art
+npm run store:shots -- <captureDir> <outputDir>
+npm run store:video -- <captureVideo> <output.mp4>
+npm run store:video -- <captureVideo> <output.mp4> --720p
+```
+
+- `store:art` uses the dev scene at `/workshop.html?dev=StoreArt` and closes its Vite server on port
+  **5317** after export. Find both sizes of `icon-A-fullbody` and `icon-B-closeup` in
+  [native/art/store](../native/art/store/). For Fire tablet, use the files ending in `-transparent.png`.
+  The same folder contains `promo-1024x500.png` and `tv-banner-candidate-320x180.png`.
+- `store:shots` reads PNG and JPG/JPEG captures from a folder and writes 1920×1080 PNGs to a separate
+  folder. It center-crops captures within 6% of 16:9 and fits the rest over a blurred, dimmed copy.
+- `store:video` writes an H.264 MP4 with optional AAC audio at 1080p by default. Use `--720p` for 720p.
+  Choose a new output filename if the previous export still exists.
+
+After choosing an icon, run the command below with `A` for full body or `B` for close-up.
+It writes the legacy and adaptive launcher icons and the TV banner into the Android resources,
+reading the candidate PNGs directly from `native/art/store/`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File native/make-icons.ps1 -Candidate A
+```
 
 ## Sources (looked up 2026-11-28)
 - Play target API: https://developer.android.com/google/play/requirements/target-sdk ·

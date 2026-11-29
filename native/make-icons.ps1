@@ -1,9 +1,32 @@
-# Generate Android launcher artwork from the game's existing launcher icon.
-# Run from any directory: powershell -ExecutionPolicy Bypass -File native/make-icons.ps1
+# Generate Android launcher resources. With no arguments, use the existing source art.
+# After choosing a store icon, add -Candidate A or -Candidate B.
+param(
+    [ValidateSet('A', 'B')]
+    [string]$Candidate
+)
+
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $res = Join-Path $PSScriptRoot 'android\app\src\main\res'
 $sourcePath = Join-Path $PSScriptRoot 'art\workshop-source.png'
+$markSize = 300
+$adaptiveColor = [System.Drawing.Color]::FromArgb(20, 34, 61)
+if ($Candidate) {
+    $art = Join-Path $PSScriptRoot 'art\store'
+    $name = if ($Candidate -eq 'A') { 'A-fullbody' } else { 'B-closeup' }
+    $sourcePath = Join-Path $art "icon-$name-512.png"
+    $foregroundPath = Join-Path $art "icon-$name-512-transparent.png"
+    $bannerPath = Join-Path $art 'tv-banner-candidate-320x180.png'
+    foreach ($asset in @($sourcePath, $foregroundPath, $bannerPath)) {
+        if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) {
+            throw "Missing $asset. Run npm run store:art first."
+        }
+    }
+    # Keep the wide silhouette within the circular safe area of the 432px adaptive layer.
+    $markSize = 256
+    $adaptiveColor = [System.Drawing.Color]::FromArgb(180, 229, 220)
+}
 $source = [System.Drawing.Bitmap]::FromFile($sourcePath)
 
 function Save-Png([System.Drawing.Bitmap]$bitmap, [string]$path) {
@@ -21,6 +44,7 @@ function Draw-Icon([int]$size, [bool]$round) {
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
         $path.AddEllipse(0, 0, $size, $size)
         $g.SetClip($path)
+        $path.Dispose()
     }
     $g.DrawImage($source, 0, 0, $size, $size)
     $g.Dispose()
@@ -40,28 +64,34 @@ foreach ($density in $densities) {
     $round.Dispose()
 }
 
-# Adaptive icon layers, with the existing mark inside Android's safe area.
+# Adaptive icon layers, with the mark inside Android's safe area.
 $layerSize = 432
 $foreground = New-Object System.Drawing.Bitmap $layerSize, $layerSize, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $fg = [System.Drawing.Graphics]::FromImage($foreground)
 $fg.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $fg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 $fg.Clear([System.Drawing.Color]::Transparent)
-$markSize = 300
 $offset = [int](($layerSize - $markSize) / 2)
-$fg.DrawImage($source, $offset, $offset, $markSize, $markSize)
+$mark = if ($Candidate) { [System.Drawing.Bitmap]::FromFile($foregroundPath) } else { $source }
+$fg.DrawImage($mark, $offset, $offset, $markSize, $markSize)
+if ($Candidate) { $mark.Dispose() }
 $fg.Dispose()
 Save-Png $foreground (Join-Path $res 'drawable-nodpi\ic_launcher_foreground.png')
 $foreground.Dispose()
 
 $background = New-Object System.Drawing.Bitmap 432, 432
 $bg = [System.Drawing.Graphics]::FromImage($background)
-$bg.Clear([System.Drawing.Color]::FromArgb(20, 34, 61))
+$bg.Clear($adaptiveColor)
 $bg.Dispose()
 Save-Png $background (Join-Path $res 'drawable-nodpi\ic_launcher_background.png')
 $background.Dispose()
 
 # Fire / Android TV home-screen banner at the required 320 x 180 pixels.
+if ($Candidate) {
+    Copy-Item -LiteralPath $bannerPath -Destination (Join-Path $res 'drawable-nodpi\tv_banner.png') -Force
+    $source.Dispose()
+    return
+}
 $banner = New-Object System.Drawing.Bitmap 320, 180
 $g = [System.Drawing.Graphics]::FromImage($banner)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
