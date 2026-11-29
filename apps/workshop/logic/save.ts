@@ -6,7 +6,7 @@ import type {
   WorkshopId, WorkshopProgress,
 } from '../core/types';
 import { WORKSHOP_IDS } from '../core/types';
-import { aspectIdsAt, raiseAspectMinimum } from './aspects';
+import { aspectIdsAt } from './aspects';
 import { index } from './catalogIndex';
 import { sanitizeModel } from './available';
 import { affordability } from './affordability';
@@ -150,7 +150,6 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     out.unlockedAspects = visible.size;
     out.startingAspects = aspects(raw.startingAspects);
     out.pendingAspects = aspects(raw.pendingAspects);
-    if (reading !== undefined) Object.assign(out, raiseAspectMinimum(cat, out, reading));
   } else {
     // The old restricted roster was the first six of today's order.
     const formerlyVisible = raw.starterOnly === true || raw.easy === true ? 6 : cat.aspects.length;
@@ -209,5 +208,5 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
 export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProgress {
   const saved = save.workshops[cat.id];
   if (!saved) return refreshBoard(cat, newProgress(cat, save.buddySeed, save.reading));
-  return refreshBoard(cat, { ...saved, ...raiseAspectMinimum(cat, saved, save.reading) });
+  return refreshBoard(cat, saved);
 }

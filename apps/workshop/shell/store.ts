@@ -4,7 +4,6 @@
  * Saves are validated through `engine.normalizeSave`; unreadable data is treated as missing.
  */
 import { WORKSHOP_IDS, type DeviceSave, type PlayerSave } from '../core/types';
-import { raiseAspectMinimum } from '../logic/aspects';
 import { engine } from '../logic';
 import { notifyProfileChanged } from '../../../shared/sync/changes';
 import { resolveActiveProfileId } from '../../../shared/profiles';
@@ -101,14 +100,8 @@ export class SaveStore {
     if (!activeId || activeId !== profileId) return;
     const raw = this.read(PLAYERS_KEY);
     const others = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-    const workshops = { ...save.workshops };
-    for (const id of WORKSHOP_IDS) {
-      const progress = workshops[id];
-      if (progress) workshops[id] = { ...progress, ...raiseAspectMinimum(engine.catalog(id), progress, save.reading) };
-    }
-    const updated = { ...save, workshops };
-    const changed = JSON.stringify(others[activeId]) !== JSON.stringify(updated);
-    this.write(PLAYERS_KEY, { ...others, [activeId]: updated });
+    const changed = JSON.stringify(others[activeId]) !== JSON.stringify(save);
+    this.write(PLAYERS_KEY, { ...others, [activeId]: save });
     if (changed) notifyProfileChanged(activeId);
   }
 

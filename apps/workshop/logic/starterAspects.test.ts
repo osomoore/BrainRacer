@@ -8,8 +8,10 @@ import { hint, newProgress } from './board';
 import { chooseFix } from './failHints';
 import { engine } from './index';
 import { priceOf, shopOffers } from './shop';
+import { solve } from './solver';
 import { successReasons } from './successReasons';
 import { resolveSpec } from './text';
+import { flatChecks } from './util';
 
 describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
   const cat = CATALOGS[id];
@@ -37,24 +39,46 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     expect(available(cat, p).has(bought)).toBe(false);
     expect(chooseFix(cat, p, [[bought]])).toBeNull();
     const raised = engine.progressOf({ ...engine.newPlayerSave(2), workshops: { [id]: p } }, id);
-    expect(available(cat, raised).has(bought)).toBe(true);
+    expect(available(cat, raised).has(bought)).toBe(false);
     expect(raised.bought).toEqual([bought]);
   });
 
-  it('keeps the maximum and the original price classes when switching levels', () => {
+  it('keeps four aspects when switching to level 3 and earns a fifth at ten wins', () => {
     const save = engine.newPlayerSave(1);
     const p = engine.progressOf(save, id);
-    // This station was earned at level 1 before raising the level to 3.
-    const earned = { ...p, unlockedAspects: 5, firstWins: 10 };
-    const raised = engine.progressOf({ ...save, reading: 3, workshops: { [id]: earned } }, id);
-    expect(raised.active).toEqual(p.active);
-    expect(raised.unlockedAspects).toBe(6);
-    expect(raised.pendingAspects).toEqual([order[5]]);
-    const lowered = engine.normalizeSave({ ...save, workshops: { [id]: raised } })!.workshops[id]!;
-    expect(lowered).toEqual(raised);
-    const [earnedPart, raisedPart] = order.slice(4, 6).map(aspect => cat.aspects.find(a => a.id === aspect)!.starters[1]);
-    expect(priceOf(cat, earnedPart, lowered)).toBe(8);
-    expect(priceOf(cat, raisedPart, lowered)).toBe(2);
+    const raisedSave = { ...save, reading: 3, workshops: { [id]: p } } as const;
+    expect(engine.normalizeSave(raisedSave)!.workshops[id]).toEqual(p);
+    let progress = engine.progressOf(raisedSave, id);
+    expect(progress).toEqual(p);
+    expect(visibleAspectIds(cat, progress)).toEqual(order.slice(0, 4));
+
+    for (let win = 1; win <= 10; win++) {
+      const challengeId = progress.active[0];
+      const solution = solve(cat, flatChecks(progress.challenges[challengeId]), available(cat, progress))!;
+      const outcome = engine.recordWin(id, progress, challengeId, solution.build, win);
+      expect(outcome.firstWin).toBe(true);
+      progress = outcome.progress;
+      expect(visibleAspectIds(cat, progress)).toEqual(order.slice(0, win === 10 ? 5 : 4));
+    }
+
+    const [startingPart, earnedPart] = [order[0], order[4]].map(aspect => cat.aspects.find(a => a.id === aspect)!.starters[1]);
+    expect(priceOf(cat, startingPart, progress)).toBe(2);
+    expect(priceOf(cat, earnedPart, progress)).toBe(8);
+    const lowered = engine.normalizeSave({ ...save, workshops: { [id]: progress } })!;
+    const reopened = engine.progressOf(lowered, id);
+    expect(reopened).toEqual(progress);
+    expect(visibleAspectIds(cat, reopened)).toEqual(order.slice(0, 5));
+    expect(priceOf(cat, startingPart, reopened)).toBe(2);
+    expect(priceOf(cat, earnedPart, reopened)).toBe(8);
+  });
+
+  it('preserves aspects and prices already granted by the previous level-change rule', () => {
+    const save = engine.newPlayerSave(1);
+    const p = engine.progressOf(save, id);
+    const saved = { ...p, unlockedAspects: 6, startingAspects: [...p.startingAspects, order[5]], firstWins: 10 };
+    const loaded = engine.normalizeSave({ ...save, workshops: { [id]: saved } })!.workshops[id]!;
+    expect(visibleAspectIds(cat, loaded)).toEqual(order.slice(0, 6));
+    expect(loaded.startingAspects).toEqual(saved.startingAspects);
   });
 
   it.each([

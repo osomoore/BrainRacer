@@ -20,17 +20,6 @@ export function initialAspects(cat: WorkshopCatalog, reading?: ReadingLevel): As
   return { unlockedAspects: startingAspects.length, startingAspects, pendingAspects: [] };
 }
 
-export function raiseAspectMinimum(cat: WorkshopCatalog, p: AspectProgress, reading: ReadingLevel): AspectProgress {
-  const minimum = aspectIdsAt(cat, WS_START_ASPECTS[reading]);
-  if (minimum.length <= p.unlockedAspects) return p;
-  const added = minimum.slice(p.unlockedAspects);
-  return {
-    unlockedAspects: minimum.length,
-    startingAspects: [...p.startingAspects, ...added],
-    pendingAspects: [...p.pendingAspects, ...added],
-  };
-}
-
 export function unlockAspectForWin(cat: WorkshopCatalog, p: WorkshopProgress): void {
   if (p.firstWins % WS_BUDDIES.winsPerUnlock !== 0) return;
   const aspect = aspectOrder(cat)[p.unlockedAspects];

@@ -31,11 +31,12 @@ branch codex/e1 (not merged).
   so the kid uses it right away (decided 2026-11-29; the sim showed 50–100 wins before first use otherwise).
   The board rule still applies: a ready card comes first when the board has none.
 - The Starter/Easy price bump (WS_STARTER_PRICE_ASPECTS) goes away; gating replaces it.
-- A player keeps the most aspects they ever had. Changing reading level never removes aspects (switching up
-  then back down keeps the higher count; accepted as harmless).
-- An aspect keeps the price curve assigned when it first became visible. A new workshop and any additional
-  aspects opened by raising the reading level use starting prices. Aspects earned in sets of ten use later
-  prices. Changing reading level keeps earlier prices, including for earned aspects now within the starting allowance.
+- **The starting count is fixed when the workshop starts** (from the reading level at that moment). Changing the
+  reading level afterwards (decided 2026-11-29) changes wording and challenge difficulty only. It never adds aspects
+  (raising the level opens nothing) and never removes any (lowering it keeps everything). After that, only sets of
+  ten open new aspects.
+- An aspect keeps the price curve assigned when it first became visible: the workshop's starting aspects use
+  starting prices, aspects earned in sets of ten use later prices. A level change never changes prices.
 - Existing saves keep the larger of their visible roster and their current starting allowance plus completed sets,
   up to the workshop's full roster. The current starting allowance gets starting prices. Other preserved aspects
   get later prices. The upgrade re-deals open cards and features any aspects newly opened by completed sets.
@@ -45,8 +46,8 @@ branch codex/e1 (not merged).
 - The "Clever fix!" message stays.
 
 ## Changing reading level
-- Kids: a "Reading level" row in the Start-button pause menu (not on the Leave screen).
-- Grown-ups: also in the admin menu.
+- **Grown-ups only**, in the admin menu behind the gate question (decided 2026-11-29). Kids cannot change it;
+  there is no pause-menu row.
 
 ## Grown-up (admin) menu in store builds
 - Gate question: multiplication with both factors from {7, 8, 9, 12}.
@@ -60,6 +61,6 @@ branch codex/e1 (not merged).
 1. E1 economy simulation (report only, no game changes) → choose prices with the user.
 2. Levels 1/2/3 + lookup + migration + Starter-wording audit.
 3. Aspect gating + set unlocks + free variant + single stars (after 2; same progression code).
-4. Pause-menu reading level row (parallel).
+4. ~~Pause-menu reading level row~~ dropped (grown-ups only). Instead: a level change after starting opens no aspects.
 5. Store admin trim + DELETE confirm + gate factors (parallel).
 6. Missing New Reader wording (Opus with the user).

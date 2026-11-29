@@ -25,7 +25,7 @@ describe('SaveStore', () => {
     expect(store.hasPlayer('p2')).toBe(false);
   });
 
-  it('persists a reading-level increase for both workshops before either room is opened', () => {
+  it('persists a reading-level change without altering either workshop', () => {
     const st = memStorage();
     const id = createProfile('Switch')!.id;
     const store = new SaveStore(st);
@@ -33,13 +33,11 @@ describe('SaveStore', () => {
     for (const workshop of WORKSHOP_IDS) save.workshops[workshop] = engine.progressOf(save, workshop);
     store.setPlayer(id, save);
     store.setPlayer(id, { ...save, reading: 3 });
+    expect(JSON.parse(st.data.get(PLAYERS_KEY)!)[id]).toEqual({ ...save, reading: 3 });
     const raised = new SaveStore(st).player(id)!;
+    expect(raised).toEqual({ ...save, reading: 3 });
     store.setPlayer(id, { ...raised, reading: 1 });
-    for (const workshop of WORKSHOP_IDS) {
-      expect(store.player(id)!.workshops[workshop]).toMatchObject({
-        unlockedAspects: 6, active: save.workshops[workshop]!.active,
-      });
-    }
+    expect(store.player(id)).toEqual(save);
   });
 
   it('migrates all four legacy profile levels and preserves both workshops’ progress', () => {
