@@ -8,10 +8,10 @@ import type { WorkshopAudio } from '../../workshop/core/runtime';
 import { playWorkshopSfx } from '../../workshop/audio';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
-import { buildBackdrop, buildPanel } from '../art';
+import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_LEVELS, STUNT_PLAY } from '../config';
-import type { StuntCar, PanelView } from '../core/runtime';
+import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type Place, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { frameAim, frameFollow, generateTrack, loadStuntSave, nextUnlock, panelGeometry, planRun, saveStuntSave, starsForTrack } from '../logic';
 import { AnswerHud } from '../hud/AnswerHud';
@@ -41,6 +41,9 @@ export class Pane {
   private geom: PanelGeometry | null = null;
   private view: PanelView | null = null;
   private oldView: PanelView | null = null;
+  /** Feature reactions (trampoline squash, splashes, hoop sparkles, landing dust) per panel view, by segment. */
+  private readonly feats = new Map<PanelView, { segment: number; v: FeatureView }[]>();
+  private lastFed = -1;
   private backdrop: { destroy(): void } | null = null;
   private car: StuntCar;
   private frame: ViewFrame = { zoom: 0.6, centerX: 0, centerY: 0 };
@@ -186,8 +189,8 @@ export class Pane {
     this.seed = (this.seed + 1) >>> 0;
     this.track = generateTrack(this.seed, level);
     this.flow = startFlow(this.track);
-    this.oldView?.destroy(); this.oldView = null;
-    this.view?.destroy(); this.view = null;
+    this.dropView(this.oldView); this.oldView = null;
+    this.dropView(this.view); this.view = null;
     this.showPanel(0, true);
     this.o.audio.music('raceRun');
   }
@@ -209,6 +212,9 @@ export class Pane {
     this.backdrop?.destroy();
     this.backdrop = buildBackdrop(this.scene, panel.theme, this.geom, panel.seed);
     this.view = buildPanel(this.scene, panel, this.geom, this.track!.maxHeight);
+    const geom = this.geom;
+    this.feats.set(this.view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
+      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
     this.hud.setPanel(panel, flow.index, flow.track.panels.length);
     const start = planRun(panel, this.geom, flow.answer).samples[0];
     this.car.root.setVisible(true);
@@ -253,6 +259,7 @@ export class Pane {
     this.plan = planRun(currentPanel(this.flow), this.geom, this.flow.answer);
     this.runT = 0;
     this.lastLand = -1;
+    this.lastFed = -1;
     this.passed = false;
     this.stopX = this.geom.exitWallX + this.geom.wallThick + (this.plan.samples[0].x - this.geom.entryWallX - this.geom.wallThick);
     this.mode = 'run';
@@ -264,8 +271,17 @@ export class Pane {
     this.stopEngine = this.o.audio.loop('engine', { volume: 0.5 });
   }
 
+  /** Destroy a panel view and its feature views. */
+  private dropView(view: PanelView | null): void {
+    if (!view) return;
+    for (const f of this.feats.get(view) ?? []) f.v.destroy();
+    this.feats.delete(view);
+    view.destroy();
+  }
+
   update(dt: number): void {
     this.view?.update(dt);
+    for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
     if (this.mode === 'run' && this.plan) this.stepRun(dt);
     else if (this.targetFrame) {
       const a = 1 - Math.exp(-dt / (STUNT_PLAY.frameSec / 3));
@@ -291,6 +307,14 @@ export class Pane {
     const i = Math.min(plan.samples.length - 1, Math.floor(this.runT * (plan.samples.length - 1) / Math.max(1e-6, plan.duration)));
     const s = plan.samples[i];
     this.car.pose(s);
+    // Feed every sample since the last frame to the feature views (landings between frames still puff).
+    const list = this.view ? this.feats.get(this.view) ?? [] : [];
+    for (let k = this.lastFed + 1; k <= i; k++) {
+      const q = plan.samples[k];
+      const f = list.find((x) => x.segment === q.segment);
+      if (f) { const seg = geom.segments[q.segment]; f.v.carAt((q.x - seg.x0) / Math.max(1, seg.x1 - seg.x0), q); }
+    }
+    this.lastFed = i;
     // Landing thumps (once per landing sample).
     if (s.land && i !== this.lastLand) {
       this.lastLand = i;
@@ -338,7 +362,7 @@ export class Pane {
     this.oldView = this.view;
     this.showPanel(geom.exitWallX, false);
     const old = this.oldView;
-    this.scene.time.delayedCall(STUNT_PLAY.frameSec * 1000 * 2, () => { old?.destroy(); if (this.oldView === old) this.oldView = null; });
+    this.scene.time.delayedCall(STUNT_PLAY.frameSec * 1000 * 2, () => { this.dropView(old); if (this.oldView === old) this.oldView = null; });
   }
 
   private finish(): void {
@@ -386,8 +410,8 @@ export class Pane {
   destroy(): void {
     this.stopEngine?.();
     this.clearOverlay();
-    this.view?.destroy();
-    this.oldView?.destroy();
+    this.dropView(this.view);
+    this.dropView(this.oldView);
     this.backdrop?.destroy();
     this.car.destroy();
     this.hud.destroy();

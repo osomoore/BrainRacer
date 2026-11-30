@@ -17,11 +17,17 @@ export function baseCenterY(geom: PanelGeometry): number {
   return geom.groundY - (STUNT_CAMERA.unitsPerScreen / 2 - STUNT_CAMERA.belowUnits) * geom.unitPx;
 }
 
-/** Aim: the exit wall (gate) sits at `gateFrac` of the pane width. */
-export function frameAim(geom: PanelGeometry, _heights: number[], pane: Pane): ViewFrame {
+/** Center y that keeps the given heights (and the gate opening) below the top HUD row. */
+function centerYFor(geom: PanelGeometry, heights: number[], visH: number): number {
+  const hi = Math.max(0, ...heights) + STUNT_CAMERA.topPadUnits;
+  return Math.min(baseCenterY(geom), geom.groundY - hi * geom.unitPx + visH / 2);
+}
+
+/** Aim: the exit wall (gate) sits at `gateFrac` of the pane width; high tracks raise the view. */
+export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): ViewFrame {
   const zoom = paneZoom(pane, geom.unitPx);
   const visW = pane.w / zoom;
-  return { zoom, centerX: geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW, centerY: baseCenterY(geom) };
+  return { zoom, centerX: geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW, centerY: centerYFor(geom, heights, pane.h / zoom) };
 }
 
 /** Run: follow the car (a little ahead of it), rise only when it flies above the view. Exponential smoothing. */
@@ -29,8 +35,8 @@ export function frameFollow(sample: PathSample, geom: PanelGeometry, _heights: n
   const zoom = paneZoom(pane, geom.unitPx);
   const visW = pane.w / zoom, visH = pane.h / zoom;
   const targetX = sample.x + visW * STUNT_GEOM.followLead;
-  const base = baseCenterY(geom);
-  const topMargin = visH * 0.12;
+  const base = centerYFor(geom, _heights, visH);
+  const topMargin = visH * 0.16;
   // Keep the car at least `topMargin` below the top edge: top = centerY - visH/2 <= sample.y - topMargin.
   const targetY = Math.min(base, sample.y - topMargin + visH / 2);
   const a = 1 - Math.exp(-Math.max(0, dt) / STUNT_CAMERA.followTau);

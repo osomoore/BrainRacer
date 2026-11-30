@@ -108,6 +108,8 @@ export const STUNT_CAMERA = {
   unitsPerScreen: 24,
   /** Units of ground shown below height 0 (room for the gate controls). */
   belowUnits: 4,
+  /** Units kept clear above the highest relevant height (the floating equation row lives there). */
+  topPadUnits: 4.6,
   /** Aim framing: the exit wall sits at this fraction of the pane width. */
   gateFrac: 0.7,
   /** Follow smoothing time constant (s). */

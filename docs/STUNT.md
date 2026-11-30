@@ -49,6 +49,22 @@ launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allSt
 - **Workflow:** orchestrator (Opus) owns contracts and integration; Sonnet/Haiku sub-agents build packages in
   their own worktrees with disjoint file ownership (same process as `docs/NEXT.md`).
 
+## Stunt-track redesign (user, 2026-11-30, second pass)
+
+- **Scale:** fixed camera, `STUNT_CAMERA.unitsPerScreen` (24) height units per pane height; heights 0–19 always fit
+  with ground below for the controls. The view pans along the track and rises only for high tracks or big air.
+  Smaller car (`carFitUnits` 0.8), gate gap one number tall (`openingUnits` 1.15).
+- **No bottom bar:** equation floats at the top; big `+10 / −10 / +1 / −1` (or `+ / −`) buttons and GO sit in the
+  ground right under the gate and follow it (`hud/AnswerHud.ts` `placeUnderGate`). Pads/keys: left/right picks the
+  place, up/down changes it.
+- **Stunt motion = physics sim** (`logic/run.ts`): fast cruise, leaves the ground over crests and kicker lips,
+  ballistic flight, bounces on hard landings, loops, bounce pads; deterministic fixed step. Fun features
+  (`hill`, `dip`, `gap`, `bounce`, `loop`, `hoops`, `water`, `snow`, `mud`) are ground profiles that start and end
+  at the same height. Ramps are smooth S-curves (`curve`) or solved jumps (`jump`); no stairs in play.
+- **Worked backward from the gate:** the exit run is a landing platform at the arrival height; jump kickers set the
+  exact speed that lands the car on it; past `settleFrac` no more bounces, so the car always meets the gate on its
+  wheels at the answer height (tested over every level × 25 seeds × right/wrong answers).
+
 ## Core idea: height is the number line
 
 - Heights are integers `0..maxHeight` (per level). One unit = `STUNT.unitPx` world pixels (design 90 px).

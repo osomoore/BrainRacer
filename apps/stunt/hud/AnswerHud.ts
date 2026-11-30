@@ -62,7 +62,8 @@ export class AnswerHud {
       this.root.add(t);
     }
     this.stars = makeText(scene, 24, STUNT_HUD.eqY, '', { size: STUNT_HUD.smallFont, color: 0xffd43b, stroke: 8 }).setOrigin(0, 0.5);
-    this.progress = makeText(scene, w - 24 - STUNT_HUD.menuW - 20, STUNT_HUD.eqY, '', { size: STUNT_HUD.smallFont, color: 0xffffff, stroke: 8 }).setOrigin(1, 0.5);
+    // Progress sits under the stars (left), away from the ruler numbers near the gate.
+    this.progress = makeText(scene, 24, STUNT_HUD.eqY + 66, '', { size: 44, color: 0xffffff, stroke: 8 }).setOrigin(0, 0.5);
     const menu = new Button(scene, { x: w - 24 - STUNT_HUD.menuW / 2, y: STUNT_HUD.eqY, w: STUNT_HUD.menuW, h: STUNT_HUD.menuW,
       label: '☰', fontSize: 44, onClick: () => handlers.onMenu() });
     this.root.add([this.stars, this.progress, menu]);

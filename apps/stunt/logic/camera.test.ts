@@ -29,3 +29,12 @@ describe('camera', () => {
     expect(Math.abs(f.centerX - 3000)).toBeLessThan(pane.w / f.zoom / 2);
   });
 });
+
+describe('camera on high tracks', () => {
+  it('raises the view so height 19 stays clear of the top HUD row', () => {
+    const pane = { w: 1920, h: 1080 };
+    const f = frameAim(geom, [19, 13], pane);
+    const top = f.centerY - pane.h / f.zoom / 2;
+    expect(geom.groundY - 19 * geom.unitPx - top).toBeGreaterThanOrEqual(STUNT_CAMERA.topPadUnits * geom.unitPx - 1);
+  });
+});
