@@ -59,7 +59,7 @@ test('fresh board shows Ready, Affordable, and Future challenges in order', asyn
   expect(costs[2]).toBeGreaterThan(progress.wallet);
 });
 
-test('upgrading a restricted save preserves its build and features the station earned by old wins', async ({ page }) => {
+test('upgrading a restricted save preserves its build and opens the station earned by old wins', async ({ page }) => {
   await boot(page);
   await key(page, 'Space');
   await key(page, 'Space');
@@ -83,7 +83,8 @@ test('upgrading a restricted save preserves its build and features the station e
   const progress = await saved(page);
   expect(progress).toMatchObject({ unlockedAspects: 7, firstWins: 30, wallet: 17,
     bought: ['wheels.mud'], model: { wheels: 'wheels.mud' } });
-  expect(progress.active.some((id: string) => progress.challenges[id].stages[0].requirements[0].facet === 'practice.gears')).toBe(true);
+  // Stations opened by a save upgrade get no free part or welcome card (only wins after the update do, 2026-11-30).
+  expect(progress.freeParts ?? {}).toEqual({});
 });
 
 test('buy and install Mud Tires, then win Deep Mud for its payout', async ({ page }) => {

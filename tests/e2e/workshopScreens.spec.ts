@@ -199,7 +199,7 @@ test('board: three challenge cards at the player reading level, Test it! opens t
   const starter = await paneTexts(page);
   if (newReaderCards[0].intro[1]) expect(starter).not.toContain(newReaderCards[0].intro[1]);
 
-  // Raising the level opens the next starting station and keeps all three cards.
+  // Raising the level keeps all three cards and opens no station (only sets of ten do, 2026-11-29).
   await page.evaluate(() => {
     const w = (window as any).__ws;
     const save = w.store.player('p1');
@@ -208,7 +208,7 @@ test('board: three challenge cards at the player reading level, Test it! opens t
   });
   const dealt = await activeChallenges(page);
   expect(dealt).toEqual(ch);
-  expect(await page.evaluate(() => (window as any).__ws.store.player('p1').workshops.race.unlockedAspects)).toBe(6);
+  expect(await page.evaluate(() => (window as any).__ws.store.player('p1').workshops.race.unlockedAspects)).toBe(5);
   await expect.poll(() => paneTexts(page)).toContain(dealt[0].stages[0].requirements[0].text[3]);
   const hard = await paneTexts(page);
   const dealtFirst = dealt[0].stages[0].requirements[0].text;

@@ -388,7 +388,17 @@ test('a clever tenth win earns one star, opens Gears, and deals the featured Tes
   expect(progress.buddies.unlocked).toHaveLength(2);
   expect(progress.buddies.progress).toBe(0);
   expect(progress.unlockedAspects).toBe(7);
-  expect(progress.challenges[progress.active[0]].stages[0].requirements[0].hint.aspect).toBe('gears');
+  // Station welcome: one free Gears part and a dealt card that needs it (the build alone cannot win it).
+  const welcome = await page.evaluate(() => {
+    const w = (window as any).__ws;
+    const p = w.engine.progressOf(w.contexts()[0].save(), 'race');
+    const free = p.freeParts?.gears;
+    const needsFree = p.active.filter((id: string) => !w.engine.evaluate('race', p.model, p.challenges[id]).passed
+      && w.engine.evaluate('race', { ...p.model, gears: free }, p.challenges[id]).passed);
+    return { free, needsFree: needsFree.length };
+  });
+  expect(welcome.free).toBeTruthy();
+  expect(welcome.needsFree).toBeGreaterThan(0);
   await expectCleanLayout(page, 0);
   await page.evaluate(() => (window as any).__ws.contexts()[0].go('room'));
   await expectScreens(page, 'room');
