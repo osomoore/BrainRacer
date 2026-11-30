@@ -14,7 +14,15 @@ and how the user wants us to work.
   `npm run e2e` has NOT been run for the stunt app (no stunt e2e spec yet).
 - **Also on dev this session (outside the app):** launcher build info moved into an "i" popup; build stamps removed from
   the Brain Racer and Workshop title screens (the store Workshop keeps its stamp: no chooser there).
-- **Merged branch to delete on GitHub:** `fix/build-info-chooser-only` (the proxy refused the remote delete).
+
+## Cleanup to do
+- [ ] **Delete the merged branch `fix/build-info-chooser-only` on GitHub.** It is fully merged into `dev`
+  (`git merge-base --is-ancestor origin/fix/build-info-chooser-only origin/dev` is true); the cloud session's git proxy
+  refused the remote delete. Either the user deletes it on GitHub (repo → Branches → trash icon), or a session that can
+  runs `git push origin --delete fix/build-info-chooser-only`. The local branch is already gone.
+- [ ] **No other leftovers:** no stunt `pkg/*` worktrees or branches remain (`git worktree list` shows only the main
+  checkout); no dev servers are running. Keep it that way: remove each worktree (unlink `node_modules` first) and delete
+  its branch right after merging.
 
 ## Not verified yet (do this first)
 The last round (smooth bumps, start-height camera, packed 5-panel tracks, gate jump through the goal, chained runs with
