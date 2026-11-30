@@ -17,8 +17,9 @@ export const story = (levels: ReadonlyArray<readonly [string, string, string]>, 
 /** Each practice target gets a short situation and its station's direct Starter instruction. */
 export function practiceStories(
   variants: readonly Variant[], starter: Readonly<Record<AspectId, string>>, clues: Readonly<Record<VariantId, string>>,
+  excluded: readonly VariantId[] = [],
 ): Record<VariantId, LeveledPhrases> {
-  return Object.fromEntries(variants.map(({ id, aspect }) => {
+  return Object.fromEntries(variants.filter(({ id }) => !excluded.includes(id)).map(({ id, aspect }) => {
     const clue = clues[id];
     return [id, storyRow(starter[aspect], clue, clue)];
   }));

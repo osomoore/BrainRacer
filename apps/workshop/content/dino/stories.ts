@@ -4,6 +4,7 @@
  */
 import type { FacetStory, LeveledPhrases } from '../../core/types';
 import { practiceStories, story } from '../stories';
+import { DINO_PLAIN_DEFAULTS } from '../plainDefaults';
 import { DINO_VARIANTS } from './variants';
 
 export const DINO_STORIES: Readonly<Record<string, FacetStory>> = {
@@ -227,7 +228,6 @@ export const DINO_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'color.blue': 'Shy fish hide in the clear blue water.',
   'color.purple': 'The only place to hide is in the purple flowers.',
   'color.spotted': 'Sun shines through the leaves in little dots.',
-  'head.round': 'A friend is coming to see your usual look.',
   'head.horned': 'A hard nut lies in the middle of the path.',
   'head.longNeck': 'The fruit hangs far above your dino.',
   'head.crest': 'Your friend is waiting to hear a big honk.',
@@ -237,7 +237,6 @@ export const DINO_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'teeth.sharp': 'A wiggly frog may slip away at snack time.',
   'teeth.beak': 'A nut with a hard shell fell from the tree.',
   'teeth.mega': 'A huge lizard is for lunch today.',
-  'claws.small': 'Your dino just has to wave to a friend.',
   'claws.hooks': 'The rock wall has little cracks to hold on to.',
   'claws.digging': 'A pile of dirt blocks the hole.',
   'claws.grabby': 'A bit of fruit is just out of reach.',
@@ -251,7 +250,6 @@ export const DINO_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'move.stand': 'A nest is hidden just past the tall grass.',
   'move.fly': 'A deep gap cuts the path in two.',
   'move.swim': 'The path goes on across a wide river.',
-  'tail.short': 'There is little room to turn in this tunnel.',
   'tail.long': 'The path crosses rocks that wobble under each step.',
   'tail.heavy': 'A heavy log lies across the trail.',
   'tail.spiked': 'Stones are falling behind your dino.',
@@ -270,4 +268,4 @@ export const DINO_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'extra.glow': 'The tunnel is too dark to see inside.',
   'extra.camo': 'The ground is covered in green leaves.',
   'extra.stripes': 'Tall grass makes little lines of shade on the ground.',
-});
+}, DINO_PLAIN_DEFAULTS);

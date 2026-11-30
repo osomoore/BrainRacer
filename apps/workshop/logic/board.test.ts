@@ -8,7 +8,7 @@ import { newProgress, purchase, recordWin, refreshBoard, setPart } from './board
 import { index } from './catalogIndex';
 import { evaluate } from './evaluate';
 import { challengeKey } from './generator';
-import { makePracticeChallenge } from './practice';
+import { isPlainDefault, makePracticeChallenge } from './practice';
 import { shopOffers } from './shop';
 import { solve } from './solver';
 import { currencyStarters } from './starters';
@@ -32,7 +32,10 @@ function assertBoard(cat: WorkshopCatalog, p: WorkshopProgress, phase: string) {
       }
     }
     for (const stage of card.stages) for (const requirement of stage.requirements) {
-      expect(visible.has(requirement.hint.aspect), `${context}, ${requirement.facet} hint`).toBe(true);
+      if (requirement.facet === 'practice.funRun') {
+        expect(requirement.hint.aspect).toBe('');
+        expect(requirement.hint.text).toEqual({ 1: '', 2: '', 3: '' });
+      } else expect(visible.has(requirement.hint.aspect), `${context}, ${requirement.facet} hint`).toBe(true);
       if (requirement.namedFixes?.length) {
         expect(requirement.namedFixes.some(parts => partsVisible(cat, p, parts)), `${context}, ${requirement.facet} fix`).toBe(true);
       }
@@ -97,8 +100,13 @@ function shopper(cat: WorkshopCatalog, level: ReadingLevel, seed: number, wins: 
       expect(outcome.openedStation?.aspect).toBe(aspect);
       expect(freePart).toBeDefined();
       expect(shopOffers(cat, p, aspect).find(offer => offer.variant === freePart)).toMatchObject({ price: 0, affordable: true });
-      expect(solve(cat, checks, new Set([...budget.owned, freePart!]))).not.toBeNull();
-      expect(solve(cat, checks, new Set([...budget.owned].filter(id => id !== freePart)))).toBeNull();
+      if (featured.stages.some(stage => stage.scenario === 'practice')) {
+        const targets = checks.flatMap(check => check.kind === 'tag' && check.tag.startsWith('variant:') ? [check.tag.slice('variant:'.length)] : []);
+        expect(targets.some(id => isPlainDefault(cat, id))).toBe(false);
+      } else {
+        expect(solve(cat, checks, new Set([...budget.owned, freePart!]))).not.toBeNull();
+        expect(solve(cat, checks, new Set([...budget.owned].filter(id => id !== freePart)))).toBeNull();
+      }
       expect(p.pendingAspects).toEqual([]);
       expect(p.freeParts[aspect]).toBe(freePart);
       expect(featured.boardColor).toBe(p.challenges[won].boardColor);
@@ -139,9 +147,14 @@ it.each([false, true])('fills the won slot with a free-part welcome even when an
   const budget = affordability(cat, result.progress);
   expect(result.progress.active).toEqual(expect.arrayContaining([cards[1].id, cards[2].id]));
   expect(welcome.boardColor).toBe(cards[0].boardColor);
-  expect(solve(cat, checks, new Set([...budget.owned, freePart]))).not.toBeNull();
-  expect(solve(cat, checks, new Set([...budget.owned].filter(id => id !== freePart)))).toBeNull();
-  expect(evaluate(cat, result.progress.model, welcome).passed).toBe(false);
+  if (welcome.stages.some(stage => stage.scenario === 'practice')) {
+    const targets = checks.flatMap(check => check.kind === 'tag' && check.tag.startsWith('variant:') ? [check.tag.slice('variant:'.length)] : []);
+    expect(targets.some(id => isPlainDefault(cat, id))).toBe(false);
+  } else {
+    expect(solve(cat, checks, new Set([...budget.owned, freePart]))).not.toBeNull();
+    expect(solve(cat, checks, new Set([...budget.owned].filter(id => id !== freePart)))).toBeNull();
+    expect(evaluate(cat, result.progress.model, welcome).passed).toBe(false);
+  }
 });
 
 it('defers a featured starter until there is a vacancy in its category', () => {

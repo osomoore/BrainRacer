@@ -4,6 +4,7 @@
  */
 import type { FacetStory, LeveledPhrases } from '../../core/types';
 import { practiceStories, story } from '../stories';
+import { RACE_PLAIN_DEFAULTS } from '../plainDefaults';
 import { RACE_VARIANTS } from './variants';
 
 export const RACE_STORIES: Readonly<Record<string, FacetStory>> = {
@@ -189,25 +190,20 @@ export const RACE_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   size: 'Set it to {part}.',
   extra: 'Try {part} on it.',
 }, {
-  'wheels.road': 'The test road is dry and smooth all the way.',
   'wheels.mud': 'The farm track is a mess of sticky mud.',
   'wheels.racing': 'The track is fast and full of sharp turns.',
   'wheels.snow': 'Snow and ice cover the test road.',
   'wheels.monster': 'Deep ruts and tall rocks fill the test track.',
-  'engine.small': 'It is a short, easy drive around the block.',
   'engine.big': 'The car has a heavy cart to pull uphill.',
   'engine.efficient': 'The drive is long with no place to get gas.',
   'engine.turbo': 'There is a short race down a long, straight road.',
   'engine.electric': 'A baby sleeps by the road and might wake up.',
-  'gears.easy': 'It is a slow ride down a flat road.',
   'gears.speedy': 'The car has to race down a straight road.',
   'gears.climbing': 'The road goes up a steep hill.',
   'gears.fourByFour': 'Mud and snow make the road slick.',
-  'springs.soft': 'Little bumps dot the road on this easy ride.',
   'springs.sport': 'The road has tight bends and no jumps.',
   'springs.lifted': 'Tall rocks stick up from the road.',
   'springs.bouncy': 'A jump ends with a long drop to the road.',
-  'bumpers.small': 'It is a short ride with no bumps.',
   'bumpers.big': 'The car might get hit from both sides.',
   'bumpers.rubber': 'Stones keep bouncing right into the car.',
   'bumpers.pusher': 'A heavy log blocks the road.',
@@ -217,12 +213,10 @@ export const RACE_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'paint.green': 'The cars at the show are green as grass.',
   'paint.black': 'The cars at the night show are dark as coal.',
   'paint.rainbow': 'Every car at the show has lots of colors.',
-  'body.car': 'One friend needs a ride, with no bags.',
   'body.truck': 'The muddy tools need a ride out in the open.',
   'body.sports': 'A friend is waiting past a fast, low track.',
   'body.van': 'A whole pile of boxes needs to fit inside.',
   'body.jeep': 'Your friend lives up a rough, rocky road.',
-  'shape.boxy': 'The test gate is square, just like a box.',
   'shape.round': 'The arch at the show has a curved top.',
   'shape.sleek': 'The wind blows hard over this low, fast track.',
   'shape.wedge': 'A big log is in the way.',
@@ -238,4 +232,4 @@ export const RACE_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = p
   'extra.winch': 'A friend is stuck in the mud. They need help.',
   'extra.rallyLights': 'The road is too dark to see.',
   'extra.radiator': 'The hot sun beats down on the car.',
-});
+}, RACE_PLAIN_DEFAULTS);

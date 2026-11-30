@@ -1,5 +1,7 @@
 # Workshop progression rework (agreed with the user 2026-11-28)
 
+Practice cards never ask players to try a plain default part that has no effect; when a player owns no useful part to try, the board offers an always-passable Fun Run, with copy matched to the reading level. New games start with a Fun Run instead of a free win for a default part.
+
 Status: **design agreed, prices chosen (2026-11-29), implementation starting.** The E1 economy simulation tooling is on
 branch codex/e1 (not merged).
 

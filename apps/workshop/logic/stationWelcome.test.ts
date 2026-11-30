@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { CATALOGS } from '../content';
+import { RACE_PLAIN_DEFAULTS } from '../content/plainDefaults';
 import type { WorkshopCatalog } from '../core/types';
 import { newProgress, purchase, recordWin, setPart } from './board';
 import { index } from './catalogIndex';
@@ -72,14 +73,18 @@ it('opens a station with a real challenge that requires its free offer, then pur
   expect(recordWin(cat, equipped, welcome.id, equipped.model, 11).firstWin).toBe(true);
 });
 
-it('uses the free offered part for practice only when no real welcome challenge can be made', () => {
+it('falls back to a practice card for the free part when no real welcome challenge can be made', () => {
   const cat: WorkshopCatalog = { ...CATALOGS.race, scenarios: [], starters: [] };
   const { progress, won } = openingState(cat, 4);
   const result = recordWin(cat, progress, won.id, progress.model, 10);
   expect(result.openedStation?.aspect).toBe('springs');
   const welcome = result.progress.challenges[result.newChallenges[0]];
   expect(welcome.stages[0].scenario).toBe('practice');
-  expect(flatChecks(welcome)).toEqual([{ kind: 'tag', tag: expect.any(String) }]);
-  expect(flatChecks(welcome)).toContainEqual({ kind: 'tag', tag: partTag(result.openedStation!.freePart) });
+  const targets = flatChecks(welcome).flatMap(check => check.kind === 'tag' && check.tag.startsWith('variant:')
+    ? [check.tag.slice('variant:'.length)] : []);
+  expect(targets).toEqual([result.openedStation!.freePart]);
+  expect(targets.every(id => !RACE_PLAIN_DEFAULTS.includes(id))).toBe(true);
+  expect(evaluate(cat, result.progress.model, welcome).passed).toBe(false);
+  expect(evaluate(cat, { ...result.progress.model, springs: result.openedStation!.freePart }, welcome).passed).toBe(true);
   expect(result.progress.freeParts.springs).toBe(result.openedStation!.freePart);
 });

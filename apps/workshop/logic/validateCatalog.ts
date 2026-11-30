@@ -14,6 +14,7 @@ import { catalogFixes } from './text';
 import { namedReason } from './successReasons';
 import { FAIL_WORD_LIMIT, PHRASE_WORD_LIMIT, STORY_WORD_LIMIT, wordCount } from './wording';
 import { fillParts, practiceStory } from './failHints';
+import { isPlainDefault } from './plainDefaults';
 
 export { namedVariants, variantHelps } from './namedFixes';
 
@@ -437,6 +438,7 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
   const practiceFail = templates('practice fail', cat.practiceFail, '{parts}');
   const practiceSentences = new Map<string, string>();
   for (const v of cat.variants) {
+    if (isPlainDefault(cat, v.id)) continue;
     const where = `practice story ${v.id}`;
     const bank = cat.practiceStories?.[v.id];
     if (bank) ordered(where, bank);

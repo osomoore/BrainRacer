@@ -14,7 +14,8 @@ import { namedVariants } from './namedFixes';
 import { computeModel, defaultModel, allPass } from './stats';
 import { currencyStarters } from './starters';
 import { shopOffers } from './shop';
-import { makePracticeChallenge, practiceChallenge, repeatReadyPractice } from './practice';
+import { makeFunRunChallenge, makePracticeChallenge, practiceChallenge, repeatReadyPractice } from './practice';
+import { isPlainDefault } from './plainDefaults';
 import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
 import { readingText, STARTER_HINT } from './wording';
@@ -212,6 +213,7 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
       stages: card.stages.map(st => ({
         ...st,
         requirements: st.requirements.map(r => {
+          if (r.facet === 'practice.funRun') return r;
           if (shown.has(r.hint.aspect)) return r;
           const fix = r.namedFixes?.find(parts => parts.every(id => shown.has(variantAspect(id))));
           const station = cat.aspects.find(a => a.id === variantAspect(fix?.[0] ?? ''));
@@ -231,6 +233,7 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
   const paidParts = [...budget.routes]
     .filter(([, route]) => route.cost > 0)
     .map(([id, route]) => ({ part: variants.get(id)!, cost: route.cost }))
+    .filter(({ part }) => !isPlainDefault(cat, part.id))
     .sort((a, b) => b.cost - a.cost);
   const affordableParts = paidParts.filter(({ cost }) => cost <= p.wallet).reverse();
   const futureParts: typeof paidParts = [];
@@ -312,8 +315,15 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
     const category = occupied.has('ready')
       ? paidCategories.find((kind) => !occupied.has(kind)) ?? paidCategories[0] ?? 'ready'
       : 'ready';
-    const starter = nextStarter();
-    const challenge = starter?.category === category ? starter.challenge : draw(category);
+    const firstBoardCard = p.firstWins === 0 && p.active.length === 0 && Object.keys(p.challenges).length === 0;
+    // A brand-new save starts with a Fun Run; after this first card normal ready-card rules apply.
+    const starter = firstBoardCard ? undefined : nextStarter();
+    let challenge: Challenge;
+    if (firstBoardCard) {
+      const id = nextGeneratedId(cat, p);
+      p.genSeq++;
+      challenge = makeFunRunChallenge(cat, id, hashSeed(id), tierOf(p.firstWins));
+    } else challenge = starter?.category === category ? starter.challenge : draw(category);
     if (starter?.challenge === challenge) p.nextStarter = starter.index + 1;
     p.challenges[challenge.id] = visibleHints(challenge);
     p.active.push(challenge.id);
@@ -373,6 +383,7 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
     if (!welcome && free) {
       const id = nextGeneratedId(cat, q);
       q.genSeq++;
+      // The free part is a shop offer, never a plain default, so its own practice card is the fallback.
       welcome = makePracticeChallenge(cat, id, hashSeed(id), tierOf(q.firstWins), [free]);
     } else if (welcome?.source === 'generated') {
       q.genSeq++;

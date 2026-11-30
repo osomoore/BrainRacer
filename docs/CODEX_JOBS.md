@@ -504,7 +504,7 @@ Checks: `npm run typecheck`, `npm test`. No e2e. Follow the AGENTS.md budget rul
 
 Checks: `npm run typecheck`, `npm test`, at most one e2e spec (the one closest to the shop or results screen). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
 
-## P6 — Practice cards: never ask for a plain default part; honest Fun Run · `OPEN`
+## P6 — Practice cards: never ask for a plain default part; honest Fun Run · `DONE (feature/ws-fun-run)`
 
 **Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-fun-run`, branch `feature/ws-fun-run`. No dev server needed.
 **Scope:** `apps/workshop/logic/**` (practice, board, failHints, validateCatalog), `apps/workshop/content/**` (race/dino stories, the plain-default list, the Fun Run lines below), `apps/workshop/config.ts`, `scripts/wsSimWelcome.ts` (or a sibling script), tests, `docs/WORKSHOP_PROGRESSION.md` (one paragraph). Not in scope: screens, save format, Family Sync.

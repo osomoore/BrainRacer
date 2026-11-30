@@ -7,7 +7,7 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
-export const CHALLENGE_RULES_VERSION = 17;
+export const CHALLENGE_RULES_VERSION = 18;
 
 export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
 export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {

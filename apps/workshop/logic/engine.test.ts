@@ -12,6 +12,7 @@ import { challengeKey } from './generator';
 import { resolveSpec } from './text';
 import { starterChallenge } from './starters';
 import { practiceTitle } from './practice';
+import { STARTER_TEST_TITLE } from './wording';
 import * as solverModule from './solver';
 
 const pair = (cat: WorkshopCatalog): Readonly<Record<WorkshopId, WorkshopCatalog>> => ({ race: cat, dino: { ...cat, id: 'dino' } });
@@ -413,7 +414,8 @@ describe('generator rules', () => {
         if (s.scenario === 'practice') {
           expect(s.view).toBe('side');
           expect(s.requirements.every((r) => r.facet.startsWith('practice.'))).toBe(true);
-            expect(c.title).toBe(practiceTitle(C.id, s.requirements.map((r) => ({ aspect: r.hint.aspect }))));
+          if (s.requirements.every((r) => r.facet === 'practice.funRun')) expect(c.title).toBe(STARTER_TEST_TITLE);
+          else expect(c.title).toBe(practiceTitle(C.id, s.requirements.map((r) => ({ aspect: r.hint.aspect }))));
           continue;
         }
         const sc = C.scenarios.find((x) => x.id === s.scenario)!;
