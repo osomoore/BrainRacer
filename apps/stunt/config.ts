@@ -1,0 +1,91 @@
+/**
+ * Math Stunt Racer tunables. Each package ADDS keys in its own section only (docs/STUNT.md package map).
+ */
+import type { AskKind, FeatureId, LevelId, Op, StyleId, ThemeId } from './core/types';
+
+// --- orchestrator ------------------------------------------------------------------------------
+export const STUNT = {
+  /** Logical screen. */
+  width: 1920,
+  height: 1080,
+  /** World px per height unit. */
+  unitPx: 90,
+  /** Opening gap height, units. */
+  openingUnits: 1.6,
+  /** Car is scaled to this height (wheels to roof), units. Must stay < openingUnits. */
+  carFitUnits: 1.2,
+  /** Pane i builds its world at y offset i * paneWorldOffset (cameras never overlap). */
+  paneWorldOffset: 100_000,
+  /** Gameplay text minimum on screen (px). */
+  minTextPx: 40,
+  /** localStorage key for the per-profile save. */
+  saveKey: 'stunt.players.v1',
+} as const;
+
+export interface LevelSpec {
+  /** Highest ruler height (9 or 19: every tens/ones combination is valid). */
+  maxHeight: number;
+  operand: readonly [number, number];
+  ops: readonly Op[];
+  style: StyleId;
+  /** Relative weights of what is asked. */
+  asks: Readonly<Partial<Record<AskKind, number>>>;
+  /** Features per panel [min, max]. */
+  features: readonly [number, number];
+  featurePool: readonly FeatureId[];
+  panels: number;
+  themes: readonly ThemeId[];
+}
+
+export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
+  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], style: 'stairs', asks: { result: 1 }, features: [0, 1],
+    featurePool: ['loop', 'water', 'snow'], panels: 4, themes: ['toyroom'] },
+  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], style: 'stairs', asks: { result: 1 }, features: [1, 1],
+    featurePool: ['loop', 'water', 'snow', 'mud'], panels: 5, themes: ['toyroom', 'beach'] },
+  medium: { maxHeight: 19, operand: [1, 9], ops: ['+', '-'], style: 'ramp', asks: { result: 3, operator: 0.5, operand: 0.5 },
+    features: [1, 2], featurePool: ['loop', 'water', 'snow', 'mud', 'hoops'], panels: 6, themes: ['desert', 'snowpeak', 'beach'] },
+  hard: { maxHeight: 19, operand: [2, 9], ops: ['+', '-'], style: 'jump', asks: { result: 3, operator: 1, operand: 1 },
+    features: [1, 2], featurePool: ['loop', 'water', 'snow', 'mud', 'hoops'], panels: 8, themes: ['desert', 'snowpeak', 'night'] },
+};
+
+// --- S1 logic ----------------------------------------------------------------------------------
+export const STUNT_GEOM = {
+  /** Wall thickness (px). */
+  wallThick: 60,
+  /** Flat run after the entry wall / before the exit wall (px). */
+  runIn: 260,
+  runOut: 320,
+  /** Feature lengths (px). */
+  featureLen: { loop: 520, snow: 460, water: 460, hoops: 520, mud: 420 } as Readonly<Record<FeatureId, number>>,
+  /** Loop radius (px). */
+  loopRadius: 170,
+  /** Math segment length per unit of |delta| (px), with a minimum. */
+  mathPerUnit: { stairs: 110, ramp: 95, jump: 0 } as Readonly<Record<StyleId, number>>,
+  mathMin: { stairs: 220, ramp: 260, jump: 640 } as Readonly<Record<StyleId, number>>,
+  /** Jump style: kicker length and air distance (px). */
+  jumpKicker: 220,
+  /** Car cruise speed (px/s) and feature speed factors. */
+  speed: 520,
+  featureSpeed: { loop: 1.25, snow: 0.6, water: 0.75, hoops: 1.1, mud: 0.55 } as Readonly<Record<FeatureId, number>>,
+  /** Run sample rate (Hz). */
+  sampleHz: 60,
+  /** Pass: px the car keeps driving after the exit wall. */
+  passRunOn: 420,
+  /** Jump gravity (px/s^2). */
+  gravity: 1800,
+} as const;
+
+export const STUNT_CAMERA = {
+  /** Margin around the framed content (px, screen). */
+  margin: 70,
+  minZoom: 0.32,
+  maxZoom: 1.1,
+  /** Follow smoothing time constant (s). */
+  followTau: 0.25,
+} as const;
+
+// --- S2 panel art ------------------------------------------------------------------------------
+export const STUNT_ART = {} as const;
+
+// --- S3 car ------------------------------------------------------------------------------------
+export const STUNT_CAR = {} as const;
