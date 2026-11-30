@@ -58,7 +58,26 @@ const WORLD_ART = `
   <circle cx="115" cy="100" r="38" fill="#ffe45c"/><path d="M465 218v-76l44-40 44 40v76Z" fill="#ff8a65" stroke="#14213d" stroke-width="7"/><path d="M495 218v-42q14-23 28 0v42" fill="#fff0c2" stroke="#14213d" stroke-width="6"/>
 </svg>`;
 
-const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART };
+const STUNT_ART = `
+<svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg">
+  <rect width="600" height="340" fill="#8fd3ff"/>
+  <g stroke="#14213d" stroke-width="6" stroke-linejoin="round">
+    <path d="M0 270 H220 L330 190 H600 V340 H0Z" fill="#a8683a"/>
+    <path d="M0 270 H220 L330 190 H600" fill="none" stroke="#ff9f1c" stroke-width="10"/>
+    <rect x="140" y="110" width="34" height="230" fill="#3a8eff"/>
+    <rect x="410" y="70" width="34" height="62" fill="#ff5a5f"/><rect x="410" y="190" width="34" height="150" fill="#ff5a5f"/>
+    <g transform="rotate(-36 280 222)">
+      <path d="M222 236 L222 222 Q222 212 234 210 L250 208 L266 192 L300 192 L316 208 L334 212 Q340 214 340 224 L340 236Z" fill="#ff3b30"/>
+      <circle cx="246" cy="240" r="13" fill="#222"/><circle cx="318" cy="240" r="13" fill="#222"/>
+    </g>
+  </g>
+  <g font-family="Arial Black, Arial" font-weight="900" stroke="#14213d" stroke-width="8" paint-order="stroke">
+    <text x="255" y="160" font-size="58" fill="#ffd43b" text-anchor="middle">+4</text>
+    <text x="378" y="178" font-size="40" fill="#5bd16a" text-anchor="middle">7</text>
+  </g>
+</svg>`;
+
+const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART };
 
 const CSS = `
 *{box-sizing:border-box}
@@ -71,7 +90,7 @@ h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140
 .tile.sel{transform:scale(1.06);opacity:1;border-color:#ffd43b;box-shadow:0 0 0 12px rgba(255,212,59,.45),0 24px 0 rgba(0,0,0,.35)}
 .tile svg{display:block;width:100%;height:400px}
 .tile .name{position:absolute;bottom:0;left:0;right:0;height:140px;display:flex;align-items:center;justify-content:center;
-  font:900 48px "Arial Black",Arial,sans-serif;background:#14213d}
+  font:900 48px/1.05 "Arial Black",Arial,sans-serif;background:#14213d;text-align:center;padding:0 16px}
 .ribbon.beta{background:#ffd23f;color:#14213d}
 .ribbon{position:absolute;top:24px;left:50%;transform:translateX(-50%);padding:6px 36px;border-radius:40px;white-space:nowrap;background:#ff6b6b;border:5px solid #14213d;font:900 44px "Arial Black",Arial,sans-serif;color:#fff}
 .prompt{position:absolute;top:935px;width:560px;text-align:center;font:bold 64px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:24px}
@@ -92,13 +111,19 @@ function start(): void {
   app.appendChild(stage);
 
   let sel = 0;
-  const xs = [70, 680, 1290];
+  // Tiles share the 1920 px row: 3 tiles = the original 560 px layout; more tiles shrink to fit.
+  const margin = 70, gap = 50;
+  const tileW = Math.min(560, Math.floor((1920 - 2 * margin - gap * (GAMES.length - 1)) / GAMES.length));
+  const rowW = tileW * GAMES.length + gap * (GAMES.length - 1);
+  const xs = GAMES.map((_, i) => Math.round((1920 - rowW) / 2 + i * (tileW + gap)));
   const tiles = GAMES.map((g, i) => {
     const el = document.createElement('div');
     el.className = 'tile';
     el.dataset.game = g.id;
     el.style.left = `${xs[i] ?? 70}px`;
+    el.style.width = `${tileW}px`;
     el.innerHTML = `${ART[g.id]}<div class="name">${g.title}</div>${g.ready ? '' : '<div class="ribbon">Coming soon</div>'}${g.beta ? '<div class="ribbon beta">BETA</div>' : ''}`;
+    el.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     el.addEventListener('click', () => { sel = i; render(); goToGame(g.id); });
     stage.appendChild(el);
     return el;
@@ -117,6 +142,7 @@ function start(): void {
   function render(): void {
     tiles.forEach((t, i) => t.classList.toggle('sel', i === sel));
     prompt.style.left = `${xs[sel] ?? 70}px`;
+    prompt.style.width = `${tileW}px`;
   }
   render();
 
