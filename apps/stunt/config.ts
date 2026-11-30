@@ -88,4 +88,34 @@ export const STUNT_CAMERA = {
 export const STUNT_ART = {} as const;
 
 // --- S3 car ------------------------------------------------------------------------------------
-export const STUNT_CAR = {} as const;
+export const STUNT_CAR = {
+  /** Debris gravity (px/s^2), matches the dev boot's arcade gravity. */
+  gravity: 1600,
+  /** Seconds a piece lives after the crash before it poofs, plus a small per-piece stagger (s). */
+  debrisLife: 1.4,
+  lifeStagger: 0.05,
+  poofMs: 260,
+  /** Hard clamp on any piece speed (px/s) and the minimum impact speed assumed (px/s). */
+  maxSpeed: 1500,
+  minImpact: 320,
+  /** Bounce restitution per piece kind. */
+  bounce: { body: 0.45, wheel: 0.5, spring: 0.6, bumper: 0.5, engine: 0.5, extra: 0.45 } as Readonly<Record<string, number>>,
+  /** Below this vertical speed a bounce stops (px/s). */
+  restSpeed: 90,
+  /** Ground drag per second: rolling wheels vs sliding/tumbling pieces. */
+  rollDrag: 0.9,
+  slideDrag: 3.2,
+  spinDrag: 2.2,
+  /** Contact radius grows back to full over time so pieces near the floor do not snap (px/s). */
+  radiusGrow: 400,
+  /** Star sparkles at the impact. */
+  sparkCount: 4,
+  sparkMs: 520,
+  /** Landing squash after a jump. */
+  landSquash: { sx: 1.14, sy: 0.82, ms: 110 },
+  /** Reassemble: puff, then a springy pop. */
+  reassembleMs: 520,
+  reassemblePuffMs: 240,
+  /** Happy bounce at the finish. */
+  celebrateMs: 1600,
+} as const;
