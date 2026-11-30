@@ -78,6 +78,23 @@ launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allSt
   to the front at the end of a run (green check / red cross + shake).
 - **Launcher:** build info moved into a small "i" popup.
 
+## Fourth pass (user, 2026-11-30)
+
+- **Bumps** are chained mini-launches (each lands tangent on its own downslope): no early hit on the third bump.
+- **Camera:** the bottom edge starts `STUNT_CAMERA.belowStart` (8) units under the start height and only goes lower
+  for the gate (plus its control band) or a dip; less dirt on screen.
+- **No empty stretches:** shorter run-in / tails / landing platform; the generator keeps filling the width budget
+  with short stunts (repeats allowed, never back to back). Every track is 5 panels.
+- **Gate jump (Easy and up, `style: 'gatejump'`):** the panel ends in a kicker whose arc passes THROUGH the gate
+  opening in mid-air (wheels `gjClear` above the arrival floor, coming down at >= `gjSlope`, horizontal speed capped)
+  and touches down in a bowl after the gate; the bowl and `nextOriginX` come from the true answer so the layout
+  never moves while the player adjusts. A wrong height hits the wall mid-air; debris falls into the pit.
+  Starter keeps ground-level gates (`curve`).
+- **Chained runs:** a pass keeps driving into the next panel (an extra leg that usually crashes at the unset gate;
+  never a miss). Then GO = this panel only, Run all (pad Y, keys 1/0) = every solved panel from the start. Panels stay
+  built side by side; the sim carries speed from one leg to the next (`simulate(..., { startSpeed })`).
+- **Exact launches:** every kicker hands the car its solved launch velocity at the lip, so planned landings are hit.
+
 ## Core idea: height is the number line
 
 - Heights are integers `0..maxHeight` (per level). One unit = `STUNT.unitPx` world pixels (design 90 px).
