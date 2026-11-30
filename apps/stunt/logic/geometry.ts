@@ -1,6 +1,8 @@
 /** Panel geometry: segments, ground outline, walls. Pure. */
 import { STUNT, STUNT_GEOM } from '../config';
-import type { PanelGeometry, Panel, Pt, Segment, StuntBits } from '../core/types';
+import type { Answer, PanelGeometry, Panel, Pt, Segment, StuntBits } from '../core/types';
+import { PROBLEM_KINDS } from './problems';
+import { carHalfLen, simulate } from './run';
 import { FEATURE_GEOM } from './features';
 import { STYLE_GEOM } from './styles';
 
@@ -25,7 +27,19 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * Walls: the entry wall occupies [entryWallX, entryWallX + wallThick]; the exit wall [exitWallX, exitWallX + wallThick]
  * (exitWallX = its left face, where a crashing car stops). Heights are clamped to 0..maxHeight for drawing.
  */
+/** Extra flat track planned around the car's flights: after each feature, and on the landing platform. */
+export interface PanelLayout { spacers: number[]; exitExtra: number }
+
+/**
+ * Panel geometry with its landing runs planned (see `planLayout`): the car is back on its wheels before every next
+ * piece and before the gate, by real physics.
+ */
 export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacement): PanelGeometry {
+  return buildGeometry(panel, rampDelta, at, planLayout(panel, at));
+}
+
+/** Geometry for an explicit layout (no planning). */
+export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacement, layout: PanelLayout = { spacers: [], exitExtra: 0 }): PanelGeometry {
   const unitPx = at.unitPx ?? STUNT.unitPx;
   const { originX, groundY, maxHeight } = at;
   const style = STYLE_GEOM[panel.style];
@@ -64,7 +78,10 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
     if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
     for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
-    x += fg.length;
+    // Planned landing run: flat track after the feature until the car is back on its wheels.
+    const extra = layout.spacers[segments.length - 2] ?? 0;
+    if (extra > 0) { push({ x: x + fg.length + extra, y: y(h0) }); segments[segment].x1 += extra; }
+    x += fg.length + extra;
   }
   const len = at.mathLen ?? fixedMathLen(panel) ?? style.length(h1 - h0);
   segments.push({ kind: 'math', x0: x, x1: x + len, h0, h1 });
@@ -75,7 +92,7 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   x += len;
   push({ x, y: y(h1) });
   // The exit run is the landing platform at the arrival height (every route lands here before the gate).
-  flatSeg('exit', STUNT_GEOM.runOut, h1);
+  flatSeg('exit', STUNT_GEOM.runOut + layout.exitExtra, h1);
 
   const exitWallX = x;
   return {
@@ -91,4 +108,70 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     style: panel.style,
     stunts,
   };
+}
+
+// ---------------------------------------------------------------- layout planning
+
+const planCache = new WeakMap<Panel, Map<string, PanelLayout>>();
+
+/** Every ramp delta the player can produce on this panel (live ramps) or just the true one. */
+function possibleDeltas(panel: Panel, maxHeight: number): number[] {
+  const p = panel.problem;
+  const kind = PROBLEM_KINDS[p.ask];
+  const answers: Answer[] = p.ask === 'operator'
+    ? [{ kind: 'operator', op: '+' }, { kind: 'operator', op: '-' }]
+    : p.ask === 'operand' ? Array.from({ length: p.max - p.min + 1 }, (_, i) => ({ kind: 'number' as const, value: p.min + i }))
+      : [kind.correct(p)];
+  return [...new Set(answers.map((a) => kind.evaluate(p, a).rampDelta).map((d) => Math.max(-p.eq.start, Math.min(maxHeight - p.eq.start, d))))];
+}
+
+/**
+ * Lay the track out around the car's flights: simulate with plain physics and, wherever the car is still in the air
+ * when the next piece (feature, math ramp) starts or when it nears the gate, add flat track after the launch until it
+ * has landed and rolled `STUNT_GEOM.recoverPx`. Live-ramp panels plan for every choice (one layout, walls never move).
+ */
+export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
+  const key = `${at.maxHeight}:${at.unitPx ?? STUNT.unitPx}`;
+  let byKey = planCache.get(panel);
+  const hit = byKey?.get(key);
+  if (hit) return hit;
+  const R = STUNT_GEOM.recoverPx;
+  const layout: PanelLayout = { spacers: panel.features.map(() => 0), exitExtra: 0 };
+  const deltas = possibleDeltas(panel, at.maxHeight);
+  for (let round = 0; round < 10; round++) {
+    let changed = false;
+    for (const delta of deltas) {
+      const geom = buildGeometry(panel, delta, { ...at, originX: 0, groundY: 0 }, layout);
+      const run = simulate(geom, { pass: true, arrival: panel.problem.eq.start + delta, opening: panel.problem.eq.start + delta, rampDelta: delta });
+      const s = run.samples;
+      /** How far past `x` the car must go before it is grounded for R px of travel; 0 when it already is. */
+      const shortBy = (x: number): number => {
+        // The car must be on its wheels over [x - R, x]; find when its last flight before x ends.
+        let lastAir = -Infinity;
+        for (const q of s) { if (q.x > x) break; if (q.airborne) lastAir = q.x; }
+        if (lastAir < x - R) return 0;
+        // It is still flying (or just landed) near x: measure where it lands for good, then R more.
+        let landedAt = Infinity;
+        for (const q of s) {
+          if (q.x <= lastAir) continue;
+          if (q.airborne) { landedAt = Infinity; continue; }
+          if (landedAt === Infinity) landedAt = q.x;
+          if (q.x - landedAt >= R) break;
+        }
+        return landedAt === Infinity ? 0 : Math.max(0, landedAt + R - x);
+      };
+      // After each feature: the next piece (feature or math ramp) starts at segments[j + 1].x0.
+      for (let f = 0; f < panel.features.length; f++) {
+        const need = shortBy(geom.segments[f + 2].x0);
+        if (need > 1 && need + 20 > layout.spacers[f]) { layout.spacers[f] += need + 20; changed = true; break; }
+      }
+      if (changed) break;
+      const need = shortBy(geom.exitWallX - carHalfLen(geom));
+      if (need > 1) { layout.exitExtra += need + 20; changed = true; break; }
+    }
+    if (!changed) break;
+  }
+  if (!byKey) { byKey = new Map(); planCache.set(panel, byKey); }
+  byKey.set(key, layout);
+  return layout;
 }

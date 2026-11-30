@@ -61,18 +61,20 @@ export const STUNT_GEOM = {
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 560, snow: 420, water: 460, hoops: 760, mud: 460, hill: 520, dip: 520, gap: 860, bounce: 1000, bumps: 620, kicker: 480 } as Readonly<Record<FeatureId, number>>,
+  featureLen: { loop: 560, snow: 420, water: 520, hoops: 760, mud: 520, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
   loopRadius: 170,
   loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
   hillUnits: 1.6,
   dipUnits: 1.5,
+  /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
+  hillKick: 300, launchLead: 40, launchTail: 180,
   /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
   bumpCount: 3, bumpUnits: 0.75,
   kickLen: 200, kickUnits: 0.95,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
-  poolUnits: 0.5, poolEdge: 70,
+  poolUnits: 0.5, poolEdge: 70, poolExit: 170,
   /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
   gapKicker: 220, gapKickerUnits: 0.85, gapLen: 270, gapLand: 220,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
@@ -86,22 +88,19 @@ export const STUNT_GEOM = {
   mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
-  jumpKicker: 200, jumpGapBase: 300, jumpGapPerUnit: 32, jumpLandFrac: 0.22,
-  jumpMinDeg: 16, jumpMaxDeg: 64, jumpClear: 200, jumpClearPerPx: 0.28,
+  jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
+  jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
-  cruise: 1250, accel: 2600, minSpeed: 520, slopeGain: 0.3,
-  gravity: 2600,
+  cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
+  gravity: 3800,
   /** Landing: normal speed above which the car bounces, and how bouncy. */
-  bounceVn: 430, restitution: 0.34,
+  bounceVn: 650, restitution: 0.22,
   /** Slow zones (fraction of cruise). */
   drag: { snow: 0.62, water: 0.72, mud: 0.58 } as Readonly<Partial<Record<FeatureId, number>>>,
   /** Loop: minimum speed around the ring; px before the loop where an airborne car is pulled down to land. */
   loopMinSpeed: 1150, loopSettle: 320,
-  /** Exit platform: past this fraction (minus half a car) no more bounces and gravity pulls harder. */
-  settleFrac: 0.45,
-  settleGravity: 5,
-  /** Airborne cars within this many px before a kicker are pulled down to land on it. */
-  kickSettle: 260,
+  /** Layout: px the car must roll on its wheels before the next piece / the gate (landing runs are planned for it). */
+  recoverPx: 140,
   /** Airborne nose follows the velocity with this time constant (s). */
   airTurnTau: 0.16,
   /** Sim and sample rates (Hz). */

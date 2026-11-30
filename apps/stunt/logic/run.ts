@@ -41,9 +41,20 @@ interface Car {
   air: boolean; land: number;
 }
 
+export function carHalfLen(geom: PanelGeometry): number { return STUNT.carFitUnits * geom.unitPx * 1.4; }
+
 export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts: RunOptions = {}): RunPlan {
   const outcome = PROBLEM_KINDS[panel.problem.ask].evaluate(panel.problem, answer);
-  const half = opts.carHalfLen ?? STUNT.carFitUnits * geom.unitPx * 1.4;
+  return simulate(geom, outcome, opts);
+}
+
+/**
+ * Plain physics over the panel (no hidden forces). Pass: the car drives through the gate and on; crash: it stops at
+ * the wall face. The layout (logic/geometry.ts) is planned around these flights, so the car is always back on its
+ * wheels before a kicker, a loop and the gate.
+ */
+export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts: RunOptions = {}): RunPlan {
+  const half = opts.carHalfLen ?? carHalfLen(geom);
   const exitSeg = geom.segments[geom.segments.length - 1];
   const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
   const runOnEnd = geom.exitWallX + geom.wallThick + G.passRunOn + half;
@@ -59,7 +70,6 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
   const g0 = ground.at(startX)!;
   const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: G.minSpeed, angle: 0, air: false, land: 0 };
   const loopsDone = new Set<number>();
-  const rescued = new Set<number>();
   const padsDone = new Set<number>();
 
   const dt = 1 / G.simHz;
@@ -70,7 +80,6 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
   let step = 0;
   let pendingLand = 0;
   const wallFace = geom.exitWallX - half;
-  const settleX = exitSeg.x0 + (exitSeg.x1 - exitSeg.x0) * G.settleFrac - half;
   const endX = outcome.pass ? geom.exitWallX + geom.wallThick + G.passRunOn : Infinity;
   let impact: RunPlan['impact'];
 
@@ -150,24 +159,7 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
       }
     } else {
       // ------------------------------------------------ airborne
-      const nearLoop = loops.some((lp, i) => !loopsDone.has(i) && car.x > lp.x - G.loopSettle && car.x < lp.x);
-      // Settle zone: the last part of the landing platform pulls the car down so it meets the gate on its wheels.
-      const settle = car.x > settleX;
-      // Land before a kicker (so it can launch the car properly) instead of flying past it.
-      const nearKick = kicks.some((k) => car.x > k.x0 - G.kickSettle && car.x < k.x0);
-      car.vy += G.gravity * (settle ? G.settleGravity : nearLoop || nearKick ? 3 : 1) * dt;
-      // Safety: a car over a gap that would fall short of the far edge gets aimed onto it (once per gap).
-      for (let gi = 0; gi < geom.ground.gaps.length; gi++) {
-        const [a, b] = geom.ground.gaps[gi];
-        if (rescued.has(gi) || car.x <= a || car.x >= b || car.vx <= 0) continue;
-        const far = ground.at(b + 24);
-        if (!far) continue;
-        const tt = (b + 24 - car.x) / car.vx;
-        if (car.y + car.vy * tt + 0.5 * G.gravity * tt * tt > far.y - 2) {
-          rescued.add(gi);
-          car.vy = (far.y - 40 - car.y - 0.5 * G.gravity * tt * tt) / tt;
-        }
-      }
+      car.vy += G.gravity * dt;
       car.x += car.vx * dt;
       car.y += car.vy * dt;
       const velAng = Math.atan2(car.vy, car.vx);
@@ -186,7 +178,7 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
         if (vn >= 0) {
           // Ground rose into a car moving away from it: just ride it.
           car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = gr.angle; pendingLand = 0;
-        } else if (-vn > G.bounceVn && car.x < settleX) {
+        } else if (-vn > G.bounceVn) {
           // Bounce: keep the slide, flip and damp the hit.
           car.vx = vt * tx - vn * G.restitution * nX;
           car.vy = vt * ty - vn * G.restitution * nY;
