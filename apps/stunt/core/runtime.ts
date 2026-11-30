@@ -2,6 +2,8 @@
  * Math Stunt Racer — Phaser-facing contracts (orchestrator-owned). Implementations live in art/ and shell/.
  */
 import type Phaser from 'phaser';
+import type { DeviceId } from '../../../shared/input/deviceInput';
+import type { PlayerProfile } from '../../../shared/profiles';
 import type { FeatureId, PanelGeometry, Panel, PathSample, Segment, ThemeId } from './types';
 
 /** Draw order inside a pane's world. */
@@ -73,8 +75,11 @@ export interface StuntCar {
   pose(sample: PathSample): void;
   /** Place at rest (aim phase). */
   park(x: number, y: number): void;
-  /** Break apart at the current pose with the impact velocity; resolves when the pieces settled and poofed. */
-  scatter(vx: number, vy: number): Promise<void>;
+  /**
+   * Break apart at the current pose with the impact velocity (px/s). Pieces bounce on `floorY` (world y), then
+   * poof. Resolves when every piece is gone. The car root stays hidden until `reassemble`.
+   */
+  scatter(vx: number, vy: number, floorY: number): Promise<void>;
   /** Rebuild at x,y with a poof (after scatter). */
   reassemble(x: number, y: number): Promise<void>;
   /** Happy bounce at the finish. */
@@ -84,3 +89,8 @@ export interface StuntCar {
 }
 
 export type CreateStuntCar = (scene: Phaser.Scene, opts: StuntCarOptions) => StuntCar;
+
+// ------------------------------------------------------------------ shell (S4)
+
+/** One joined player: profile picked on the Profiles screen + the device they joined with. */
+export interface StuntSelection { profile: PlayerProfile; device: DeviceId }
