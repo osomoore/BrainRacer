@@ -625,7 +625,7 @@ export class Pane {
     add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 560, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
     add(makeText(this.scene, cx, cy - 190, 'Stunt track done!', { size: 72, color: 0xffd43b, stroke: 8 }));
     add(makeText(this.scene, cx, cy - 80, `${'★'.repeat(Math.min(stars, 8))}  +${stars}`, { size: 72, color: 0xffd43b, stroke: 6 }));
-    const news = [vehicle ? `New car: ${partLabel(vehicle)}!` : '', unlock ? `New part: ${partLabel(unlock)}` : ''].filter(Boolean).join('\n');
+    const news = [vehicle ? `New car: ${partLabel(vehicle)}!` : '', unlock ? `New part: ${partLabel(unlock)}${unlock.startsWith("paint.") ? " paint" : unlock.startsWith("wheels.") ? " wheels" : ""}` : ''].filter(Boolean).join('\n');
     if (news) add(makeText(this.scene, cx, cy + 20, news, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
     add(new Button(this.scene, { x: cx - 190, y: cy + 170, w: 340, h: 130, label: 'Next track', fontSize: 52, color: 0x5bd16a,
       badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.nextTrack() }));
