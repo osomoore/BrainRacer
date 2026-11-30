@@ -13,7 +13,7 @@ describe('creation traits', () => {
   it.each(['race', 'dino'] as const)('gives the default %s mostly level-one abilities', workshop => {
     const { kind, speed, turn, accel, width, height, ...abilities } = build(workshop);
     expect(kind).toBe(workshop === 'race' ? 'car' : 'dino');
-    expect({ width, height }).toEqual({ width: 2, height: 2 });
+    expect({ width, height }).toEqual({ width: 2, height: workshop === 'race' ? 1 : 2 }); // the car starts without the Roof Rack
     for (const value of [speed, turn, accel]) expect(value).toBeGreaterThan(0);
     expect(Object.values(abilities).filter(value => value === 1).length).toBeGreaterThan(5);
     expect(Math.max(...Object.values(abilities))).toBe(1);
@@ -31,7 +31,7 @@ describe('creation traits', () => {
     expect(build('race', { extra: 'extra.radiator' }).heat).toBe(3);
     expect(build('race', { extra: 'extra.rallyLights' }).light).toBe(3);
     expect(build('race', { paint: 'paint.yellow', body: 'body.van', engine: 'engine.efficient' }))
-      .toMatchObject({ light: 0, heat: 0, carry: 3 });
+      .toMatchObject({ light: 0, heat: 0, carry: 2 });
   });
 
   it('raises World road speed modestly with engine and gear upgrades', () => {

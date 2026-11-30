@@ -63,7 +63,7 @@ export const RACE_SCENARIOS: readonly ScenarioDef[] = [
   },
   {
     id: 'lowBridge', label: 'Low bridge', minTier: 0, facets: [
-      facet('lowBridge.height', 'size', SIDE, 0, { 1: [atMost('height', 2)], 2: [atMost('height', 1)], 3: [atMost('height', 0)] }),
+      facet('lowBridge.height', 'size', SIDE, 0, { 1: [atMost('height', 1)], 2: [atMost('height', 1)], 3: [atMost('height', 0)] }),
     ],
   },
   {
@@ -73,7 +73,7 @@ export const RACE_SCENARIOS: readonly ScenarioDef[] = [
   },
   {
     id: 'delivery', label: 'Heavy delivery', minTier: 0, facets: [
-      facet('delivery.load', 'body', SIDE, 0, { 1: [atLeast('load', 5)], 2: [atLeast('load', 7)], 3: [atLeast('load', 9)] }),
+      facet('delivery.load', 'body', SIDE, 0, { 1: [atLeast('load', 4)], 2: [atLeast('load', 7)], 3: [atLeast('load', 9)] }),
       facet('delivery.power', 'engine', SIDE, 2, { 1: [atLeast('power', 5)] }),
     ],
   },

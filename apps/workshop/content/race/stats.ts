@@ -1,7 +1,7 @@
 /**
  * Race Shop stats. Kids never see numbers; requirements compare these.
  * Base values are chosen so the default model (first starter of every aspect) has the stats listed in `note`:
- * the default-model starters mostly add nothing; the Roof Rack adds load +2 and height +1.
+ * the default model has load 1 and height 2; the purchased Roof Rack adds load +2 and height +1.
  * Scale: 0..10, default car around 3.
  */
 import type { StatDef } from '../../core/types';
@@ -15,9 +15,9 @@ export const RACE_STATS: readonly StatDef[] = [
   s('mudGrip', 'Grip in mud', 1),
   s('snowGrip', 'Grip on snow and ice', 1),
   s('toughness', 'Toughness (rocks, bumps)', 2),
-  s('load', 'Cargo room', 1), // default 3 with the Roof Rack
+  s('load', 'Cargo room', 1), // default 1; Roof Rack raises this to 3
   s('weight', 'Weight (wobbly bridges)', 4),
-  s('height', 'Height (low bridges)', 2), // default 3 with the Roof Rack
+  s('height', 'Height (low bridges)', 2), // default 2; Roof Rack raises this to 3
   s('width', 'Width (narrow paths)', 3),
   s('clearance', 'Ground clearance (rocks, deep water)', 2),
   s('range', 'Range (long trips)', 3),

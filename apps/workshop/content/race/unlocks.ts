@@ -7,6 +7,7 @@
 import type { VariantId } from '../../core/types';
 
 export const RACE_UNLOCK_ORDER: readonly VariantId[] = [
+  'extra.roofRack', // cargo space; now an ordinary purchase rather than the default
   'paint.red', // parade 1
   'wheels.snow', // snow 1-2
   'engine.efficient', // beach 1-2, quiet 1

@@ -526,7 +526,9 @@ Keep them as an explicit list in content (one place per catalog). Defaults that 
 
 Checks: `npm run typecheck`, `npm test`, at most one e2e spec (`workshopScreens.spec.ts`: it checks the first board). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
 
-## P7 — Starting parts, no Roof Rack at start, Fun Run only when broke · `OPEN`
+## P7 — Starting parts, no Roof Rack at start, Fun Run only when broke · `DONE, rule 3 dropped`
+
+Result (2026-11-30): kept items 1, 2 and 4. The user dropped rule 3 (Fun Run only when broke): it could lock the board, because the board only changes after a win. Claude removed it, the purchase-time board refresh, Codex's new tests and simulation changes. Starting parts are granted in `progressOf` (a player's first visit), not in `newProgress`, so existing tests and old saves are untouched. Roof Rack effects: Heavy Delivery L1 needs load 4 (the Pickup Truck alone wins it), Extra prices after the rack shift by 4, the World car is height 1 / carry 2.
 
 **Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-starting-parts`, branch `feature/ws-starting-parts`. **Port:** 5227 if you need a server.
 **Scope:** `apps/workshop/logic/**`, `apps/workshop/content/**` (race variants and any text that names the Roof Rack), `apps/workshop/art/**` only for drawing nothing for the new empty Extra part and its shop card icon, `apps/workshop/config.ts`, `apps/workshop/core/types.ts` (only if a field is truly needed), `scripts/wsSimWelcome.ts`, tests, `docs/WORKSHOP_PROGRESSION.md`. Not in scope: screens beyond what the new part needs to show, Family Sync, other art fixes in the backlog.

@@ -18,7 +18,7 @@ export const RACE_ASPECTS: readonly AspectDef[] = [
   { id: 'body', label: 'Body', starters: ['body.car', 'body.truck'], visibleFromTop: true },
   { id: 'shape', label: 'Shape', starters: ['shape.boxy', 'shape.round'], visibleFromTop: true },
   { id: 'size', label: 'Size', starters: ['size.medium', 'size.small'], visibleFromTop: true },
-  { id: 'extra', label: 'Extra', starters: ['extra.roofRack', 'extra.rocket'], visibleFromTop: true },
+  { id: 'extra', label: 'Extra', starters: ['extra.none', 'extra.rocket'], visibleFromTop: true },
 ];
 
 type Stats = Partial<Record<StatId, number>>;
@@ -93,8 +93,9 @@ export const RACE_VARIANTS: readonly Variant[] = [
   v('size.tiny', 'Tiny',
     { width: -2, height: -2, weight: -2, load: -2, handling: 2, range: 2, power: -1, toughness: -1 }, [],
     'Squeezes anywhere; almost no room, weaker.'),
-  // extras: roofRack* (carry), rocket* (speed burst), then river, turn, pull, light and cooling parts
-  v('extra.roofRack', 'Roof Rack', { load: 2, height: 1 }, ['roofRack'], 'Extra cargo on top (default); adds height.'),
+  // extras: no extra* (plain default), rocket*, then cargo, river, turn, pull, light and cooling parts
+  v('extra.none', 'None', {}, [], 'No extra part.'),
+  v('extra.roofRack', 'Roof Rack', { load: 2, height: 1 }, ['roofRack'], 'Extra cargo on top; adds height.'),
   v('extra.rocket', 'Rocket Booster', { speed: 3, noise: 3, range: -1 }, ['rocket'], 'Speed burst for jumps; loud.'),
   v('extra.floats', 'Floaties', { width: 1, speed: -1 }, ['canFloat'], 'Floats across deep rivers.'),
   v('extra.spoiler', 'Big Spoiler', { handling: 2, speed: 1 }, ['spoiler'], 'Presses the car down: turns.'),

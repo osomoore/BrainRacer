@@ -147,6 +147,7 @@ export const BUMPER: Record<VariantId, BumperLook> = {
 
 export interface ExtraLook { color: string; color2: string; color3: string }
 export const EXTRA: Record<VariantId, ExtraLook> = {
+  'extra.none': { color: '#c3c9d4', color2: '#c3c9d4', color3: '#c3c9d4' },
   'extra.roofRack': { color: '#9aa3b0', color2: '#c98a4b', color3: '#ff7a3a' },
   'extra.rocket': { color: '#f2f2f8', color2: '#ee3b3b', color3: '#ffb02e' },
   'extra.floats': { color: '#ff8a1f', color2: '#ffffff', color3: '#1b1b3a' },

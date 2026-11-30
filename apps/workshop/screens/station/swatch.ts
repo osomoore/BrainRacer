@@ -10,6 +10,16 @@ export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, as
   const scene = ctx.scene;
   const key = `ws:sw:${ws}:${aspect}:${variant}:${size}:${modelKey(model, aspect)}`;
   if (scene.textures.exists(key)) return key;
+  if (ws === 'race' && aspect === 'extra' && variant === 'extra.none') {
+    const icon = scene.add.graphics();
+    icon.lineStyle(Math.max(4, size * 0.055), 0x9aa3b0, 1);
+    icon.strokeRoundedRect(size * 0.2, size * 0.2, size * 0.6, size * 0.6, size * 0.12);
+    icon.lineStyle(Math.max(3, size * 0.04), 0xc3c9d4, 1);
+    icon.lineBetween(size * 0.35, size * 0.5, size * 0.65, size * 0.5);
+    icon.generateTexture(key, size, size);
+    icon.destroy();
+    return key;
+  }
   const rig = ctx.buildRig(scene, ws, withVariant(model, aspect, variant), 'side');
   const f = rig.focus(aspect);
   // Size swatches share one scale (fit to the biggest size), so Small, Medium and Large really look different.

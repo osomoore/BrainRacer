@@ -1,5 +1,6 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
 import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_RULES } from '../config';
+import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
   Challenge, ChallengeId, CompletedInfo, Leveled, Model, PlayerSave, ReadingLevel, VariantId, VariantOverride, WorkshopCatalog,
@@ -220,6 +221,10 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
 
 export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProgress {
   const saved = save.workshops[cat.id];
-  if (!saved) return refreshBoard(cat, newProgress(cat, save.buddySeed, save.reading));
+  if (!saved) {
+    // A player's first visit to a workshop: it starts owning its starting parts (not equipped).
+    const fresh = newProgress(cat, save.buddySeed, save.reading);
+    return refreshBoard(cat, { ...fresh, bought: [...STARTING_PARTS[cat.id]] });
+  }
   return refreshBoard(cat, saved);
 }
