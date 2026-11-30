@@ -14,7 +14,7 @@ export interface StyleGround {
   top: Pt[];
   gaps: [number, number][];
   /** Kicker zone: the car's speed is set to `speed` on [x0, x1]. */
-  kick?: { x0: number; x1: number; speed: number };
+  kick?: { x0: number; x1: number; speed: number; vx?: number; vy?: number };
 }
 
 export interface StyleGeom {
@@ -95,8 +95,73 @@ const jump: StyleGeom = {
     const top: Pt[] = [];
     for (let i = 0; i <= 12; i++) { const u = i / 12; top.push({ x: x0 + G.jumpKicker * u, y: y0 - (y0 - j.ky) * u * u }); }
     top.push(...j.ramp);
-    return { top, gaps: [[j.kx, j.tx]], kick: { x0, x1: j.kx, speed: j.speed } };
+    return { top, gaps: [[j.kx, j.tx]], kick: { x0, x1: j.kx, speed: j.speed, vx: j.speed * Math.cos(j.theta), vy: -j.speed * Math.sin(j.theta) } };
   },
+};
+
+export interface GateJump {
+  /** Kicker ground from x0 to the lip, the kick zone, and the flight (y = ky + b dx + a dx^2, dx = x - kx). */
+  kickPts: Pt[]; kick: { x0: number; x1: number; speed: number; vx: number; vy: number };
+  kx: number; ky: number; a: number; b: number;
+  /** Touchdown (in the dip after the gate) and the bowl back up to the arrival height. */
+  xT: number; yT: number; bowl: Pt[]; xE: number;
+}
+
+/**
+ * Jump THROUGH the gate: one arc through the kicker lip, the middle of the gate opening (wheels `gjClear` above the
+ * arrival floor) and a touchdown `gjDip` below the arrival height just after the gate; the bowl starts at the arc's
+ * slope and curves back up to the arrival height. No ground leads to the gate, so its height is not readable from the
+ * track. `wallX` = exit wall's left face.
+ */
+export function solveGateJump(x0: number, wallX: number, wallThick: number, h0: number, h1: number, unitPx: number, groundY: number, hTrue = h1): GateJump {
+  const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1), yTrue = yOf(groundY, unitPx, hTrue);
+  const K = G.gjKicker;
+  const kx = x0 + K;
+  const xg = wallX + wallThick / 2, yg = y1 - G.gjClear * unitPx;
+  const d1 = xg - kx;
+  // Arc y = ky + b dx + a dx^2 through the lip and the gate middle, coming down at slope >= gjSlope there, and never
+  // faster than gjVxMax horizontally (a >= g / (2 vxMax^2)).
+  const aMin = G.gravity / (2 * G.gjVxMax * G.gjVxMax);
+  let a = aMin, b = 0, ky = y0;
+  for (let i = 0; i < 16; i++) {
+    ky = y0 + (b * K) / 2;
+    const drop = yg - ky; // > 0 when the gate is below the lip
+    a = Math.max(aMin, (G.gjSlope * d1 - drop) / (d1 * d1));
+    b = (drop - a * d1 * d1) / d1;
+  }
+  const vx = Math.sqrt(G.gravity / (2 * a));
+  const speed = vx * Math.sqrt(1 + b * b);
+  const kickPts: Pt[] = [];
+  for (let i = 0; i <= 12; i++) { const u = i / 12; kickPts.push({ x: x0 + K * u, y: y0 + ((b * K) / 2) * u * u }); }
+  // Touchdown and bowl: from the TRUE answer's flight, so the layout after the gate never moves while the player
+  // changes a live ramp (a wrong choice hits the wall anyway).
+  const t = hTrue === h1 ? { a, b, ky } : (() => {
+    const tj = solveGateJump(x0, wallX, wallThick, h0, hTrue, unitPx, groundY);
+    return { a: tj.a, b: tj.b, ky: tj.ky };
+  })();
+  const yT = yTrue + G.gjDip * unitPx;
+  // Solve ky + b dx + a dx^2 = yT for the descending root after the gate.
+  const disc = t.b * t.b - 4 * t.a * (t.ky - yT);
+  const dxT = (-t.b + Math.sqrt(Math.max(0, disc))) / (2 * t.a);
+  const xT = Math.max(wallX + wallThick + 40, kx + dxT);
+  // Bowl: (A) from touchdown, ease the arc's slope to flat at the bottom; (B) a long cosine climb back to the arrival
+  // height, long enough that its rounded rim cannot throw the car (curvature * cruise^2 < gravity).
+  const sT = Math.max(0.05, t.b + 2 * t.a * (xT - kx));
+  const LA = G.gjBowlIn, yBot = yT + (sT * LA) / 2;
+  const rise = yBot - yTrue;
+  const LB = Math.max(G.gjBowl, Math.PI * Math.sqrt((rise / 2) * (G.cruise * G.cruise * 1.6) / G.gravity));
+  const bowl: Pt[] = [];
+  for (let i = 0; i <= 10; i++) { const u = i / 10; bowl.push({ x: xT + LA * u, y: yT + sT * LA * (u - (u * u) / 2) }); }
+  for (let i = 1; i <= 24; i++) { const u = i / 24; bowl.push({ x: xT + LA + LB * u, y: yBot - rise * 0.5 * (1 - Math.cos(Math.PI * u)) }); }
+  const xE = xT + LA + LB;
+  return { kickPts, kick: { x0, x1: kx, speed, vx, vy: vx * b }, kx, ky, a, b, xT, yT, bowl, xE };
+}
+
+/** Length from the math segment start to the gate for a gate jump. */
+const gatejump: StyleGeom = {
+  length: (d) => G.gjKicker + G.gjAirBase + G.gjAirPerUnit * Math.abs(d),
+  // Not used for gate jumps (geometry.ts builds them with solveGateJump); kept for the registry.
+  ground(x0, h0, _h1, unitPx, groundY) { return { top: [{ x: x0, y: yOf(groundY, unitPx, h0) }], gaps: [] }; },
 };
 
 const stairs: StyleGeom = {
@@ -123,4 +188,4 @@ const ramp: StyleGeom = {
   },
 };
 
-export const STYLE_GEOM: Record<StyleId, StyleGeom> = { curve, jump, stairs, ramp };
+export const STYLE_GEOM: Record<StyleId, StyleGeom> = { curve, jump, gatejump, stairs, ramp };

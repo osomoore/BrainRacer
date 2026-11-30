@@ -4,7 +4,7 @@ import { STUNT_GEOM, STUNT_LEVELS, type LevelSpec } from '../config';
 import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 import { FEATURE_GEOM } from './features';
-import { fixedMathLen } from './geometry';
+import { endLength, fixedMathLen } from './geometry';
 import { STYLE_GEOM } from './styles';
 
 interface Cand { op: Op; operand: number; result: number }
@@ -88,7 +88,7 @@ export function generateTrack(seed: number, level: LevelId): Track {
     // --- features: pack as many as fit the panel width budget (so the car and the gate share one screen)
     const proto: Panel = { index: i, problem, style, features: [], theme, seed: 0 };
     const mathLen = fixedMathLen(proto) ?? STYLE_GEOM[style].length(eq.result - eq.start);
-    const budget = STUNT_GEOM.panelWidth - 2 * STUNT_GEOM.wallThick - STUNT_GEOM.runIn - STUNT_GEOM.runOut - mathLen;
+    const budget = STUNT_GEOM.panelWidth - 2 * STUNT_GEOM.wallThick - STUNT_GEOM.runIn - endLength(style) - mathLen;
     let features: FeatureId[] = [];
     for (let attempt = 0; attempt < 12; attempt++) {
       features = [];
@@ -100,6 +100,17 @@ export function generateTrack(seed: number, level: LevelId): Track {
       }
       if (features.length === 0 || !sameList(features, prevFeatures)) break;
     }
+    // Fill what is left (no long empty stretches): the shortest stunts, repeats allowed, never twice in a row.
+    let used = features.reduce((a, f) => a + FEATURE_GEOM[f].length, 0);
+    for (let guard = 0; guard < 8 && features.length < spec.features[1]; guard++) {
+      const fits = spec.featurePool.filter((f) => used + FEATURE_GEOM[f].length <= budget && f !== features[features.length - 1]);
+      if (!fits.length) break;
+      const f = rng.pick(fits);
+      features.push(f);
+      used += FEATURE_GEOM[f].length;
+    }
+    // Never the exact same panel twice in a row.
+    if (features.length > 1 && sameList(features, prevFeatures)) features.pop();
 
     // --- theme (stable runs)
     if (spec.themes.length > 1 && i > 0 && rng.chance(0.4)) theme = rng.pick(spec.themes.filter((t) => t !== theme));

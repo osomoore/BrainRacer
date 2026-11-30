@@ -18,7 +18,9 @@ export interface FeatureShape {
   /** Bounce pad x range and launch speed up (px/s). */
   pad?: { x0: number; x1: number; vy: number };
   /** Kicker: while on [x0, x1] the car's speed is set to `speed` (the lip is at x1). */
-  kick?: { x0: number; x1: number; speed: number };
+  kick?: { x0: number; x1: number; speed: number; vx?: number; vy?: number };
+  /** Several kickers (bumps). */
+  kicks?: { x0: number; x1: number; speed: number; vx?: number; vy?: number }[];
   /** Hoop centers (world px) on the flight the kick produces. */
   hoops?: Pt[];
   /** Slow zone [x0, x1] with a cruise factor. */
@@ -79,17 +81,32 @@ function pool(id: 'water' | 'mud'): FeatureGeom {
   };
 }
 
-/** Whoops: a run of steep little bumps; at speed the car pops off each crest. */
+/**
+ * Whoops: a chain of little planned launches. Each bump is a mini kicker whose landing ramp is shaped from the hop, so
+ * the car hops, touches down tangent on the downslope and rolls into the next bump (no early hit on the next one).
+ */
+function bumpsAt(x0: number, baseY: number, unitPx: number): { pts: Pt[]; kicks: { x0: number; x1: number; speed: number }[]; end: number } {
+  const H = G.bumpUnits * unitPx;
+  const pts: Pt[] = [];
+  const kicks: { x0: number; x1: number; speed: number; vx: number; vy: number }[] = [];
+  let x = x0;
+  for (let k = 0; k < G.bumpCount; k++) {
+    const l = planLaunch(x, baseY, G.bumpKick, H, G.bumpSpeed, H * 0.5);
+    pts.push(...l.pts);
+    kicks.push({ x0: x, x1: l.lipX, speed: G.bumpSpeed, vx: G.bumpSpeed * Math.cos(l.theta), vy: -G.bumpSpeed * Math.sin(l.theta) });
+    x = l.endX + G.bumpGap;
+  }
+  return { pts, kicks, end: x };
+}
+
 function bumps(): FeatureGeom {
-  const length = G.featureLen.bumps;
+  const lead = G.launchLead;
+  const length = Math.ceil(lead + bumpsAt(0, 0, STUNT.unitPx).end + G.launchTail);
   return {
     length,
     shape(x0, baseY, unitPx = STUNT.unitPx) {
-      const lead = length * 0.05, w = (length - lead - G.launchTail) / G.bumpCount;
-      const pts: Pt[] = [{ x: x0, y: baseY }];
-      for (let k = 0; k < G.bumpCount; k++) pts.push(...bump(x0 + lead + k * w, x0 + lead + (k + 1) * w, baseY, G.bumpUnits * unitPx, 14).slice(k === 0 ? 0 : 1));
-      pts.push({ x: x0 + length, y: baseY });
-      return { pts, gaps: [] };
+      const b = bumpsAt(x0 + lead, baseY, unitPx);
+      return { pts: [{ x: x0, y: baseY }, ...b.pts, { x: x0 + length, y: baseY }], gaps: [], kicks: b.kicks };
     },
   };
 }
@@ -134,7 +151,7 @@ function launchFeature(K: number, Hunits: number, speed: number, landFrac: numbe
       return {
         pts: [{ x: x0, y: baseY }, ...l.pts, { x: x0 + length, y: baseY }],
         gaps: l.gap ? [l.gap] : [],
-        kick: { x0: x0 + lead, x1: l.lipX, speed },
+        kick: { x0: x0 + lead, x1: l.lipX, speed, vx: speed * Math.cos(l.theta), vy: -speed * Math.sin(l.theta) },
         ...more,
       };
     },

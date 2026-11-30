@@ -41,14 +41,14 @@ export interface LevelSpec {
 const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
 
 export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
-  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 5],
-    featurePool: ['hill', 'dip', 'loop', 'water', 'bounce', 'snow', 'bumps', 'kicker'], panels: 4, themes: ['toyroom'] },
-  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 5],
+  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 7],
+    featurePool: ['hill', 'dip', 'loop', 'water', 'bounce', 'snow', 'bumps', 'kicker'], panels: 5, themes: ['toyroom'] },
+  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 1 }, features: [2, 7],
     featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
-  medium: { maxHeight: 19, operand: [1, 9], ops: ['+', '-'], styles: { curve: 3, jump: 1 }, asks: { result: 3, operator: 0.5, operand: 0.5 },
-    features: [2, 5], featurePool: ALL_FUN, panels: 6, themes: ['desert', 'snowpeak', 'beach'] },
-  hard: { maxHeight: 19, operand: [2, 9], ops: ['+', '-'], styles: { jump: 2, curve: 1 }, asks: { result: 3, operator: 1, operand: 1 },
-    features: [2, 5], featurePool: ALL_FUN, panels: 8, themes: ['desert', 'snowpeak', 'night'] },
+  medium: { maxHeight: 19, operand: [1, 9], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 3, operator: 0.5, operand: 0.5 },
+    features: [2, 7], featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
+  hard: { maxHeight: 19, operand: [2, 9], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 3, operator: 1, operand: 1 },
+    features: [2, 7], featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------
@@ -56,8 +56,8 @@ export const STUNT_GEOM = {
   /** Wall thickness (px). */
   wallThick: 60,
   /** Flat run after the entry wall / before the exit wall (px). The exit run is the landing platform. */
-  runIn: 200,
-  runOut: 560,
+  runIn: 150,
+  runOut: 420,
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
@@ -69,9 +69,9 @@ export const STUNT_GEOM = {
   hillUnits: 1.6,
   dipUnits: 1.5,
   /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
-  hillKick: 300, launchLead: 40, launchTail: 180,
+  hillKick: 300, launchLead: 30, launchTail: 110,
   /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
-  bumpCount: 3, bumpUnits: 0.75,
+  bumpCount: 3, bumpUnits: 0.5, bumpKick: 130, bumpSpeed: 1000, bumpGap: 24,
   kickLen: 200, kickUnits: 0.95,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
   poolUnits: 0.75, poolEdge: 80, poolExit: 200,
@@ -84,12 +84,18 @@ export const STUNT_GEOM = {
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
-  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130 } as Readonly<Record<StyleId, number>>,
-  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560 } as Readonly<Record<StyleId, number>>,
+  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0 } as Readonly<Record<StyleId, number>>,
+  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
   jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
   jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
+  /** Gate jump (levels above Starter): kicker, air distance to the gate, gap after the gate, landing bowl, run-on. */
+  gjKicker: 200, gjAirBase: 520, gjAirPerUnit: 40, gjAfter: 150, gjBowl: 420, gjBowlIn: 150, gjRunOn: 120,
+  /** Gate jump: wheels clear the gate floor by this much (units); touchdown this far below the arrival height (units). */
+  gjClear: 0.18, gjDip: 0.45,
+  /** Gate jump arc: at least this downward slope through the gate; horizontal speed cap (px/s). */
+  gjSlope: 0.35, gjVxMax: 1500,
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
   cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
   gravity: 3800,
@@ -100,7 +106,7 @@ export const STUNT_GEOM = {
   /** Loop: minimum speed around the ring; px before the loop where an airborne car is pulled down to land. */
   loopMinSpeed: 1150, loopSettle: 320,
   /** Layout: px the car must roll on its wheels before the next piece / the gate (landing runs are planned for it). */
-  recoverPx: 140,
+  recoverPx: 100,
   /** Airborne nose follows the velocity with this time constant (s). */
   airTurnTau: 0.16,
   /** Sim and sample rates (Hz). */
@@ -117,6 +123,10 @@ export const STUNT_CAMERA = {
   unitsPerScreen: 24,
   /** Units of ground shown below height 0 (room for the gate controls). */
   belowUnits: 4,
+  /** Screen bottom starts this many units below the start height (adjusted for the gate, its controls and dips). */
+  belowStart: 8,
+  /** Units of track kept under the gate opening for the gate controls (at the 1P zoom). */
+  controlBandUnits: 4.3,
   /** Units kept clear above the highest relevant height (the floating equation row lives there). */
   topPadUnits: 4.6,
   /** Aim framing: the exit wall sits at this fraction of the pane width. */

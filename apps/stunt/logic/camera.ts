@@ -17,10 +17,24 @@ export function baseCenterY(geom: PanelGeometry): number {
   return geom.groundY - (STUNT_CAMERA.unitsPerScreen / 2 - STUNT_CAMERA.belowUnits) * geom.unitPx;
 }
 
-/** Center y that keeps the given heights (and the gate opening) below the top HUD row. */
+/**
+ * Vertical framing. The bottom edge starts `belowStart` units under the panel's start height (little dirt on screen)
+ * and only goes lower when needed: the gate opening must sit above the gate-control band, and the lowest track point
+ * must show. The top keeps the highest relevant height (and the opening) clear of the equation row; if both cannot
+ * fit, the top wins only when the range is taller than the view.
+ * `heights` = [start, opening, arrival, ...] (units).
+ */
 function centerYFor(geom: PanelGeometry, heights: number[], visH: number): number {
-  const hi = Math.max(0, ...heights) + STUNT_CAMERA.topPadUnits;
-  return Math.min(baseCenterY(geom), geom.groundY - hi * geom.unitPx + visH / 2);
+  const u = geom.unitPx;
+  const visUnits = visH / u;
+  const start = heights[0] ?? 0;
+  const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / u; // lowest track point (units)
+  const bandUnits = STUNT_CAMERA.controlBandUnits * (STUNT_CAMERA.unitsPerScreen / visUnits);
+  let bottom = Math.min(start - STUNT_CAMERA.belowStart, ...heights.slice(1).map((h) => h - bandUnits), lowGround - 0.6);
+  const top = Math.max(...heights) + STUNT_CAMERA.topPadUnits;
+  if (bottom + visUnits < top) bottom = top - visUnits;
+  bottom = Math.max(bottom, -STUNT_CAMERA.belowUnits);
+  return geom.groundY - (bottom + visUnits / 2) * u;
 }
 
 /**

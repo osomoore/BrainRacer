@@ -24,8 +24,10 @@ describe('panelGeometry', () => {
             expect(s[0].x1 - s[0].x0).toBe(STUNT_GEOM.runIn);
             expect(s.filter((x) => x.kind === 'math').length).toBe(1);
             expect(s[s.length - 1].kind).toBe('exit');
+            const gj = p.style === 'gatejump';
             for (let i = 1; i < s.length; i++) {
-              expect(s[i].x0).toBe(s[i - 1].x1);
+              // A gate jump's exit run starts after the gate wall (the car flies through it).
+              expect(s[i].x0).toBe(gj && s[i].kind === 'exit' ? g.exitWallX + g.wallThick : s[i - 1].x1);
               expect(s[i].h0).toBe(s[i - 1].h1);
             }
             s.filter((x) => x.kind === 'feature').forEach((f, i) => {
@@ -34,9 +36,16 @@ describe('panelGeometry', () => {
               expect(f.x1 - f.x0).toBeGreaterThanOrEqual(FEATURE_GEOM[f.feature!].length - 1e-6); // + planned landing run
             });
             const exit = s[s.length - 1];
-            expect(exit.x1).toBe(g.exitWallX);
-            expect(exit.x1 - exit.x0).toBeGreaterThanOrEqual(STUNT_GEOM.runOut - 1e-6);
-            expect(g.width).toBe(g.exitWallX + g.wallThick - g.originX);
+            if (gj) {
+              expect(exit.x1).toBe(g.nextOriginX);
+              expect(g.ground.gaps.some(([a, b]) => a < g.exitWallX && b > g.exitWallX + g.wallThick)).toBe(true);
+              expect(g.width).toBe(g.nextOriginX - g.originX);
+            } else {
+              expect(exit.x1).toBe(g.exitWallX);
+              expect(exit.x1 - exit.x0).toBeGreaterThanOrEqual(STUNT_GEOM.runOut - 1e-6);
+              expect(g.width).toBe(g.exitWallX + g.wallThick - g.originX);
+              expect(g.nextOriginX).toBe(g.exitWallX);
+            }
             expect(g.openingPx).toBe(STUNT.openingUnits * STUNT.unitPx);
             for (const seg of s) {
               expect(seg.h0).toBeGreaterThanOrEqual(0);

@@ -69,7 +69,7 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
 
 /** Ramp style registry key (logic/styles.ts). Extensible: add new ids there. */
 /** `curve` = smooth S-ramp (default), `jump` = kicker + air to the exit platform; `stairs`/`ramp` = legacy looks. */
-export type StyleId = 'curve' | 'jump' | 'stairs' | 'ramp';
+export type StyleId = 'curve' | 'jump' | 'gatejump' | 'stairs' | 'ramp';
 
 /** Math-neutral stunt feature registry key (logic/features.ts). */
 export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker';
@@ -123,7 +123,8 @@ export interface Pt { x: number; y: number }
 export interface StuntBits {
   loops: { x: number; y: number; r: number; segment: number }[];
   pads: { x0: number; x1: number; y: number; vy: number; segment: number }[];
-  kicks: { x0: number; x1: number; speed: number; segment: number }[];
+  /** Kickers: speed is set on [x0, x1]; at the lip (x1) the car leaves with exactly (vx, vy) when given. */
+  kicks: { x0: number; x1: number; speed: number; vx?: number; vy?: number; segment: number }[];
   hoops: { x: number; y: number; segment: number }[];
   slows: { x0: number; x1: number; factor: number; segment: number }[];
   /** Sunken water / mud pools: the ground dips to the pool floor; the art fills it up to `surfaceY` in front of the car. */
@@ -149,6 +150,8 @@ export interface PanelGeometry {
   ground: GroundShape;
   style: StyleId;
   stunts: StuntBits;
+  /** Where the next panel's entry wall goes: the exit wall itself, or past the landing bowl after a gate jump. */
+  nextOriginX: number;
 }
 
 // ------------------------------------------------------------------ run plan
