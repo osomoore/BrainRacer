@@ -8,7 +8,7 @@
  * Geometry (where pieces go, ruler ticks, numbers, ramp label text) stays in code on top of the textures.
  */
 import type { ThemeId } from '../core/types';
-import { drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawMudBack, drawMudFront, drawSnowBack, drawSnowFront, drawWaterBack, drawWaterFront, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
+import { drawCone, drawFlag, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawMudBack, drawMudFront, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBack, drawWaterFront, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
 import * as P from './paint/drawPanel';
 import { FAR_SIZE, PROP_NAMES, PROP_SIZE, SKY_SIZE, SKY_TILED, THEME_IDS, drawFar, drawProps, drawSky } from './paint/drawThemes';
 import type { DrawFn } from './paint/kit';
@@ -51,7 +51,7 @@ const wall = {
   cap: add('wall', 'cap', 'shape', 112, 48, 'golden toy block wall cap, front view', P.drawWallCap),
 };
 const opening = {
-  frame: add('opening', 'frame', 'shape', 128, 192, 'yellow and black hazard striped door frame, sill and lintel only, empty middle', P.drawOpeningFrame),
+  frame: add('opening', 'frame', 'shape', 128, 32, 'one thin yellow and black hazard striped horizontal bar, used for the sill and the lintel of a gate', P.drawOpeningFrame),
   glow: add('opening', 'glow', 'shape', 128, 240, 'glowing yellow rectangular outline, empty middle', P.drawOpeningGlow),
 };
 const ground = {
@@ -92,6 +92,14 @@ const feat = {
   mudFront: add('mud', 'front', 'shape', 440, 80, 'brown mud pit front lip with bubbles', drawMudFront),
   hoopBack: add('hoops', 'back', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'colorful circus jump hoop with star burst rim, side view', drawHoopBack),
   hoopFront: add('hoops', 'front', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'near half of a colorful circus hoop with stars', drawHoopFront),
+  padBase: add('bounce', 'base', 'shape', 192, 80, 'toy trampoline spring box sunk into a race track, three silver coil springs inside a dark box with an orange rim', drawPadBase),
+  padMat: add('bounce', 'mat', 'shape', 192, 28, 'low red bouncy trampoline dome with yellow stripes, side view', drawPadMat),
+  padArrow: add('bounce', 'arrow', 'shape', 56, 56, 'yellow double chevron arrow pointing up', drawPadArrow),
+};
+const deco = {
+  flag: add('deco', 'flag', 'shape', 64, 128, 'red and yellow pennant flag on a white pole with a small round base', drawFlag),
+  cone: add('deco', 'cone', 'shape', 64, 64, 'orange traffic cone with a white band', drawCone),
+  sign: add('deco', 'sign', 'shape', 96, 128, 'blue road sign on a post with a big white arrow pointing right', drawSign),
 };
 
 // ---- backdrops
@@ -116,7 +124,7 @@ for (const t of THEME_IDS) {
 }
 
 /** Every key the art code may use. */
-export const K = { wall, opening, ground, step, ramp, kicker, badge, fx, feat, sky, far, props } as const;
+export const K = { wall, opening, ground, step, ramp, kicker, badge, fx, feat, deco, sky, far, props } as const;
 
 export function allStuntArtJobs(): readonly StuntArtJob[] { return jobs; }
 const byKey = new Map(jobs.map((j) => [j.key, j]));

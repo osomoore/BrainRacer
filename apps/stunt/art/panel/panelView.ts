@@ -5,6 +5,7 @@ import { DEPTH, type BuildPanel, type PanelView } from '../../core/runtime';
 import type { Panel, PanelGeometry } from '../../core/types';
 import { K } from '../textures';
 import { onStuntPainted, startStuntPaint, stuntTexture } from '../paint/painted';
+import { buildHillDecor, gapSpots, gapsIn, placeSpots } from '../features/decor';
 import { Fx } from './fx';
 import { clipPolyline } from './geom';
 import { GroundArt, drawnTop } from './ground';
@@ -31,7 +32,9 @@ class PanelViewImpl implements PanelView {
   private entry: WallArt;
   private exit: WallArt;
   private fx: Fx;
-  private frame: Phaser.GameObjects.Image;
+  private lintel: Phaser.GameObjects.Image;
+  private sill: Phaser.GameObjects.Image;
+  private decor: { destroy(): void }[] = [];
   private glow: Phaser.GameObjects.Image;
   private rampGlow?: Phaser.GameObjects.Image;
   private rampGlowKey = '';
@@ -68,7 +71,9 @@ class PanelViewImpl implements PanelView {
     this.exit = new WallArt(scene, this.id, geom, maxHeight, 'exit');
     this.fx = new Fx(scene);
 
-    this.frame = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
+    this.lintel = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
+    this.sill = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
+    this.buildDecor();
     this.glow = scene.add.image(0, 0, stuntTexture(scene, K.opening.glow)).setDepth(DEPTH.wall + 3).setAlpha(0);
 
     for (let k = 0; k <= maxHeight; k++) {
@@ -124,8 +129,11 @@ class PanelViewImpl implements PanelView {
     const L = this.exit.layout, floorY = this.yOf(this.cur), shake = this.shakeOffset();
     this.exit.setOpeningY(floorY);
     for (const im of this.exit.images) im.x = L.x + shake;
-    this.frame.setPosition(L.x + L.w / 2 + shake, floorY - this.geom.openingPx / 2).setDisplaySize(L.w + 36, this.geom.openingPx + 48);
-    this.glow.setPosition(this.frame.x, this.frame.y).setDisplaySize(L.w + 90, this.geom.openingPx + 110);
+    // Thin gate bars: the clear gap between them is exactly the opening (one number tall).
+    const bar = A.gateBarPx, cx = L.x + L.w / 2 + shake, ceilY = floorY - this.geom.openingPx;
+    this.sill.setPosition(cx, floorY + bar / 2).setDisplaySize(L.w + 24, bar);
+    this.lintel.setPosition(cx, ceilY - bar / 2).setDisplaySize(L.w + 24, bar);
+    this.glow.setPosition(cx, floorY - this.geom.openingPx / 2).setDisplaySize(L.w + 70, this.geom.openingPx + 2 * bar + 44);
     this.layoutOpenBadge();
   }
 
@@ -151,7 +159,7 @@ class PanelViewImpl implements PanelView {
 
   private layoutRuler(): void {
     const z = this.zoom, s = labelScale(z, A.fontPx, STUNT.minTextPx, A.maxLabelScale);
-    const screenH = A.fontPx * 1.2 * s * z;
+    const screenH = A.fontPx * A.labelBox * s * z;
     const u = this.geom.unitPx, max = this.maxHeight, start = Math.round(this.panel.problem.eq.start);
     const sides: [Text[], WallArt, number[]][] = [
       [this.entryLabels, this.entry, [0, 10, start]], [this.exitLabels, this.exit, [0, 10, this.target]],
@@ -215,9 +223,17 @@ class PanelViewImpl implements PanelView {
 
   // ---------------------------------------------------------------- geometry / focus
 
+  private buildDecor(): void {
+    this.decor.forEach((d) => d.destroy());
+    const g = this.geom, inFeature = (a: number): boolean => g.segments.some((m) => m.kind === 'feature' && m.feature === 'gap' && a >= m.x0 && a <= m.x1);
+    const imgs = gapsIn(g).filter(([a]) => !inFeature(a)).flatMap(([a, b]) => placeSpots(this.scene, gapSpots(g, a, b)));
+    this.decor = [buildHillDecor(this.scene, g, this.panel.theme, this.panel.seed), { destroy: () => imgs.forEach((i) => i.destroy()) }];
+  }
+
   setGeometry(geom: PanelGeometry): void {
     this.geom = geom;
     this.ground.build(geom);
+    this.buildDecor();
     this.buildRampGlow();
     this.layoutRampBadge();
   }
@@ -283,7 +299,7 @@ class PanelViewImpl implements PanelView {
   destroy(): void {
     this.unsub();
     this.ground.destroy(); this.entry.destroy(); this.exit.destroy(); this.fx.destroy();
-    this.frame.destroy(); this.glow.destroy(); this.rampGlow?.destroy();
+    this.lintel.destroy(); this.sill.destroy(); this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy();
     if (this.rampGlowKey && this.scene.textures.exists(this.rampGlowKey)) this.scene.textures.remove(this.rampGlowKey);
     for (const t of [...this.entryLabels, ...this.exitLabels]) t.destroy();
     this.openBadge.destroy(); this.rampBadge.destroy();

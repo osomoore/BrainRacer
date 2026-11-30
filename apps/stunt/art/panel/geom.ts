@@ -98,3 +98,38 @@ export function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Keep a left-to-right polyline strictly increasing in x (drops vertical risers and duplicates). */
+export function monotone(pts: readonly Pt[]): Pt[] {
+  const out: Pt[] = [];
+  for (const p of pts) if (!out.length || p.x > out[out.length - 1].x + 0.01) out.push(p);
+  return out;
+}
+
+/** Polyline moved `d` px along its (averaged) normal; positive `d` = down (+y side) for a left-to-right line. */
+export function offsetPolyline(pts: readonly Pt[], d: number): Pt[] {
+  const p = monotone(pts);
+  return p.map((q, i) => {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    return { x: q.x - (dy / len) * d, y: q.y + (dx / len) * d };
+  });
+}
+
+export interface PathStep { x: number; y: number; ang: number; /** Arc length from the polyline start. */ s: number }
+
+/** Points every `step` px of arc length along a left-to-right polyline, with the tangent angle there. */
+export function walkPolyline(pts: readonly Pt[], step: number): PathStep[] {
+  const p = monotone(pts), out: PathStep[] = [];
+  let acc = 0, next = 0;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+    while (next <= acc + len) {
+      const u = len ? (next - acc) / len : 0;
+      out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, ang, s: next });
+      next += step;
+    }
+    acc += len;
+  }
+  return out;
+}

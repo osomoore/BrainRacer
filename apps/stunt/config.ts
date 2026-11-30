@@ -122,16 +122,18 @@ export const STUNT_CAMERA = {
 // --- S2 panel art ------------------------------------------------------------------------------
 export const STUNT_ART = {
   /** Gameplay-text font sizes (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
-  fontPx: 60,
-  rampFontPx: 76,
-  openingFontPx: 84,
+  fontPx: 56,
+  rampFontPx: 60,
+  openingFontPx: 56,
   fontFamily: 'Arial Black, Arial, sans-serif',
   /** Text rasterization factor (crisp when counter-scaled up). */
   textResolution: 2,
   /** Cap on the counter-scale so labels never grow absurdly big. */
   maxLabelScale: 2.6,
   /** Label spacing safety factor (label screen height * this must fit in one step). */
-  labelSpacing: 1.12,
+  labelSpacing: 1.05,
+  /** Ruler label box height as a fraction of its font size (digits are shorter than the line box). */
+  labelBox: 1,
   /** Opening slide time (s). */
   openingSlideSec: 0.15,
   /** Ground. */
@@ -140,8 +142,14 @@ export const STUNT_ART = {
   groundOvershootRight: 1200,
   groundChunkW: 1024,
   /** Pit floor depth under jump gaps (px below the ground line). */
-  pitDepth: 260,
-  stripThick: 26,
+  pitDepth: 230,
+  stripThick: 34,
+  /** Ground slice width (px) for the track strip and the kicker stripe period / chevron spacing (px along the track). */
+  stripSlice: 8,
+  kickStripe: 30,
+  chevronEvery: 150,
+  /** Gate frame bars (world px thick), thin: the gap between them is exactly the opening. */
+  gateBarPx: 12,
   /** Extra wall height above maxHeight + opening (units). */
   wallTopPadUnits: 0.9,
   /** Ruler nubs poking out of the wall (px). */
@@ -157,7 +165,11 @@ export const STUNT_ART = {
   backdropBelow: 1400,
   /** Hoops: ring centre height above the path (units) and ring height (units). */
   hoopCenterUnits: 1.15,
-  hoopHeightUnits: 2.1,
+  hoopHeightUnits: 1.7,
+  /** Bounce pad: dome height above the track (px), rebound wobble. */
+  padDomePx: 40, padSquashSec: 0.7,
+  /** Decorations: flags/cones size (px tall) and props (hill/dip) scale range. */
+  flagPx: 120, conePx: 58, signPx: 150, propScale: [0.8, 1.15] as readonly [number, number],
   /** Feature spray throttle (s between bursts). */
   sprayEvery: 0.045,
   /** Palette (CSS hex). */
