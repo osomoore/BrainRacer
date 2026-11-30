@@ -25,6 +25,14 @@ const SOUND_OUT_MORE = `
 const SIGHT_WORDS = 'a the is to you it of and I go no do put on are they there your have from many water';
 /** Words a Starter line may need even though a beginner can't sound them out (they name the thing in the scene). */
 const NEEDED_WORDS = 'dino tractor parade river purple size paint';
+/** Words a grown-up reviewer approved for Starter lines in the 2026-11-29 wording review. */
+const REVIEWED_WORDS = 'across away color crossed find fly found gulped heavy helped hurt landed matched parts pulled pushed saw stopped very was';
+/** Starter lines a grown-up reviewer approved past the usual word limit (matched as the end of the rendered line). */
+export const STARTER_LONG_LINES: readonly string[] = [
+  'did not get cold.', 'helped to stay warm.', 'hit the log away.', 'helped stay on the road.', 'let ducks see you.',
+  'did not crack the bridge.', 'was the flag color.', 'hid in the plants.', 'got up on top.', 'helped find the nest.',
+  'did match the sand.', 'hid from the fish.', 'The skin did match the sand.', 'got across with no slip.',
+];
 /** One-word exclamations that may stand alone as a Starter sentence. */
 export const STARTER_INTERJECTIONS = new Set(['fog', 'splash', 'brr', 'shh', 'bonk']);
 
@@ -33,7 +41,7 @@ export const STARTER_DENYLIST = new Set([
   'efficiency', 'acceleration', 'traction', 'slippery', 'vehicle', 'insulation', 'maneuver',
 ]);
 
-const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS}`.trim().split(/\s+/));
+const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
 const escape = (s: string) => s.replace(/[.*+?${}()|[\]\\]/g, '\\$&');
 const masks = new WeakMap<WorkshopCatalog, RegExp>();
 

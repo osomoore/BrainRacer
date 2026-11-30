@@ -10,6 +10,6 @@ export const CLEVER_WIN_PHRASES: LeveledPhrases = {
   3: [
     'Clever build! You solved it without the usual parts.',
     'Your creative mix of parts did the job!',
-    'You found an unexpected solution with your own combination of parts!',
+    'Nobody expected that mix of parts, and it worked!',
   ],
 };

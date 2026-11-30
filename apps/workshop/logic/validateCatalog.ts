@@ -1,6 +1,6 @@
 /** Content validator: returns a list of problems (empty = fine). Used by tests and by content authors. */
 import { STARTER_PRACTICE_TITLES } from '../content/practiceTitles';
-import { STARTER_INTERJECTIONS, starterWordProblems } from '../content/starterWords';
+import { STARTER_INTERJECTIONS, STARTER_LONG_LINES, starterWordProblems } from '../content/starterWords';
 import { READING_LEVELS } from '../core/types';
 import type { BasicCheck, Check, FacetDef, LeveledPhrases, ReadingLevel, Variant, WorkshopCatalog } from '../core/types';
 import { index } from './catalogIndex';
@@ -253,7 +253,8 @@ function wording(cat: WorkshopCatalog, err: (m: string) => void): void {
     else hard(where, phrase);
     if (!/^[A-Z0-9].*[.!?]$/.test(phrase)) err(`${where}: needs a complete sentence: "${phrase}"`);
     const limit = PHRASE_WORD_LIMIT[reading];
-    if (wordCount(phrase) > limit) err(`${where}: exceeds ${limit} words: "${phrase}"`);
+    const approvedLong = reading === 1 && STARTER_LONG_LINES.some((line) => phrase.endsWith(line));
+    if (!approvedLong && wordCount(phrase) > limit) err(`${where}: exceeds ${limit} words: "${phrase}"`);
   };
   const successRows = (where: string, bank: LeveledPhrases, render = (line: string, _reading: ReadingLevel) => line): void => {
     const rows = READING_LEVELS.map((reading) => {

@@ -10,6 +10,7 @@ import { defaultModel } from '../logic/stats';
 import { catalogFixes, resolveSpec, specChecks } from '../logic/text';
 import { CATALOGS } from './index';
 import { PRACTICE_TITLES } from './practiceTitles';
+import { APPROVED_NICKNAME_HINTS } from './reviewExceptions';
 
 // Shop labels are copied verbatim, including capitals. Ordinary sentence openers
 // and names in the setting are allowed outside those labels.
@@ -58,7 +59,7 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
   it('uses catalog labels and avoids known nicknames in challenge copy', () => {
     const labels = namePattern([...SETTING_NAMES, ...allLabelNames(cat)]);
     const problems = authoredBanks(cat).flatMap((bank) => READING_LEVELS.flatMap((reading) =>
-      bank[reading].flatMap((line) => instructionProblems(line, labels).map((problem) => `${reading}: ${problem} in "${line}"`))));
+      bank[reading].filter((line) => !APPROVED_NICKNAME_HINTS.has(line)).flatMap((line) => instructionProblems(line, labels).map((problem) => `${reading}: ${problem} in "${line}"`))));
     expect(problems).toEqual([]);
   });
 

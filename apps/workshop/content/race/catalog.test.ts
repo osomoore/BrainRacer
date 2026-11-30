@@ -7,6 +7,7 @@ import { resolveSpec } from '../../logic/text';
 import { namedVariants, variantHelps } from '../../logic/validateCatalog';
 import { newProgress, purchase, setPart } from '../../logic/board';
 import { shopOffers } from '../../logic/shop';
+import { APPROVED_NICKNAME_HINTS } from '../reviewExceptions';
 import { RACE_CATALOG as C, RACE_SCENE_NOTES } from './catalog';
 
 // ---- helpers for checking content balance ----
@@ -265,6 +266,7 @@ describe('race phrases', () => {
   it('keeps hints from naming variants (guidelines name the fix; validateCatalog checks them)', () => {
     for (const p of C.facetPhrases) {
       for (const r of READING_LEVELS) for (const s of p.hint[r]) {
+        if (APPROVED_NICKNAME_HINTS.has(s)) continue;
         expect(allVariantText(s), s).toEqual([]);
         for (const w of DISTINCT) expect(hasWord(s, w), `${s} [${w}]`).toBe(false);
       }

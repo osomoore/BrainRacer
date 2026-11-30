@@ -37,7 +37,7 @@ export const STARTER_PRACTICE_TITLES: typeof PRACTICE_TITLES = {
     paint: 'Tint Fun',
     body: 'Box Trip',
     shape: 'Fit In',
-    size: 'Big Gap',
+    size: 'Size Test',
     extra: 'Fun Bit',
   },
   dino: {

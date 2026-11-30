@@ -35,7 +35,7 @@ export const DINO_FACET_PHRASES: readonly FacetPhrases[] = [
       ['Pick Huge and Sharp Teeth.', 'Use Sharp Teeth and the Huge size.', 'Pick Sharp Teeth and the Huge size to gulp it down.']),
     rows(['Get Huge and Mega Teeth.', 'Get Mega Teeth and the Huge size.', 'Only Mega Teeth and the Huge size can gulp this beetle.'],
       ['Pick Huge and Mega Teeth.', 'Make a Huge dino with Mega Teeth.', 'Pick the Huge size with Mega Teeth to gulp the huge beetle.']),
-  ], L(['Check Teeth.', 'Go to Teeth.'], ['Check Size and Teeth.', 'Check Size for room for a big gulp.'],
+  ], L(['Check Teeth.', 'Try Size and Teeth.'], ['Check Size and Teeth.', 'Check Size for room for a big gulp.'],
        ['Check Size and Teeth for a build that can gulp the beetle.', 'Look at Size for a dino that can hold a giant meal.']),
   ['big', 'huge', 'giant']),
   // ------------------------------------------------------------------ chase (top view)
@@ -142,7 +142,7 @@ export const DINO_FACET_PHRASES: readonly FacetPhrases[] = [
     rows(['Get Big Belly and Heavy Tail.', 'Get a Heavy Tail and a Big Belly.', 'For a thick tree, get a Heavy Tail and Big Belly.'],
       ['Pick Horn Head and Huge.', 'Use the Huge size and a Horn Head.', 'Pick Huge size and a Horn Head to shake the thick tree.']),
   ], L(['Check Size.', 'Go to Size.'], ['Check Size for a stronger dino.', 'Look at Size for a stronger push.'],
-       ['Check Tail for a part that can push a heavy tree.', 'Look at Size for a dino strong enough to shake the tree.']),
+       ['Check Tail for a part heavy enough to shake the tree.', 'Look at Size for a dino strong enough to shake the tree.']),
   ['big', 'strong', 'shake']),
   // ------------------------------------------------------------------ rocks
   fp('rocks.climb', ['Rock Pile', 'Steep Rocks', 'Very Steep Rocks'], ['Rock Pile', 'Rock Hill', 'Tall Rock Hill'], [
@@ -257,7 +257,7 @@ export const DINO_FACET_PHRASES: readonly FacetPhrases[] = [
       ['Get Glow Spots.', 'Pick Glow Spots or Tiger Stripes, not Feathers.', 'Swap Feathers for Glow Spots or Tiger Stripes to stay cool.']),
     rows(['Get Slim Body and Neck Frill.', 'Get a Slim Body and a Neck Frill.', 'Get a Slim Body and swap the Feathers for a Neck Frill.'],
       ['Pick Slim Body and Glow Spots.', 'Use a Slim Body and Glow Spots.', 'Pick a Slim Body and Glow Spots so your dino stays cool.']),
-  ], L(['Check Body.', 'Go to Body.'], ['Check Extra for a cooler part.', 'Check Body if the sun is too hot.'],
+  ], L(['Check Body parts.', 'Go to Body.'], ['Check Extra for a cooler part.', 'Check Body if the sun is too hot.'],
        ['Check Extra for a part that lets heat out.', 'In the hottest sun, check Body as well as Extra.']),
   ['cool', 'hot', 'sun']),
 ];

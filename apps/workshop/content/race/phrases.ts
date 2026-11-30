@@ -36,7 +36,7 @@ export const RACE_FACET_PHRASES: readonly FacetPhrases[] = [
       ['Pick Sports Car and Sleek.', 'A Sleek Sports Car can jump this gap.', 'Pick a Sports Car with a Sleek shape for the long gap.']),
     rows(['Get Turbo Engine. Get Rocket Booster and Speed Gears.', 'Add Speed Gears, Turbo Engine, and Rocket Booster.', 'Use Speed Gears, a Turbo Engine, and a Rocket Booster.'],
       ['Pick Sports Car, Turbo Engine, Sleek.', 'A Sleek Sports Car with a Turbo Engine.', 'Pick a Sleek Sports Car with a Turbo Engine for this gap.']),
-  ], L(['Check Gears.', 'Go to Gears.'], ['Check Engine for more speed.', 'Look at Gears for more speed.'], ['Check Engine or Gears for parts that make your car go fast.', 'Check Gears for parts that turn power into speed.']), ['fast', 'long', 'gap']),
+  ], L(['Check Gears.', 'Go to Gears.'], ['Check Gears and Rocket for more speed.', 'Look at Gears for more speed.'], ['Check Gears, Rocket, or Engine for parts that make the car fast.', 'Check Gears for parts that turn power into speed.']), ['fast', 'long', 'gap']),
   fp('jump.landing', ['Hard Landing', 'Long Drop'], ['Hard Bump', 'Big Drop'], [
     rows(['Get Bouncy Springs.', 'Get Bouncy Springs for a soft landing.', 'Put in Bouncy Springs so the car lands soft after the jump.'],
       ['Pick Bouncy Springs.', 'Bouncy Springs make the landing soft.', 'Pick Bouncy Springs so the landing is soft, not a bump.']),
@@ -51,7 +51,7 @@ export const RACE_FACET_PHRASES: readonly FacetPhrases[] = [
     rows(['Get Big Spoiler. Get Sport Springs and Racing Tires.', 'Add Sport Springs, Racing Tires, and Big Spoiler.', 'Use Sport Springs, Racing Tires, and a Big Spoiler for tight turns.'],
       ['Pick Tiny, Sport Springs, Racing Tires.', 'Add Sport Springs, Racing Tires, and Tiny size.', 'Pick Sport Springs, Racing Tires, and Tiny size for super tight turns.']),
   ], L(['Check Springs.', 'Go to Springs.'], ['Check Springs for a steadier ride.', 'Look at Wheels for grip in turns.'], ['Check Wheels or Springs for parts that keep the car steady.', 'Check Springs for a steadier ride.']), ['sharp', 'turn', 'tight']),
-  fp('hill.power', ['Steep Hill', 'Very Steep Hill', 'Super Steep Hill'], ['Big Hill', 'Steep Hill', 'Top of the Hill'], [
+  fp('hill.power', ['Steep Hill', 'Very Steep Hill', 'Super Steep Hill'], ['Big Hill', 'Steep Hill', 'Big Steep Hill'], [
     rows(['Get Big Engine.', 'Get a Big Engine to climb the hill.', 'Put in a Big Engine so the car can climb the hill.'],
       ['Pick Climbing Gears.', 'Climbing Gears give power to go up.', 'Pick Climbing Gears or a Big Engine to climb the steep hill.']),
     rows(['Get Big Engine and Climbing Gears.', 'Get Climbing Gears and a Big Engine.', 'A very steep hill needs Climbing Gears and a Big Engine.'],
@@ -142,7 +142,7 @@ export const RACE_FACET_PHRASES: readonly FacetPhrases[] = [
   fp('beach.load', ['Beach Toys'], ['Toys for the Trip'], [
     rows(['Get Pickup Truck.', 'Get a Pickup Truck for the beach toys.', 'Pick a Pickup Truck so there is room for toys and towels.'],
       ['Pick Big.', 'The Big size has room for beach toys.', 'Pick the Big size or a Van to fit the beach toys.']),
-  ], L(['Check Body.', 'Go to Body.'], ['Check Body for room for the toys.', 'Look at Body for more room.'], ['Check Body for a way to fit the toys inside.', 'Look at Body or Extra for room to carry the toys.']), ['big', 'room']),
+  ], L(['Check Body.', 'Go to Body.'], ['Check Body for room for the toys.', 'Look at Body for more room.'], ['Check Body for a way to fit the toys inside.', 'Look at Body or Size for room to carry the toys.']), ['big', 'room']),
   fp('parade.color', ['Red Parade', 'Green Parade', 'Parade of Colors'], ['Red Parade', 'Green Parade', 'Lots of Colors'], [
     rows(['Get Fire Red.', 'Paint the car Fire Red for the parade.', 'The parade needs a red car, so pick Fire Red paint.'],
       ['Pick Fire Red.', 'Pick Fire Red paint for your car.', 'Make your car red with Fire Red paint for the parade.']),
