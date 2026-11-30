@@ -267,7 +267,7 @@ test('Starter board: numbered cards and readable directions fit desktop and tabl
         const challenges = await activeChallenges(page, paneIndex === 0 ? 'p1' : 'p2');
         const rendered = pane.texts.map((t: any) => t.text).join(' ');
         const selected = challenges[0];
-        expect(rendered).not.toContain(selected.title);
+        if (selected.title !== selected.starterTitle) expect(rendered).not.toContain(selected.title); // Fun Run uses one title
         const intro = selected.intro[1]?.replace(/\s+/g, ' ').trim();
         if (intro) expect(rendered).not.toContain(intro);
         // The selected card shows each Starter story sentence once (the situation; parts are named only after a miss).
@@ -290,13 +290,13 @@ test('Starter board: numbered cards and readable directions fit desktop and tabl
         await key(page, 'Space');
         await expectScreens(page, 'run');
         const runText = await paneTexts(page);
-        expect(runText).not.toContain(first.title);
+        if (first.title !== first.starterTitle) expect(runText).not.toContain(first.title);
         await page.waitForTimeout(550); // let the run accept the skip input
         await key(page, 'Escape');
         await expectScreens(page, 'results');
         const results = await paneTexts(page);
         expect(results).toContain(first.starterTitle);
-        expect(results).not.toContain(first.title);
+        if (first.title !== first.starterTitle) expect(results).not.toContain(first.title);
       }
       await page.evaluate(() => (window as any).__ws.shell?.dispose?.());
       await page.goto('about:blank');

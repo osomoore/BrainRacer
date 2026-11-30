@@ -106,3 +106,12 @@ it.each((['race', 'dino'] as const).flatMap(id => READING_LEVELS.map(level => [i
     }
   }, 90_000,
 );
+
+it('a Fun Run win is never a clever win', () => {
+  for (const cat of Object.values(CATALOGS)) {
+    const run = makeFunRunChallenge(cat, 'fun', 1, 0);
+    const result = evaluate(cat, defaultModel(cat), run);
+    expect(result.passed).toBe(true);
+    expect(result.cleverWin).toBe(false);
+  }
+});

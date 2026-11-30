@@ -13,13 +13,13 @@ export { isPlainDefault } from './plainDefaults';
 /** A one-requirement, always-pass run used when there is no useful owned practice target. */
 export function makeFunRunChallenge(cat: WorkshopCatalog, id: ChallengeId, seed: number, tier: number): Challenge {
   const text = FUN_RUN_STORIES[cat.id];
-  const alwaysMet = cat.stats[0];
   return {
     id, workshop: cat.id, title: STARTER_TEST_TITLE, starterTitle: STARTER_TEST_TITLE,
     intro: { 1: '', 2: '', 3: '' },
     stages: [{ scenario: 'practice', view: 'side', params: {}, requirements: [{
       id: 's0r0', facet: 'practice.funRun', level: 1,
-      checks: alwaysMet ? [{ kind: 'statMin', stat: alwaysMet.id, min: alwaysMet.min }] : [{ kind: 'noTag', tag: '__fun-run-no-tag__' }], text,
+      // No part has this tag, so every build passes, and not through a stat (that would count as a clever win).
+      checks: [{ kind: 'noTag', tag: '__fun-run-no-tag__' }], text,
       hint: { aspect: '', text: { 1: '', 2: '', 3: '' } },
     }] }],
     tier, source: 'generated', seed, genVersion: WS_RULES.genVersion,
