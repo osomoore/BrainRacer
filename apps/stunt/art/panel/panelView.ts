@@ -2,10 +2,10 @@
 import Phaser from 'phaser';
 import { STUNT, STUNT_ART } from '../../config';
 import { DEPTH, type BuildPanel, type PanelView } from '../../core/runtime';
-import type { Panel, PanelGeometry } from '../../core/types';
+import type { Panel, PanelGeometry, PathSample } from '../../core/types';
 import { K } from '../textures';
 import { onStuntPainted, startStuntPaint, stuntTexture } from '../paint/painted';
-import { buildHillDecor, gapSpots, gapsIn, placeSpots } from '../features/decor';
+import { buildHillDecor, flutterFlags, gapSpots, gapsIn, placeSpots } from '../features/decor';
 import { Fx } from './fx';
 import { clipPolyline } from './geom';
 import { GroundArt, drawnTop } from './ground';
@@ -35,6 +35,10 @@ class PanelViewImpl implements PanelView {
   private lintel: Phaser.GameObjects.Image;
   private sill: Phaser.GameObjects.Image;
   private decor: { destroy(): void }[] = [];
+  private flags: Phaser.GameObjects.Image[] = [];
+  private bunting: Phaser.GameObjects.Image[] = [];
+  private streakCool = 0;
+  private lastCarT = -1;
   private glow: Phaser.GameObjects.Image;
   private rampGlow?: Phaser.GameObjects.Image;
   private rampGlowKey = '';
@@ -74,6 +78,7 @@ class PanelViewImpl implements PanelView {
     this.lintel = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
     this.sill = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
     this.buildDecor();
+    this.buildBunting();
     this.glow = scene.add.image(0, 0, stuntTexture(scene, K.opening.glow)).setDepth(DEPTH.wall + 3).setAlpha(0);
 
     for (let k = 0; k <= maxHeight; k++) {
@@ -227,7 +232,39 @@ class PanelViewImpl implements PanelView {
     this.decor.forEach((d) => d.destroy());
     const g = this.geom, inFeature = (a: number): boolean => g.segments.some((m) => m.kind === 'feature' && m.feature === 'gap' && a >= m.x0 && a <= m.x1);
     const imgs = gapsIn(g).filter(([a]) => !inFeature(a)).flatMap(([a, b]) => placeSpots(this.scene, gapSpots(g, a, b)));
+    this.flags = imgs;
     this.decor = [buildHillDecor(this.scene, g, this.panel.theme, this.panel.seed), { destroy: () => imgs.forEach((i) => i.destroy()) }];
+  }
+
+  /** Party garland hung between the two wall tops (baked pennant sections along a sagging curve, behind everything). */
+  private buildBunting(): void {
+    this.bunting.forEach((b) => b.destroy());
+    const A = STUNT_ART.party, key = stuntTexture(this.scene, K.deco.bunting);
+    const a = this.entry.layout, b = this.exit.layout;
+    const x0 = a.bodyX1 - 6, x1 = b.bodyX0 + 6, y0 = a.y + 22;
+    const n = Math.max(2, Math.round((x1 - x0) / A.buntingSectionPx)), sec = (x1 - x0) / n;
+    const yAt = (u: number): number => y0 + A.buntingSagPx * 4 * u * (1 - u);
+    this.bunting = Array.from({ length: n }, (_, i) => {
+      const u0 = i / n, u1 = (i + 1) / n, xa = x0 + sec * i, ya = yAt(u0), yb = yAt(u1);
+      return this.scene.add.image(xa, ya - 6, key).setOrigin(0, 0).setDepth(DEPTH.scenery + 1)
+        .setDisplaySize(Math.hypot(sec, yb - ya), 56).setRotation(Math.atan2(yb - ya, sec));
+    });
+  }
+
+  /** Optional hook: the play scene may feed every run sample here (any segment) for landing confetti, dust and speed lines. */
+  carAt(s: PathSample): void {
+    if (s.t < this.lastCarT - 1e-6) this.streakCool = 0;
+    this.lastCarT = s.t;
+    const A = STUNT_ART.party;
+    if (s.land && s.land > 0.04) {
+      // Features already puff dust on their own segments; the panel covers the plain track and adds confetti for big air.
+      if (this.geom.segments[s.segment]?.kind !== 'feature') { this.fx.burst('dust', s.x, s.y - 6, Math.round(4 + s.land * 10)); if (s.land > 0.4) this.fx.burst('sparkle', s.x, s.y - 20, 3); }
+      if (s.land > A.bigLand) { this.fx.burst('confetti', s.x, s.y - 30, 14); this.fx.burst('sparkle', s.x, s.y - 40, 5); }
+    }
+    if (s.airborne && this.streakCool <= 0) {
+      this.streakCool = A.streakEvery;
+      this.fx.burst('streak', s.x - 70 - Math.random() * 50, s.y - 18 - Math.random() * 60, 1);
+    }
   }
 
   setGeometry(geom: PanelGeometry): void {
@@ -281,6 +318,8 @@ class PanelViewImpl implements PanelView {
       this.entry.draw(); this.exit.draw();
       this.applyOpening();
     }
+    this.streakCool -= dt;
+    flutterFlags(this.flags, performance.now() / 1000);
     this.phase += dt * A.pulseRate;
     const pulse = 0.5 + 0.5 * Math.sin(this.phase);
     if (this.slideT < 1) {
@@ -299,7 +338,7 @@ class PanelViewImpl implements PanelView {
   destroy(): void {
     this.unsub();
     this.ground.destroy(); this.entry.destroy(); this.exit.destroy(); this.fx.destroy();
-    this.lintel.destroy(); this.sill.destroy(); this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy();
+    this.lintel.destroy(); this.sill.destroy(); this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy(); this.bunting.forEach((b) => b.destroy());
     if (this.rampGlowKey && this.scene.textures.exists(this.rampGlowKey)) this.scene.textures.remove(this.rampGlowKey);
     for (const t of [...this.entryLabels, ...this.exitLabels]) t.destroy();
     this.openBadge.destroy(); this.rampBadge.destroy();
