@@ -216,6 +216,7 @@ export class Pane {
     this.feats.set(this.view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
       ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
     this.hud.setPanel(panel, flow.index, flow.track.panels.length);
+    this.hud.intro();
     const start = planRun(panel, this.geom, flow.answer).samples[0];
     this.car.root.setVisible(true);
     if (snap) this.car.park(start.x, start.y);
@@ -311,6 +312,7 @@ export class Pane {
     const list = this.view ? this.feats.get(this.view) ?? [] : [];
     for (let k = this.lastFed + 1; k <= i; k++) {
       const q = plan.samples[k];
+      this.view?.carAt?.(q);
       const f = list.find((x) => x.segment === q.segment);
       if (f) { const seg = geom.segments[q.segment]; f.v.carAt((q.x - seg.x0) / Math.max(1, seg.x1 - seg.x0), q); }
     }
@@ -324,6 +326,7 @@ export class Pane {
     if (plan.outcome.pass && !this.passed && s.x >= geom.exitWallX) {
       this.passed = true;
       this.view?.passWall();
+      this.hud.result(true);
       this.o.audio.sfx('whoosh');
     }
     const atStop = plan.outcome.pass && s.x >= this.stopX;
@@ -338,6 +341,7 @@ export class Pane {
     if (!plan.outcome.pass) {
       const hit = plan.impact ?? { x: geom.exitWallX, y: plan.samples[plan.samples.length - 1].y, vx: 500, vy: 0, t: 0 };
       this.view?.hitWall(hit.x, hit.y);
+      this.hud.result(false);
       this.o.audio.sfx('crash');
       this.scene.time.delayedCall(180, () => this.o.audio.sfx('boing'));
       const arrival = Math.max(0, Math.min(this.track!.maxHeight, plan.outcome.arrival));
@@ -350,6 +354,7 @@ export class Pane {
       this.flow = runDone(this.flow!);
       this.mode = 'aim';
       this.hud.setEnabled(true);
+      this.hud.toBackground();
       this.refreshAnswer();
       return;
     }

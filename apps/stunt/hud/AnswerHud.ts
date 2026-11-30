@@ -38,6 +38,10 @@ export class AnswerHud {
   private readonly gate: Phaser.GameObjects.Container;
   private readonly eq: Phaser.GameObjects.Text[] = [];
   private readonly unknownBox: Phaser.GameObjects.Image;
+  /** The equation group: intro (big, centered) -> background (giant, faint, above the track) -> result (front). */
+  private readonly eqC: Phaser.GameObjects.Container;
+  private readonly mark: Phaser.GameObjects.Text;
+  private eqState: 'intro' | 'background' | 'result' = 'background';
   private columns: Column[] = [];
   private ops: { op: Op; button: Button }[] = [];
   private readonly go: Button;
@@ -47,6 +51,7 @@ export class AnswerHud {
   private panel: Panel | null = null;
   /** Width of the control group left of GO (for centering under the gate). */
   private groupW = 0;
+  private readonly h: number;
   private readonly L: { bandH: number; btnW: number; btnH: number; btnFont: number; gap: number; goW: number; goH: number; goFont: number };
 
   /** `x0,y0` = top-left of this HUD's region in world space; `w,h` = pane size. */
@@ -54,13 +59,18 @@ export class AnswerHud {
     device: DeviceId, private readonly handlers: AnswerHudHandlers) {
     this.L = w < STUNT_HUD.compactBelow ? STUNT_HUD.compact : STUNT_HUD.full;
     this.root = scene.add.container(x0, y0);
-    this.unknownBox = scene.add.image(0, STUNT_HUD.eqY, boxTexture(scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
-    this.root.add(this.unknownBox);
+    this.eqC = scene.add.container(w / 2, STUNT_HUD.eqY);
+    this.unknownBox = scene.add.image(0, 0, boxTexture(scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
+    this.eqC.add(this.unknownBox);
     for (let i = 0; i < 5; i++) {
-      const t = makeText(scene, 0, STUNT_HUD.eqY, '', { size: STUNT_HUD.eqFont, color: 0xffffff, stroke: 10 });
+      const t = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont, color: 0xffffff, stroke: 10 });
       this.eq.push(t);
-      this.root.add(t);
+      this.eqC.add(t);
     }
+    this.mark = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont * 1.2, color: 0xffffff, stroke: 12 }).setVisible(false);
+    this.eqC.add(this.mark);
+    this.root.add(this.eqC);
+    this.h = h;
     this.stars = makeText(scene, 24, STUNT_HUD.eqY, '', { size: STUNT_HUD.smallFont, color: 0xffd43b, stroke: 8 }).setOrigin(0, 0.5);
     // Progress sits under the stars (left), away from the ruler numbers near the gate.
     this.progress = makeText(scene, 24, STUNT_HUD.eqY + 66, '', { size: 44, color: 0xffffff, stroke: 8 }).setOrigin(0, 0.5);
@@ -126,14 +136,69 @@ export class AnswerHud {
     tokens[unknownAt] = live;
     const gap = 22;
     const widths = this.eq.map((t, i) => { t.setText(tokens[i]); return Math.max(t.width, i === unknownAt ? STUNT_HUD.eqBoxW : 0); });
-    let x = this.w / 2 - (widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)) / 2;
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+    let x = -total / 2;
     this.eq.forEach((t, i) => {
-      t.setPosition(x + widths[i] / 2, STUNT_HUD.eqY).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff');
-      if (i === unknownAt) this.unknownBox.setPosition(x + widths[i] / 2, STUNT_HUD.eqY);
+      t.setPosition(x + widths[i] / 2, 0).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff');
+      if (i === unknownAt) this.unknownBox.setPosition(x + widths[i] / 2, 0);
       x += widths[i] + gap;
     });
+    this.mark.setPosition(total / 2 + 70, 0);
+    this.eqWidth = total + 140;
     for (const c of this.columns) c.ring.setVisible(!!entry && entry.places > 1 && entry.place === c.place);
     for (const o of this.ops) o.button.setFocused(answer.kind === 'operator' && answer.op === o.op);
+  }
+
+  private eqWidth = 600;
+  private bgTimer?: Phaser.Time.TimerEvent;
+
+  /** Scale that keeps the equation group inside the pane width. */
+  private fit(scale: number): number { return Math.min(scale, (this.w - 60) / Math.max(1, this.eqWidth)); }
+
+  private moveEq(state: 'intro' | 'background' | 'result', ms: number, onDone?: () => void): void {
+    this.eqState = state;
+    const S = STUNT_HUD.eqAnim;
+    const target = state === 'background'
+      ? { x: this.w / 2, y: this.h * S.bgY, scale: this.fit(S.bgScale), alpha: S.bgAlpha }
+      : { x: this.w / 2, y: this.h * S.introY, scale: this.fit(S.introScale), alpha: 1 };
+    this.scene.tweens.killTweensOf(this.eqC);
+    if (ms <= 0) { this.eqC.setPosition(target.x, target.y).setScale(target.scale).setAlpha(target.alpha); onDone?.(); return; }
+    this.scene.tweens.add({ targets: this.eqC, ...target, duration: ms, ease: 'Cubic.easeInOut', onComplete: () => onDone?.() });
+  }
+
+  /** New panel: the problem appears big in the middle, then settles as a giant faint title above the track. */
+  intro(): void {
+    const S = STUNT_HUD.eqAnim;
+    this.mark.setVisible(false);
+    this.setEqTint(null);
+    this.moveEq('intro', 0);
+    this.eqC.setScale(this.fit(S.introScale) * 0.6).setAlpha(0);
+    this.scene.tweens.add({ targets: this.eqC, scale: this.fit(S.introScale), alpha: 1, duration: S.popMs, ease: 'Back.easeOut' });
+    this.bgTimer?.remove(false);
+    this.bgTimer = this.scene.time.delayedCall(S.popMs + S.introHoldMs, () => { if (this.eqState === 'intro') this.moveEq('background', S.toBgMs); });
+  }
+
+  /** Run ended: pull the problem to the front, green ✓ or red ✗ (with a shake). */
+  result(pass: boolean): void {
+    const S = STUNT_HUD.eqAnim;
+    this.bgTimer?.remove(false);
+    this.mark.setText(pass ? '✓' : '✗').setColor(pass ? '#5bd16a' : '#ff5a5f').setVisible(true);
+    this.setEqTint(pass ? STUNT_HUD.passTint : STUNT_HUD.failTint);
+    this.moveEq('result', S.toFrontMs, () => {
+      if (pass) this.scene.tweens.add({ targets: this.eqC, scale: this.eqC.scale * 1.12, duration: 160, yoyo: true, repeat: 1 });
+      else this.scene.tweens.add({ targets: this.eqC, x: this.w / 2 + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
+    });
+  }
+
+  /** Back to aiming after a crash: the faint background title again. */
+  toBackground(): void {
+    this.mark.setVisible(false);
+    this.setEqTint(null);
+    this.moveEq('background', STUNT_HUD.eqAnim.toBgMs);
+  }
+
+  private setEqTint(color: number | null): void {
+    this.unknownBox.setTint(color ?? 0xffffff);
   }
 
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }

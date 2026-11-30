@@ -74,7 +74,7 @@ export const STUNT_GEOM = {
   bumpCount: 3, bumpUnits: 0.75,
   kickLen: 200, kickUnits: 0.95,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
-  poolUnits: 0.5, poolEdge: 70, poolExit: 170,
+  poolUnits: 0.75, poolEdge: 80, poolExit: 200,
   /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
   gapKicker: 220, gapKickerUnits: 0.85, gapLen: 270, gapLand: 220,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
@@ -252,6 +252,10 @@ export const STUNT_HUD = {
   plusColor: 0xbdf2c4,
   minusColor: 0xffc9c9,
   selectRing: 0xffd43b,
+  /** Equation animation: intro (center), background (giant, faint, above the track), result (front). */
+  eqAnim: { introY: 0.4, introScale: 1.8, bgY: 0.17, bgScale: 1.45, bgAlpha: 0.5, popMs: 360, introHoldMs: 1100, toBgMs: 700, toFrontMs: 380 },
+  passTint: 0x9df5a8,
+  failTint: 0xff9a9a,
   /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
   /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
@@ -261,7 +265,7 @@ export const STUNT_HUD = {
 
 export const STUNT_PLAY = {
   /** Pause after a pass before the next panel is framed (s). */
-  passHold: 0.35,
+  passHold: 0.9,
   /** Camera move to frame a new panel (s). */
   frameSec: 0.7,
   /** HUD region origin in world space (far from both panes' worlds). */
