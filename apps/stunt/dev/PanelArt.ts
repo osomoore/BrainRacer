@@ -52,6 +52,7 @@ function makeGeometry(style: StyleId, feats: FeatureId[], maxHeight: number, h0:
   return {
     unitPx, originX, groundY, width: exitWallX + G.wallThick - originX, maxHeight, entryWallX, exitWallX, wallThick: G.wallThick,
     openingPx: STUNT.openingUnits * unitPx, segments: segs, ground: { top, gaps }, style,
+    stunts: { loops: [], pads: [], kicks: [], hoops: [], slows: [] },
   };
 }
 

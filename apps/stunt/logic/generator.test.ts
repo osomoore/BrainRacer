@@ -36,7 +36,7 @@ describe('generateTrack', () => {
           const k = PROBLEM_KINDS[p.problem.ask];
           expect(k.evaluate(p.problem, p.problem.initial).pass).toBe(false);
           expect(k.evaluate(p.problem, k.correct(p.problem)).pass).toBe(true);
-          expect(p.style).toBe(spec.style);
+          expect(Object.keys(spec.styles)).toContain(p.style);
           expect(spec.themes).toContain(p.theme);
           expect(p.features.length).toBeGreaterThanOrEqual(Math.min(spec.features[0], spec.featurePool.length));
           expect(p.features.length).toBeLessThanOrEqual(spec.features[1]);

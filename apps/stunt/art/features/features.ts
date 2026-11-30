@@ -130,4 +130,7 @@ const loop: BuildFeature = (scene, seg, geom, seed) => {
   };
 };
 
-export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud };
+/** Placeholder for features whose art is still to come: the ground shape itself is drawn by the panel. */
+const plain: BuildFeature = () => ({ carAt() {}, update() {}, destroy() {} });
+
+export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: plain, dip: plain, gap: plain, bounce: plain };

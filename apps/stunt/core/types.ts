@@ -68,10 +68,11 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
 // ------------------------------------------------------------------ track
 
 /** Ramp style registry key (logic/styles.ts). Extensible: add new ids there. */
-export type StyleId = 'stairs' | 'ramp' | 'jump';
+/** `curve` = smooth S-ramp (default), `jump` = kicker + air to the exit platform; `stairs`/`ramp` = legacy looks. */
+export type StyleId = 'curve' | 'jump' | 'stairs' | 'ramp';
 
 /** Math-neutral stunt feature registry key (logic/features.ts). */
-export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud';
+export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce';
 
 /** Backdrop theme (art only). */
 export type ThemeId = 'toyroom' | 'desert' | 'snowpeak' | 'beach' | 'night';
@@ -118,6 +119,15 @@ export interface GroundShape {
 
 export interface Pt { x: number; y: number }
 
+/** Stunt extras along a panel (world px), from the features and the math style. The run sim and the art read these. */
+export interface StuntBits {
+  loops: { x: number; y: number; r: number; segment: number }[];
+  pads: { x0: number; x1: number; y: number; vy: number; segment: number }[];
+  kicks: { x0: number; x1: number; speed: number; segment: number }[];
+  hoops: { x: number; y: number; segment: number }[];
+  slows: { x0: number; x1: number; factor: number; segment: number }[];
+}
+
 /** Everything the art needs to draw one panel. Built by logic/geometry.ts `panelGeometry`. */
 export interface PanelGeometry {
   unitPx: number;
@@ -136,6 +146,7 @@ export interface PanelGeometry {
   /** Ground for the CURRENT ramp delta (changes live in operator/operand panels). */
   ground: GroundShape;
   style: StyleId;
+  stunts: StuntBits;
 }
 
 // ------------------------------------------------------------------ run plan
@@ -147,6 +158,8 @@ export interface PathSample {
   /** Car body rotation (rad, 0 = facing +x level; loop goes through 2π). */
   angle: number;
   airborne: boolean;
+  /** Landing this sample: impact strength 0..1 (squash, dust, bounce sound). */
+  land?: number;
   /** Index into geometry.segments. */
   segment: number;
 }

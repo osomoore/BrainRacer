@@ -1,6 +1,6 @@
 /** Panel geometry: segments, ground outline, walls. Pure. */
 import { STUNT, STUNT_GEOM } from '../config';
-import type { PanelGeometry, Panel, Pt, Segment } from '../core/types';
+import type { PanelGeometry, Panel, Pt, Segment, StuntBits } from '../core/types';
 import { FEATURE_GEOM } from './features';
 import { STYLE_GEOM } from './styles';
 
@@ -15,8 +15,8 @@ export function fixedMathLen(panel: Panel): number | undefined {
   if (panel.problem.ask === 'result') return undefined;
   const { eq } = panel.problem;
   const style = STYLE_GEOM[panel.style];
-  // A jump must be flyable for any choice (up to 9 either way), so it always uses the longest span.
-  return panel.style === 'jump' ? style.length(9) : style.length(eq.result - eq.start);
+  // Live ramps keep one length for every choice: the longest the player could pick (up to 9 either way).
+  return Math.max(style.length(eq.result - eq.start), style.length(9));
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -39,7 +39,7 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     const l = top[top.length - 1];
     if (!l || l.x !== p.x || l.y !== p.y) top.push(p);
   };
-  let gaps: [number, number][] = [];
+  const gaps: [number, number][] = [];
 
   let x = originX + STUNT_GEOM.wallThick;
   const flatSeg = (kind: 'entry' | 'exit', len: number, h: number): void => {
@@ -49,22 +49,32 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     x += len;
   };
 
+  const stunts: StuntBits = { loops: [], pads: [], kicks: [], hoops: [], slows: [] };
   flatSeg('entry', STUNT_GEOM.runIn, h0);
   for (const f of panel.features) {
-    const len = FEATURE_GEOM[f].length;
-    segments.push({ kind: 'feature', feature: f, x0: x, x1: x + len, h0, h1: h0 });
-    push({ x, y: y(h0) });
-    push({ x: x + len, y: y(h0) });
-    x += len;
+    const fg = FEATURE_GEOM[f];
+    const segment = segments.length;
+    segments.push({ kind: 'feature', feature: f, x0: x, x1: x + fg.length, h0, h1: h0 });
+    const sh = fg.shape(x, y(h0), unitPx);
+    sh.pts.forEach(push);
+    gaps.push(...sh.gaps);
+    if (sh.loop) stunts.loops.push({ x: sh.loop.x, y: y(h0), r: sh.loop.r, segment });
+    if (sh.pad) stunts.pads.push({ ...sh.pad, y: y(h0), segment });
+    if (sh.kick) stunts.kicks.push({ ...sh.kick, segment });
+    if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
+    for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
+    x += fg.length;
   }
   const len = at.mathLen ?? fixedMathLen(panel) ?? style.length(h1 - h0);
   segments.push({ kind: 'math', x0: x, x1: x + len, h0, h1 });
   const g = style.ground(x, h0, h1, unitPx, groundY, len);
   g.top.forEach(push);
-  gaps = g.gaps;
+  gaps.push(...g.gaps);
+  if (g.kick) stunts.kicks.push({ ...g.kick, segment: segments.length - 1 });
   x += len;
   push({ x, y: y(h1) });
-  flatSeg('exit', panel.style === 'jump' ? 0 : STUNT_GEOM.runOut, h1);
+  // The exit run is the landing platform at the arrival height (every route lands here before the gate).
+  flatSeg('exit', STUNT_GEOM.runOut, h1);
 
   const exitWallX = x;
   return {
@@ -78,5 +88,6 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     segments,
     ground: { top, gaps },
     style: panel.style,
+    stunts,
   };
 }

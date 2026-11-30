@@ -1,7 +1,7 @@
 /** Track generator: a seeded random walk over heights; deterministic for (seed, level). */
 import { Rng } from '../../workshop/core/rng';
 import { STUNT_LEVELS, type LevelSpec } from '../config';
-import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type Track } from '../core/types';
+import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 
 interface Cand { op: Op; operand: number; result: number }
@@ -87,7 +87,13 @@ export function generateTrack(seed: number, level: LevelId): Track {
     // --- theme (stable runs)
     if (spec.themes.length > 1 && i > 0 && rng.chance(0.4)) theme = rng.pick(spec.themes.filter((t) => t !== theme));
 
-    panels.push({ index: i, problem, style: spec.style, features, theme, seed: rng.int(1, 0x7fffffff) });
+    // --- ramp style (weighted)
+    const styleList = Object.entries(spec.styles) as [StyleId, number][];
+    let roll = rng.range(0, styleList.reduce((a, [, w]) => a + w, 0));
+    let style: StyleId = styleList[0][0];
+    for (const [id, w] of styleList) { if (roll < w) { style = id; break; } roll -= w; }
+
+    panels.push({ index: i, problem, style, features, theme, seed: rng.int(1, 0x7fffffff) });
     prevAskMissing = ask !== 'result';
     prevCand = c;
     prevFeatures = features;
