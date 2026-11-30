@@ -10,9 +10,9 @@ import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
+import { STUNT, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { AnswerHud } from '../hud/AnswerHud';
@@ -312,8 +312,8 @@ export class Pane {
     });
   }
 
-  private placement(originX: number): { originX: number; groundY: number; maxHeight: number } {
-    return { originX, groundY: this.groundY, maxHeight: this.track!.maxHeight };
+  private placement(originX: number): { originX: number; groundY: number; maxHeight: number; minHeight: number } {
+    return { originX, groundY: this.groundY, maxHeight: this.track!.maxHeight, minHeight: this.track!.minHeight };
   }
 
   /** Ramp delta panel i is drawn/driven with (solved, live current, or the unset next one). */
@@ -346,6 +346,12 @@ export class Pane {
     for (const v of this.views) this.dropView(v);
     for (const b of this.backdrops) b.destroy();
     this.geoms = []; this.views = []; this.backdrops = [];
+  }
+
+  /** The car waiting on panel i's entry flat, rolling off at the slowest speed (GO on a panel after the first). */
+  private restState(i: number): CarState {
+    const p = this.startOf(i);
+    return { x: p.x, y: p.y, vx: STUNT_GEOM.minSpeed, vy: 0, angle: 0, airborne: false, speed: STUNT_GEOM.minSpeed };
   }
 
   /** First sample position of panel i (where the car waits / rebuilds). */
@@ -416,17 +422,19 @@ export class Pane {
     if (from === 'all' && this.flow.index === 0) from = 'panel';
     this.flow = launch(this.flow, from);
     this.ensureBuilt(this.flow.index + 1);
-    // Plan the legs: each starts with the speed the previous one carried through its gate.
+    // Plan the legs: the first starts where the car waits; each next one starts from the exact state the previous
+    // one handed over at the shared gate (in the air), so the car never moves backward between panels.
     this.legs = [];
-    let t0 = 0, speed: number | undefined;
+    let t0 = 0;
+    let state: CarState | undefined = this.flow.legs[0].index > 0 ? this.restState(this.flow.legs[0].index) : undefined;
+    const lastPanel = this.flow.track.panels.length - 1;
     for (const leg of this.flow.legs) {
       const g = this.geoms[leg.index];
-      const plan = simulate(g, leg.outcome, { startSpeed: speed });
+      const plan = simulate(g, leg.outcome, { startState: state, final: leg.index === lastPanel });
       this.legs.push({ index: leg.index, plan, t0, passed: false, bonus: leg.bonus });
       t0 += plan.duration;
-      const s = plan.samples, n = s.length;
-      speed = n > 1 ? Math.hypot(s[n - 1].x - s[n - 2].x, s[n - 1].y - s[n - 2].y) / Math.max(1e-6, s[n - 1].t - s[n - 2].t) : undefined;
-      if (!leg.outcome.pass) break;
+      state = plan.exit;
+      if (!leg.outcome.pass || !state) break;
     }
     this.runEnd = t0;
     this.runT = 0;
@@ -490,7 +498,10 @@ export class Pane {
     const geom = this.geoms[leg.index];
     const view = this.views[leg.index];
     const lt = this.runT - leg.t0;
-    const i = Math.min(plan.samples.length - 1, Math.floor(lt * (plan.samples.length - 1) / Math.max(1e-6, plan.duration)));
+    // Samples are not evenly spaced in time (take-offs and touchdowns add one): find the last one at or before lt.
+    let lo = 0, hi = plan.samples.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (plan.samples[m].t <= lt) lo = m; else hi = m - 1; }
+    const i = lo;
     const s = plan.samples[i];
     this.car.pose(s);
     // Feed every sample since the last frame to the feature views (landings between frames still puff).
@@ -582,12 +593,12 @@ export class Pane {
     });
   }
 
-  /** Where crash debris lands: the ground under the impact, or the pit floor under a gate jump. */
+  /** Where crash debris lands: the ground in front of the gate (under the gate jump's flight). */
   private debrisFloor(i: number, impactY: number): number {
     const g = this.geoms[i];
-    const ys = g.ground.top.filter((p) => p.x >= g.exitWallX - 400 && p.x <= g.exitWallX + 400).map((p) => p.y);
+    const ys = g.ground.top.filter((p) => p.x >= g.exitWallX - 400 && p.x <= g.exitWallX).map((p) => p.y);
     const below = ys.length ? Math.max(...ys) : impactY;
-    return g.style === 'gatejump' ? below + STUNT_PLAY.pitFloor : Math.max(impactY, Math.min(below, impactY + 2 * g.unitPx));
+    return Math.max(impactY, Math.min(below, impactY + 3 * g.unitPx));
   }
 
   private finish(): void {
