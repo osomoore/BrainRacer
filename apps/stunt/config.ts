@@ -2,6 +2,7 @@
  * Math Stunt Racer tunables. Each package ADDS keys in its own section only (docs/STUNT.md package map).
  */
 import type { AskKind, FeatureId, LevelId, Op, StyleId, ThemeId } from './core/types';
+// StyleId stays imported for the S1 section below.
 
 // --- orchestrator ------------------------------------------------------------------------------
 export const STUNT = {
@@ -23,32 +24,36 @@ export const STUNT = {
 } as const;
 
 export interface LevelSpec {
-  /** Highest ruler height (9 or 19: every tens/ones combination is valid). */
+  /** Number range for every value of every equation (start, operand, result). Zero never appears. */
+  minHeight: number;
   maxHeight: number;
-  operand: readonly [number, number];
   ops: readonly Op[];
-  /** Ramp styles picked per panel (weights). */
-  styles: Readonly<Partial<Record<StyleId, number>>>;
   /** Relative weights of what is asked. */
   asks: Readonly<Partial<Record<AskKind, number>>>;
-  /** Features per panel [min, max]. */
-  features: readonly [number, number];
+  /**
+   * Mid / Advanced: at least two of the three values lie in this band, and the start or the result always does.
+   * null = no band rule.
+   */
+  band: readonly [number, number] | null;
+  /** Math-neutral tricks per panel (exactly; narrow panes ask the generator for `tricksNarrow`). */
+  tricks: number;
+  tricksNarrow: number;
   featurePool: readonly FeatureId[];
   panels: number;
   themes: readonly ThemeId[];
+  /** Display name. */
+  label: string;
 }
 
 const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
 
 export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
-  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 7],
-    featurePool: ['hill', 'dip', 'loop', 'water', 'bounce', 'snow', 'bumps', 'kicker'], panels: 5, themes: ['toyroom'] },
-  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 1 }, features: [2, 7],
-    featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
-  medium: { maxHeight: 19, operand: [1, 9], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 3, operator: 0.5, operand: 0.5 },
-    features: [2, 7], featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
-  hard: { maxHeight: 19, operand: [2, 9], ops: ['+', '-'], styles: { gatejump: 1 }, asks: { result: 3, operator: 1, operand: 1 },
-    features: [2, 7], featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
+  starting: { label: 'Starting Stunts', minHeight: 1, maxHeight: 10, ops: ['+', '-'], asks: { result: 1 }, band: null,
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
+  mid: { label: 'Mid Math', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { result: 1 }, band: [10, 20],
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
+  advanced: { label: 'Advanced Tricks', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { operand: 1 }, band: [10, 20],
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------

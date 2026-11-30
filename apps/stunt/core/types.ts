@@ -8,8 +8,9 @@
 
 // ------------------------------------------------------------------ levels and problems
 
-export type LevelId = 'starter' | 'easy' | 'medium' | 'hard';
-export const LEVEL_IDS: readonly LevelId[] = ['starter', 'easy', 'medium', 'hard'];
+/** Starting Stunts (1–10, find the result), Mid Math (1–20, result), Advanced Tricks (1–20, find the operand). */
+export type LevelId = 'starting' | 'mid' | 'advanced';
+export const LEVEL_IDS: readonly LevelId[] = ['starting', 'mid', 'advanced'];
 
 export type Op = '+' | '-';
 
@@ -21,6 +22,7 @@ export interface Equation { start: number; op: Op; operand: number; result: numb
  * are added there; renderers switch on `kind` and fall back gracefully.
  */
 export type AskKind = 'result' | 'operator' | 'operand';
+// 'operator' stays in the registry for later; no level asks it today.
 
 /** A player's current answer. Number answers are entered digit by digit (see NumberEntry). */
 export type Answer =
@@ -48,6 +50,7 @@ export interface Outcome {
 }
 
 // ------------------------------------------------------------------ place-value number entry
+// Kept for later (bigger numbers). Gameplay today steps the answer by one (logic/numberEntry.ts `stepNumber`).
 
 /** Index 0 = ones, 1 = tens. */
 export type Place = 0 | 1;
@@ -68,8 +71,13 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
 // ------------------------------------------------------------------ track
 
 /** Ramp style registry key (logic/styles.ts). Extensible: add new ids there. */
-/** `curve` = smooth S-ramp (default), `jump` = kicker + air to the exit platform; `stairs`/`ramp` = legacy looks. */
-export type StyleId = 'curve' | 'jump' | 'gatejump' | 'stairs' | 'ramp';
+/**
+ * Math TRANSITION styles (start height -> result height, placed between tricks). `curve` = gentle S-ramp (small
+ * changes); `jump` = launch kicker, flight, landing ramp on the new level (up: launch ramp; down: small lip, drop-off
+ * and catch ramp); `booster` = speed strip + steep ramp up; `bouncer` = bounce pad up onto a ledge.
+ * `gatejump`, `stairs`, `ramp` are legacy (dev scenes only). The end-gate jump is NOT a style: every panel has one.
+ */
+export type StyleId = 'curve' | 'jump' | 'booster' | 'bouncer' | 'gatejump' | 'stairs' | 'ramp';
 
 /** Math-neutral stunt feature registry key (logic/features.ts). */
 export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker';
@@ -80,9 +88,13 @@ export type ThemeId = 'toyroom' | 'desert' | 'snowpeak' | 'beach' | 'night';
 export interface Panel {
   index: number;
   problem: Problem;
+  /** Style of the math transition. */
   style: StyleId;
-  /** In driving order, all before the math ramp. Each starts and ends at the same height. */
+  /** Math-neutral tricks in driving order (3; 2 on narrow panes). Each starts and ends at the same height. */
   features: readonly FeatureId[];
+  /** How many tricks come before the math transition (0..features.length): the transition sits between tricks. */
+  mathAt: number;
+  /** Same for every panel of a track. */
   theme: ThemeId;
   /** Seed for cosmetic variation inside the panel. */
   seed: number;
@@ -91,13 +103,22 @@ export interface Panel {
 export interface Track {
   seed: number;
   level: LevelId;
-  /** Highest ruler height on this track (9 or 19). */
+  /** Tricks per panel the track was generated with (3, or 2 for narrow panes). (seed, level, tricks) rebuild it. */
+  tricks: number;
+  /** Lowest / highest height on this track (1 and 10 or 20). Zero never appears. */
+  minHeight: number;
   maxHeight: number;
+  theme: ThemeId;
   panels: readonly Panel[];
 }
 
 // ------------------------------------------------------------------ geometry
 
+/**
+ * `entry` = flat at the start height right after the entry gate (on panels after the first it is where the car lands
+ * from the previous gate jump); `feature` = a trick; `math` = the transition; `exit` = flat at the arrival height
+ * plus the gate kicker, ending at the exit gate.
+ */
 export type SegmentKind = 'entry' | 'feature' | 'math' | 'exit';
 
 /** One stretch of a panel, left to right. x in world px; heights in units. */
@@ -150,8 +171,10 @@ export interface PanelGeometry {
   ground: GroundShape;
   style: StyleId;
   stunts: StuntBits;
-  /** Where the next panel's entry wall goes: the exit wall itself, or past the landing bowl after a gate jump. */
+  /** Where the next panel starts. Gates are shared: this is the exit wall (the next panel's entry wall). */
   nextOriginX: number;
+  /** The gate jump at the end (every panel): kicker lip and where the flight crosses the gate. */
+  gate?: { lipX: number; lipY: number; vx: number; vy: number };
 }
 
 // ------------------------------------------------------------------ run plan
@@ -186,13 +209,30 @@ export interface ViewFrame { zoom: number; centerX: number; centerY: number }
 
 // ------------------------------------------------------------------ save
 
+/** The last finished track (one slot): rebuilt with generateTrack(seed, level, tricks), driven with `answers`. */
+export interface CompletedTrack {
+  level: LevelId;
+  seed: number;
+  tricks: number;
+  answers: Answer[];
+}
+
+/** Save v2 (v1 saves are wiped: early beta). */
 export interface StuntPlayerSave {
-  version: 1;
+  version: 2;
   stars: number;
   level: LevelId;
-  /** Unlocked Race Shop variant ids (cosmetic). */
+  /** Vehicle bodies owned (Race Shop `body.*` ids): van at start, sports car after a Mid Math track, pickup
+   *  (`body.truck`) after an Advanced Tricks track. */
+  vehicles: string[];
+  /** Body being driven (one of `vehicles`). */
+  vehicle: string;
+  /** Unlocked visible cosmetic Race Shop variant ids (shared by every vehicle). Never bodies or invisible parts. */
   unlocked: string[];
-  /** The car the player drives: aspect id -> variant id (Race Shop ids). */
+  /** Equipped cosmetics: aspect id -> variant id (Race Shop ids, no `body`, `size` is always medium). */
   car: Record<string, string>;
   tracksDone: number;
+  /** Tracks finished per level. */
+  completed: Partial<Record<LevelId, number>>;
+  lastTrack: CompletedTrack | null;
 }
