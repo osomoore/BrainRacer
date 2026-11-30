@@ -23,13 +23,23 @@ branch codex/e1 (not merged).
 - Fixed unlock order:
   - Race Shop: wheels, engine, paint, size, springs, body, gears, bumpers, shape, extra
   - Dino Lab: color, teeth, body, size, claws, tail, head, legs, move, extra
-- A newly unlocked aspect gives **one free variant** (its first starter). Every other variant must be bought.
+- A newly unlocked aspect comes with its first starter (the default part, already on every build) and **one free purchase** (see Station welcome). Every other variant must be bought.
 - **Prices (chosen 2026-11-29 after the E1 simulation):**
   - Aspects the level starts with: each aspect's buyable variants cost **2, 4, 8, 12, 16 …** (+4 after the 8).
   - Aspects unlocked later: first variant free, the rest cost **8, 12, 16 …**.
-- **A newly unlocked aspect is featured in the next challenge dealt** (same mechanism as featured starter parts),
-  so the kid uses it right away (decided 2026-11-29; the sim showed 50–100 wins before first use otherwise).
-  The board rule still applies: a ready card comes first when the board has none.
+- **Station welcome (decided 2026-11-30, replaces the earlier "featured default part" card).** The old welcome card
+  asked for the station's default part, which every build already wears, so it was a free win (300 of 300 openings
+  per shop in the simulation). Now, when a set of ten opens a station:
+  1. A popup says the station is open and names the free part.
+  2. **One** part there costs 0 coins until bought: the first shop offer that has a fitting welcome challenge,
+     else the other offer. The other offer keeps its normal price. It is one specific part, never the player's choice.
+  3. A **real welcome challenge** (not a practice card) goes straight into the slot the won card left, skipping the
+     usual board-mix check. It can be won with the parts the player owns plus the free part, it cannot be won
+     without the free part, and among such challenges it needs the **fewest other changes** to the current build
+     (ideally none); ties prefer a facet whose hint station is the new station. It changes at least one station
+     from the last win by construction (the free part), which meets the "never 0 changes" rule.
+  4. Only if no real challenge fits either offer: a practice card for the free part (never for the default part).
+  5. The free price and the welcome card stay until used. Nothing is given retroactively to stations opened earlier.
 - The Starter/Easy price bump (WS_STARTER_PRICE_ASPECTS) goes away; gating replaces it.
 - **The starting count is fixed when the workshop starts** (from the reading level at that moment). Changing the
   reading level afterwards (decided 2026-11-29) changes wording and challenge difficulty only. It never adds aspects

@@ -469,5 +469,21 @@ User design (2026-11-24): today Easy challenge text is a flat "Pick the X" / "Ge
 
 Writing quality matters most: kids 5–9, natural, fun, the hint is obvious but not a command. Use the top model for the writing and lower-tier helpers for wiring and tests.
 
+## P4 — Station welcome: free part and welcome challenge (logic) · `OPEN`
+
+**Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-station-welcome`, branch `feature/ws-station-welcome`. No dev server needed.
+**Scope:** `apps/workshop/logic/**` (board, shop, affordability, practice, aspects, save, simulate), `apps/workshop/core/types.ts` (add the save field only), `apps/workshop/config.ts`, a report script under `scripts/` or `apps/workshop/dev/`, tests, `docs/WORKSHOP_PROGRESSION.md` (only if behavior differs from the spec). **Not in scope:** screens, popup, shop UI, wording files (job P5 does the UI; Claude and the user write the wording).
+
+Design: `docs/WORKSHOP_PROGRESSION.md` → "Station welcome". Background: today `nextFeatured` in `logic/board.ts` (~L200-221) deals a practice card for the opened station's default part, which the build already wears, so it is always an instant win.
+
+1. **Free part.** When an aspect opens (`unlockAspectForWin` → `pendingAspects`), pick the free part F from that station's current shop offers (`shopOffers`), cheapest first: the first offer for which step 2 finds a real challenge, else the cheapest offer. Store it in the save (e.g. `freeParts: Partial<Record<AspectId, VariantId>>`; normalize missing to `{}` in `logic/save.ts`; no migration of old cards). `priceOf` / `shopOffers` / `purchaseRoutes` / affordability treat F as price 0 until bought; buying F costs 0 and clears the entry. The other offer keeps its normal price.
+2. **Welcome challenge.** Search real challenges (authored starters that fit, plus the generator; not practice) for one that: passes with owned ∪ {F}; does not pass without F (every solution uses F); needs the fewest changed aspects vs the current build other than F's aspect (target 0); tie-break: a facet whose `hintAspect` is the new station; then the generator's usual ranking. Respect the visibility and hint rules (`assertBoard` in `board.test.ts`) and use seeded `Rng` only. Put it in the slot vacated by the won card, bypassing the board-mix category check (it is type 2, needs a purchase, even at cost 0). If affordability reports it as "ready" because F costs 0, that is fine; keep the board's other invariants passing.
+3. **Fallback:** if neither offer has a real challenge, deal `makePracticeChallenge` for F (never the default part). Remove the old default-part welcome path.
+4. **Simulation report** (a script, not a test; e.g. `npm run ws:sim-welcome` via `tsx`): both shops × reading levels 1-3 × 20 seeds × 60 wins, always playing the ready card and buying the cheapest affordable part (same loop as `shopper` in `board.test.ts`). Print per station: openings, real vs fallback welcome, distribution of extra changes needed (0 / 1 / 2 / 3+), which offer was free, and confirm that 0 welcome cards pass before F is equipped. Paste the output in your final report.
+5. **Tests:** play through an opening: F priced 0 and the other offer not; the welcome card fails before buying and equipping F and passes after; buying F costs 0 and clears it; a save round-trip keeps `freeParts`; the fallback path is covered; existing board tests updated, not weakened. Bump `CHALLENGE_RULES_VERSION` only if old boards must re-deal (say why).
+6. Expose what P5 needs as plain data (e.g. on the `recordWin` outcome: `openedStation: { aspect, freePart }`). No UI.
+
+Checks: `npm run typecheck`, `npm test`. No e2e. Follow the AGENTS.md budget rules. Commit once on the branch if git allows; otherwise leave the work uncommitted and say so.
+
 ## Done
 - C1 · `DONE (codex/c1)`
