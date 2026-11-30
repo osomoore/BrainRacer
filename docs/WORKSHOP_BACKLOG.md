@@ -10,6 +10,8 @@ Open work not yet turned into Codex jobs. When an item becomes a job, move it to
   needs a card the player can win now; with only default parts owned there is nothing to swap, so it deals a
   Fun Run every time. Before P6 the same loop dealt free-win default-part practice cards. Live on the web and in
   the 1.0.1 (build 2) store build: don't upload 1.0.1 until fixed.
+  **Decided 2026-11-30:** new games start owning **Mud Tires** (Race Shop) and **Green** skin (Dino Lab), and the car
+  starts **without the Roof Rack**.
   Proposed fix (user's idea plus one rule): Fun Run only as the very first card of a game; and start each game
   owning a few non-default parts (e.g. the second starter at two or three stations), so real ready challenges
   and swaps exist from the first board. Needs a decision on which parts and how many, then a simulation.
@@ -26,6 +28,10 @@ Open work not yet turned into Codex jobs. When an item becomes a job, move it to
 - **Sweet fruit animation:** the fruit hangs far from the branch it should hang from. Move the fruit onto the
   branch and make its effects come from that spot.
 - **Car workshop room:** the character with the hat has the top of the hat clipped off.
+- **Snack on a branch animation (failure):** after a failed try the fruit falls on the dino's head, which doesn't
+  make sense (then it would have the fruit). On a miss the fruit should stay on the branch.
+- **Snowman in the run animation:** the car drives past with the snowman drawn behind it but his hat drawn on top
+  of the car. Draw the hat at the snowman's depth.
 
 ### Screens and play
 - **In progress (2026-11-24):** buy popup + result buttons (pkg/ws-shopflow), springs higher (pkg/ws-springs), challenge view
