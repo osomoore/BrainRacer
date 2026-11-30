@@ -73,6 +73,21 @@ export const STUNT_GEOM = {
   passRunOn: 420,
   /** Jump gravity (px/s^2). */
   gravity: 1800,
+  /** Jump style: extra math-segment length per unit of |delta| (px) so big jumps stay flyable. */
+  jumpExtraPerUnit: 110,
+  /** Jump kicker tilt limits (deg) and how far the arc's apex rises above the higher end (px). */
+  jumpKickerMinDeg: 14,
+  jumpKickerMaxDeg: 50,
+  jumpApexUp: 60,
+  jumpApexDown: 110,
+  /** Hoops feature: hop height (px). */
+  hoopHop: 80,
+  /** Tiny suspension bob (px) for the flat features. */
+  featureBob: { loop: 0, snow: 0, water: 4, hoops: 0, mud: 3 } as Readonly<Record<FeatureId, number>>,
+  /** Ramp style: fraction of the length used to round each end. */
+  rampEase: 0.12,
+  /** Camera follow look-ahead (fraction of the visible width). */
+  followLead: 0.15,
 } as const;
 
 export const STUNT_CAMERA = {

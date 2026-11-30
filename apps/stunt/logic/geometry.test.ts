@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { STUNT, STUNT_GEOM } from '../config';
+import { LEVEL_IDS } from '../core/types';
+import { generateTrack } from './generator';
+import { panelGeometry } from './geometry';
+import { FEATURE_GEOM } from './features';
+import { PROBLEM_KINDS } from './problems';
+
+const at = { originX: 1000, groundY: 3000, maxHeight: 19 };
+
+describe('panelGeometry', () => {
+  for (const level of LEVEL_IDS) {
+    it(`${level}: segments are contiguous, walls and heights consistent`, () => {
+      for (let seed = 1; seed <= 40; seed++) {
+        const t = generateTrack(seed, level);
+        for (const p of t.panels) {
+          const k = PROBLEM_KINDS[p.problem.ask];
+          for (const ans of [k.correct(p.problem), p.problem.initial]) {
+            const o = k.evaluate(p.problem, ans);
+            const g = panelGeometry(p, o.rampDelta, { ...at, maxHeight: t.maxHeight });
+            const s = g.segments;
+            expect(s[0].kind).toBe('entry');
+            expect(s[0].x0).toBe(g.entryWallX + g.wallThick);
+            expect(s[0].x1 - s[0].x0).toBe(STUNT_GEOM.runIn);
+            expect(s.filter((x) => x.kind === 'math').length).toBe(1);
+            expect(s[s.length - 1].kind).toBe('exit');
+            for (let i = 1; i < s.length; i++) {
+              expect(s[i].x0).toBe(s[i - 1].x1);
+              expect(s[i].h0).toBe(s[i - 1].h1);
+            }
+            s.filter((x) => x.kind === 'feature').forEach((f, i) => {
+              expect(f.feature).toBe(p.features[i]);
+              expect(f.h0).toBe(f.h1);
+              expect(f.x1 - f.x0).toBe(FEATURE_GEOM[f.feature!].length);
+            });
+            const exit = s[s.length - 1];
+            expect(exit.x1).toBe(g.exitWallX);
+            expect(exit.x1 - exit.x0).toBe(p.style === 'jump' ? 0 : STUNT_GEOM.runOut);
+            expect(g.width).toBe(g.exitWallX + g.wallThick - g.originX);
+            expect(g.openingPx).toBe(STUNT.openingUnits * STUNT.unitPx);
+            for (const seg of s) {
+              expect(seg.h0).toBeGreaterThanOrEqual(0);
+              expect(seg.h1).toBeLessThanOrEqual(t.maxHeight);
+            }
+            for (let i = 1; i < g.ground.top.length; i++) expect(g.ground.top[i].x).toBeGreaterThanOrEqual(g.ground.top[i - 1].x);
+            expect(g.ground.top[0].x).toBe(s[0].x0);
+          }
+        }
+      }
+    });
+  }
+  it('clamps drawing to 0..maxHeight', () => {
+    const t = generateTrack(3, 'easy');
+    const g = panelGeometry(t.panels[0], 50, { ...at, maxHeight: 9 });
+    expect(g.segments.find((x) => x.kind === 'math')!.h1).toBe(9);
+    const g2 = panelGeometry(t.panels[0], -50, { ...at, maxHeight: 9 });
+    expect(g2.segments.find((x) => x.kind === 'math')!.h1).toBe(0);
+  });
+});
