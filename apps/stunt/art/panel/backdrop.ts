@@ -1,4 +1,5 @@
 /** Backdrop: sky (stretched gradient or wallpaper tile), a far band tile at the horizon, and seeded scattered props. */
+import type Phaser from 'phaser';
 import { STUNT_ART } from '../../config';
 import { DEPTH, type BuildBackdrop } from '../../core/runtime';
 import { stuntTexture } from '../paint/painted';
@@ -25,6 +26,7 @@ export const buildBackdrop: BuildBackdrop = (scene, theme, geom, seed) => {
   far.tilePositionX = x0;
   objs.push(far);
 
+  const tweens: Phaser.Tweens.Tween[] = [];
   const rnd = mulberry32(seed * 7919 + 13);
   const n = Math.min(MAX_PROPS, Math.round((w * h) / (720 * 720)));
   let rareUsed = 0;
@@ -35,8 +37,15 @@ export const buildBackdrop: BuildBackdrop = (scene, theme, geom, seed) => {
     const key = stuntTexture(scene, K.props[theme][pi]);
     const sc = 0.8 + rnd() * 1.1;
     const x = x0 + rnd() * w, y = yTop + 60 + rnd() * (geom.groundY - yTop - 160);
-    objs.push(scene.add.image(x, y, key).setScale(sc).setAlpha(PROP_ALPHA).setAngle(-10 + rnd() * 20).setDepth(DEPTH.backdrop + 2));
+    const im = scene.add.image(x, y, key).setScale(sc).setAlpha(PROP_ALPHA).setAngle(-10 + rnd() * 20).setDepth(DEPTH.backdrop + 2);
+    objs.push(im);
+    // Cheap life: tweens only (no per-frame code). Sun spins, night props twinkle, clouds drift, the rest bob and sway.
+    const dur = 1800 + rnd() * 1600, bob = A.party.bobPx;
+    if (theme === 'desert' && pi === 2) tweens.push(scene.tweens.add({ targets: im, angle: im.angle + 360, duration: 26000, repeat: -1 }));
+    else if (theme === 'night') tweens.push(scene.tweens.add({ targets: im, alpha: { from: PROP_ALPHA * 0.5, to: PROP_ALPHA * 1.3 }, duration: dur, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+    else if (pi === 2 && (theme === 'snowpeak' || theme === 'beach')) tweens.push(scene.tweens.add({ targets: im, x: x + 90, duration: 7000 + rnd() * 3000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+    else tweens.push(scene.tweens.add({ targets: im, y: y - bob, angle: im.angle + 6, duration: dur, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
   }
   void PROP_SIZE;
-  return { destroy() { objs.forEach((o) => o.destroy()); } };
+  return { destroy() { tweens.forEach((t) => t.remove()); objs.forEach((o) => o.destroy()); } };
 };

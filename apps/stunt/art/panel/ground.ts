@@ -11,6 +11,7 @@ import type { PanelGeometry, Pt } from '../../core/types';
 import { STUNT_ART } from '../../config';
 import { K } from '../textures';
 import { stuntSource, stuntTexture } from '../paint/painted';
+import { crestsIn, kickerIn } from './spans';
 import { chunks, clipPolyline, extendPolyline, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, treads, walkPolyline, yOnPolyline } from './geom';
 
 type Obj = Phaser.GameObjects.GameObject;
@@ -51,6 +52,13 @@ export class GroundArt {
     const stairSpans: [number, number][] = stairs ? mathSegs.map((m) => [m.x0 - 1, m.x1 + 1]) : [];
     const treadList = stairs ? mathSegs.flatMap((g) => treads(top, g.x0, g.x1)) : [];
     const kicks = geom.stunts.kicks.map((k) => [k.x0, k.x1] as [number, number]);
+    // Dressed feature shapes read back from the ground itself: kicker ramps (striped like the gap kicker) and whoop crests (checker).
+    const crests: [number, number][] = [];
+    for (const seg of geom.segments) {
+      if (seg.kind !== 'feature') continue;
+      if (seg.feature === 'kicker') { const k = kickerIn(geom, seg); if (k) kicks.push([k.x0, k.x1]); }
+      if (seg.feature === 'bumps') for (const c of crestsIn(geom, seg)) crests.push([c.x0, c.x1]);
+    }
     const mathSpans = mathSegs.map((m) => [m.x0, m.x1] as [number, number]);
     const dirt = stuntSource(s, K.ground.dirt), strip = stuntSource(s, K.ground.strip);
     const stepA = stuntSource(s, K.step.a), stepB = stuntSource(s, K.step.b);
@@ -121,6 +129,26 @@ export class GroundArt {
           });
           for (const d of [0, T]) {
             const edge = offsetPolyline(kp, d);
+            g.beginPath(); edge.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+            g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#1b1b3a'; g.stroke();
+          }
+        }
+        // whoop crests: black / white checker across the strip (two rows)
+        for (const [cx0, cx1] of crests) {
+          if (cx1 < a - 40 || cx0 > b + 40) continue;
+          const cp = clipPolyline(top, cx0, cx1);
+          const cell = A.checkerCell;
+          walkPolyline(cp, cell).forEach((p, i) => {
+            if (p.x < a - 40 || p.x > b + 40) return;
+            g.save(); g.translate(p.x, p.y); g.rotate(p.ang);
+            for (let row = 0; row < 2; row++) {
+              g.fillStyle = (i + row) % 2 ? '#ffffff' : '#1b1b3a';
+              g.fillRect(0, row * T / 2, cell + 1, T / 2);
+            }
+            g.restore();
+          });
+          for (const d of [0, T]) {
+            const edge = offsetPolyline(cp, d);
             g.beginPath(); edge.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
             g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#1b1b3a'; g.stroke();
           }

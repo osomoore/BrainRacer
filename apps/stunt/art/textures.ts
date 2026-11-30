@@ -8,7 +8,7 @@
  * Geometry (where pieces go, ruler ticks, numbers, ramp label text) stays in code on top of the textures.
  */
 import type { ThemeId } from '../core/types';
-import { drawCone, drawFlag, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawMudBack, drawMudFront, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBack, drawWaterFront, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
+import { drawCone, drawFlag, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawBunting, drawMudBody, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBody, drawWaterWave, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
 import * as P from './paint/drawPanel';
 import { FAR_SIZE, PROP_NAMES, PROP_SIZE, SKY_SIZE, SKY_TILED, THEME_IDS, drawFar, drawProps, drawSky } from './paint/drawThemes';
 import type { DrawFn } from './paint/kit';
@@ -77,6 +77,8 @@ const fx = {
   flake: add('fx', 'flake', 'shape', 32, 32, 'soft white snow flake', P.drawFxFlake),
   drop: add('fx', 'drop', 'shape', 32, 48, 'white water droplet', P.drawFxDrop),
   blob: add('fx', 'blob', 'shape', 48, 48, 'white splat blob', P.drawFxBlob),
+  streak: add('fx', 'streak', 'shape', 96, 16, 'white speed streak line', P.drawFxStreak),
+  paper: add('fx', 'paper', 'shape', 24, 16, 'tiny white confetti paper strip', P.drawFxPaper),
   ring: add('fx', 'ring', 'shape', 128, 64, 'white ripple ring seen from the side', P.drawFxRing),
 };
 
@@ -86,10 +88,9 @@ const feat = {
   loopFront: add('loop', 'front', 'shape', LOOP_TEX.w, LOOP_TEX.h, 'transparent glass tube front of a toy loop-the-loop, glossy highlights', drawLoopFront),
   snowBack: add('snow', 'back', 'shape', 480, 150, 'tall fluffy snow drift', drawSnowBack),
   snowFront: add('snow', 'front', 'shape', 480, 110, 'low fluffy snow drift front', drawSnowFront),
-  waterBack: add('water', 'back', 'shape', 480, 120, 'blue water puddle back with ripples', drawWaterBack),
-  waterFront: add('water', 'front', 'shape', 480, 90, 'translucent blue water puddle front with white wave crest', drawWaterFront),
-  mudBack: add('mud', 'back', 'shape', 440, 110, 'brown mud pit with bubbles', drawMudBack),
-  mudFront: add('mud', 'front', 'shape', 440, 80, 'brown mud pit front lip with bubbles', drawMudFront),
+  waterBody: add('water', 'body', 'tile', 128, 128, 'translucent blue water with soft light streaks and bubbles', drawWaterBody),
+  waterWave: add('water', 'wave', 'tile', 128, 24, 'row of white wave crests on a transparent background', drawWaterWave),
+  mudBody: add('mud', 'body', 'tile', 128, 128, 'glossy brown mud with swirls and bubbles', drawMudBody),
   hoopBack: add('hoops', 'back', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'colorful circus jump hoop with star burst rim, side view', drawHoopBack),
   hoopFront: add('hoops', 'front', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'near half of a colorful circus hoop with stars', drawHoopFront),
   padBase: add('bounce', 'base', 'shape', 192, 80, 'toy trampoline spring box sunk into a race track, three silver coil springs inside a dark box with an orange rim', drawPadBase),
@@ -97,6 +98,7 @@ const feat = {
   padArrow: add('bounce', 'arrow', 'shape', 56, 56, 'yellow double chevron arrow pointing up', drawPadArrow),
 };
 const deco = {
+  bunting: add('deco', 'bunting', 'shape', 128, 56, 'one section of party bunting: a sagging string with three colorful triangle flags', drawBunting),
   flag: add('deco', 'flag', 'shape', 64, 128, 'red and yellow pennant flag on a white pole with a small round base', drawFlag),
   cone: add('deco', 'cone', 'shape', 64, 64, 'orange traffic cone with a white band', drawCone),
   sign: add('deco', 'sign', 'shape', 96, 128, 'blue road sign on a post with a big white arrow pointing right', drawSign),

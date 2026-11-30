@@ -38,17 +38,17 @@ export interface LevelSpec {
   themes: readonly ThemeId[];
 }
 
-const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud'];
+const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
 
 export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
-  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 3],
-    featurePool: ['hill', 'dip', 'loop', 'water', 'bounce', 'snow'], panels: 4, themes: ['toyroom'] },
-  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 3],
+  starter: { maxHeight: 9, operand: [1, 3], ops: ['+'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 5],
+    featurePool: ['hill', 'dip', 'loop', 'water', 'bounce', 'snow', 'bumps', 'kicker'], panels: 4, themes: ['toyroom'] },
+  easy: { maxHeight: 9, operand: [1, 5], ops: ['+', '-'], styles: { curve: 1 }, asks: { result: 1 }, features: [2, 5],
     featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
   medium: { maxHeight: 19, operand: [1, 9], ops: ['+', '-'], styles: { curve: 3, jump: 1 }, asks: { result: 3, operator: 0.5, operand: 0.5 },
-    features: [2, 4], featurePool: ALL_FUN, panels: 6, themes: ['desert', 'snowpeak', 'beach'] },
+    features: [2, 5], featurePool: ALL_FUN, panels: 6, themes: ['desert', 'snowpeak', 'beach'] },
   hard: { maxHeight: 19, operand: [2, 9], ops: ['+', '-'], styles: { jump: 2, curve: 1 }, asks: { result: 3, operator: 1, operand: 1 },
-    features: [3, 4], featurePool: ALL_FUN, panels: 8, themes: ['desert', 'snowpeak', 'night'] },
+    features: [2, 5], featurePool: ALL_FUN, panels: 8, themes: ['desert', 'snowpeak', 'night'] },
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------
@@ -56,42 +56,51 @@ export const STUNT_GEOM = {
   /** Wall thickness (px). */
   wallThick: 60,
   /** Flat run after the entry wall / before the exit wall (px). The exit run is the landing platform. */
-  runIn: 340,
-  runOut: 820,
+  runIn: 200,
+  runOut: 560,
+  /** Target panel width (px, walls included): the generator packs features into what is left. */
+  panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 780, snow: 600, water: 600, hoops: 980, mud: 560, hill: 900, dip: 860, gap: 1500, bounce: 1550 } as Readonly<Record<FeatureId, number>>,
+  featureLen: { loop: 560, snow: 420, water: 520, hoops: 760, mud: 520, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
-  loopRadius: 190,
-  loopAt: 0.55,
+  loopRadius: 170,
+  loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
-  hillUnits: 1.9,
-  dipUnits: 1.7,
+  hillUnits: 1.6,
+  dipUnits: 1.5,
+  /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
+  hillKick: 300, launchLead: 40, launchTail: 180,
+  /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
+  bumpCount: 3, bumpUnits: 0.75,
+  kickLen: 200, kickUnits: 0.95,
+  /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
+  poolUnits: 0.75, poolEdge: 80, poolExit: 200,
   /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
-  gapKicker: 280, gapKickerUnits: 0.9, gapLen: 420, gapLand: 300,
+  gapKicker: 220, gapKickerUnits: 0.85, gapLen: 270, gapLand: 220,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
-  padAt: 0.12, padLen: 150, padVy: 1150,
+  padAt: 0.08, padLen: 140, padVy: 980, padVx: 0.62,
   /** Hoops: small kicker then flight through the hoops at a fixed lip speed. */
-  hoopKicker: 230, hoopKickerUnits: 0.55, hoopSpeed: 1350,
+  hoopKicker: 200, hoopKickerUnits: 0.55, hoopSpeed: 1300,
   /** Curve style: smooth S-ramp length. */
-  curvePerUnit: 130, curveMin: 560,
+  curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
   mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130 } as Readonly<Record<StyleId, number>>,
   mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
-  jumpKicker: 240, jumpGapBase: 440, jumpGapPerUnit: 45, jumpLandFrac: 0.3,
-  jumpMinDeg: 16, jumpMaxDeg: 64, jumpClear: 200, jumpClearPerPx: 0.28,
+  jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
+  jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
-  cruise: 1250, accel: 2600, minSpeed: 520, slopeGain: 0.3,
-  gravity: 2600,
+  cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
+  gravity: 3800,
   /** Landing: normal speed above which the car bounces, and how bouncy. */
-  bounceVn: 430, restitution: 0.34,
+  bounceVn: 650, restitution: 0.22,
   /** Slow zones (fraction of cruise). */
-  drag: { snow: 0.62, water: 0.7, mud: 0.55 } as Readonly<Partial<Record<FeatureId, number>>>,
+  drag: { snow: 0.62, water: 0.72, mud: 0.58 } as Readonly<Partial<Record<FeatureId, number>>>,
   /** Loop: minimum speed around the ring; px before the loop where an airborne car is pulled down to land. */
   loopMinSpeed: 1150, loopSettle: 320,
-  /** Exit platform: past this fraction (minus half a car) no more bounces and gravity pulls harder. */
-  settleFrac: 0.55,
+  /** Layout: px the car must roll on its wheels before the next piece / the gate (landing runs are planned for it). */
+  recoverPx: 140,
   /** Airborne nose follows the velocity with this time constant (s). */
   airTurnTau: 0.16,
   /** Sim and sample rates (Hz). */
@@ -114,10 +123,12 @@ export const STUNT_CAMERA = {
   gateFrac: 0.7,
   /** Follow smoothing time constant (s). */
   followTau: 0.18,
-  /** Legacy (dev): margin, label pad, zoom clamp. */
+  /** Run: the car is kept at least this fraction of the view width from either edge. */
+  followEdge: 0.22,
+  /** Aim fit: screen margin, world px framed beyond each wall for the ruler labels, smallest zoom. */
   margin: 40,
   labelPad: 170,
-  minZoom: 0.3,
+  minZoom: 0.34,
   maxZoom: 1.1,
 } as const;
 
@@ -172,6 +183,12 @@ export const STUNT_ART = {
   padDomePx: 40, padSquashSec: 0.7,
   /** Decorations: flags/cones size (px tall) and props (hill/dip) scale range. */
   flagPx: 120, conePx: 58, signPx: 150, propScale: [0.8, 1.15] as readonly [number, number],
+  /** Whoop crest checker cell (px along the track). */
+  checkerCell: 20,
+  /** Water / mud pools: liquid alpha for the water body, wave scroll (px/s), surface wobble; mud bubble count. */
+  pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06 },
+  /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */
+  party: { buntingSagPx: 170, buntingSectionPx: 128, flutter: 7, flutterAmp: 0.14, streakEvery: 0.035, bigLand: 0.5, bobPx: 12 },
   /** Feature spray throttle (s between bursts). */
   sprayEvery: 0.045,
   /** Palette (CSS hex). */
@@ -235,6 +252,10 @@ export const STUNT_HUD = {
   plusColor: 0xbdf2c4,
   minusColor: 0xffc9c9,
   selectRing: 0xffd43b,
+  /** Equation animation: intro (center), background (giant, faint, above the track), result (front). */
+  eqAnim: { introY: 0.4, introScale: 1.8, bgY: 0.17, bgScale: 1.45, bgAlpha: 0.5, popMs: 360, introHoldMs: 1100, toBgMs: 700, toFrontMs: 380 },
+  passTint: 0x9df5a8,
+  failTint: 0xff9a9a,
   /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
   /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
@@ -244,7 +265,7 @@ export const STUNT_HUD = {
 
 export const STUNT_PLAY = {
   /** Pause after a pass before the next panel is framed (s). */
-  passHold: 0.35,
+  passHold: 0.9,
   /** Camera move to frame a new panel (s). */
   frameSec: 0.7,
   /** HUD region origin in world space (far from both panes' worlds). */

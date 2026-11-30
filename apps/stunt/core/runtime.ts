@@ -37,6 +37,8 @@ export interface PanelView {
   hitWall(x: number, y: number): void;
   /** Car passes the opening (celebration sparkle). */
   passWall(): void;
+  /** Every run sample (landing confetti/dust, speed streaks in the air). Optional. */
+  carAt?(sample: PathSample): void;
   update(dt: number): void;
   destroy(): void;
 }

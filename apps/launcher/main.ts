@@ -96,8 +96,17 @@ h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140
 .prompt{position:absolute;top:935px;width:560px;text-align:center;font:bold 64px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:24px}
 .badge{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:#2ecc40;
   border:5px solid #fff;font:900 56px "Arial Black",Arial,sans-serif;color:#fff}
-.build-stamp{position:absolute;right:24px;bottom:16px;font-size:32px;color:#fff;opacity:.85;
-  -webkit-text-stroke:6px #14213d;paint-order:stroke fill}
+.build-info{position:absolute;right:24px;bottom:20px;z-index:5;width:56px;height:56px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
+  background:rgba(20,33,61,.5);border:3px solid rgba(255,255,255,.45);color:#fff;opacity:.5;
+  font:900 32px Georgia,"Times New Roman",serif;transition:opacity .15s}
+.build-info:hover,.build-info[aria-expanded="true"]{opacity:.95}
+.build-popup{position:absolute;right:24px;bottom:92px;z-index:6;max-width:720px;padding:18px 64px 18px 28px;border-radius:24px;
+  background:#14213d;border:4px solid #5b6fa8;box-shadow:0 12px 0 rgba(0,0,0,.35);color:#fff}
+.build-popup[hidden]{display:none}
+.build-popup .build-stamp{font:bold 32px/1.3 Arial,"Segoe UI",sans-serif;color:#fff}
+.build-close{position:absolute;top:6px;right:8px;width:48px;height:48px;border:0;background:transparent;color:#fff;
+  font:bold 40px/1 Arial,sans-serif;cursor:pointer;padding:0}
 `;
 
 function start(): void {
@@ -132,10 +141,39 @@ function start(): void {
   prompt.className = 'prompt';
   prompt.innerHTML = '<span class="badge">A</span><span>Play</span>';
   stage.appendChild(prompt);
+  // Build info: a low-contrast "i" button that only a pointer can open (keyboard/pad keep the tiles).
+  const info = document.createElement('div');
+  info.className = 'build-info';
+  info.setAttribute('role', 'button');
+  info.setAttribute('aria-label', 'Build info');
+  info.setAttribute('aria-expanded', 'false');
+  info.tabIndex = -1;
+  info.textContent = 'i';
+  stage.appendChild(info);
+  const popup = document.createElement('div');
+  popup.className = 'build-popup';
+  popup.hidden = true;
+  popup.innerHTML = '<button class="build-close" type="button" tabindex="-1" aria-label="Close build info">×</button>';
   const stamp = document.createElement('div');
   stamp.className = 'build-stamp';
   stamp.textContent = buildLabel();
-  stage.appendChild(stamp);
+  popup.appendChild(stamp);
+  stage.appendChild(popup);
+  const setInfoOpen = (open: boolean): void => {
+    popup.hidden = !open;
+    info.setAttribute('aria-expanded', String(open));
+  };
+  info.addEventListener('click', () => setInfoOpen(popup.hidden));
+  popup.querySelector('.build-close')?.addEventListener('click', () => setInfoOpen(false));
+  document.addEventListener('pointerdown', (e) => {
+    if (popup.hidden) return;
+    const t = e.target as Node | null;
+    if (t && (popup.contains(t) || info.contains(t))) return;
+    setInfoOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !popup.hidden) setInfoOpen(false);
+  });
 
   const last = lastGame() ?? 'racer';
   sel = Math.max(0, GAMES.findIndex((g) => g.id === last));

@@ -1,8 +1,11 @@
 /** Track generator: a seeded random walk over heights; deterministic for (seed, level). */
 import { Rng } from '../../workshop/core/rng';
-import { STUNT_LEVELS, type LevelSpec } from '../config';
+import { STUNT_GEOM, STUNT_LEVELS, type LevelSpec } from '../config';
 import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
+import { FEATURE_GEOM } from './features';
+import { fixedMathLen } from './geometry';
+import { STYLE_GEOM } from './styles';
 
 interface Cand { op: Op; operand: number; result: number }
 
@@ -76,22 +79,30 @@ export function generateTrack(seed: number, level: LevelId): Track {
     if (ask === 'operator' && spec.ops.length < 2) ask = 'result';
     const problem = PROBLEM_KINDS[ask].make(eq, spec, rng);
 
-    // --- features
-    const count = Math.min(rng.int(spec.features[0], spec.features[1]), spec.featurePool.length);
-    let features: FeatureId[] = [];
-    for (let attempt = 0; attempt < 12; attempt++) {
-      features = rng.shuffle([...spec.featurePool]).slice(0, count);
-      if (features.length === 0 || !sameList(features, prevFeatures)) break;
-    }
-
-    // --- theme (stable runs)
-    if (spec.themes.length > 1 && i > 0 && rng.chance(0.4)) theme = rng.pick(spec.themes.filter((t) => t !== theme));
-
     // --- ramp style (weighted)
     const styleList = Object.entries(spec.styles) as [StyleId, number][];
     let roll = rng.range(0, styleList.reduce((a, [, w]) => a + w, 0));
     let style: StyleId = styleList[0][0];
     for (const [id, w] of styleList) { if (roll < w) { style = id; break; } roll -= w; }
+
+    // --- features: pack as many as fit the panel width budget (so the car and the gate share one screen)
+    const proto: Panel = { index: i, problem, style, features: [], theme, seed: 0 };
+    const mathLen = fixedMathLen(proto) ?? STYLE_GEOM[style].length(eq.result - eq.start);
+    const budget = STUNT_GEOM.panelWidth - 2 * STUNT_GEOM.wallThick - STUNT_GEOM.runIn - STUNT_GEOM.runOut - mathLen;
+    let features: FeatureId[] = [];
+    for (let attempt = 0; attempt < 12; attempt++) {
+      features = [];
+      let used = 0;
+      for (const f of rng.shuffle([...spec.featurePool])) {
+        if (features.length >= spec.features[1]) break;
+        const len = FEATURE_GEOM[f].length;
+        if (used + len <= budget) { features.push(f); used += len; }
+      }
+      if (features.length === 0 || !sameList(features, prevFeatures)) break;
+    }
+
+    // --- theme (stable runs)
+    if (spec.themes.length > 1 && i > 0 && rng.chance(0.4)) theme = rng.pick(spec.themes.filter((t) => t !== theme));
 
     panels.push({ index: i, problem, style, features, theme, seed: rng.int(1, 0x7fffffff) });
     prevAskMissing = ask !== 'result';

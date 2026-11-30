@@ -46,22 +46,43 @@ const curve: StyleGeom = {
   },
 };
 
-export interface JumpSolution { kx: number; ky: number; theta: number; speed: number; tx: number; ty: number }
+export interface JumpSolution { kx: number; ky: number; theta: number; speed: number; tx: number; ty: number; ramp: Pt[] }
 
-/** Kicker lip, launch angle and speed so the car lands on the exit platform (target `jumpLandFrac` into it). */
+/**
+ * Jump math ramp, planned backward from the landing: the car touches down at (tx, ty) on a landing ramp that starts at
+ * the flight's slope and eases flat onto the exit platform at the arrival height by the end of the segment. The kicker
+ * angle keeps a clear arc; the kicker sets the exact speed that hits the touchdown point.
+ */
 export function solveJump(x0: number, len: number, h0: number, h1: number, unitPx: number, groundY: number): JumpSolution {
   const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
-  const tx = x0 + len + G.runOut * G.jumpLandFrac, ty = y1;
   const K = G.jumpKicker;
-  let theta = 0.5;
-  for (let i = 0; i < 6; i++) {
-    const kx = x0 + K, ky = y0 - K * 0.5 * Math.tan(theta);
-    const dx = tx - kx, dyUp = ky - ty;
-    const clear = G.jumpClear + G.jumpClearPerPx * dx;
-    theta = clamp(Math.atan((dyUp + clear) / dx * 2), (G.jumpMinDeg * Math.PI) / 180, (G.jumpMaxDeg * Math.PI) / 180);
+  const Lr = len * G.jumpLandFrac;
+  const tx = x0 + len - Lr;
+  let landH = 0.4 * unitPx;
+  let theta = 0.5, kx = x0 + K, ky = y0, speed = 0, slope = 1;
+  for (let it = 0; it < 40; it++) {
+    const ty = y1 - landH;
+    for (let i = 0; i < 6; i++) {
+      kx = x0 + K; ky = y0 - K * 0.5 * Math.tan(theta);
+      const dx = tx - kx, dyUp = ky - ty;
+      const clear = G.jumpClear + G.jumpClearPerPx * dx;
+      theta = clamp(Math.atan((dyUp + clear) / dx * 2), (G.jumpMinDeg * Math.PI) / 180, (G.jumpMaxDeg * Math.PI) / 180);
+    }
+    kx = x0 + K; ky = y0 - K * 0.5 * Math.tan(theta);
+    speed = launchSpeed(kx, ky, theta, tx, ty);
+    const vx = speed * Math.cos(theta), vy = -speed * Math.sin(theta);
+    const t = (tx - kx) / vx;
+    slope = (vy + G.gravity * t) / vx;
+    // Damped fixed point: the ramp height that makes the touchdown tangent.
+    landH = 0.5 * landH + 0.5 * Math.max(4, (slope * Lr) / 2);
   }
-  const kx = x0 + K, ky = y0 - K * 0.5 * Math.tan(theta);
-  return { kx, ky, theta, speed: launchSpeed(kx, ky, theta, tx, ty), tx, ty };
+  const ty = y1 - landH;
+  // Final speed for the converged touchdown point (exact hit; tangency is within a fraction of a degree).
+  kx = x0 + K; ky = y0 - K * 0.5 * Math.tan(theta);
+  speed = launchSpeed(kx, ky, theta, tx, ty);
+  const ramp: Pt[] = [];
+  for (let i = 0; i <= 16; i++) { const u = i / 16; ramp.push({ x: tx + Lr * u, y: ty + landH * (2 * u - u * u) }); }
+  return { kx, ky, theta, speed, tx, ty, ramp };
 }
 
 const jump: StyleGeom = {
@@ -72,8 +93,9 @@ const jump: StyleGeom = {
     const y0 = yOf(groundY, unitPx, h0);
     // Kicker = a parabola starting flat and ending at the launch angle (slope at the lip = tan(theta)).
     const top: Pt[] = [];
-    for (let i = 0; i <= 12; i++) { const u = i / 12; top.push({ x: x0 + G.jumpKicker * u, y: y0 - (j.ky < y0 ? (y0 - j.ky) * u * u : 0) }); }
-    return { top, gaps: [[j.kx, x0 + len]], kick: { x0, x1: j.kx, speed: j.speed } };
+    for (let i = 0; i <= 12; i++) { const u = i / 12; top.push({ x: x0 + G.jumpKicker * u, y: y0 - (y0 - j.ky) * u * u }); }
+    top.push(...j.ramp);
+    return { top, gaps: [[j.kx, j.tx]], kick: { x0, x1: j.kx, speed: j.speed } };
   },
 };
 

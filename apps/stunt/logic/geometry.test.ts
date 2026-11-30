@@ -31,11 +31,11 @@ describe('panelGeometry', () => {
             s.filter((x) => x.kind === 'feature').forEach((f, i) => {
               expect(f.feature).toBe(p.features[i]);
               expect(f.h0).toBe(f.h1);
-              expect(f.x1 - f.x0).toBe(FEATURE_GEOM[f.feature!].length);
+              expect(f.x1 - f.x0).toBeGreaterThanOrEqual(FEATURE_GEOM[f.feature!].length - 1e-6); // + planned landing run
             });
             const exit = s[s.length - 1];
             expect(exit.x1).toBe(g.exitWallX);
-            expect(exit.x1 - exit.x0).toBe(STUNT_GEOM.runOut);
+            expect(exit.x1 - exit.x0).toBeGreaterThanOrEqual(STUNT_GEOM.runOut - 1e-6);
             expect(g.width).toBe(g.exitWallX + g.wallThick - g.originX);
             expect(g.openingPx).toBe(STUNT.openingUnits * STUNT.unitPx);
             for (const seg of s) {

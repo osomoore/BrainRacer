@@ -65,6 +65,19 @@ launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allSt
   exact speed that lands the car on it; past `settleFrac` no more bounces, so the car always meets the gate on its
   wheels at the answer height (tested over every level × 25 seeds × right/wrong answers).
 
+## Third pass (user, 2026-11-30)
+
+- **Packed, narrow panels:** the generator packs stunts into `STUNT_GEOM.panelWidth` (3500 px), so at the start the
+  1P camera shows the whole panel (car and gate). Split-screen panes keep a minimum zoom and pan from car to gate.
+- **Layout planned around the flights (no hidden forces):** every launch (hill, kicker, hoops, gap, jump ramp) is
+  solved from its lip speed; the ground after the lip follows the flight (chord under the arc, then a landing ramp
+  that starts at the arc's slope), so the car touches down tangent and rolls on. `planLayout` simulates each panel
+  and adds flat track only where the car would still be airborne before the next piece or the gate.
+- **Water / mud** are sunken pools in the ground (`stunts.pools`); the art fills them in front of the car.
+- **Equation:** big and centered at panel start, then a giant faint title above the track while aiming, then pulled
+  to the front at the end of a run (green check / red cross + shake).
+- **Launcher:** build info moved into a small "i" popup.
+
 ## Core idea: height is the number line
 
 - Heights are integers `0..maxHeight` (per level). One unit = `STUNT.unitPx` world pixels (design 90 px).

@@ -8,18 +8,20 @@ import { STUNT_ART, STUNT_GEOM } from '../../config';
 import { DEPTH, type BuildFeature, type FeatureView } from '../../core/runtime';
 import type { FeatureId, PanelGeometry, PathSample, Segment } from '../../core/types';
 import { LOOP_TEX } from '../paint/drawFeatures';
-import { BACK_DEPTH, gapSpots, gapsIn, placeSpots } from './decor';
+import { BACK_DEPTH, flutterFlags, gapSpots, gapsIn, placeSpots } from './decor';
+import { landDust } from './dust';
+import { mud, water } from './pools';
+import type { DecoSpot } from './decor';
+import { crestsIn, kickerIn } from '../panel/spans';
 import { stuntTexture } from '../paint/painted';
 import { Fx, type FxKind } from '../panel/fx';
 import { yOnPolyline } from '../panel/geom';
 import { K } from '../textures';
 
-const segIndex = (geom: PanelGeometry, seg: Segment): number => geom.segments.indexOf(seg);
+/** Flag flutter for a view's images (cheap scaleX wobble, flags tagged by placeSpots). */
+const flutter = (imgs: Phaser.GameObjects.Image[], _dt: number): void => flutterFlags(imgs, performance.now() / 1000);
 
-/** Dust where the car lands (any feature view can use it: `PathSample.land` = impact 0..1). */
-function landDust(fx: Fx, s: PathSample): void {
-  if (s.land && s.land > 0.04) { fx.burst('dust', s.x, s.y - 6, Math.round(4 + s.land * 10)); if (s.land > 0.4) fx.burst('sparkle', s.x, s.y - 20, 3); }
-}
+const segIndex = (geom: PanelGeometry, seg: Segment): number => geom.segments.indexOf(seg);
 
 interface Ctx { scene: Phaser.Scene; seg: Segment; geom: PanelGeometry; seed: number; xm: number; len: number; yG: number }
 const ctx = (scene: Phaser.Scene, seg: Segment, geom: PanelGeometry, seed: number): Ctx =>
@@ -61,39 +63,6 @@ const snow: BuildFeature = (scene, seg, geom, seed) => {
   const c = ctx(scene, seg, geom, seed);
   const z = zoneOf(c);
   return sprayer(c, pair(c, K.feat.snowBack, K.feat.snowFront, z.x0, z.x1), 'snow', 7, -30, -34);
-};
-
-const mud: BuildFeature = (scene, seg, geom, seed) => {
-  const c = ctx(scene, seg, geom, seed);
-  const z = zoneOf(c);
-  return sprayer(c, pair(c, K.feat.mudBack, K.feat.mudFront, z.x0, z.x1), 'mud', 6, -20, -26);
-};
-
-const water: BuildFeature = (scene, seg, geom, seed) => {
-  const c = ctx(scene, seg, geom, seed);
-  const z = zoneOf(c);
-  const images = pair(c, K.feat.waterBack, K.feat.waterFront, z.x0, z.x1);
-  const ripples = Array.from({ length: 4 }, () => scene.add.image(0, 0, stuntTexture(scene, K.fx.ring)).setVisible(false).setDepth(DEPTH.featureFront + 1).setTint(0xffffff));
-  const ages = [1, 1, 1, 1];
-  let next = 0, rcool = 0;
-  const base = sprayer(c, images, 'drops', 7, 0, -38);
-  return {
-    carAt(u, s) {
-      base.carAt(u, s);
-      if (rcool > 0 || s.airborne || s.x < z.x0 - 20 || s.x > z.x1 + 20) return;
-      rcool = 0.16;
-      ripples[next].setPosition(s.x - 10, c.yG - 28); ages[next] = 0; next = (next + 1) % ripples.length;
-    },
-    update(dt) {
-      base.update(dt); rcool -= dt;
-      ripples.forEach((r, i) => {
-        if (ages[i] >= 1) { r.setVisible(false); return; }
-        ages[i] = Math.min(1, ages[i] + dt / 0.6);
-        r.setVisible(true).setScale(0.5 + ages[i] * 1.6, 0.4 + ages[i] * 0.6).setAlpha(1 - ages[i]);
-      });
-    },
-    destroy() { base.destroy(); ripples.forEach((r) => r.destroy()); },
-  };
 };
 
 const hoops: BuildFeature = (scene, seg, geom, seed) => {
@@ -211,7 +180,7 @@ const gap: BuildFeature = (scene, seg, geom, seed) => {
       wasAir = s.airborne;
       landDust(fx, s);
     },
-    update() {},
+    update(dt) { flutter(imgs, dt); },
     destroy() { imgs.forEach((i) => i.destroy()); fx.destroy(); },
   };
 };
@@ -234,9 +203,61 @@ const hillOrDip = (isHill: boolean): BuildFeature => (scene, seg, geom, seed) =>
       wasAir = s.airborne;
       landDust(fx, s);
     },
-    update() {},
+    update(dt) { flutter(imgs, dt); },
     destroy() { imgs.forEach((i) => i.destroy()); fx.destroy(); },
   };
 };
 
-export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce };
+/** Whoops: checker on every crest (ground art) plus a small flag on each crest and one starting sign. */
+const bumps: BuildFeature = (scene, seg, geom, seed) => {
+  const c = ctx(scene, seg, geom, seed);
+  const crests = crestsIn(geom, seg);
+  const imgs = placeSpots(scene, [
+    { kind: 'sign', x: seg.x0 + c.len * 0.03, y: yOnPolyline(geom.ground.top, seg.x0 + c.len * 0.03) },
+    ...crests.map((k, i) => ({ kind: 'flag' as const, x: k.x + (i % 2 ? 22 : -22), y: k.y, flip: i % 2 === 1, scale: 0.62 })),
+  ]);
+  const fx = new Fx(scene, DEPTH.featureFront + 1);
+  let wasAir = false, lastT = -1;
+  return {
+    carAt(_u, s) {
+      if (s.t < lastT - 1e-6) wasAir = false;
+      lastT = s.t;
+      // little pop of confetti each time the car leaves a crest
+      if (s.airborne && !wasAir) fx.burst('confetti', s.x, s.y - 30, 5);
+      wasAir = s.airborne;
+      landDust(fx, s);
+    },
+    update(dt) { flutter(imgs, dt); },
+    destroy() { imgs.forEach((i) => i.destroy()); fx.destroy(); },
+  };
+};
+
+/** Kicker: arrow sign before the ramp (ramp itself is striped by the ground art), flags on the lip, cones on the drop. */
+const kicker: BuildFeature = (scene, seg, geom, seed) => {
+  const c = ctx(scene, seg, geom, seed);
+  const k = kickerIn(geom, seg);
+  const top = geom.ground.top;
+  const lipX = k?.x1 ?? seg.x0 + c.len * 0.6;
+  const spots: DecoSpot[] = [
+    { kind: 'sign', x: (k?.x0 ?? seg.x0 + c.len * 0.1) - 52, y: yOnPolyline(top, (k?.x0 ?? seg.x0 + c.len * 0.1) - 52) },
+    { kind: 'flag', x: lipX - 10, y: yOnPolyline(top, lipX - 10), scale: 0.8 },
+    { kind: 'cone', x: lipX + 64, y: yOnPolyline(top, lipX + 64) },
+    { kind: 'flag', x: lipX + 118, y: yOnPolyline(top, lipX + 118), flip: true, scale: 0.8 },
+  ];
+  const imgs = placeSpots(scene, spots);
+  const fx = new Fx(scene, DEPTH.featureFront + 1);
+  let wasAir = false, lastT = -1;
+  return {
+    carAt(_u, s) {
+      if (s.t < lastT - 1e-6) wasAir = false;
+      lastT = s.t;
+      if (s.airborne && !wasAir && s.x >= lipX - 60) { fx.burst('dust', s.x - 20, s.y, 6); fx.burst('sparkle', s.x, s.y - 30, 6); fx.burst('streak', s.x - 60, s.y - 20, 2); }
+      wasAir = s.airborne;
+      landDust(fx, s);
+    },
+    update(dt) { flutter(imgs, dt); },
+    destroy() { imgs.forEach((i) => i.destroy()); fx.destroy(); },
+  };
+};
+
+export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce, bumps, kicker };
