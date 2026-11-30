@@ -1,6 +1,6 @@
 /**
  * Ground art: a smooth toy-track strip following `geom.ground.top` (densely sampled curves, hills, kickers), dirt below,
- * a dark pit under every gap, kicker stripes + arrows on kicker ramps, chevrons on the math slope. Legacy `stairs`
+ * a dark pit with a hazard-striped floor under every gap, kicker stripes + arrows on kicker ramps, chevrons on the math slope. Legacy `stairs`
  * still draws unit blocks. Geometry comes from `PanelGeometry`; looks come from registered textures (art/textures.ts)
  * composited into a few baked chunk canvases (rebuilt only when the geometry changes or a painted PNG arrives).
  * Never a live Graphics.
@@ -178,7 +178,9 @@ export class GroundArt {
       this.addVoid(ga, voidTop, gb - ga, floor - voidTop);
       this.addRect(ga - 4, Math.min(yA, yB) - 2, 8, deepY - Math.min(yA, yB), DEPTH.ground + 1);
       this.addRect(gb - 4, Math.min(yA, yB) - 2, 8, deepY - Math.min(yA, yB), DEPTH.ground + 1);
-      this.addRect(ga, floor - 3, gb - ga, 6, DEPTH.ground + 1);
+      // hazard-striped pit floor (reads "don't fall in" without any scary look)
+      this.addTile(K.trans.hazard, ga, floor - A.trans.hazardPx, gb - ga, A.trans.hazardPx, ga, floor - A.trans.hazardPx, DEPTH.ground + 1);
+      this.addRect(ga, floor - A.trans.hazardPx - 4, gb - ga, 4, DEPTH.ground + 1);
     }
     // deep soil + soft transition band
     this.addTile(K.ground.deep, l - 1500, deepY, r - l + 3000, 6000, l - 1500, deepY, DEPTH.ground);

@@ -11,9 +11,9 @@ import type { PathSample } from '../core/types';
 
 const MODELS: { name: string; set: Record<string, string> }[] = [
   { name: 'default sports car', set: {} },
-  { name: 'monster-wheel jeep', set: { body: 'body.jeep', wheels: 'wheels.monster', springs: 'springs.lifted', paint: 'paint.green', bumpers: 'bumpers.pusher', extra: 'extra.winch', size: 'size.big' } },
-  { name: 'tiny rainbow car', set: { body: 'body.car', paint: 'paint.rainbow', size: 'size.tiny', shape: 'shape.round', wheels: 'wheels.racing', extra: 'extra.spoiler' } },
-  { name: 'big van with rocket', set: { body: 'body.van', paint: 'paint.red', size: 'size.big', extra: 'extra.rocket', engine: 'engine.turbo', bumpers: 'bumpers.big' } },
+  { name: 'monster-wheel jeep', set: { body: 'body.jeep', wheels: 'wheels.monster', springs: 'springs.lifted', paint: 'paint.green', bumpers: 'bumpers.pusher', extra: 'extra.winch' } },
+  { name: 'rainbow car', set: { body: 'body.car', paint: 'paint.rainbow', shape: 'shape.round', wheels: 'wheels.racing', extra: 'extra.spoiler' } },
+  { name: 'van with rocket', set: { body: 'body.van', paint: 'paint.red', extra: 'extra.rocket', engine: 'engine.turbo', bumpers: 'bumpers.big' } },
   { name: 'pickup with floats', set: { body: 'body.truck', paint: 'paint.yellow', extra: 'extra.floats', wheels: 'wheels.snow', springs: 'springs.bouncy', bumpers: 'bumpers.rubber' } },
 ];
 
@@ -52,17 +52,17 @@ export default class CarCrash extends Phaser.Scene {
     const zoom = Number(q.get('zoom') ?? 1.6);
     this.cameras.main.setZoom(zoom).centerOn(960, 700).setBackgroundColor('#8fd3ff');
 
-    const fit = STUNT.carFitUnits * STUNT.unitPx;
+    const fit = STUNT.carFitUnits * STUNT.unitPx; // the default van is this tall; every model uses the same world scale (STUNT_CAR.worldScale)
     this.add.rectangle(960, FLOOR_Y + 80, 3000, 160, 0x6b8f3a).setDepth(1);
     this.add.rectangle(960, FLOOR_Y + 5, 3000, 10, 0x3f5d22).setDepth(2);
     this.add.rectangle(WALL_X + 30, FLOOR_Y - 260, 60, 520, 0xb06a3b).setDepth(3).setStrokeStyle(4, 0x5a3318);
-    // Guide band: every car must fit exactly between the floor and this line.
+    // Guide band: the default van is exactly this tall; sports car / pickup differ, accessories stick out, wheels sit on the floor.
     this.add.rectangle(960, FLOOR_Y - fit / 2, 3000, fit, 0xffffff, 0.22).setDepth(0);
     this.add.rectangle(960, FLOOR_Y - fit, 3000, 3, 0xff3b6b, 0.8).setDepth(0);
     this.label = this.add.text(960, 420, '', { fontSize: `${Math.round(40 / zoom)}px`, color: '#1b1b3a', fontStyle: 'bold', backgroundColor: '#ffffffcc', padding: { x: 10, y: 4 } }).setOrigin(0.5, 0).setDepth(200);
 
     if (q.get('lineup') === '1') {
-      // Every model parked side by side: all must be exactly as tall as the guide band.
+      // Every model parked side by side at one scale: wheels on the floor line.
       this.cameras.main.setZoom(1).centerOn(960, 700);
       for (const [i, m] of MODELS.entries()) createStuntCar(this, { model: m.set, fitHeight: fit }).park(260 + i * 350, FLOOR_Y);
     }

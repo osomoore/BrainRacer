@@ -4,7 +4,7 @@ import { panelGeometry } from '../../logic/geometry';
 import { crestsIn, kickerIn } from './spans';
 
 const panel = (features: Panel['features']): Panel => ({
-  index: 0, style: 'curve', features, theme: 'toyroom', seed: 1,
+  index: 0, style: 'curve', features, mathAt: 0, theme: 'toyroom', seed: 1,
   problem: { ask: 'result', eq: { start: 3, op: '+', operand: 2, result: 5 }, initial: { kind: 'number', value: 4 }, min: 0, max: 9 },
 });
 const geom = (f: Panel['features']) => panelGeometry(panel(f), 2, { originX: 0, groundY: 1400, maxHeight: 9 });

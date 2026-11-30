@@ -2,8 +2,8 @@
  * Dev scene for the panel/feature/backdrop art, on REAL geometry: `stunt.html?dev=PanelArt`
  * Builds a hand-made Panel, `panelGeometry` (logic) and a `planRun` result; a car marker follows the planned samples so
  * feature reactions fire exactly as in the game. Fixed zoom = `paneZoom` (about 0.5).
- * Keys: 1/2/3/4 style (curve/jump/stairs/ramp), T theme, F feature, W/S opening, Z/X zoom, H replay, R/O/N focus.
- * URL: style=curve|jump|stairs|ramp, feature=none|all|hill,gap,loop,... (comma list), theme, start, delta, max, open,
+ * Keys: 1/2/3/4 style (curve/jump/booster/bouncer), T theme, F feature, W/S opening, Z/X zoom, H replay, R/O/N focus.
+ * URL: style=curve|jump|booster|bouncer, feature=none|all|hill,gap,loop,... (comma list), theme, start, delta, max, open,
  * zoom (override), cam=follow|aim|fit, t=<seconds> (freeze the run there), car=0|1, focus=opening|ramp,
  * hit=1|pass=1, on=<feature> (centre the camera on it), art=shapes. Presets: feature=water,mud,bumps,kicker (any comma list; F cycles singles + presets).
  */
@@ -17,7 +17,7 @@ import { frameAim, frameFollow, paneZoom } from '../logic/camera';
 import { panelGeometry } from '../logic/geometry';
 import { planRun } from '../logic/run';
 
-const STYLES: StyleId[] = ['curve', 'jump', 'stairs', 'ramp'];
+const STYLES: StyleId[] = ['curve', 'jump', 'booster', 'bouncer'];
 const THEMES: ThemeId[] = ['toyroom', 'desert', 'snowpeak', 'beach', 'night'];
 const ALL: FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
 /** Presets cycled with F (any comma list also works in the URL: feature=water,mud,bumps,kicker). */
@@ -96,7 +96,7 @@ export default class PanelArt extends Phaser.Scene {
     const style = STYLES[this.styleI], list = this.featureList();
     const h1 = Phaser.Math.Clamp(this.start + this.delta, 0, this.maxH);
     const eq = { start: this.start, op: (this.delta >= 0 ? '+' : '-') as '+' | '-', operand: Math.abs(this.delta), result: h1 };
-    this.panel = { index: 0, problem: { ask: 'result', eq, initial: { kind: 'number', value: Math.min(this.maxH, this.opening) }, min: 0, max: this.maxH }, style, features: list, theme: THEMES[this.themeI], seed: 7 };
+    this.panel = { index: 0, problem: { ask: 'result', eq, initial: { kind: 'number', value: Math.min(this.maxH, this.opening) }, min: 0, max: this.maxH }, style, features: list, mathAt: 0, theme: THEMES[this.themeI], seed: 7 };
     this.geom = panelGeometry(this.panel, h1 - this.start, { originX: 300, groundY: 1400, maxHeight: this.maxH });
     this.backdrop = buildBackdrop(this, this.panel.theme, this.geom, this.panel.seed);
     this.view = buildPanel(this, this.panel, this.geom, this.maxH);

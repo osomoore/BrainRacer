@@ -3,7 +3,7 @@ import { parseQuickStart, quickStartPlayers } from './quickStart';
 
 describe('parseQuickStart', () => {
   it('parses a full dev quick start', () => {
-    expect(parseQuickStart('?play=1&level=easy&seed=3', true)).toEqual({ players: 1, level: 'easy', seed: 3 });
+    expect(parseQuickStart('?play=1&level=mid&seed=3', true)).toEqual({ players: 1, level: 'mid', seed: 3 });
   });
 
   it('play=2 means two players', () => {
@@ -11,12 +11,12 @@ describe('parseQuickStart', () => {
   });
 
   it('is null outside dev', () => {
-    expect(parseQuickStart('?play=1&level=easy&seed=3', false)).toBeNull();
+    expect(parseQuickStart('?play=1&level=mid&seed=3', false)).toBeNull();
   });
 
   it('is null unless play is 1 or 2', () => {
     expect(parseQuickStart('', true)).toBeNull();
-    expect(parseQuickStart('?level=easy', true)).toBeNull();
+    expect(parseQuickStart('?level=mid', true)).toBeNull();
     expect(parseQuickStart('?play=3', true)).toBeNull();
     expect(parseQuickStart('?play=0', true)).toBeNull();
     expect(parseQuickStart('?play=', true)).toBeNull();
@@ -38,7 +38,7 @@ describe('parseQuickStart', () => {
   });
 
   it('accepts every known level', () => {
-    for (const level of ['starter', 'easy', 'medium', 'hard']) {
+    for (const level of ['starting', 'mid', 'advanced']) {
       expect(parseQuickStart(`?play=1&level=${level}`, true)?.level).toBe(level);
     }
   });

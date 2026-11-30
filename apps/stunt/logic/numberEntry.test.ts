@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEntry, createEntry, entryValue, setEntryValue } from './numberEntry';
+import { applyEntry, createEntry, stepEntry, entryValue, setEntryValue } from './numberEntry';
 
 describe('numberEntry', () => {
   it('starts on ones; places depend on max', () => {
@@ -59,5 +59,12 @@ describe('numberEntry', () => {
         expect(entryValue(e)).toBeLessThanOrEqual(max);
       }
     }
+  });
+  it('stepEntry: +/-1 clamped', () => {
+    const e = createEntry(9, 1, 10);
+    expect(entryValue(stepEntry(e, 1))).toBe(10);
+    expect(entryValue(stepEntry(stepEntry(e, 1), 1))).toBe(10);
+    expect(entryValue(stepEntry(createEntry(1, 1, 10), -1))).toBe(1);
+    expect(entryValue(stepEntry(e, -1))).toBe(8);
   });
 });

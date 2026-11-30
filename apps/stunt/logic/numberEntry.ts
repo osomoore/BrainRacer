@@ -20,6 +20,11 @@ export function setEntryValue(e: NumberEntry, value: number): NumberEntry {
   return { ...e, digits: [v % 10, Math.floor(v / 10)] };
 }
 
+/** Gameplay step: value +1 / -1 clamped to [min, max] (selected place unchanged). */
+export function stepEntry(e: NumberEntry, dir: 1 | -1): NumberEntry {
+  return setEntryValue(e, entryValue(e) + dir);
+}
+
 /** Largest digit the place may hold. */
 function digitMax(e: NumberEntry, place: Place): number {
   return place === 0 ? 9 : Math.floor(e.max / 10);

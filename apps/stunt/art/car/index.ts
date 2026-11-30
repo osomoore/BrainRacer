@@ -1,5 +1,5 @@
 /**
- * StuntCar: a Race Shop side rig scaled to a fixed height, posed along the run path, and able to break into
+ * StuntCar: a Race Shop side rig at ONE world scale for every body and part (`STUNT_CAR.worldScale`), posed along the run path, and able to break into
  * toy-like debris (bounce, roll, poof) and pop back together. Debris uses its own tiny kinematics (math.ts).
  */
 import Phaser from 'phaser';
@@ -14,7 +14,8 @@ import type { ModelRig } from '../../../workshop/core/runtime';
 import type { Model } from '../../../workshop/core/types';
 import { defaultModel } from '../../../workshop/logic/stats';
 import { puffTexture } from '../../../workshop/run/common/fx';
-import { type PieceKind, type PieceState, fitScale, kindOfAspect, launchFor, mulberry32, spinDelta, stepPiece, unwrapAngle } from './math';
+import { carDims, type CarDims } from './dims';
+import { type PieceKind, type PieceState, kindOfAspect, launchFor, mulberry32, spinDelta, stepPiece, unwrapAngle } from './math';
 
 const STAR_KEY = 'stunt_car_star'; // internal fx texture (not a paintable registry job)
 type Img = Phaser.GameObjects.Image;
@@ -51,9 +52,11 @@ function starTexture(scene: Phaser.Scene): string {
 class Car implements StuntCar {
   readonly root: Phaser.GameObjects.Container;
   private rig: ModelRig;
-  private fit = 1;
+  private model: Model;
+  private fit = STUNT_CAR.worldScale;
+  /** Real size of the current model in world px (body only: extras reach beyond it). */
+  dims: CarDims;
   private readonly depth: number;
-  private readonly fitHeight: number;
   private wheels: Phaser.GameObjects.Container[] = [];
   private wheelR = 20;
   private spin = 0;
@@ -73,8 +76,9 @@ class Car implements StuntCar {
   constructor(private readonly scene: Phaser.Scene, opts: StuntCarOptions) {
     void startPaintedArt();
     this.depth = opts.depth ?? DEPTH.car;
-    this.fitHeight = opts.fitHeight;
-    this.rig = buildRig(scene, 'race', mergeModel(opts.model), 'side');
+    this.model = mergeModel(opts.model);
+    this.dims = carDims(this.model);
+    this.rig = buildRig(scene, 'race', this.model, 'side');
     this.root = scene.add.container(0, 0).setDepth(this.depth);
     this.root.add(this.rig.root);
     this.refit();
@@ -87,7 +91,8 @@ class Car implements StuntCar {
   // ------------------------------------------------------------------ pose
 
   private refit(): void {
-    this.fit = fitScale(this.fitHeight, this.rig.height);
+    this.fit = STUNT_CAR.worldScale;
+    this.dims = carDims(this.model);
     this.rig.root.setScale(this.fit);
     this.squash.k = 0;
     this.wheels = [];
@@ -269,7 +274,7 @@ class Car implements StuntCar {
     this.broken = false;
     this.park(x, y);
     this.rig.root.setScale(this.fit * 0.1);
-    this.puff(x, y - this.fitHeight / 2, this.fitHeight * 2.4, STUNT_CAR.reassemblePuffMs * 2);
+    this.puff(x, y - this.dims.height / 2, this.dims.height * 2.4, STUNT_CAR.reassemblePuffMs * 2);
     return new Promise<void>((res) => {
       this.scene.tweens.add({
         targets: this.rig.root, scaleX: this.fit, scaleY: this.fit, delay: STUNT_CAR.reassemblePuffMs * 0.4,
@@ -283,7 +288,8 @@ class Car implements StuntCar {
   }
 
   setModel(model: Record<string, string>): void {
-    this.rig.setModel(mergeModel(model));
+    this.model = mergeModel(model);
+    this.rig.setModel(this.model);
     this.refit();
     this.anim = 'happy';
     this.setAnim('idle');

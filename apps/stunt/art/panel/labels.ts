@@ -1,4 +1,6 @@
-/** Pure helpers for ruler labels (no Phaser): counter-scale against camera zoom and thin out overlapping labels. */
+/** Pure helpers for the math labels and the height lines (no Phaser): counter-scaling and label placement. */
+import type { Op, Pt } from '../../core/types';
+import { yOnPolyline } from './geom';
 
 /** Scale that keeps a label of `fontPx` at least `minPx` tall on screen at camera `zoom` (never below 1). */
 export function labelScale(zoom: number, fontPx: number, minPx = 40, maxScale = 2.6): number {
@@ -6,41 +8,30 @@ export function labelScale(zoom: number, fontPx: number, minPx = 40, maxScale = 
   return Math.min(maxScale, Math.max(1, minPx / (fontPx * z)));
 }
 
-export interface LabelSlot {
-  /** Ruler height this label belongs to. */
-  height: number;
-  /** World-px vertical nudge (positive = down) so forced labels do not overlap each other. */
-  dy: number;
+export type LabelSide = 'above' | 'below';
+
+/** The operator label sits BELOW an addition transition and ABOVE a subtraction one. */
+export const rampLabelSide = (op: Op): LabelSide => (op === '+' ? 'below' : 'above');
+
+/** Highest and lowest screen y (smallest / largest y) of a polyline over [x0, x1]. */
+export function extentY(pts: readonly Pt[], x0: number, x1: number): { top: number; bottom: number } {
+  const ys = [yOnPolyline(pts, x0), yOnPolyline(pts, x1), ...pts.filter((p) => p.x > x0 && p.x < x1).map((p) => p.y)];
+  return { top: Math.min(...ys), bottom: Math.max(...ys) };
 }
 
 /**
- * Which ruler labels to show. `must` heights are always shown (0, the opening / start, 10 ...). Others appear on a
- * step (1, 2, 5, 10 units) wide enough that labels of `labelScreenPx` height do not overlap at this zoom, and are
- * dropped when they sit too close to a forced one. Forced labels that still collide are nudged apart (downwards).
+ * Where the operator plate goes, centred on `cx` with half width `halfW`: `below` = the plate's TOP edge hangs `gap` under
+ * the lowest ground in its x range (plus the track strip thickness `strip`); `above` = its BOTTOM edge sits `gap` over the
+ * highest ground in its x range, or over `aboveY` (the geometry's label anchor) when that is higher.
  */
-export function layoutLabels(maxHeight: number, zoom: number, unitPx: number, labelScreenPx: number,
-  must: readonly number[], spacing = 1.12): LabelSlot[] {
-  const unitScreen = Math.max(unitPx * zoom, 0.001);
-  const need = labelScreenPx * spacing;
-  const step = [1, 2, 5, 10].find((k) => k * unitScreen >= need) ?? 10;
-  const forced = [...new Set(must.filter((h) => h >= 0 && h <= maxHeight))].sort((a, b) => a - b);
-  const gapUnits = need / unitScreen;
-  const out: LabelSlot[] = [];
-  for (let h = 0; h <= maxHeight; h++) {
-    const isForced = forced.includes(h);
-    if (!isForced) {
-      if (h % step !== 0) continue;
-      if (forced.some((f) => Math.abs(f - h) < gapUnits)) continue;
-    }
-    out.push({ height: h, dy: 0 });
-  }
-  // Nudge colliding labels: walk from the top down, pushing lower labels further down.
-  const needWorld = need / Math.max(zoom, 0.001);
-  for (let i = out.length - 2; i >= 0; i--) {
-    const upperY = -out[i + 1].height * unitPx + out[i + 1].dy; // world y relative to ground (up = negative)
-    const wantY = upperY + needWorld;
-    const myY = -out[i].height * unitPx;
-    if (myY < wantY) out[i].dy = wantY - myY;
-  }
+export function rampPlateEdgeY(side: LabelSide, ground: readonly Pt[], cx: number, halfW: number, gap: number, strip: number, aboveY?: number): number {
+  const e = extentY(ground, cx - halfW, cx + halfW);
+  return side === 'below' ? e.bottom + strip + gap : Math.min(e.top - gap, aboveY ?? Infinity);
+}
+
+/** Height lines to draw: every integer height from `min` to `max`; every `every`-th one is stronger. */
+export function heightLines(min: number, max: number, every: number): { h: number; strong: boolean }[] {
+  const out: { h: number; strong: boolean }[] = [];
+  for (let h = Math.ceil(min); h <= max; h++) out.push({ h, strong: h % every === 0 });
   return out;
 }

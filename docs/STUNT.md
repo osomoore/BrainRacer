@@ -7,7 +7,7 @@ player sets the opening in the exit wall to the answer. A right answer lets the 
 wrong one smashes the toy car into the wall and its parts bounce everywhere. The player fixes the answer and tries
 again. Finish every panel to complete the stunt track.
 
-Branch: `feature/stunt` (from `dev`). Started 2026-11-30.
+Branch: `feature/stunt` (from `dev`). Started 2026-11-30. **New session? Start with `docs/STUNT_HANDOFF.md`.**
 
 ## Status (2026-11-30)
 
@@ -94,6 +94,31 @@ launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allSt
   never a miss). Then GO = this panel only, Run all (pad Y, keys 1/0) = every solved panel from the start. Panels stay
   built side by side; the sim carries speed from one leg to the next (`simulate(..., { startSpeed })`).
 - **Exact launches:** every kicker hands the car its solved launch velocity at the lip, so planned landings are hit.
+
+## Fifth pass (user, 2026-11-30) — supersedes older sections where they differ
+
+- **Levels:** `starting` = Starting Stunts (1–10, find the result), `mid` = Mid Math (1–20, result), `advanced` =
+  Advanced Tricks (1–20, find the OPERAND). + and − everywhere, no zero in any equation. Mid/Advanced: at least two of
+  the three values in 10–20 and the start or the result always in 10–20 (`STUNT_LEVELS.band`). Other kinds deferred
+  (`operator` kept in the registry, unused).
+- **Entry:** one +1 / −1 pair (pad/keys up/down), hold to repeat (`play/hold.ts`, `STUNT_HUD.hold`). The place-value
+  entry (`numberEntry.ts`) is kept for bigger numbers later; gameplay uses `stepEntry`.
+- **Panel:** entry flat → tricks → MATH TRANSITION (start → result, `panel.mathAt` tricks before it) → tricks → flat →
+  gate kicker → jump THROUGH the target opening → lands on the next panel's entry flat at the same height. Exactly 3
+  math-neutral tricks per panel (2 on narrow/split panes), panel as short as its pieces. Two baselines only (start and
+  result); trick ground stays within 0.75 units of its baseline. Transition styles: `curve` (|d| ≤ 2), `jump` (launch
+  up / lip, drop-off and catch ramp down), `booster` (speed strip + steep ramp), `bouncer` (pad onto a ledge).
+- **Shared gates, continuous motion:** `nextOriginX = exitWallX`; each leg of a chained run starts from the car state
+  the previous leg handed over at the gate (`simulate(..., { startState, final })`, `RunPlan.exit`). Sim lands on a
+  wheel, levels the pitch before touchdown, seats wheels (no ground penetration).
+- **Art:** no rulers; faint height lines; three big labels (start value at the start height, `+ n` under an addition /
+  `− n` above a subtraction transition, ending value on the target opening, moving with it). One theme per track.
+- **Vehicles:** one constant world scale (`STUNT_CAR.worldScale`); accessories stick out, the body never shrinks.
+  Van at start, sports car after a Mid Math track, pickup after an Advanced Tricks track. One visible cosmetic part per
+  finished track, shared by every vehicle (`UNLOCK_ORDER` in `logic/save.ts`; no bodies or invisible parts).
+  Garage (`apps/stunt/garage/`) on the hub: pick vehicle, equip parts. Save v2; older saves are wiped (beta).
+- **Replay:** the last finished track only (`save.lastTrack`, rebuilt from seed/level/tricks + answers). Hub → Replay:
+  the list of all equations, then one run over the track showing each equation as its panel is driven.
 
 ## Core idea: height is the number line
 

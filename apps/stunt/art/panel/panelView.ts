@@ -1,22 +1,34 @@
-/** PanelView implementation: ground + walls + ruler + opening + ramp label, all baked; counter-scaled text on top. */
+/**
+ * PanelView implementation: ground + one wall per gate + target ring + three math labels (start value, operator and
+ * operand, selected end value) + faint height lines + the transition set dressing. Everything is baked or a static
+ * image; the counter-scaled labels are the only per-zoom work.
+ *
+ * Shared gates: panel i's exit wall IS panel i+1's entry wall, so only panel 0 draws an entry wall. The gate's value is
+ * labelled once per moment: panel i's END label (green, left of its exit gate) and panel i+1's START label (blue, right of
+ * the same gate) are the same number, so a start label stays hidden until its panel is first the one being played
+ * (`setFocus` with a target) and showing it hides the previous panel's end label. The end label becomes the start label.
+ */
 import Phaser from 'phaser';
 import { STUNT, STUNT_ART } from '../../config';
-import { DEPTH, type BuildPanel, type PanelView } from '../../core/runtime';
+import { DEPTH, type PanelView } from '../../core/runtime';
 import type { Panel, PanelGeometry, PathSample } from '../../core/types';
 import { K } from '../textures';
+import { RING_TEX } from '../paint/drawPanel';
 import { onStuntPainted, startStuntPaint, stuntTexture } from '../paint/painted';
 import { buildHillDecor, flutterFlags, gapSpots, gapsIn, placeSpots } from '../features/decor';
 import { Fx } from './fx';
 import { clipPolyline } from './geom';
 import { GroundArt, drawnTop } from './ground';
-import { labelScale, layoutLabels } from './labels';
-import { WallArt, ensureWallTextures } from './walls';
+import { labelScale, rampLabelSide, rampPlateEdgeY } from './labels';
+import { HeightLinesArt } from './lines';
+import { Plate } from './plate';
+import { TransitionArt } from './transition';
+import { WallArt, ensureWallTextures, wallLayout } from './walls';
 
-type Text = Phaser.GameObjects.Text;
-const A = STUNT_ART, C = A.col;
+const A = STUNT_ART;
 let nextId = 1;
-
-const minus = (s: string): string => s.replace(/-/g, '−');
+/** Every live panel view (to find the neighbour that shares a gate). */
+const live = new Set<PanelViewImpl>();
 
 function defaultRampLabel(p: Panel): string {
   const { op, operand } = p.problem.eq;
@@ -29,11 +41,15 @@ function defaultRampLabel(p: Panel): string {
 class PanelViewImpl implements PanelView {
   private id = `p${nextId++}`;
   private ground: GroundArt;
-  private entry: WallArt;
+  private entry?: WallArt;
   private exit: WallArt;
   private fx: Fx;
-  private lintel: Phaser.GameObjects.Image;
-  private sill: Phaser.GameObjects.Image;
+  private lines: HeightLinesArt;
+  private trans: TransitionArt;
+  private lintel?: Phaser.GameObjects.Image;
+  private sill?: Phaser.GameObjects.Image;
+  private ringBack: Phaser.GameObjects.Image;
+  private ringFront: Phaser.GameObjects.Image;
   private decor: { destroy(): void }[] = [];
   private flags: Phaser.GameObjects.Image[] = [];
   private bunting: Phaser.GameObjects.Image[] = [];
@@ -42,15 +58,11 @@ class PanelViewImpl implements PanelView {
   private glow: Phaser.GameObjects.Image;
   private rampGlow?: Phaser.GameObjects.Image;
   private rampGlowKey = '';
-  private entryLabels: Text[] = [];
-  private exitLabels: Text[] = [];
-  private openBadge: Phaser.GameObjects.Container;
-  private openPlate: Phaser.GameObjects.NineSlice;
-  private openText: Text;
-  private openTail: Phaser.GameObjects.Image;
-  private rampBadge: Phaser.GameObjects.Container;
-  private rampPlate: Phaser.GameObjects.NineSlice;
-  private rampText: Text;
+  private startPlate: Plate;
+  private rampPlate: Plate;
+  private endPlate: Plate;
+  private startShown: boolean;
+  private endShown = true;
   private zoom = 1;
   private focus: 'opening' | 'ramp' | 'none' = 'none';
   private target: number;
@@ -62,49 +74,50 @@ class PanelViewImpl implements PanelView {
   private dirty = false;
   private unsub: () => void;
 
-  constructor(private scene: Phaser.Scene, readonly panel: Panel, private geom: PanelGeometry, private maxHeight: number) {
+  constructor(private scene: Phaser.Scene, readonly panel: Panel, private geom: PanelGeometry, private maxHeight: number, minHeight: number) {
     ensureWallTextures(scene);
     const p = panel.problem;
     const init = p.ask === 'result' && p.initial.kind === 'number' ? p.initial.value : p.eq.result;
     this.target = this.cur = this.slideFrom = Phaser.Math.Clamp(init, 0, maxHeight);
+    this.startShown = panel.index === 0;
 
+    this.lines = new HeightLinesArt(scene, this.id, geom, minHeight);
     this.ground = new GroundArt(scene, this.id);
     this.ground.build(geom);
-    this.entry = new WallArt(scene, this.id, geom, maxHeight, 'entry');
-    this.entry.setOpeningY(geom.groundY - Phaser.Math.Clamp(p.eq.start, 0, maxHeight) * geom.unitPx);
+    this.trans = new TransitionArt(scene, this.id, geom);
+    // Panel 0 has the only entry wall (every later panel starts at the previous panel's exit gate).
+    if (panel.index === 0) {
+      const startH = Phaser.Math.Clamp(p.eq.start, 0, maxHeight), floorY = this.yOf(startH);
+      this.entry = new WallArt(scene, this.id, geom, maxHeight, 'entry');
+      this.entry.setOpeningY(floorY);
+      const bar = stuntTexture(scene, K.opening.frame), L = this.entry.layout;
+      this.sill = scene.add.image(L.x + L.w / 2, floorY + A.gateBarPx / 2, bar).setDisplaySize(L.w + 24, A.gateBarPx).setDepth(DEPTH.wall + 1);
+      this.lintel = scene.add.image(L.x + L.w / 2, floorY - geom.openingPx - A.gateBarPx / 2, bar).setDisplaySize(L.w + 24, A.gateBarPx).setDepth(DEPTH.wall + 1);
+    }
     this.exit = new WallArt(scene, this.id, geom, maxHeight, 'exit');
     this.fx = new Fx(scene);
 
-    this.lintel = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
-    this.sill = scene.add.image(0, 0, stuntTexture(scene, K.opening.frame)).setDepth(DEPTH.wall + 1);
+    // The end gate is a TARGET: a red/white ring around the opening (its near half in front of the car), glowing disc inside.
+    this.ringBack = scene.add.image(0, 0, stuntTexture(scene, K.opening.ringBack)).setDepth(DEPTH.wall + 1);
+    this.ringFront = scene.add.image(0, 0, stuntTexture(scene, K.opening.ringFront)).setDepth(DEPTH.featureFront);
+    const rs = geom.openingPx / RING_TEX.inner;
+    this.ringBack.setScale(rs); this.ringFront.setScale(rs);
     this.buildDecor();
     this.buildBunting();
     this.glow = scene.add.image(0, 0, stuntTexture(scene, K.opening.glow)).setDepth(DEPTH.wall + 3).setAlpha(0);
 
-    for (let k = 0; k <= maxHeight; k++) {
-      this.entryLabels.push(this.mkLabel().setOrigin(1, 0.5));
-      this.exitLabels.push(this.mkLabel().setOrigin(0, 0.5));
-    }
-
-    // opening number badge
-    const ob = scene.add.container(0, 0).setDepth(DEPTH.wall + 4);
-    this.openPlate = scene.add.nineslice(0, 0, stuntTexture(scene, K.badge.opening), undefined, 120, 100, 32, 32, 32, 32);
-    this.openText = this.mkText(A.openingFontPx, C.badgeText, 8, '#ffffff');
-    this.openTail = scene.add.image(0, 0, stuntTexture(scene, K.badge.tail)).setDisplaySize(40, 32);
-    ob.add([this.openPlate, this.openTail, this.openText]);
-    this.openBadge = ob;
-
-    // ramp label
-    const rb = scene.add.container(0, 0).setDepth(DEPTH.wall + 4);
-    this.rampPlate = scene.add.nineslice(0, 0, stuntTexture(scene, K.badge.plate), undefined, 120, 100, 32, 32, 32, 32).setOrigin(0.5, 1);
-    this.rampText = this.mkText(A.rampFontPx, C.badgeText, 8, '#ffffff');
-    rb.add([this.rampPlate, this.rampText]);
-    this.rampBadge = rb;
-    this.setRampLabel(defaultRampLabel(panel));
+    this.startPlate = new Plate(scene, 'start', DEPTH.wall + 4);
+    this.rampPlate = new Plate(scene, 'ramp', DEPTH.wall + 4);
+    this.endPlate = new Plate(scene, 'end', DEPTH.wall + 4);
+    this.startPlate.setText(String(Math.round(p.eq.start)));
+    this.rampPlate.setText(defaultRampLabel(panel));
+    this.endPlate.setText(String(this.target));
 
     this.buildRampGlow();
     this.applyOpening();
     this.layout();
+    this.applyVisibility();
+    live.add(this);
     this.unsub = onStuntPainted(() => { this.dirty = true; });
     void startStuntPaint();
   }
@@ -113,12 +126,18 @@ class PanelViewImpl implements PanelView {
 
   private yOf(h: number): number { return this.geom.groundY - h * this.geom.unitPx; }
 
-  private mkText(size: number, color: string, stroke = 10, strokeColor: string = C.labelStroke): Text {
-    return this.scene.add.text(0, 0, '', {
-      fontFamily: A.fontFamily, fontStyle: 'bold', fontSize: `${size}px`, color, stroke: strokeColor, strokeThickness: stroke, resolution: A.textResolution,
-    }).setOrigin(0.5);
+  private scale(): number { return labelScale(this.zoom, A.labelFontPx, STUNT.minTextPx, A.maxLabelScale); }
+
+  /** The panel whose exit gate is this panel's entry gate (same scene and pane), if built. */
+  private previous(): PanelViewImpl | undefined {
+    for (const v of live) if (v !== this && v.scene === this.scene && v.geom.groundY === this.geom.groundY && Math.abs(v.geom.exitWallX - this.geom.entryWallX) < 1) return v;
+    return undefined;
   }
-  private mkLabel(): Text { return this.mkText(A.fontPx, C.label, 10).setDepth(DEPTH.wall + 2).setVisible(false); }
+
+  private applyVisibility(): void {
+    this.startPlate.setVisible(this.startShown);
+    this.endPlate.setVisible(this.endShown);
+  }
 
   // ---------------------------------------------------------------- opening
 
@@ -126,7 +145,7 @@ class PanelViewImpl implements PanelView {
     const h = Phaser.Math.Clamp(Math.round(height), 0, this.maxHeight);
     if (h === this.target) return;
     this.slideFrom = this.cur; this.target = h; this.slideT = 0;
-    this.layoutRuler();
+    this.endPlate.setText(String(h));
     this.applyOpening();
   }
 
@@ -134,12 +153,10 @@ class PanelViewImpl implements PanelView {
     const L = this.exit.layout, floorY = this.yOf(this.cur), shake = this.shakeOffset();
     this.exit.setOpeningY(floorY);
     for (const im of this.exit.images) im.x = L.x + shake;
-    // Thin gate bars: the clear gap between them is exactly the opening (one number tall).
-    const bar = A.gateBarPx, cx = L.x + L.w / 2 + shake, ceilY = floorY - this.geom.openingPx;
-    this.sill.setPosition(cx, floorY + bar / 2).setDisplaySize(L.w + 24, bar);
-    this.lintel.setPosition(cx, ceilY - bar / 2).setDisplaySize(L.w + 24, bar);
-    this.glow.setPosition(cx, floorY - this.geom.openingPx / 2).setDisplaySize(L.w + 70, this.geom.openingPx + 2 * bar + 44);
-    this.layoutOpenBadge();
+    const cx = L.x + L.w / 2 + shake, cy = floorY - this.geom.openingPx / 2;
+    this.ringBack.setPosition(cx, cy); this.ringFront.setPosition(cx, cy);
+    this.glow.setPosition(cx, cy).setDisplaySize(L.w + 70, this.geom.openingPx + 2 * A.gateBarPx + 44);
+    this.layoutEnd();
   }
 
   private shakeOffset(): number {
@@ -157,50 +174,32 @@ class PanelViewImpl implements PanelView {
   }
 
   private layout(): void {
-    this.layoutRuler();
-    this.layoutOpenBadge();
-    this.layoutRampBadge();
+    this.layoutStart();
+    this.layoutEnd();
+    this.layoutRamp();
   }
 
-  private layoutRuler(): void {
-    const z = this.zoom, s = labelScale(z, A.fontPx, STUNT.minTextPx, A.maxLabelScale);
-    const screenH = A.fontPx * A.labelBox * s * z;
-    const u = this.geom.unitPx, max = this.maxHeight, start = Math.round(this.panel.problem.eq.start);
-    const sides: [Text[], WallArt, number[]][] = [
-      [this.entryLabels, this.entry, [0, 10, start]], [this.exitLabels, this.exit, [0, 10, this.target]],
-    ];
-    sides.forEach(([labels, wall, must]) => {
-      const slots = new Map(layoutLabels(max, z, u, screenH, must, A.labelSpacing).map((l) => [l.height, l.dy]));
-      labels.forEach((t, k) => {
-        const dy = slots.get(k);
-        if (dy === undefined) { t.setVisible(false); return; }
-        const hi = k === must[2];
-        t.setText(String(k)).setVisible(true).setScale(s * (hi ? 1.15 : 1));
-        t.setPosition(wall.layout.labelX, this.yOf(k) + dy);
-        t.setColor(hi ? C.labelOpening : k > 0 && k % 10 === 0 ? C.labelTen : C.label);
-      });
-    });
+  /** Start value: above the start level, just right of the entry gate, its pointer aimed down at the start elevation. */
+  private layoutStart(): void {
+    const s = this.scale(), face = wallLayout(this.geom, this.maxHeight, 'entry').bodyX1;
+    const start = Phaser.Math.Clamp(this.panel.problem.eq.start, 0, this.maxHeight);
+    this.startPlate.placePointer(face + (24 + 46) * s, this.yOf(start) - A.plate.startLiftUnits * this.geom.unitPx, 'left', s);
   }
 
-  private layoutOpenBadge(): void {
-    const s = labelScale(this.zoom, A.openingFontPx, STUNT.minTextPx, A.maxLabelScale);
-    this.openText.setText(String(this.target));
-    const pw = Math.max(this.openText.width + 56, 120), ph = this.openText.height + 26, tailH = 30;
-    const L = this.exit.layout, floorY = this.yOf(this.cur), ceilY = floorY - this.geom.openingPx;
-    const above = ceilY - (ph + tailH) * s - 12 >= L.y + 40;
-    this.openPlate.setSize(pw, ph);
-    if (above) {
-      this.openPlate.setOrigin(1, 1).setPosition(0, -tailH);
-      this.openText.setPosition(-pw / 2, -tailH - ph / 2);
-      this.openTail.setOrigin(0.5, 0).setFlipY(false).setDisplaySize(40, tailH).setPosition(-pw / 2, -tailH - 3);
-      this.openBadge.setPosition(L.faceX - 14, ceilY - 4);
-    } else {
-      this.openPlate.setOrigin(1, 0).setPosition(0, tailH);
-      this.openText.setPosition(-pw / 2, tailH + ph / 2);
-      this.openTail.setOrigin(0.5, 1).setFlipY(true).setDisplaySize(40, tailH).setPosition(-pw / 2, tailH + 3);
-      this.openBadge.setPosition(L.faceX - 14, floorY + 4);
-    }
-    this.openBadge.setScale(s);
+  /** Selected end value: above the end-gate opening (follows it as it slides), pointer aimed at the opening. */
+  private layoutEnd(): void {
+    const s = this.scale(), L = this.exit.layout, shake = this.shakeOffset();
+    const ceilY = this.yOf(this.cur) - this.geom.openingPx;
+    this.endPlate.placePointer(L.bodyX0 - 6 + shake, ceilY - 16, 'right', s);
+  }
+
+  /** Operator + operand: under an addition transition, over a subtraction one. */
+  private layoutRamp(): void {
+    const s = this.scale(), g = this.geom, side = rampLabelSide(this.panel.problem.eq.op);
+    const m = this.mathSpan(), cx = g.mathLabel?.x ?? (m.x0 + m.x1) / 2;
+    const ground = drawnTop(g, g.entryWallX, g.exitWallX);
+    const y = rampPlateEdgeY(side, ground, cx, (this.rampPlate.width * s) / 2, A.plate.gapPx * s, A.stripThick, side === 'above' ? g.mathLabel?.y : undefined);
+    this.rampPlate.placeEdge(cx, y, side, s);
   }
 
   private mathSpan(): { x0: number; x1: number; topY: number } {
@@ -210,20 +209,9 @@ class PanelViewImpl implements PanelView {
     return { x0, x1, topY: Math.min(...pts.map((p) => p.y)) };
   }
 
-  private layoutRampBadge(): void {
-    const s = labelScale(this.zoom, A.rampFontPx, STUNT.minTextPx, A.maxLabelScale);
-    const pw = Math.max(this.rampText.width + 64, 130), ph = this.rampText.height + 30;
-    this.rampPlate.setSize(pw, ph).setPosition(0, 0);
-    this.rampText.setPosition(0, -ph / 2);
-    const m = this.mathSpan();
-    this.rampBadge.setPosition((m.x0 + m.x1) / 2, m.topY - 30 * s).setScale(s);
-    this.rampBase = s;
-  }
-  private rampBase = 1;
-
   setRampLabel(text: string): void {
-    this.rampText.setText(minus(text));
-    this.layoutRampBadge();
+    this.rampPlate.setText(text);
+    this.layoutRamp();
   }
 
   // ---------------------------------------------------------------- geometry / focus
@@ -239,11 +227,11 @@ class PanelViewImpl implements PanelView {
   /** Party garland hung between the two wall tops (baked pennant sections along a sagging curve, behind everything). */
   private buildBunting(): void {
     this.bunting.forEach((b) => b.destroy());
-    const A = STUNT_ART.party, key = stuntTexture(this.scene, K.deco.bunting);
-    const a = this.entry.layout, b = this.exit.layout;
+    const P = STUNT_ART.party, key = stuntTexture(this.scene, K.deco.bunting);
+    const a = wallLayout(this.geom, this.maxHeight, 'entry'), b = this.exit.layout;
     const x0 = a.bodyX1 - 6, x1 = b.bodyX0 + 6, y0 = a.y + 22;
-    const n = Math.max(2, Math.round((x1 - x0) / A.buntingSectionPx)), sec = (x1 - x0) / n;
-    const yAt = (u: number): number => y0 + A.buntingSagPx * 4 * u * (1 - u);
+    const n = Math.max(2, Math.round((x1 - x0) / P.buntingSectionPx)), sec = (x1 - x0) / n;
+    const yAt = (u: number): number => y0 + P.buntingSagPx * 4 * u * (1 - u);
     this.bunting = Array.from({ length: n }, (_, i) => {
       const u0 = i / n, u1 = (i + 1) / n, xa = x0 + sec * i, ya = yAt(u0), yb = yAt(u1);
       return this.scene.add.image(xa, ya - 6, key).setOrigin(0, 0).setDepth(DEPTH.scenery + 1)
@@ -251,18 +239,19 @@ class PanelViewImpl implements PanelView {
     });
   }
 
-  /** Optional hook: the play scene may feed every run sample here (any segment) for landing confetti, dust and speed lines. */
+  /** Optional hook: the play scene feeds every run sample here (any segment) for landing confetti, dust, speed lines and the bounce pad. */
   carAt(s: PathSample): void {
     if (s.t < this.lastCarT - 1e-6) this.streakCool = 0;
     this.lastCarT = s.t;
-    const A = STUNT_ART.party;
+    const P = STUNT_ART.party;
+    this.trans.carAt(s);
     if (s.land && s.land > 0.04) {
       // Features already puff dust on their own segments; the panel covers the plain track and adds confetti for big air.
       if (this.geom.segments[s.segment]?.kind !== 'feature') { this.fx.burst('dust', s.x, s.y - 6, Math.round(4 + s.land * 10)); if (s.land > 0.4) this.fx.burst('sparkle', s.x, s.y - 20, 3); }
-      if (s.land > A.bigLand) { this.fx.burst('confetti', s.x, s.y - 30, 14); this.fx.burst('sparkle', s.x, s.y - 40, 5); }
+      if (s.land > P.bigLand) { this.fx.burst('confetti', s.x, s.y - 30, 14); this.fx.burst('sparkle', s.x, s.y - 40, 5); }
     }
     if (s.airborne && this.streakCool <= 0) {
-      this.streakCool = A.streakEvery;
+      this.streakCool = P.streakEvery;
       this.fx.burst('streak', s.x - 70 - Math.random() * 50, s.y - 18 - Math.random() * 60, 1);
     }
   }
@@ -270,9 +259,10 @@ class PanelViewImpl implements PanelView {
   setGeometry(geom: PanelGeometry): void {
     this.geom = geom;
     this.ground.build(geom);
+    this.trans.build(geom);
     this.buildDecor();
     this.buildRampGlow();
-    this.layoutRampBadge();
+    this.layoutRamp();
   }
 
   private buildRampGlow(): void {
@@ -289,13 +279,23 @@ class PanelViewImpl implements PanelView {
     c.translate(-x, -y);
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y + A.stripThick / 2) : c.moveTo(p.x, p.y + A.stripThick / 2)));
-    c.shadowColor = C.glow; c.shadowBlur = 24; c.lineWidth = 44; c.strokeStyle = 'rgba(255,241,118,0.55)'; c.stroke();
+    c.shadowColor = A.col.glow; c.shadowBlur = 24; c.lineWidth = 44; c.strokeStyle = 'rgba(255,241,118,0.55)'; c.stroke();
     c.shadowBlur = 0; c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.stroke();
     tex.refresh();
     this.rampGlow = this.scene.add.image(x, y, this.rampGlowKey).setOrigin(0, 0).setDepth(DEPTH.ground + 2).setAlpha(0);
   }
 
-  setFocus(target: 'opening' | 'ramp' | 'none'): void { this.focus = target; }
+  setFocus(target: 'opening' | 'ramp' | 'none'): void {
+    this.focus = target;
+    if (target !== 'none' && !this.startShown) {
+      // This panel is now the one being played: its start label shows and replaces the previous panel's end label.
+      this.startShown = true;
+      this.previous()?.hideEndLabel();
+      this.applyVisibility();
+    }
+  }
+
+  private hideEndLabel(): void { this.endShown = false; this.applyVisibility(); }
 
   // ---------------------------------------------------------------- reactions
 
@@ -315,10 +315,12 @@ class PanelViewImpl implements PanelView {
     if (this.dirty) {
       this.dirty = false;
       this.ground.build(this.geom);
-      this.entry.draw(); this.exit.draw();
+      this.trans.build(this.geom);
+      this.entry?.draw(); this.exit.draw();
       this.applyOpening();
     }
     this.streakCool -= dt;
+    this.trans.update(dt);
     flutterFlags(this.flags, performance.now() / 1000);
     this.phase += dt * A.pulseRate;
     const pulse = 0.5 + 0.5 * Math.sin(this.phase);
@@ -329,20 +331,25 @@ class PanelViewImpl implements PanelView {
       this.applyOpening();
     } else if (this.shakeT > 0) this.applyOpening();
     if (this.shakeT > 0) { this.shakeT = Math.max(0, this.shakeT - dt); if (this.shakeT === 0) this.applyOpening(); }
-    this.glow.setAlpha(this.focus === 'opening' ? 0.35 + 0.65 * pulse : 0);
-    this.rampGlow?.setAlpha(this.focus === 'ramp' ? 0.3 + 0.7 * pulse : 0);
-    this.rampBadge.setScale(this.rampBase * (this.focus === 'ramp' ? 1 + 0.07 * pulse : 1));
-    this.openBadge.setScale(labelScale(this.zoom, A.openingFontPx, STUNT.minTextPx, A.maxLabelScale) * (this.focus === 'opening' ? 1 + 0.06 * pulse : 1));
+    const op = this.focus === 'opening', rp = this.focus === 'ramp';
+    this.glow.setAlpha(op ? 0.35 + 0.65 * pulse : 0);
+    this.rampGlow?.setAlpha(rp ? 0.3 + 0.7 * pulse : 0);
+    this.endPlate.pulse(op ? 1 + 0.07 * pulse : 1, op ? 0.4 + 0.6 * pulse : 0);
+    this.rampPlate.pulse(rp ? 1 + 0.07 * pulse : 1, rp ? 0.4 + 0.6 * pulse : 0);
   }
 
   destroy(): void {
+    live.delete(this);
     this.unsub();
-    this.ground.destroy(); this.entry.destroy(); this.exit.destroy(); this.fx.destroy();
-    this.lintel.destroy(); this.sill.destroy(); this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy(); this.bunting.forEach((b) => b.destroy());
+    this.lines.destroy(); this.ground.destroy(); this.trans.destroy(); this.entry?.destroy(); this.exit.destroy(); this.fx.destroy();
+    this.lintel?.destroy(); this.sill?.destroy(); this.ringBack.destroy(); this.ringFront.destroy();
+    this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy(); this.bunting.forEach((b) => b.destroy());
     if (this.rampGlowKey && this.scene.textures.exists(this.rampGlowKey)) this.scene.textures.remove(this.rampGlowKey);
-    for (const t of [...this.entryLabels, ...this.exitLabels]) t.destroy();
-    this.openBadge.destroy(); this.rampBadge.destroy();
+    this.startPlate.destroy(); this.rampPlate.destroy(); this.endPlate.destroy();
   }
 }
 
-export const buildPanel: BuildPanel = (scene, panel, geom, maxHeight) => new PanelViewImpl(scene, panel, geom, maxHeight);
+/** Build a panel's art. `minHeight` (default 1) is the lowest height line; the play scene may pass `track.minHeight`. */
+export function buildPanel(scene: Phaser.Scene, panel: Panel, geom: PanelGeometry, maxHeight: number, minHeight = 1): PanelView {
+  return new PanelViewImpl(scene, panel, geom, maxHeight, minHeight);
+}

@@ -120,11 +120,31 @@ function bumps(): FeatureGeom {
  */
 export interface Launch { pts: Pt[]; lipX: number; lipY: number; landX: number; endX: number; theta: number; speed: number; gap?: [number, number] }
 
-export function planLaunch(x0: number, baseY: number, K: number, H: number, speed: number, landH: number, gap = false, g = G.gravity): Launch {
+/**
+ * Ground that follows the flight a little below it for the last `approachLen` px before touchdown (fading to the arc at
+ * the touchdown point), so a car that arrives a few px early or late still meets tangent ground, not a kink.
+ * Returns the points from the start of the approach to just before the touchdown point.
+ */
+export function approachPts(lipX: number, lipY: number, vx: number, vy: number, landX: number, g = G.gravity): Pt[] {
+  const slope = Math.max(0.05, (vy + g * ((landX - lipX) / vx)) / vx);
+  const len = Math.min(G.approachLen, (landX - lipX) * 0.5, G.approachRise / slope);
+  const pts: Pt[] = [];
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const f = i / n; // 0 at the start of the approach, 1 at touchdown
+    const x = landX - len * (1 - f);
+    const t = (x - lipX) / vx;
+    pts.push({ x, y: lipY + vy * t + 0.5 * g * t * t + G.approachDrop * (1 - f) });
+  }
+  return pts;
+}
+
+export function planLaunch(x0: number, baseY: number, K: number, H: number, speed: number, landH: number, gap = false, g = G.gravity, pop = 0): Launch {
   const kick: Pt[] = [];
   for (let i = 0; i <= 14; i++) { const u = i / 14; kick.push({ x: x0 + K * u, y: baseY - H * u * u }); }
   const lipX = x0 + K, lipY = baseY - H;
-  const theta = Math.atan2(2 * H, K);
+  // The car leaves the lip `pop` rad steeper than the ramp slope (an exact launch, like a pad's spring).
+  const theta = Math.atan2(2 * H, K) + pop;
   const vx = speed * Math.cos(theta), vy = -speed * Math.sin(theta);
   // Descending time when the arc is landH above the base: lipY + vy t + g t^2 / 2 = baseY - landH.
   const c = lipY - (baseY - landH);
@@ -134,19 +154,20 @@ export function planLaunch(x0: number, baseY: number, K: number, H: number, spee
   const Lr = (2 * landH) / Math.max(0.2, slope);
   const ramp: Pt[] = [];
   for (let i = 0; i <= 16; i++) { const u = i / 16; ramp.push({ x: landX + Lr * u, y: landY + landH * (2 * u - u * u) }); }
-  return { pts: [...kick, ...ramp], lipX, lipY, landX, endX: landX + Lr, theta, speed, gap: gap ? [lipX, landX] : undefined };
+  const approach = gap ? [] : approachPts(lipX, lipY, vx, vy, landX, g);
+  return { pts: [...kick, ...approach, ...ramp], lipX, lipY, landX, endX: landX + Lr, theta, speed, gap: gap ? [lipX, landX] : undefined };
 }
 
 /** Feature built around one planned launch; its length is fixed from the config (lead + launch + tail). */
-function launchFeature(K: number, Hunits: number, speed: number, landFrac: number, gap: boolean, extra?: (l: Launch, baseY: number, unitPx: number) => Partial<FeatureShape>): FeatureGeom {
+function launchFeature(K: number, Hunits: number, speed: number, landFrac: number, gap: boolean, pop = 0, extra?: (l: Launch, baseY: number, unitPx: number) => Partial<FeatureShape>): FeatureGeom {
   const lead = G.launchLead, tail = G.launchTail;
-  const probe = planLaunch(0, 0, K, Hunits * STUNT.unitPx, speed, Hunits * STUNT.unitPx * landFrac, gap);
+  const probe = planLaunch(0, 0, K, Hunits * STUNT.unitPx, speed, Hunits * STUNT.unitPx * landFrac, gap, G.gravity, pop);
   const length = Math.ceil(lead + probe.endX + tail);
   return {
     length,
     shape(x0, baseY, unitPx = STUNT.unitPx) {
       const H = Hunits * unitPx;
-      const l = planLaunch(x0 + lead, baseY, K, H, speed, H * landFrac, gap);
+      const l = planLaunch(x0 + lead, baseY, K, H, speed, H * landFrac, gap, G.gravity, pop);
       const more = extra?.(l, baseY, unitPx) ?? {};
       return {
         pts: [{ x: x0, y: baseY }, ...l.pts, { x: x0 + length, y: baseY }],
@@ -208,7 +229,7 @@ function bounce(): FeatureGeom {
 
 export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   loop: loop(),
-  hoops: launchFeature(G.hoopKicker, G.hoopKickerUnits, G.hoopSpeed, 0.5, false, (l, _baseY, unitPx) => {
+  hoops: launchFeature(G.hoopKicker, G.hoopKickerUnits, G.hoopSpeed, 0.8, false, 0, (l, _baseY, unitPx) => {
     // Hoops on the exact flight, a car-height above the wheel line.
     const vx = l.speed * Math.cos(l.theta), vy = -l.speed * Math.sin(l.theta);
     return { hoops: [0.3, 0.62].map((f) => {
@@ -220,9 +241,9 @@ export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   water: pool('water'),
   mud: pool('mud'),
   bumps: bumps(),
-  kicker: launchFeature(G.kickLen, G.kickUnits, G.cruise, 0.5, false),
-  hill: launchFeature(G.hillKick, G.hillUnits, G.cruise, 0.45, false),
+  kicker: launchFeature(G.kickLen, G.kickUnits, G.kickSpeed, 0.8, false, G.kickPop),
+  hill: launchFeature(G.hillKick, G.hillUnits, G.hillSpeed, 0.8, false, G.hillPop),
   dip: hillOrDip('dip'),
-  gap: launchFeature(G.gapKicker, G.gapKickerUnits, G.cruise * 1.08, 0.55, true),
+  gap: launchFeature(G.gapKicker, G.gapKickerUnits, G.cruise * 1.08, 0.8, true),
   bounce: bounce(),
 };
