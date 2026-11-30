@@ -504,5 +504,27 @@ Checks: `npm run typecheck`, `npm test`. No e2e. Follow the AGENTS.md budget rul
 
 Checks: `npm run typecheck`, `npm test`, at most one e2e spec (the one closest to the shop or results screen). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
 
+## P6 — Practice cards: never ask for a plain default part; honest Fun Run · `OPEN`
+
+**Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-fun-run`, branch `feature/ws-fun-run`. No dev server needed.
+**Scope:** `apps/workshop/logic/**` (practice, board, failHints, validateCatalog), `apps/workshop/content/**` (race/dino stories, the plain-default list, the Fun Run lines below), `apps/workshop/config.ts`, `scripts/wsSimWelcome.ts` (or a sibling script), tests, `docs/WORKSHOP_PROGRESSION.md` (one paragraph). Not in scope: screens, save format, Family Sync.
+
+Background (user decision 2026-11-30): ten default parts do nothing on purpose, so a practice card that needs exactly one of them can only have a made-up story ("Your dino just has to wave to a friend."). The **plain defaults** are:
+- Race Shop: `wheels.road`, `engine.small`, `gears.easy`, `springs.soft`, `bumpers.small`, `body.car`, `shape.boxy`
+- Dino Lab: `claws.small`, `head.round`, `tail.short`
+Keep them as an explicit list in content (one place per catalog). Defaults that do something (Medium size, Blue, Orange, Flat Teeth, Short Legs, Crawling, Round Body, Feathers, Roof Rack) are NOT plain and keep their practice cards and stories.
+
+1. **Never deal a practice card that asks for a plain default**, anywhere: `practiceChallenge`, `repeatReadyPractice` / `readyFallback`, the affordable/future practice fallbacks in `board.ts` `draw`, and the P4 welcome fallback. Prefer, in order: an owned non-plain part not on the current build (as today's ordering), then an owned non-plain part already on the build, and only if none exists, a **Fun Run** card (item 2).
+2. **Fun Run card.** A real run that any build passes (no part check; use whatever always-true check fits the engine, e.g. a requirement that every build meets). Title `Fun Run` at every level (Level 1 already uses `STARTER_TEST_TITLE`). Story text, exactly:
+   - Race Shop: L1 `Take your car for a fun run!` · L2 `The sun is out. Take your car for a fun run!` · L3 `The track is clear today, so take your car out for a spin.`
+   - Dino Lab: L1 `Take your dino for a fun run!` · L2 `The sun is out. Take your dino for a fun run!` · L3 `The path is clear today, so take your dino out for a stroll.`
+   No hint line is needed (or reuse the practice hint shape with no station), no failure lines (it cannot fail). Payout as for a normal one-requirement card.
+3. **First card of a new game.** Today the first board deals a practice card for a default the build already wears (a free win, 60 of 60 new games in the simulation). Make that card a Fun Run instead. The "never 0 changes" rule is waived only for Fun Run.
+4. **Remove the plain-default practice stories** (`claws.small`, `head.round`, `tail.short` in `content/dino/stories.ts`; the seven race ones in `content/race/stories.ts`) and make `practiceStories` / `validateCatalog` / tests stop requiring a story for plain defaults (they can never be asked for).
+5. **Simulation:** extend the report (both shops × levels 1-3 × 20 seeds × 60 wins, same shopper loop) with: practice cards dealt by kind (owned non-plain swap / Fun Run / part to buy), confirm 0 plain-default practice cards, and count Fun Runs after the first card. Paste the output in your final report.
+6. **Tests:** no practice card ever asks for a plain default (board simulation over many seeds); first card of a new game is a Fun Run and passes with the starting build; Fun Run text matches exactly at all levels and Level 1 passes `starterWordProblems`; fallback ordering. Bump `CHALLENGE_RULES_VERSION` (old boards may hold plain-default cards; they re-deal, no migration).
+
+Checks: `npm run typecheck`, `npm test`, at most one e2e spec (`workshopScreens.spec.ts`: it checks the first board). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
+
 ## Done
 - C1 · `DONE (codex/c1)`
