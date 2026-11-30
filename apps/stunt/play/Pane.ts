@@ -5,11 +5,12 @@
 import Phaser from 'phaser';
 import type { DeviceAction, DeviceId } from '../../../shared/input/deviceInput';
 import type { WorkshopAudio } from '../../workshop/core/runtime';
+import { playWorkshopSfx } from '../../workshop/audio';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel } from '../art';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
+import { STUNT, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type Place, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { frameAim, frameFollow, generateTrack, loadStuntSave, nextUnlock, panelGeometry, planRun, saveStuntSave, starsForTrack } from '../logic';
@@ -46,6 +47,7 @@ export class Pane {
   private targetFrame: ViewFrame | null = null;
   private plan: RunPlan | null = null;
   private runT = 0;
+  private lastLand = -1;
   private stopX = Infinity;
   private passed = false;
   private overlay: Phaser.GameObjects.GameObject[] = [];
@@ -59,8 +61,8 @@ export class Pane {
     this.groundY = o.index * STUNT.paneWorldOffset;
     this.hudX = STUNT_PLAY.hudOrigin.x + o.index * 4000;
     this.hudY = STUNT_PLAY.hudOrigin.y;
-    const top = STUNT_HUD.topBarH, bottom = STUNT_HUD.bottomBarH;
-    this.worldCam = scene.cameras.add(rect.x, rect.y + top, rect.w, rect.h - top - bottom).setBackgroundColor('#8fd3ff');
+    // The track fills the whole pane; the HUD floats over it.
+    this.worldCam = scene.cameras.add(rect.x, rect.y, rect.w, rect.h).setBackgroundColor('#8fd3ff');
     this.hudCam = scene.cameras.add(rect.x, rect.y, rect.w, rect.h);
     this.hudCam.setScroll(this.hudX, this.hudY);
     this.save = loadStuntSave(o.profileId);
@@ -235,7 +237,12 @@ export class Pane {
     this.view.setFocus(panel.problem.ask === 'result' ? 'opening' : 'ramp');
     this.hud.setAnswer(flow.answer, flow.entry);
     this.targetFrame = frameAim(this.geom, this.aimHeights(), this.paneSize());
-    if (snap) this.frame = { ...this.targetFrame };
+    if (snap) {
+      // Start on the car, then the aim framing pans over to the gate: the kid sees the whole route once.
+      const start = planRun(panel, this.geom, flow.answer).samples[0];
+      const visW = this.o.rect.w / this.targetFrame.zoom;
+      this.frame = { ...this.targetFrame, centerX: Math.min(this.targetFrame.centerX, start.x + visW * 0.3) };
+    }
   }
 
   // ------------------------------------------------------------------ run
@@ -245,6 +252,7 @@ export class Pane {
     this.flow = launch(this.flow);
     this.plan = planRun(currentPanel(this.flow), this.geom, this.flow.answer);
     this.runT = 0;
+    this.lastLand = -1;
     this.passed = false;
     this.stopX = this.geom.exitWallX + this.geom.wallThick + (this.plan.samples[0].x - this.geom.entryWallX - this.geom.wallThick);
     this.mode = 'run';
@@ -269,6 +277,11 @@ export class Pane {
     }
     this.worldCam.setZoom(this.frame.zoom).centerOn(this.frame.centerX, this.frame.centerY);
     this.view?.setZoom(this.frame.zoom);
+    if (this.geom) {
+      // Gate controls stay right under the exit wall as the camera pans.
+      const left = this.frame.centerX - this.o.rect.w / (2 * this.frame.zoom);
+      this.hud.placeUnderGate((this.geom.exitWallX + this.geom.wallThick / 2 - left) * this.frame.zoom);
+    }
   }
 
   private stepRun(dt: number): void {
@@ -278,6 +291,11 @@ export class Pane {
     const i = Math.min(plan.samples.length - 1, Math.floor(this.runT * (plan.samples.length - 1) / Math.max(1e-6, plan.duration)));
     const s = plan.samples[i];
     this.car.pose(s);
+    // Landing thumps (once per landing sample).
+    if (s.land && i !== this.lastLand) {
+      this.lastLand = i;
+      if (s.land > 0.15) playWorkshopSfx(this.o.audio, s.land > 0.5 ? 'thud' : 'land', { volume: Math.min(1, 0.4 + s.land) });
+    }
     this.frame = frameFollow(s, geom, this.aimHeights(), this.paneSize(), this.frame, dt);
     if (plan.outcome.pass && !this.passed && s.x >= geom.exitWallX) {
       this.passed = true;

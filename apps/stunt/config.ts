@@ -209,31 +209,23 @@ export const STUNT_CAR = {
 
 // --- orchestrator: HUD and play ----------------------------------------------------------------
 export const STUNT_HUD = {
-  topBarH: 130,
-  bottomBarH: 270,
-  barColor: 0x14213d,
-  barAlpha: 0.82,
-  eqFont: 84,
-  eqBoxW: 140,
-  eqBoxH: 112,
+  /** Floating equation row (no bar), y of its center. */
+  eqY: 66,
+  eqFont: 80,
+  eqBoxW: 136,
+  eqBoxH: 108,
   unknownColor: 0xffd43b,
   smallFont: 52,
-  dialW: 130,
-  dialH: 150,
-  dialGap: 270,
-  digitFont: 110,
-  arrowW: 96,
-  arrowH: 84,
-  selectTint: 0xfff1a8,
-  opW: 170,
-  goW: 250,
-  goH: 150,
+  menuW: 96,
   goColor: 0x5bd16a,
-  menuW: 110,
-  menuH: 110,
-  /** Panes narrower than this (split screen) use `compact` control sizes. */
+  plusColor: 0xbdf2c4,
+  minusColor: 0xffc9c9,
+  selectRing: 0xffd43b,
+  /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
-  compact: { dialW: 108, dialH: 140, dialGap: 220, arrowW: 82, arrowH: 80, goW: 190, opW: 150, digitFont: 96 },
+  /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
+  full: { bandH: 180, btnW: 150, btnH: 78, btnFont: 52, gap: 12, goW: 200, goH: 150, goFont: 64 },
+  compact: { bandH: 180, btnW: 124, btnH: 78, btnFont: 46, gap: 10, goW: 160, goH: 140, goFont: 56 },
 } as const;
 
 export const STUNT_PLAY = {
