@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunks, clipPolyline, extendPolyline, risers, stairPolyline, subtractRanges, treads, yOnPolyline } from './geom';
+import { chunks, clipPolyline, extendPolyline, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, treads, walkPolyline, yOnPolyline } from './geom';
 
 describe('polyline helpers', () => {
   const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: -100 }];
@@ -28,5 +28,23 @@ describe('polyline helpers', () => {
     expect(risers(s, 100, 400)).toBe(3);
     expect(treads(s, 100, 400).length).toBe(3);
     expect(s[s.length - 1]).toEqual({ x: 400, y: 230 });
+  });
+});
+
+describe('polyline helpers for curvy ground', () => {
+  it('monotone drops risers and duplicates', () => {
+    const m = monotone([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 50 }, { x: 10, y: 50 }, { x: 20, y: 50 }]);
+    expect(m.map((p) => p.x)).toEqual([0, 10, 20]);
+  });
+  it('offsets a flat line straight down and a slope along its normal', () => {
+    expect(offsetPolyline([{ x: 0, y: 5 }, { x: 10, y: 5 }], 4).map((p) => p.y)).toEqual([9, 9]);
+    const o = offsetPolyline([{ x: 0, y: 0 }, { x: 10, y: 10 }], Math.SQRT2 * 5);
+    expect(o[0].x).toBeCloseTo(-5); expect(o[0].y).toBeCloseTo(5);
+  });
+  it('walks at an even arc-length step', () => {
+    const w = walkPolyline([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30 + 30 * Math.SQRT1_2, y: 30 * Math.SQRT1_2 }], 10);
+    expect(w.length).toBeGreaterThanOrEqual(6);
+    expect(w[1].x).toBeCloseTo(10);
+    expect(w[w.length - 1].ang).toBeCloseTo(Math.PI / 4);
   });
 });

@@ -29,16 +29,13 @@ export const drawWallCap: DrawFn = (g, w, h) => {
   gloss(g, w * 0.3, h * 0.3, w * 0.2, h * 0.1, 0.6);
 };
 
-/** Opening frame: sill + lintel bars, transparent in the middle (the gap). */
+/** Gate frame bar (sill or lintel; the art stretches it to the wall width and draws it 12 px thick): hazard stripes. */
 export const drawOpeningFrame: DrawFn = (g, w, h) => {
-  const bar = 26;
-  for (const y of [0, h - bar]) {
-    rrPath(g, 4, y + 3, w - 8, bar - 6, 10); fillOl(g, vGrad(g, y, y + bar, [[0, '#fff59d'], [1, '#fbc02d']]), 5);
-    g.save(); rrPath(g, 4, y + 3, w - 8, bar - 6, 10); g.clip();
-    g.fillStyle = 'rgba(27,27,58,0.55)';
-    for (let x = -h; x < w + h; x += 30) { poly(g, [[x, y], [x + 14, y], [x + 4, y + bar], [x - 10, y + bar]]); g.fill(); }
-    g.restore();
-  }
+  rrPath(g, 3, 4, w - 6, h - 8, 8); fillOl(g, vGrad(g, 0, h, [[0, '#fff59d'], [1, '#fbc02d']]), 6);
+  g.save(); rrPath(g, 3, 4, w - 6, h - 8, 8); g.clip();
+  g.fillStyle = 'rgba(27,27,58,0.6)';
+  for (let x = -h; x < w + h; x += 26) { poly(g, [[x, 0], [x + 12, 0], [x + 2, h], [x - 10, h]]); g.fill(); }
+  g.restore();
 };
 
 export const drawOpeningGlow: DrawFn = (g, w, h) => {
