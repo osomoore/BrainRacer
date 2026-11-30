@@ -24,6 +24,7 @@ import { guardBackAfterPreview, isBackGuarded } from './backGuard';
 import { cameraTarget, clampIndex, stationLayout, stripOffset, swatchLeft, withVariant } from './station/layout';
 import { swatchTexture } from './station/swatch';
 import { roomReferenceFit } from './modelFit';
+import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 
 const BAND = 0x232a66;
 
@@ -207,9 +208,11 @@ const stationScreen: ScreenFactory = (): Screen => {
         if (offer) {
           const y = L.strip.swatch / 2 - 30;
           const tag = scene.add.image(0, y, ensurePriceTagIcon(scene)).setDisplaySize(150, 74);
-          const coin = scene.add.image(-11, y, ensureCurrencyIcon(scene, ws)).setDisplaySize(48, 48);
-          const price = makeText(scene, 29, y, String(offer.price), { size: 40, color: COLORS.ink });
-          b.add([tag, coin, price]);
+          b.add(tag);
+          const free = stationWelcomeFree(offer, progress.freeParts[aspect]);
+          if (!free) b.add(scene.add.image(-11, y, ensureCurrencyIcon(scene, ws)).setDisplaySize(48, 48));
+          const price = makeText(scene, free ? 0 : 29, y, stationOfferPriceLabel(offer, progress.freeParts[aspect]), { size: 40, color: COLORS.ink });
+          b.add(price);
         }
         if (v === installed) {
           const chip = scene.add.image(0, L.strip.swatch / 2 - 30, roundedTexture(scene, 150, 56, COLORS.green, { radius: 28, shadow: 0, strokeW: 4, gloss: false })).setOrigin(0.5, roundedOriginY(56, 0));
@@ -268,8 +271,9 @@ const stationScreen: ScreenFactory = (): Screen => {
         right.setEnabled(index < options.length - 1).setVisible(options.length > 1);
         const v = options[index];
         const offer = offers[index - owned.length];
-        use.setLabel(ctx.input.touch ? (offer ? `Buy ${offer.price}` : 'OK') : (offer ? `Buy for ${offer.price}` : 'Use it!'));
-        status.setText(ctx.input.touch ? (offer ? `Price: ${offer.price} ${currency}` : 'Owned') : '');
+        const free = offer ? stationWelcomeFree(offer, progress.freeParts[aspect]) : false;
+        use.setLabel(ctx.input.touch ? (offer ? (free ? 'Get it free!' : `Buy ${offer.price}`) : 'OK') : (offer ? (free ? 'Get it free!' : `Buy for ${offer.price}`) : 'Use it!'));
+        status.setText(ctx.input.touch ? (offer ? (free ? 'Price: Free' : `Price: ${offer.price} ${currency}`) : 'Owned') : '');
         nameText.setText(nameOf(v) + (v === installed ? '  ✓' : ''));
         nameText.setFontSize(L.name.size);
         fitText(nameText, L.name.maxW);
@@ -310,6 +314,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         if (index >= owned.length) {
           const offer = offers[index - owned.length];
           if (!offer || popup) return;
+          const free = stationWelcomeFree(offer, progress.freeParts[aspect]);
           const open = (text: string, single: boolean, onYes: () => void) => {
             popup = new Confirm(scene, {
               cx: L.size.w / 2, cy: L.size.h / 2, w: Math.min(L.size.w - 80, 900), text, single, defaultYes: true,
@@ -325,7 +330,7 @@ const stationScreen: ScreenFactory = (): Screen => {
             buy(variant);
           } else {
             ctx.audio.sfx('select');
-            open(`Pay ${offer.price} ${currency}?`, false, () => buy(variant));
+            open(free ? 'Get it for free?' : `Pay ${offer.price} ${currency}?`, false, () => buy(variant));
           }
           return;
         }

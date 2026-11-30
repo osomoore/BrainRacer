@@ -92,6 +92,9 @@ Supersedes the earlier "a win unlocks the next variant" rule everywhere in this 
   variants of that aspect (from the aspect's unlock order) for sale with a price tag; buying one reveals the next.
   Unaffordable ones are visible but not installable and show "You need more coins" / "You need more Bio Juice"
   (optionally the missing amount as a number).
+- **Station welcome.** After a win opens a station, a popup names the station and its free part at the player's reading
+  level. If the win also unlocks a buddy, the buddy popup appears first. The station labels the designated offer **Free**
+  until the player claims it. The other offer shows its usual price.
 - The shop order sets the base prices at 2, 3, 6, 9, 12 and up (`basePrice` for the first, then `priceStep` × index).
   On Starter and Easy, Springs, Race Shop Body, Claws and Tail cost `starterPriceStart` + `starterPriceStep` × shop index (6, 8, 10, 12 ...).
 - **Fresh start.** Each aspect starts with one owned variant and the wallet starts at 4. Version 2 saves keep their

@@ -17,6 +17,7 @@ import { activeTimeKey, activeTimeTracker } from '../logic/activeTime';
 import { setOutcome, type RunOutcome } from './run/outcome';
 import { fastForwardTexture } from './run/ffIcon';
 import { challengeTitle } from '../logic/wording';
+import { queueWinAnnouncements } from './stationWelcome';
 
 const FAST = 4;
 /** Ignore input this long after the run opens (ms). */
@@ -73,7 +74,7 @@ const runScreen: ScreenFactory = (): Screen => {
         const win = engine.recordWin(ws, progress, challengeId, testedBuild, at);
         if (win.firstWin) commit(win.progress, at);
         outcome.payout = win.payout;
-        if (win.unlockedBuddy) ctx.queueBuddyUnlock(ws, win.unlockedBuddy);
+        queueWinAnnouncements(ctx, ws, win);
       }
     } else {
       const catalog = engine.catalog(ws);

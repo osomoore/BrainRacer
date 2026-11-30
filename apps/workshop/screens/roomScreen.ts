@@ -28,6 +28,9 @@ import { shell } from '../shell/shell';
 import { goToWorld } from '../shell/worldSwap';
 import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
+import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
+
+const STATION_WELCOME_INPUT_GUARD_MS = 350;
 
 const roomScreen: ScreenFactory = (): Screen => {
   let ctx: PaneContext;
@@ -40,6 +43,9 @@ const roomScreen: ScreenFactory = (): Screen => {
   let buddyTween: Phaser.Tweens.Tween | undefined;
   let busy = false;
   let popup: Confirm | undefined;
+  let inputShield: Phaser.GameObjects.Rectangle | undefined;
+  let inputShieldTimer: Phaser.Time.TimerEvent | undefined;
+  let stationWelcomeSequence = false;
   let cancelWorldRequest: (() => void) | undefined;
   let worldBanner: Phaser.GameObjects.Container | undefined;
   let declineTimer: Phaser.Time.TimerEvent | undefined;
@@ -62,7 +68,7 @@ const roomScreen: ScreenFactory = (): Screen => {
   };
 
   const goToPicker = () => {
-    if (busy || cancelWorldRequest) return;
+    if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
     busy = true;
     popup = undefined;
     ctx.audio.sfx('back');
@@ -134,7 +140,7 @@ const roomScreen: ScreenFactory = (): Screen => {
       L.stations.forEach((st, i) => {
         const def = cat.aspects.find((a) => a.id === st.aspect)!;
         const b = new Button(scene, { x: st.x, y: st.y, w: st.w, h: st.h, color: cardColor(i), onClick: () => {
-          if (busy || cancelWorldRequest) return;
+          if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
           peekAt(st);
           walkThen(st.stand, () => ctx.go('station', { aspect: st.aspect }));
         } }).setDepth(130);
@@ -145,7 +151,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         signs.push(b);
       });
       const buddies = new Button(scene, { ...L.buddyStation, color: cardColor(signs.length), onClick: () => {
-        if (busy || cancelWorldRequest) return;
+        if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
         peekAt(L.buddyStation);
         walkThen(L.buddyStation.stand, () => ctx.go('buddyStation'));
       } }).setDepth(130);
@@ -159,7 +165,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         x: L.board.x, y: L.board.y, w: L.board.w, h: L.board.h, color: COLORS.yellow,
         label: 'Test', fontSize: 64,
         onClick: () => {
-          if (busy || cancelWorldRequest) return;
+          if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
           busy = true;
           ctx.audio.sfx('boing', { volume: 0.55, rate: 1.3 });
           buddyTween?.remove();
@@ -202,6 +208,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         declineTimer = scene.time.delayedCall(WS_UI.worldButton.declineMs, clearWorldBanner);
       };
       requestWorld = () => {
+        if (stationWelcomeSequence && celebration) return;
         if (busy || popup || cancelWorldRequest) return;
         const solo = shell.count === 1;
         const target = shell.panes[solo ? ctx.index : 1 - ctx.index];
@@ -250,7 +257,32 @@ const roomScreen: ScreenFactory = (): Screen => {
 
       const celebrateNext = () => {
         const kind = ctx.takeBuddyUnlock(ws);
-        if (!kind) return;
+        if (!kind) {
+          const pane = shell.panes[ctx.index];
+          const welcome = pane?.peekStationWelcome(ws);
+          if (!welcome) return;
+          const names = stationWelcomeNames(engine.catalog(ws), welcome.aspect, welcome.freePart);
+          inputShield?.destroy();
+          inputShieldTimer?.remove(false);
+          inputShield = scene.add.rectangle(ctx.size.w / 2, ctx.size.h / 2, ctx.size.w, ctx.size.h, 0x000000, 0)
+            .setDepth(810).setInteractive();
+          inputShieldTimer = scene.time.delayedCall(STATION_WELCOME_INPUT_GUARD_MS, () => {
+            inputShield?.destroy();
+            inputShield = undefined;
+            inputShieldTimer = undefined;
+          });
+          popup = new Confirm(scene, {
+            cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
+            text: stationWelcomeLine(ctx.reading(), names.aspect, names.part), yes: 'OK', single: true,
+            audio: ctx.audio, touch: ctx.input.touch, depth: 800,
+            onYes: () => {
+              popup = undefined;
+              pane?.takeStationWelcome(ws);
+              celebrateNext();
+            },
+          });
+          return;
+        }
         celebration = buddyCelebration(scene, L.model.x, 430, kind);
         ctx.audio.sting('unlock');
         celebrationTimer = scene.time.delayedCall(WS_BUDDIES.celebrationMs, () => {
@@ -260,10 +292,11 @@ const roomScreen: ScreenFactory = (): Screen => {
           celebrateNext();
         });
       };
+      stationWelcomeSequence = !!shell.panes[ctx.index]?.peekStationWelcome(ws);
       celebrateNext();
 
       const leave = () => {
-        if (popup) return;
+        if (popup || (stationWelcomeSequence && celebration)) return;
         popup = new Confirm(scene, {
           cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
           text: 'Leave the workshop?', yes: 'Yes', no: 'No', defaultYes: false,
@@ -281,8 +314,11 @@ const roomScreen: ScreenFactory = (): Screen => {
       character?.update(dt);
       const actions = ctx.input.poll();
       if (busy || cancelWorldRequest) return;
+      if (stationWelcomeSequence && celebration) return;
+      if (inputShield) return;
       if (popup) {
-        for (const a of actions) popup?.handle(a);
+        const currentPopup = popup;
+        for (const action of actions) currentPopup.handle(action);
         return;
       }
       for (const a of actions) {
@@ -315,6 +351,9 @@ const roomScreen: ScreenFactory = (): Screen => {
       group?.destroy();
       popup?.destroy();
       popup = undefined;
+      inputShieldTimer?.remove(false);
+      inputShield?.destroy();
+      inputShield = undefined;
       requestLeave = () => {};
       celebrationTimer?.remove(false);
       celebration?.destroy();

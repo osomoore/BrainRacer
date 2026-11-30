@@ -488,7 +488,7 @@ Design: `docs/WORKSHOP_PROGRESSION.md` → "Station welcome". Background: today 
 
 Checks: `npm run typecheck`, `npm test`. No e2e. Follow the AGENTS.md budget rules. Commit once on the branch if git allows; otherwise leave the work uncommitted and say so.
 
-## P5 — Station welcome: popup and "Free" price label (UI) · `OPEN`
+## P5 — Station welcome: popup and "Free" price label (UI) · `DONE (feature/ws-station-welcome)`
 
 **Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-station-welcome`, branch `feature/ws-station-welcome` (P4 logic is already committed there). **Port:** 5226 if you need a server.
 **Scope:** `apps/workshop/screens/**`, `apps/workshop/shell/PaneScene.ts`, `apps/workshop/core/runtime.ts` (add a queue method only), `apps/workshop/config.ts` (UI strings), `apps/workshop/logic/wording.ts` (only to hold the popup strings if that fits better), tests, `docs/WORKSHOP.md`. **Not in scope:** board, shop and save logic (P4, done), Family Sync, audio.

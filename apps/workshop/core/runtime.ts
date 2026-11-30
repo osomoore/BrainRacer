@@ -9,7 +9,7 @@
  */
 import type Phaser from 'phaser';
 import type { BuddyKind } from '../../../shared/buddies/catalog';
-import type { AspectId, ChallengeId, Model, PlayerSave, ReadingLevel, RunResult, View, WorkshopId } from './types';
+import type { AspectId, ChallengeId, Model, PlayerSave, ReadingLevel, RunResult, VariantId, View, WorkshopId } from './types';
 
 // ------------------------------------------------------------------ input
 
@@ -130,6 +130,7 @@ export interface PaneContext {
   /** Keep the announcement in this pane until the player returns to the workshop room. */
   queueBuddyUnlock(workshop: WorkshopId, buddy: BuddyKind): void;
   takeBuddyUnlock(workshop: WorkshopId): BuddyKind | undefined;
+  queueStationWelcome(workshop: WorkshopId, welcome: { aspect: AspectId; freePart: VariantId }): void;
   reading(): ReadingLevel;
   setProfile(id: string | undefined): void;
   setWorkshop(id: WorkshopId | undefined): void;

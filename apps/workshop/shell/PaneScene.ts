@@ -35,6 +35,7 @@ export class PaneScene extends Phaser.Scene {
   private pending?: { id: string; data: ScreenData; push: boolean };
   private history: HistoryEntry[] = [];
   private buddyUnlocks = new Map<WorkshopId, BuddyKind[]>();
+  private stationWelcomes = new Map<WorkshopId, { aspect: string; freePart: string }[]>();
   private current: HistoryEntry = { id: 'profile', data: {} };
   exited = false;
   profileId: string | undefined;
@@ -50,10 +51,28 @@ export class PaneScene extends Phaser.Scene {
     this.exited = false;
     this.history = [];
     this.buddyUnlocks.clear();
+    this.stationWelcomes.clear();
     this.pending = undefined;
   }
 
   get screenId(): string { return this.current.id; }
+
+  queueStationWelcome(workshop: WorkshopId, welcome: { aspect: string; freePart: string }): void {
+    const queued = this.stationWelcomes.get(workshop) ?? [];
+    queued.push(welcome);
+    this.stationWelcomes.set(workshop, queued);
+  }
+
+  takeStationWelcome(workshop: WorkshopId): { aspect: string; freePart: string } | undefined {
+    const queued = this.stationWelcomes.get(workshop);
+    const next = queued?.shift();
+    if (!queued?.length) this.stationWelcomes.delete(workshop);
+    return next;
+  }
+
+  peekStationWelcome(workshop: WorkshopId): { aspect: string; freePart: string } | undefined {
+    return this.stationWelcomes.get(workshop)?.[0];
+  }
 
   /** Show the invitation over this player's current screen, using only this pane's input. */
   askToGoToWorld(text: string, onAnswer: (yes: boolean) => void): (() => void) | undefined {
@@ -159,6 +178,7 @@ export class PaneScene extends Phaser.Scene {
         if (!queued?.length) pane.buddyUnlocks.delete(ws);
         return buddy;
       },
+      queueStationWelcome(ws, welcome) { pane.queueStationWelcome(ws, welcome); },
       reading(): ReadingLevel { return ctx.save().reading; },
       setProfile(id) {
         const activeId = resolveActiveProfileId(id);
@@ -169,6 +189,7 @@ export class PaneScene extends Phaser.Scene {
           pane.unmount();
           pane.workshopId = undefined;
           pane.buddyUnlocks.clear();
+          pane.stationWelcomes.clear();
         }
         pane.profileId = activeId;
       },
@@ -216,6 +237,7 @@ export class PaneScene extends Phaser.Scene {
     this.profileId = replacement;
     this.workshopId = undefined;
     this.buddyUnlocks.clear();
+    this.stationWelcomes.clear();
     this.history = [];
     this.exited = false;
     const next = replacement ? (shell.store.hasPlayer(replacement) ? 'pickWorkshop' : 'reading') : 'profile';
