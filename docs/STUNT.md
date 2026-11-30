@@ -7,7 +7,7 @@ player sets the opening in the exit wall to the answer. A right answer lets the 
 wrong one smashes the toy car into the wall and its parts bounce everywhere. The player fixes the answer and tries
 again. Finish every panel to complete the stunt track.
 
-Branch: `feature/stunt` (from `dev`). Started 2026-11-30.
+Branch: `feature/stunt` (from `dev`). Started 2026-11-30. **New session? Start with `docs/STUNT_HANDOFF.md`.**
 
 ## Status (2026-11-30)
 
