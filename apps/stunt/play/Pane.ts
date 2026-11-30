@@ -331,7 +331,7 @@ export class Pane {
       const geom = panelGeometry(panel, this.deltaFor(i), this.placement(originX));
       this.geoms[i] = geom;
       this.backdrops[i] = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
-      const view = buildPanel(this.scene, panel, geom, this.track!.maxHeight);
+      const view = buildPanel(this.scene, panel, geom, this.track!.maxHeight, this.track!.minHeight);
       this.views[i] = view;
       this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
         ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
