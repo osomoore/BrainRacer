@@ -488,5 +488,21 @@ Design: `docs/WORKSHOP_PROGRESSION.md` → "Station welcome". Background: today 
 
 Checks: `npm run typecheck`, `npm test`. No e2e. Follow the AGENTS.md budget rules. Commit once on the branch if git allows; otherwise leave the work uncommitted and say so.
 
+## P5 — Station welcome: popup and "Free" price label (UI) · `OPEN`
+
+**Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-station-welcome`, branch `feature/ws-station-welcome` (P4 logic is already committed there). **Port:** 5226 if you need a server.
+**Scope:** `apps/workshop/screens/**`, `apps/workshop/shell/PaneScene.ts`, `apps/workshop/core/runtime.ts` (add a queue method only), `apps/workshop/config.ts` (UI strings), `apps/workshop/logic/wording.ts` (only to hold the popup strings if that fits better), tests, `docs/WORKSHOP.md`. **Not in scope:** board, shop and save logic (P4, done), Family Sync, audio.
+
+1. **Popup.** `recordWin` now returns `openedStation: { aspect, freePart }` (see `logic/board.ts`, `StationWelcomeOutcome`). When it is set, show a popup after the win, queued the same way as the buddy unlock (`runScreen.ts:76` → `ctx.queueBuddyUnlock`, `PaneScene.ts:151`). If both happen on the same win, show both, buddy first. Text by reading level; `{aspect}` = the station's label and `{part}` = the free part's name, both exactly as the shop shows them:
+   - Level 1: `Look! {aspect} is open. Get {part} for free!`
+   - Level 2: `The {aspect} station is open! Your first {part} is free.`
+   - Level 3: `The {aspect} station just opened, and {part} is free to try.`
+   Use the existing popup/banner style; text ≥ 40 px, high contrast; one button to close; ignore input briefly after it opens (like the results screen). No word popups during runs (CLAUDE.md rule 14 is about the racer HUD; this is a menu popup and is fine).
+2. **Shop price label.** Where a station shows offer prices, the free part shows `Free` instead of `0` (all reading levels). The other offer keeps its normal price. Buying it works as today (P4 made it cost 0).
+3. **Tests:** Level 1 popup lines pass `starterWordProblems` with real station and part names from both catalogs ("free" and "open" are already on the list); popup is queued only when `openedStation` is set; the shop label shows `Free` only for the free part.
+4. Hand-back: one screenshot path per screen you changed is enough (popup at Level 1, shop with the Free label), but don't loop on screenshots. Claude's Haiku sub-agent does the visual pass afterwards.
+
+Checks: `npm run typecheck`, `npm test`, at most one e2e spec (the one closest to the shop or results screen). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
+
 ## Done
 - C1 · `DONE (codex/c1)`
