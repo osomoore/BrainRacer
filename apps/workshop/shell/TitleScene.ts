@@ -56,8 +56,11 @@ export class TitleScene extends Phaser.Scene {
       });
     });
     const mobile = shell.mobile;
-    bigText(this, mobile ? 285 : STAGE.w - 24, mobile ? 16 : STAGE.h - 16, `${buildLabel()}${isStore ? ' · store' : ''}`, 32, '#ffffff',
-      { origin: mobile ? [0, 0] : [1, 1], bold: false, shadow: false, stroke: 6 }).setAlpha(0.85);
+    // Build info lives in the game chooser's "i" popup. The store app has no chooser, so it keeps its stamp here.
+    if (isStore) {
+      bigText(this, mobile ? 285 : STAGE.w - 24, mobile ? 16 : STAGE.h - 16, `${buildLabel()} · store`, 32, '#ffffff',
+        { origin: mobile ? [0, 0] : [1, 1], bold: false, shadow: false, stroke: 6 }).setAlpha(0.85);
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.tweens.killAll());
     const remoteKey = (event: KeyboardEvent): void => {
       if (!isStore || !shell.adminGearFocused || this.join.slots.length > 0) return;
