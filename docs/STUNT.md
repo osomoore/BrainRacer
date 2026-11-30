@@ -30,6 +30,10 @@ Branch: `feature/stunt` (from `dev`). Started 2026-11-30.
   opening (or the ramp, in `operand` panels) jumps by 10 or by 1. Touch: a ▲/▼ pair under each digit. With heights
   below 10 only the ones digit is shown. Level ranges are `0–9` or `0–19`, so every digit combination is a valid
   height (later `0–99` the same way).
+- **Painted art later (user, 2026-11-30).** Track art will be repainted with the user's local ComfyUI. Every stunt
+  texture is a named job in one registry (`apps/stunt/art/textures.ts`) with a code-drawn fallback; painted PNGs in
+  `public/art/stunt/` + `manifest.json` (same format as the Workshop pipeline, `docs/WORKSHOP_ART_PIPELINE.md`)
+  replace them at runtime with no code change. Geometry, ruler numbers and labels stay code-drawn on top.
 - **Zoom and pan.** Each pane's camera zooms out to fit big height differences and pans up/down to follow the car.
 - **Extensible.** New problem kinds (greater/less-than comparisons later), new ramp styles, new features and new
   themes are registry entries, not edits to the core.
