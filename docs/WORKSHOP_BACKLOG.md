@@ -4,6 +4,29 @@ Open work not yet turned into Codex jobs. When an item becomes a job, move it to
 
 ## From the user
 
+### Playtest 2026-11-30 (after the station welcome and Fun Run)
+- **[Bug, high] Endless Fun Runs farm coins.** A new game that never buys anything gets nothing but Fun Runs,
+  +1 coin each, forever (both shops, every reading level; checked with a script on dev f7ab5ff). The ready slot
+  needs a card the player can win now; with only default parts owned there is nothing to swap, so it deals a
+  Fun Run every time. Before P6 the same loop dealt free-win default-part practice cards. Live on the web and in
+  the 1.0.1 (build 2) store build: don't upload 1.0.1 until fixed.
+  Proposed fix (user's idea plus one rule): Fun Run only as the very first card of a game; and start each game
+  owning a few non-default parts (e.g. the second starter at two or three stations), so real ready challenges
+  and swaps exist from the first board. Needs a decision on which parts and how many, then a simulation.
+- **Starting parts (user, 2026-11-30):** at the very beginning the player should own a few variants so they have
+  to try something new (same fix as above).
+- **Roof Rack on the default car:** the default `extra.roofRack` (load 2, height 1) looks like it should already
+  carry all the balls and toys for the big carrying tests. Consider starting the car without the rack (it would
+  become something to earn or buy). Check which challenges the rack already solves before changing it.
+- **Fun Run animation:** Fun Runs have no run animation. They are the first thing a kid sees, so they should be
+  super cute and exciting.
+- **Low Branch animation:** the low-branch test shows just a circle; draw an actual branch.
+- **Giant purple dino friend:** it has two legs, placed unrealistically. Give it four legs, or fix the two so they
+  look reasonable.
+- **Sweet fruit animation:** the fruit hangs far from the branch it should hang from. Move the fruit onto the
+  branch and make its effects come from that spot.
+- **Car workshop room:** the character with the hat has the top of the hat clipped off.
+
 ### Screens and play
 - **In progress (2026-11-24):** buy popup + result buttons (pkg/ws-shopflow), springs higher (pkg/ws-springs), challenge view
   vehicle part walk + challenge stays selected (codex/c26).
