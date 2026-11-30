@@ -5,7 +5,7 @@ import type { AskKind, Equation } from '../core/types';
 import { answerFromEntry, MINUS, PROBLEM_KINDS } from './problems';
 import { applyEntry } from './numberEntry';
 
-const spec = STUNT_LEVELS.hard;
+const spec = STUNT_LEVELS.mid;
 const eqs: Equation[] = [
   { start: 3, op: '+', operand: 4, result: 7 },
   { start: 12, op: '-', operand: 5, result: 7 },
@@ -41,6 +41,17 @@ describe('problem kinds', () => {
     const o = PROBLEM_KINDS.operand.evaluate(p, { kind: 'number', value: 2 });
     expect(o).toEqual({ pass: false, arrival: 10, opening: 7, rampDelta: -2 });
   });
+  it('operand: range keeps start +/- n on the track; initial is not the answer', () => {
+    for (const eq of eqs) {
+      const p = PROBLEM_KINDS.operand.make(eq, spec, new Rng(9));
+      expect(p.min).toBe(1);
+      expect(p.max).toBe(eq.op === '+' ? spec.maxHeight - eq.start : eq.start - spec.minHeight);
+      const v = (p.initial as { value: number }).value;
+      expect(v).toBeGreaterThanOrEqual(p.min);
+      expect(v).toBeLessThanOrEqual(p.max);
+      expect(v).not.toBe(eq.operand);
+    }
+  });
   it('ramp labels', () => {
     const r = PROBLEM_KINDS.result.make(eqs[1], spec, new Rng(1));
     expect(PROBLEM_KINDS.result.rampLabel(r, r.initial)).toBe(`${MINUS}5`);
@@ -54,11 +65,12 @@ describe('problem kinds', () => {
   it('entry: numbers only, bounds', () => {
     const r = PROBLEM_KINDS.result.make(eqs[0], spec, new Rng(1));
     const e = PROBLEM_KINDS.result.entry(r, r.initial)!;
-    expect(e.max).toBe(19);
+    expect(e.min).toBe(1);
+    expect(e.max).toBe(20);
     expect(answerFromEntry(applyEntry(e, 'up'))).toEqual({ kind: 'number', value: 4 });
     const o = PROBLEM_KINDS.operator.make(eqs[0], spec, new Rng(1));
     expect(PROBLEM_KINDS.operator.entry(o, o.initial)).toBeNull();
     const n = PROBLEM_KINDS.operand.make(eqs[0], spec, new Rng(1));
-    expect(PROBLEM_KINDS.operand.entry(n, n.initial)!.max).toBe(9);
+    expect(PROBLEM_KINDS.operand.entry(n, n.initial)!.max).toBe(17);
   });
 });

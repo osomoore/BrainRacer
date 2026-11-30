@@ -291,3 +291,15 @@ export const STUNT_PLAY = {
   /** Crash debris under a gate jump falls this far below the pit's rims (px). */
   pitFloor: 160,
 } as const;
+
+/** Track generator (logic/generator.ts): transition-style choice from the height change d = result - start. */
+export const STUNT_GEN = {
+  /** |d| at or below this: gentle 'curve' ramp. */
+  curveMaxDelta: 2,
+  /** Going up (d > curveMaxDelta): 'bouncer' only for d <= bouncerMaxDelta; from favourDelta up favour jump/booster. */
+  bouncerMaxDelta: 8,
+  favourDelta: 6,
+  /** Weights going up: small d (< favourDelta) and large d (>= favourDelta). Bouncer weight is ignored above bouncerMaxDelta. */
+  upWeights: { jump: 3, booster: 3, bouncer: 3 },
+  upWeightsBig: { jump: 4, booster: 4, bouncer: 1 },
+} as const;

@@ -38,8 +38,12 @@ const result: ProblemKind = {
   make(eq, spec, rng) {
     // Start at the entry height (the next panel's natural starting point), never at the right answer.
     let init = eq.start;
-    if (init === eq.result) init = (eq.result + 1 + rng.int(0, Math.max(0, spec.maxHeight - 1))) % (spec.maxHeight + 1);
-    return { ask: 'result', eq, initial: { kind: 'number', value: init }, min: 0, max: spec.maxHeight };
+    if (init === eq.result) {
+      const others: number[] = [];
+      for (let v = spec.minHeight; v <= spec.maxHeight; v++) if (v !== eq.result) others.push(v);
+      init = rng.pick(others);
+    }
+    return { ask: 'result', eq, initial: { kind: 'number', value: init }, min: spec.minHeight, max: spec.maxHeight };
   },
   correct: (p) => ({ kind: 'number', value: p.eq.result }),
   evaluate(p, a) { return outcome(numberOf(a, p.eq.start), p.eq.result, p.eq.start); },
@@ -62,10 +66,12 @@ const operator: ProblemKind = {
 
 const operand: ProblemKind = {
   make(eq, spec, rng) {
-    const max = Math.max(spec.operand[1], eq.operand);
-    let init = rng.int(0, max);
-    if (init === eq.operand) init = (init + 1) % (max + 1);
-    return { ask: 'operand', eq, initial: { kind: 'number', value: init }, min: 0, max };
+    // Largest operand that keeps the car's ramp (start +/- n) inside the track.
+    const room = eq.op === '+' ? spec.maxHeight - eq.start : eq.start - spec.minHeight;
+    const max = Math.max(1, room, eq.operand);
+    let init = rng.int(1, max);
+    if (init === eq.operand && max > 1) init = init === max ? 1 : init + 1;
+    return { ask: 'operand', eq, initial: { kind: 'number', value: init }, min: 1, max };
   },
   correct: (p) => ({ kind: 'number', value: p.eq.operand }),
   evaluate(p, a) {
@@ -73,7 +79,7 @@ const operand: ProblemKind = {
     return outcome(p.eq.result, p.eq.start + sign(p.eq.op) * n, p.eq.start);
   },
   rampLabel: (p, a) => `${opChar(p.eq.op)} ${numberOf(a, p.eq.operand)}`,
-  entry: (p, a) => createEntry(numberOf(a, 0), p.min, p.max),
+  entry: (p, a) => createEntry(numberOf(a, p.min), p.min, p.max),
 };
 
 export const PROBLEM_KINDS: Record<AskKind, ProblemKind> = { result, operator, operand };
