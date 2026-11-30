@@ -72,7 +72,7 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
 export type StyleId = 'curve' | 'jump' | 'stairs' | 'ramp';
 
 /** Math-neutral stunt feature registry key (logic/features.ts). */
-export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce';
+export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker';
 
 /** Backdrop theme (art only). */
 export type ThemeId = 'toyroom' | 'desert' | 'snowpeak' | 'beach' | 'night';
@@ -126,6 +126,8 @@ export interface StuntBits {
   kicks: { x0: number; x1: number; speed: number; segment: number }[];
   hoops: { x: number; y: number; segment: number }[];
   slows: { x0: number; x1: number; factor: number; segment: number }[];
+  /** Sunken water / mud pools: the ground dips to the pool floor; the art fills it up to `surfaceY` in front of the car. */
+  pools: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud'; segment: number }[];
 }
 
 /** Everything the art needs to draw one panel. Built by logic/geometry.ts `panelGeometry`. */

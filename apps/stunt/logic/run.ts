@@ -59,6 +59,7 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
   const g0 = ground.at(startX)!;
   const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: G.minSpeed, angle: 0, air: false, land: 0 };
   const loopsDone = new Set<number>();
+  const rescued = new Set<number>();
   const padsDone = new Set<number>();
 
   const dt = 1 / G.simHz;
@@ -122,7 +123,7 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
       const pdI = pads.findIndex((pd, i) => !padsDone.has(i) && car.x >= pd.x0 && car.x <= pd.x1);
       if (pdI >= 0) {
         padsDone.add(pdI);
-        car.air = true; car.vx = Math.max(car.speed, G.cruise * 0.85); car.vy = -pads[pdI].vy;
+        car.air = true; car.vx = G.cruise * G.padVx; car.vy = -pads[pdI].vy;
         continue;
       }
       // Speed: motor toward cruise, slopes help or slow a little, kickers set the exact launch speed.
@@ -152,7 +153,21 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
       const nearLoop = loops.some((lp, i) => !loopsDone.has(i) && car.x > lp.x - G.loopSettle && car.x < lp.x);
       // Settle zone: the last part of the landing platform pulls the car down so it meets the gate on its wheels.
       const settle = car.x > settleX;
-      car.vy += G.gravity * (nearLoop || settle ? 3 : 1) * dt;
+      // Land before a kicker (so it can launch the car properly) instead of flying past it.
+      const nearKick = kicks.some((k) => car.x > k.x0 - G.kickSettle && car.x < k.x0);
+      car.vy += G.gravity * (settle ? G.settleGravity : nearLoop || nearKick ? 3 : 1) * dt;
+      // Safety: a car over a gap that would fall short of the far edge gets aimed onto it (once per gap).
+      for (let gi = 0; gi < geom.ground.gaps.length; gi++) {
+        const [a, b] = geom.ground.gaps[gi];
+        if (rescued.has(gi) || car.x <= a || car.x >= b || car.vx <= 0) continue;
+        const far = ground.at(b + 24);
+        if (!far) continue;
+        const tt = (b + 24 - car.x) / car.vx;
+        if (car.y + car.vy * tt + 0.5 * G.gravity * tt * tt > far.y - 2) {
+          rescued.add(gi);
+          car.vy = (far.y - 40 - car.y - 0.5 * G.gravity * tt * tt) / tt;
+        }
+      }
       car.x += car.vx * dt;
       car.y += car.vy * dt;
       const velAng = Math.atan2(car.vy, car.vx);

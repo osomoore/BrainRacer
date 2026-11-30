@@ -239,4 +239,6 @@ const hillOrDip = (isHill: boolean): BuildFeature => (scene, seg, geom, seed) =>
   };
 };
 
-export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce };
+export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce,
+  // Placeholders until their dressing lands: the ground shape itself is drawn by the panel.
+  bumps: hillOrDip(true), kicker: hillOrDip(true) };

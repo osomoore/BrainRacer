@@ -49,7 +49,7 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     x += len;
   };
 
-  const stunts: StuntBits = { loops: [], pads: [], kicks: [], hoops: [], slows: [] };
+  const stunts: StuntBits = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [] };
   flatSeg('entry', STUNT_GEOM.runIn, h0);
   for (const f of panel.features) {
     const fg = FEATURE_GEOM[f];
@@ -62,6 +62,7 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     if (sh.pad) stunts.pads.push({ ...sh.pad, y: y(h0), segment });
     if (sh.kick) stunts.kicks.push({ ...sh.kick, segment });
     if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
+    if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
     for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
     x += fg.length;
   }

@@ -23,6 +23,8 @@ export interface FeatureShape {
   hoops?: Pt[];
   /** Slow zone [x0, x1] with a cruise factor. */
   slow?: { x0: number; x1: number; factor: number };
+  /** Sunken pool (water/mud): the ground dips to `floorY`; the art fills it to `surfaceY`. */
+  pool?: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud' };
 }
 
 export interface FeatureGeom {
@@ -50,6 +52,57 @@ function flat(id: FeatureId): FeatureGeom {
     shape(x0, baseY) {
       const factor = G.drag[id];
       return { pts: flatPts(x0, length, baseY), gaps: [], slow: factor ? { x0: x0 + length * 0.12, x1: x0 + length * 0.88, factor } : undefined };
+    },
+  };
+}
+
+/** Water / mud: a sunken pool in the track. The car drives along the floor, half under the surface, slowed. */
+function pool(id: 'water' | 'mud'): FeatureGeom {
+  const length = G.featureLen[id];
+  return {
+    length,
+    shape(x0, baseY, unitPx = STUNT.unitPx) {
+      const d = G.poolUnits * unitPx, e = G.poolEdge, lead = length * 0.08;
+      const a = x0 + lead, b = x0 + length - lead;
+      const edge = (from: number, dir: 1 | -1): Pt[] => Array.from({ length: 7 }, (_, i) => {
+        const u = i / 6;
+        return { x: from + dir * e * u, y: baseY + d * 0.5 * (1 - Math.cos(Math.PI * u)) };
+      });
+      const pts = [{ x: x0, y: baseY }, ...edge(a, 1), ...edge(b, -1).reverse(), { x: x0 + length, y: baseY }];
+      return {
+        pts, gaps: [],
+        slow: { x0: a, x1: b, factor: G.drag[id] ?? 1 },
+        pool: { x0: a, x1: b, surfaceY: baseY, floorY: baseY + d, kind: id },
+      };
+    },
+  };
+}
+
+/** Whoops: a run of steep little bumps; at speed the car pops off each crest. */
+function bumps(): FeatureGeom {
+  const length = G.featureLen.bumps;
+  return {
+    length,
+    shape(x0, baseY, unitPx = STUNT.unitPx) {
+      const lead = length * 0.08, w = (length - 2 * lead) / G.bumpCount;
+      const pts: Pt[] = [{ x: x0, y: baseY }];
+      for (let k = 0; k < G.bumpCount; k++) pts.push(...bump(x0 + lead + k * w, x0 + lead + (k + 1) * w, baseY, G.bumpUnits * unitPx, 14).slice(k === 0 ? 0 : 1));
+      pts.push({ x: x0 + length, y: baseY });
+      return { pts, gaps: [] };
+    },
+  };
+}
+
+/** Kicker: a curved launch ramp that ends in a drop back to the track (air off the lip at cruise speed). */
+function kicker(): FeatureGeom {
+  const length = G.featureLen.kicker;
+  return {
+    length,
+    shape(x0, baseY, unitPx = STUNT.unitPx) {
+      const K = G.kickLen, H = G.kickUnits * unitPx, ka = x0 + length * 0.1, kb = ka + K;
+      const kick: Pt[] = [];
+      for (let i = 0; i <= 12; i++) { const u = i / 12; kick.push({ x: ka + K * u, y: baseY - H * u * u }); }
+      return { pts: [{ x: x0, y: baseY }, ...kick, { x: kb + 6, y: baseY }, { x: x0 + length, y: baseY }], gaps: [] };
     },
   };
 }
@@ -152,8 +205,10 @@ export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   loop: loop(),
   hoops: hoops(),
   snow: flat('snow'),
-  water: flat('water'),
-  mud: flat('mud'),
+  water: pool('water'),
+  mud: pool('mud'),
+  bumps: bumps(),
+  kicker: kicker(),
   hill: hillOrDip('hill'),
   dip: hillOrDip('dip'),
   gap: gapJump(),
