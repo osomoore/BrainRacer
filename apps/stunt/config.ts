@@ -134,3 +134,40 @@ export const STUNT_CAR = {
   /** Happy bounce at the finish. */
   celebrateMs: 1600,
 } as const;
+
+// --- orchestrator: HUD and play ----------------------------------------------------------------
+export const STUNT_HUD = {
+  topBarH: 130,
+  bottomBarH: 270,
+  barColor: 0x14213d,
+  barAlpha: 0.82,
+  eqFont: 84,
+  eqBoxW: 140,
+  eqBoxH: 112,
+  unknownColor: 0xffd43b,
+  smallFont: 52,
+  dialW: 130,
+  dialH: 150,
+  dialGap: 270,
+  digitFont: 110,
+  arrowW: 96,
+  arrowH: 84,
+  selectTint: 0xfff1a8,
+  opW: 170,
+  goW: 250,
+  goH: 150,
+  goColor: 0x5bd16a,
+  menuW: 110,
+  menuH: 110,
+} as const;
+
+export const STUNT_PLAY = {
+  /** Pause after a pass before the next panel is framed (s). */
+  passHold: 0.35,
+  /** Camera move to frame a new panel (s). */
+  frameSec: 0.7,
+  /** HUD region origin in world space (far from both panes' worlds). */
+  hudOrigin: { x: -200_000, y: -200_000 },
+  /** Finish screen: seconds before the results card. */
+  finishHold: 1.4,
+} as const;
