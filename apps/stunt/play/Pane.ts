@@ -13,7 +13,8 @@ import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
-import { carHalfLen, frameAim, frameFollow, generateTrack, loadStuntSave, nextUnlock, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
+import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
+import { GarageView, label as partLabel } from '../garage';
 import { AnswerHud } from '../hud/AnswerHud';
 import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
 import { HeldInput, RepeatTimer, type HoldDir } from './hold';
@@ -61,6 +62,8 @@ export class Pane {
   private overlay: Phaser.GameObjects.GameObject[] = [];
   private pickCursor = 0;
   private hubItems: HubItem[] = [];
+  /** The garage, open over the hub. */
+  private garage: GarageView | null = null;
   /** Hold to repeat on +1 / −1 (keys, pads, touch). */
   private readonly heldInput = new HeldInput();
   private readonly repeat = new RepeatTimer();
@@ -92,7 +95,7 @@ export class Pane {
       onMenu: () => this.openPick(),
     });
     this.hud.setStars(this.save.stars);
-    this.car = createStuntCar(scene, { model: this.save.car, fitHeight: STUNT.carFitUnits * STUNT.unitPx });
+    this.car = createStuntCar(scene, { model: carModel(this.save), fitHeight: STUNT.carFitUnits * STUNT.unitPx });
     this.car.root.setVisible(false);
     if (o.level) this.startTrack(o.level);
     else this.openPick();
@@ -104,7 +107,7 @@ export class Pane {
   // ------------------------------------------------------------------ input
 
   /** Back on the level picker with no track running leaves the game. */
-  wantsQuit(): boolean { return this.mode === 'pick' && !this.track; }
+  wantsQuit(): boolean { return this.mode === 'pick' && !this.track && !this.garage; }
 
   action(a: DeviceAction): void {
     if (this.mode === 'pick') { this.pickAction(a); return; }
@@ -196,7 +199,7 @@ export class Pane {
   private focusPick(): void { this.hubItems.forEach((it, i) => it.button.setFocused(i === this.pickCursor)); }
 
   private pickAction(a: DeviceAction): void {
-    if (this.garage) { this.garage.action(a); return; }
+    if (this.garage) { if (a !== 'menu' && a !== 'topFace') this.garage.action(a); return; }
     const cur = this.hubItems[this.pickCursor];
     if (!cur) return;
     const enabled = (it: HubItem): boolean => !!it.button.rect().enabled;
@@ -218,6 +221,18 @@ export class Pane {
     }
   }
 
+  /** Garage: choose the vehicle and equip unlocked parts; the car on the track follows every change. */
+  private openGarage(): void {
+    this.o.audio.sfx('click');
+    this.garage?.destroy();
+    const { w, h } = this.o.rect;
+    this.garage = new GarageView(this.scene, { x: this.hudX, y: this.hudY, w, h }, this.save, {
+      onChange: (save) => { this.save = save; saveStuntSave(this.o.profileId, save); this.car.setModel(carModel(save)); },
+      onClose: () => { this.garage?.destroy(); this.garage = null; this.openPick(); },
+      sfx: (name) => this.o.audio.sfx(name),
+    });
+  }
+
   private pickLevel(level: LevelId): void {
     this.o.audio.sfx('click');
     this.save = { ...this.save, level };
@@ -226,6 +241,8 @@ export class Pane {
   }
 
   private clearOverlay(): void {
+    this.garage?.destroy();
+    this.garage = null;
     for (const g of this.overlay) g.destroy();
     this.overlay = [];
     this.hubItems = [];
@@ -576,26 +593,20 @@ export class Pane {
   private finish(): void {
     const flow = this.flow!;
     const stars = starsForTrack(flow.firstTry, flow.track.panels.length);
-    const unlock = nextUnlock(this.save);
-    // A new cosmetic part goes straight onto the car (a garage to swap parts comes later).
-    const car = unlock ? { ...this.save.car, [unlock.split('.')[0]]: unlock } : this.save.car;
-    if (unlock) this.car.setModel(car);
-    this.save = {
-      ...this.save,
-      car,
-      stars: this.save.stars + stars,
-      tracksDone: this.save.tracksDone + 1,
-      unlocked: unlock ? [...this.save.unlocked, unlock] : this.save.unlocked,
-    };
+    const t = flow.track;
+    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars });
+    this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
+    // A new part goes straight onto the car (swap it in the Garage).
+    this.car.setModel(carModel(this.save));
     this.hud.setStars(this.save.stars);
     this.car.celebrate();
     this.o.audio.sting('success');
     this.mode = 'done';
-    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(stars, unlock));
+    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(stars, r.unlockedPart, r.unlockedVehicle));
   }
 
-  private showFinishCard(stars: number, unlock: string | null): void {
+  private showFinishCard(stars: number, unlock: string | null, vehicle: string | null): void {
     if (this.mode !== 'done') return;
     const { w, h } = this.o.rect;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
@@ -603,7 +614,8 @@ export class Pane {
     add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 560, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
     add(makeText(this.scene, cx, cy - 190, 'Stunt track done!', { size: 72, color: 0xffd43b, stroke: 8 }));
     add(makeText(this.scene, cx, cy - 80, `${'★'.repeat(Math.min(stars, 8))}  +${stars}`, { size: 72, color: 0xffd43b, stroke: 6 }));
-    if (unlock) add(makeText(this.scene, cx, cy + 20, `New for your car: ${prettyVariant(unlock)}`, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
+    const news = [vehicle ? `New car: ${partLabel(vehicle)}!` : '', unlock ? `New part: ${partLabel(unlock)}` : ''].filter(Boolean).join('\n');
+    if (news) add(makeText(this.scene, cx, cy + 20, news, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
     add(new Button(this.scene, { x: cx - 190, y: cy + 170, w: 340, h: 130, label: 'Next track', fontSize: 52, color: 0x5bd16a,
       badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.nextTrack() }));
     add(new Button(this.scene, { x: cx + 190, y: cy + 170, w: 340, h: 130, label: 'Tracks', fontSize: 52, onClick: () => this.openPick() }));
@@ -625,12 +637,4 @@ export class Pane {
     this.scene.cameras.remove(this.worldCam);
     this.scene.cameras.remove(this.hudCam);
   }
-}
-
-/** "paint.rainbow" -> "Rainbow paint". */
-function prettyVariant(id: string): string {
-  const [aspect, name] = id.split('.');
-  const words = (name ?? id).replace(/([A-Z])/g, ' $1').toLowerCase();
-  const nice = words.charAt(0).toUpperCase() + words.slice(1);
-  return aspect === 'paint' ? `${nice} paint` : aspect === 'wheels' ? `${nice} wheels` : nice;
 }
