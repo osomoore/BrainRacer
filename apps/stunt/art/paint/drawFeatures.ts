@@ -3,14 +3,15 @@
  * (loop: 40 px above the bottom), so art places them by their bottom-centre.
  */
 import { STUNT_ART } from '../../config';
-import { type DrawFn, type G, INK, circle, ell, fillOl, gloss, star, vGrad } from './kit';
+import { type DrawFn, type G, INK, circle, ell, fillOl, gloss, poly, rrPath, star, vGrad } from './kit';
 
-export const LOOP_TEX = { w: 440, h: 440, cx: 220, cy: 220, ground: 400 } as const;
+/** `ground` = y of the car's path at the ring bottom (inner edge of the track, radius `path` from the centre). */
+export const LOOP_TEX = { w: 440, h: 440, cx: 220, cy: 220, path: 171, ground: 391 } as const;
 
 /** Loop-the-loop. `inner` radius = the car's path radius (config loopRadius is applied by scaling in art). */
 export const drawLoopBack: DrawFn = (g, w) => {
   const { cx, cy } = LOOP_TEX, R = 170;
-  g.save(); g.beginPath(); g.rect(0, 0, w, LOOP_TEX.ground + 6); g.clip();
+  g.save(); g.beginPath(); g.rect(0, 0, w, LOOP_TEX.ground + 14); g.clip();
   // tube interior
   circle(g, cx, cy, R); g.fillStyle = 'rgba(190,225,255,0.55)'; g.fill();
   // track ring (orange, outlined)
@@ -22,7 +23,7 @@ export const drawLoopBack: DrawFn = (g, w) => {
 };
 export const drawLoopFront: DrawFn = (g) => {
   const { cx, cy } = LOOP_TEX, R = 170;
-  g.save(); g.beginPath(); g.rect(0, 0, 440, LOOP_TEX.ground + 6); g.clip();
+  g.save(); g.beginPath(); g.rect(0, 0, 440, LOOP_TEX.ground + 14); g.clip();
   circle(g, cx, cy, R); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill();
   g.lineCap = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(255,255,255,0.75)';
   g.beginPath(); g.arc(cx, cy, R - 18, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
@@ -101,3 +102,54 @@ const hoop = (frontHalf: boolean): DrawFn => (g, w, h) => {
 };
 export const drawHoopBack = hoop(false);
 export const drawHoopFront = hoop(true);
+
+// ---------------------------------------------------------------- bounce pad
+/** Spring box sunk into the track: dark pit, orange rim, three coils. Top edge = the track line. */
+export const drawPadBase: DrawFn = (g, w, h) => {
+  rrPath(g, 4, -12, w - 8, h + 8, 12); fillOl(g, vGrad(g, 0, h, [[0, '#3a3358'], [1, '#1b1b3a']]), 6);
+  g.save(); rrPath(g, 4, -12, w - 8, h + 8, 12); g.clip();
+  g.fillStyle = '#ff9f1c'; g.fillRect(0, 0, w, 12); g.fillStyle = INK; g.fillRect(0, 11, w, 4);
+  g.restore();
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const cx of [w * 0.22, w * 0.5, w * 0.78]) {
+    g.beginPath(); g.moveTo(cx - 14, 18);
+    for (let i = 0; i < 5; i++) { g.lineTo(cx + 14, 18 + i * 11 + 5); g.lineTo(cx - 14, 18 + i * 11 + 11); }
+    g.lineWidth = 11; g.strokeStyle = INK; g.stroke(); g.lineWidth = 6; g.strokeStyle = '#dfe9f3'; g.stroke();
+  }
+};
+/** Springy red dome with a yellow stripe (stretches to the pad width). Bottom edge = the track line. */
+export const drawPadMat: DrawFn = (g, w, h) => {
+  g.beginPath(); g.moveTo(6, h - 3); g.bezierCurveTo(w * 0.16, 1, w * 0.84, 1, w - 6, h - 3); g.closePath();
+  fillOl(g, vGrad(g, 0, h, [[0, '#ff8787'], [1, '#e03131']]), 6);
+  g.save(); g.beginPath(); g.moveTo(6, h - 3); g.bezierCurveTo(w * 0.16, 1, w * 0.84, 1, w - 6, h - 3); g.closePath(); g.clip();
+  g.fillStyle = '#ffd43b'; for (let x = 16; x < w; x += 44) { poly(g, [[x, 0], [x + 14, 0], [x + 4, h], [x - 10, h]]); g.fill(); }
+  g.restore();
+  gloss(g, w * 0.3, h * 0.32, w * 0.12, 3, 0.7);
+};
+/** Little double up-chevron floating over the pad. */
+export const drawPadArrow: DrawFn = (g, w, h) => {
+  for (const oy of [0, h * 0.42]) { poly(g, [[w / 2, 4 + oy], [w - 4, h * 0.38 + oy], [w * 0.72, h * 0.38 + oy], [w / 2, h * 0.2 + oy], [w * 0.28, h * 0.38 + oy], [4, h * 0.38 + oy]]); fillOl(g, '#ffd43b', 5); }
+};
+
+// ---------------------------------------------------------------- decorations
+/** Pennant flag on a pole. Pole foot at (11, h - 6). */
+export const drawFlag: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(6, 6, 10, h - 14);
+  g.fillStyle = '#f1f3f5'; g.fillRect(8.5, 8, 5, h - 18);
+  poly(g, [[14, 10], [w - 6, 24], [14, 44]]); fillOl(g, '#ff4d6d', 5);
+  g.save(); poly(g, [[14, 10], [w - 6, 24], [14, 44]]); g.clip(); g.fillStyle = '#ffd43b'; poly(g, [[28, 0], [38, 0], [30, 60], [20, 60]]); g.fill(); g.restore();
+  ell(g, 11, h - 8, 12, 6); fillOl(g, '#4b4b6b', 4);
+};
+/** Traffic cone with a white band. */
+export const drawCone: DrawFn = (g, w, h) => {
+  poly(g, [[w / 2, 4], [w * 0.8, h - 8], [w * 0.2, h - 8]]); fillOl(g, '#ff922b', 5);
+  g.save(); poly(g, [[w / 2, 4], [w * 0.8, h - 8], [w * 0.2, h - 8]]); g.clip(); g.fillStyle = '#ffffff'; g.fillRect(0, h * 0.42, w, h * 0.17); g.restore();
+  rrPath(g, 4, h - 14, w - 8, 10, 4); fillOl(g, '#e8590c', 4);
+};
+/** Arrow sign on a post: "jump this way". */
+export const drawSign: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(w / 2 - 7, h * 0.4, 14, h * 0.58);
+  g.fillStyle = '#cfd8dc'; g.fillRect(w / 2 - 4, h * 0.4, 8, h * 0.58);
+  rrPath(g, 4, 4, w - 8, h * 0.5, 14); fillOl(g, vGrad(g, 0, h * 0.5, [[0, '#74c0fc'], [1, '#1c7ed6']]), 6);
+  poly(g, [[w * 0.2, h * 0.17], [w * 0.52, h * 0.17], [w * 0.52, h * 0.09], [w * 0.82, h * 0.27], [w * 0.52, h * 0.45], [w * 0.52, h * 0.37], [w * 0.2, h * 0.37]]); fillOl(g, '#ffffff', 4);
+};

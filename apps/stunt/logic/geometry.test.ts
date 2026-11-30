@@ -35,7 +35,7 @@ describe('panelGeometry', () => {
             });
             const exit = s[s.length - 1];
             expect(exit.x1).toBe(g.exitWallX);
-            expect(exit.x1 - exit.x0).toBe(p.style === 'jump' ? 0 : STUNT_GEOM.runOut);
+            expect(exit.x1 - exit.x0).toBe(STUNT_GEOM.runOut);
             expect(g.width).toBe(g.exitWallX + g.wallThick - g.originX);
             expect(g.openingPx).toBe(STUNT.openingUnits * STUNT.unitPx);
             for (const seg of s) {
