@@ -5,7 +5,7 @@
  * (an extra leg that will most likely crash; it never counts as a miss). The scene owns time and drawing.
  */
 import type { Answer, EntryAction, NumberEntry, Outcome, Panel, Track } from '../core/types';
-import { answerFromEntry, applyEntry, PROBLEM_KINDS } from '../logic';
+import { answerFromEntry, entryValue, PROBLEM_KINDS, stepEntry } from '../logic';
 
 export type Phase = 'aim' | 'run' | 'finish';
 
@@ -49,6 +49,20 @@ function aimAt(track: Track, index: number, firstTry: number, solved: readonly A
 
 export function startFlow(track: Track): FlowState { return aimAt(track, 0, 0, []); }
 
+/**
+ * Replay of a finished track: every panel solved with `answers`, ready to `launch(s, 'all')` (one run over the whole
+ * track, ending in 'finish'). Returns null when the answers don't fit the track.
+ */
+export function replayFlow(track: Track, answers: readonly Answer[]): FlowState | null {
+  const n = track.panels.length;
+  if (n === 0 || answers.length !== n) return null;
+  const last = n - 1;
+  const base = aimAt(track, last, n, answers.slice(0, last));
+  const answer = answers[last];
+  const kind = PROBLEM_KINDS[track.panels[last].problem.ask];
+  return { ...base, answer, entry: kind.entry(track.panels[last].problem, answer) };
+}
+
 /** Answer a panel is shown/driven with: solved -> its answer; current -> the live answer; ahead -> its initial one. */
 export function answerFor(s: FlowState, index: number): Answer {
   if (index < s.index) return s.solved[index];
@@ -56,12 +70,17 @@ export function answerFor(s: FlowState, index: number): Answer {
   return s.track.panels[index].problem.initial;
 }
 
-/** Change the answer (aim phase only). Number answers: place-value entry. Operators: any direction toggles. */
+/**
+ * Change the answer (aim phase only). Number answers: up/down step the number by one (the place-value entry is kept
+ * for bigger numbers later; left/right do nothing today). Operators: any direction toggles.
+ */
 export function adjust(s: FlowState, action: EntryAction): FlowState {
   if (s.phase !== 'aim') return s;
   if (s.entry) {
-    const entry = applyEntry(s.entry, action);
-    return entry === s.entry ? s : { ...s, entry, answer: answerFromEntry(entry) };
+    if (action !== 'up' && action !== 'down') return s;
+    const entry = stepEntry(s.entry, action === 'up' ? 1 : -1);
+    if (entryValue(entry) === entryValue(s.entry)) return s;
+    return { ...s, entry, answer: answerFromEntry(entry) };
   }
   if (s.answer.kind === 'operator') {
     const op = s.answer.op === '+' ? '-' : '+';

@@ -276,6 +276,10 @@ export const STUNT_HUD = {
   compactBelow: 1400,
   /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
   full: { bandH: 180, btnW: 150, btnH: 78, btnFont: 52, gap: 12, goW: 200, goH: 150, goFont: 64 },
+  /** Hold to repeat on the up/down buttons (s): first repeat after `delay`, then every `every`, `fast` after `fastAfter`. */
+  /** Replay intro card: one row per equation. */
+  replay: { rowH: 76, font: 60, introSec: 3.2 },
+  hold: { delay: 0.42, every: 0.12, fast: 0.06, fastAfter: 1.4 },
   compact: { bandH: 180, btnW: 124, btnH: 78, btnFont: 46, gap: 10, goW: 160, goH: 140, goFont: 56 },
 } as const;
 

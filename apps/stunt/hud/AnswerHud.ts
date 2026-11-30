@@ -1,21 +1,22 @@
 /**
  * Per-pane HUD, drawn over the full-height track (no bars):
  *  - top: floating equation (the unknown in a yellow box), stars (left), panel progress + menu (right);
- *  - under the gate: big place-value buttons (+10 / −10 and +1 / −1, or + / − for operator panels) and GO,
- *    kept aligned below the exit wall as the camera pans (`placeUnderGate`).
- * Every control works by tap and by pad/keys (left/right picks the place, up/down changes it, A/Space = GO).
+ *  - under the gate: one big +1 / −1 pair (or + / − for operator panels) and GO, kept aligned below the exit wall
+ *    as the camera pans (`placeUnderGate`). Holding +1 / −1 repeats (touch here, keys/pads in the pane).
+ * Every control works by tap and by pad/keys (up/down changes the number, A/Space = GO).
+ * Replays: `replayList` shows every equation of the track first.
  */
 import Phaser from 'phaser';
 import type { DeviceId } from '../../../shared/input/deviceInput';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { STUNT_HUD } from '../config';
-import type { Answer, EntryAction, NumberEntry, Op, Panel, Place } from '../core/types';
+import type { Answer, EntryAction, NumberEntry, Op, Panel } from '../core/types';
 import { equationParts } from '../play/flow';
 
 export interface AnswerHudHandlers {
-  /** A place button was tapped: select that place, then move it up/down. */
-  onDigit(place: Place, action: 'up' | 'down'): void;
+  /** +1 / −1 tapped (one step; holding repeats through `touchHeld`). */
+  onStep(action: 'up' | 'down'): void;
   onOperator(op: Op): void;
   onGo(): void;
   /** Rerun every solved panel from the start, then this one. */
@@ -23,7 +24,7 @@ export interface AnswerHudHandlers {
   onMenu(): void;
 }
 
-interface Column { place: Place; up: Button; down: Button; ring: Phaser.GameObjects.Rectangle }
+interface Column { up: Button; down: Button }
 
 const MINUS = '−';
 
@@ -90,7 +91,44 @@ export class AnswerHud {
       onClick: () => handlers.onRunAll() }).setVisible(false);
     this.gate.add(this.runAll);
     this.root.add(this.gate);
+    const release = (): void => { this.touchDir = null; };
+    scene.input.on('pointerup', release);
+    scene.input.on('pointerupoutside', release);
+    scene.input.on('gameout', release);
+    this.releaseOff = () => { scene.input.off('pointerup', release); scene.input.off('pointerupoutside', release); scene.input.off('gameout', release); };
   }
+
+  private touchDir: 'up' | 'down' | null = null;
+  private releaseOff: () => void = () => undefined;
+  private replayC: Phaser.GameObjects.Container | null = null;
+
+  /** +1 / −1 held down by touch / mouse right now (only while the controls are on). */
+  touchHeld(): 'up' | 'down' | null { return this.gate.visible ? this.touchDir : null; }
+
+  /**
+   * Replay intro: a card listing every equation of the track (solved), shown for `sec`, then it fades out.
+   * Each line is "start op operand = result".
+   */
+  replayList(lines: readonly string[], sec: number): void {
+    this.replayC?.destroy();
+    const n = lines.length;
+    const rowH = STUNT_HUD.replay.rowH, font = STUNT_HUD.replay.font;
+    const cardW = Math.min(this.w - 60, 760), cardH = 130 + n * rowH + 40;
+    const c = this.scene.add.container(this.w / 2, this.h / 2);
+    c.add(this.scene.add.image(0, 0, boxTexture(this.scene, cardW, cardH, 0x14213d)).setAlpha(0.96));
+    c.add(makeText(this.scene, 0, -cardH / 2 + 70, 'Replay!', { size: 64, color: 0xffd43b, stroke: 8 }));
+    lines.forEach((line, i) => {
+      c.add(makeText(this.scene, 0, -cardH / 2 + 150 + i * rowH + rowH / 2 - 20, line, { size: font, color: 0xffffff, stroke: 6 }));
+    });
+    this.root.add(c);
+    this.replayC = c;
+    c.setScale(0.7).setAlpha(0);
+    this.scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 300, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: c, alpha: 0, scale: 0.9, delay: sec * 1000, duration: 400, onComplete: () => { c.destroy(); if (this.replayC === c) this.replayC = null; } });
+  }
+
+  /** Hide the gate controls and the equation (replay start). */
+  hideEquation(): void { this.scene.tweens.killTweensOf(this.eqC); this.eqC.setAlpha(0); this.mark.setVisible(false); }
 
   /** Rebuild the gate controls for a new panel. */
   setPanel(panel: Panel, index: number, total: number): void {
@@ -110,18 +148,16 @@ export class AnswerHud {
       });
       this.groupW = 2 * L.btnW + L.gap;
     } else {
-      const places: Place[] = panel.problem.max >= 10 ? [1, 0] : [0];
-      places.forEach((place, i) => {
-        const x = i * (L.btnW + L.gap) + L.btnW / 2;
-        const step = place === 1 ? 10 : 1;
-        const ring = add(this.scene.add.rectangle(x, 0, L.btnW + 18, L.btnH * 2 + L.gap + 18).setStrokeStyle(8, STUNT_HUD.selectRing).setFillStyle(0, 0).setVisible(false));
-        const up = add(new Button(this.scene, { x, y: -(L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
-          label: `+${step}`, fontSize: L.btnFont, color: STUNT_HUD.plusColor, onClick: () => this.handlers.onDigit(place, 'up') }));
-        const down = add(new Button(this.scene, { x, y: (L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
-          label: `${MINUS}${step}`, fontSize: L.btnFont, color: STUNT_HUD.minusColor, onClick: () => this.handlers.onDigit(place, 'down') }));
-        this.columns.push({ place, up, down, ring });
-      });
-      this.groupW = places.length * L.btnW + (places.length - 1) * L.gap;
+      const x = L.btnW / 2;
+      const up = add(new Button(this.scene, { x, y: -(L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
+        label: '+1', fontSize: L.btnFont, color: STUNT_HUD.plusColor, onClick: () => this.handlers.onStep('up') }));
+      const down = add(new Button(this.scene, { x, y: (L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
+        label: `${MINUS}1`, fontSize: L.btnFont, color: STUNT_HUD.minusColor, onClick: () => this.handlers.onStep('down') }));
+      // Holding a button repeats: remember which one is pressed until the pointer lets go.
+      up.on('pointerdown', () => { this.touchDir = 'up'; });
+      down.on('pointerdown', () => { this.touchDir = 'down'; });
+      this.columns.push({ up, down });
+      this.groupW = L.btnW;
     }
     this.go.setX(this.groupW + L.gap * 4 + L.goW / 2);
     this.runAll.setX(this.groupW + L.gap * 7 + L.goW * 1.5);
@@ -154,7 +190,10 @@ export class AnswerHud {
     });
     this.mark.setPosition(total / 2 + 70, 0);
     this.eqWidth = total + 140;
-    for (const c of this.columns) c.ring.setVisible(!!entry && entry.places > 1 && entry.place === c.place);
+    for (const c of this.columns) {
+      c.up.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] < entry.max);
+      c.down.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] > entry.min);
+    }
     for (const o of this.ops) o.button.setFocused(answer.kind === 'operator' && answer.op === o.op);
   }
 
@@ -225,13 +264,13 @@ export class AnswerHud {
   /** Visual feedback for a key/pad action. */
   flash(action: EntryAction | 'go'): void {
     if (action === 'go') { this.go.pulse(); this.runAll.pulse(); return; }
-    const c = this.columns.find((x) => x.ring.visible) ?? this.columns[this.columns.length - 1];
+    const c = this.columns[0];
     if (!c) return;
     if (action === 'up') c.up.pulse();
     if (action === 'down') c.down.pulse();
   }
 
-  destroy(): void { this.root.destroy(); }
+  destroy(): void { this.releaseOff(); this.root.destroy(); }
 }
 
 function boxTexture(scene: Phaser.Scene, w: number, h: number, fill: number): string {

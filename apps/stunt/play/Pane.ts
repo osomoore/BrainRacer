@@ -10,20 +10,24 @@ import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_LEVELS, STUNT_PLAY } from '../config';
+import { STUNT, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type Place, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { LEVEL_IDS, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, frameAim, frameFollow, generateTrack, loadStuntSave, nextUnlock, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { AnswerHud } from '../hud/AnswerHud';
-import { adjust, answerFor, currentPanel, launch, liveOpening, liveRampDelta, rampLabel, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
-import { applyEntry } from '../logic';
+import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
+import { HeldInput, RepeatTimer, type HoldDir } from './hold';
 
 export interface PaneRect { x: number; y: number; w: number; h: number }
 export interface PaneOptions { index: number; rect: PaneRect; device: DeviceId; profileId: string; name: string; level?: LevelId; seed?: number; audio: WorkshopAudio }
 
 type Mode = 'pick' | 'aim' | 'run' | 'busy' | 'done';
 
-const LEVEL_LABEL: Record<LevelId, string> = { starter: 'Starter', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const LEVEL_SUB: Record<LevelId, string> = { starting: 'Numbers 1 to 10', mid: 'Numbers 1 to 20', advanced: 'Find the jump!' };
+const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8, advanced: 0xffd2a8 };
+
+/** One focusable item on the hub (levels, garage, replay) at a grid cell. */
+interface HubItem { button: Button; row: number; col: number; run(): void }
 
 export class Pane {
   readonly device: DeviceId;
@@ -56,7 +60,15 @@ export class Pane {
   private lastLand = -1;
   private overlay: Phaser.GameObjects.GameObject[] = [];
   private pickCursor = 0;
-  private pickButtons: Button[] = [];
+  private hubItems: HubItem[] = [];
+  /** Hold to repeat on +1 / −1 (keys, pads, touch). */
+  private readonly heldInput = new HeldInput();
+  private readonly repeat = new RepeatTimer();
+  private holdDir: HoldDir | null = null;
+  /** Replaying the last finished track (no rewards, no aiming). */
+  private replaying = false;
+  /** The 'done' card on screen is the replay's (confirm = replay again). */
+  private isReplayDone = false;
   private stopEngine: (() => void) | null = null;
 
   constructor(private readonly scene: Phaser.Scene, private readonly o: PaneOptions) {
@@ -73,7 +85,7 @@ export class Pane {
     // Each player gets their own track (a fixed seed still differs per pane).
     this.seed = ((o.seed ?? (Date.now() & 0x7fffffff)) + o.index * 7919) >>> 0;
     this.hud = new AnswerHud(scene, this.hudX, this.hudY, rect.w, rect.h, o.device, {
-      onDigit: (place, action) => this.digit(place, action),
+      onStep: (action) => this.step(action),
       onOperator: (op) => this.operator(op),
       onGo: () => this.go('panel'),
       onRunAll: () => this.go('all'),
@@ -96,12 +108,16 @@ export class Pane {
 
   action(a: DeviceAction): void {
     if (this.mode === 'pick') { this.pickAction(a); return; }
-    if (this.mode === 'done') { if (a === 'confirm') this.nextTrack(); else if (a === 'back' || a === 'menu') this.openPick(); return; }
+    if (this.mode === 'done') {
+      if (a === 'confirm') { if (this.flow?.phase === 'finish' && this.save.lastTrack && this.isReplayDone) this.startReplay(); else this.nextTrack(); }
+      else if (a === 'back' || a === 'menu') this.openPick();
+      return;
+    }
     if (a === 'menu') { this.openPick(); return; }
     if (this.mode !== 'aim' || !this.flow) return;
     if (a === 'confirm') { this.go('panel'); return; }
     if (a === 'topFace') { this.go('all'); return; }
-    if (a === 'left' || a === 'right' || a === 'up' || a === 'down') this.applyAdjust(a);
+    if (a === 'up' || a === 'down') { this.applyAdjust(a); this.holdDir = a; this.repeat.reset(); }
   }
 
   private applyAdjust(a: EntryAction): void {
@@ -110,18 +126,23 @@ export class Pane {
     if (next === this.flow) return;
     this.flow = next;
     this.hud.flash(a);
-    this.o.audio.sfx(a === 'left' || a === 'right' ? 'select' : 'click', { rate: a === 'up' ? 1.15 : 1 });
+    this.o.audio.sfx('click', { rate: a === 'up' ? 1.15 : 1 });
     this.refreshAnswer();
   }
 
-  private digit(place: Place, action: 'up' | 'down'): void {
+  /** +1 / −1 tapped: one step now; holding repeats (see `updateHold`). */
+  private step(action: 'up' | 'down'): void {
     if (this.mode !== 'aim' || !this.flow?.entry) return;
-    let entry = this.flow.entry;
-    // Select the tapped place first (left = tens, right = ones), then move it.
-    while (entry.places > 1 && entry.place !== place) entry = applyEntry(entry, place === 1 ? 'left' : 'right');
-    this.flow = { ...this.flow, entry };
     this.applyAdjust(action);
-    this.refreshAnswer();
+    this.holdDir = action;
+    this.repeat.reset();
+  }
+
+  /** Keep stepping while +1 / −1 (or up/down on the keys/pad) stays held. */
+  private updateHold(dt: number): void {
+    const held = this.mode === 'aim' ? (this.heldInput.held(this.o.device) ?? this.hud.touchHeld()) : null;
+    if (!held || held !== this.holdDir) { this.holdDir = null; this.repeat.reset(); return; }
+    for (let n = this.repeat.tick(dt); n > 0; n--) this.applyAdjust(held);
   }
 
   private operator(op: Op): void {
@@ -133,43 +154,68 @@ export class Pane {
 
   // ------------------------------------------------------------------ level pick
 
+  /** The hub: pick a level (Track), open the Garage, or replay the last finished track. */
   private openPick(): void {
     if (this.mode === 'run' || this.mode === 'busy') return;
     this.clearOverlay();
     this.mode = 'pick';
-    this.pickCursor = Math.max(0, LEVEL_IDS.indexOf(this.save.level));
     const { w, h } = this.o.rect;
+    const wide = w >= 1400;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
     add(this.scene.add.rectangle(this.hudX + w / 2, this.hudY + h / 2, w, h, 0x14213d, 0.92));
-    add(makeText(this.scene, this.hudX + w / 2, this.hudY + 150, `${this.o.name}, pick a track`, { size: 64, color: 0xffd43b, stroke: 8 }));
-    const cols = w >= 1400 ? 4 : 2;
-    const bw = cols === 4 ? 380 : 400, bh = 200;
-    this.pickButtons = LEVEL_IDS.map((id, i) => {
-      const col = i % cols, row = Math.floor(i / cols);
-      const rows = Math.ceil(LEVEL_IDS.length / cols);
-      const x = this.hudX + w / 2 + (col - (cols - 1) / 2) * (bw + 40);
-      const y = this.hudY + h / 2 + (row - (rows - 1) / 2) * (bh + 40);
+    add(makeText(this.scene, this.hudX + w / 2, this.hudY + 110, `${this.o.name}, pick a track`, { size: 64, color: 0xffd43b, stroke: 8 }));
+    const cx = this.hudX + w / 2;
+    const items: HubItem[] = [];
+    // Levels: one row of three (wide) or a column (split screen).
+    const bw = wide ? 460 : 560, bh = wide ? 220 : 170, gap = 36;
+    LEVEL_IDS.forEach((id, i) => {
+      const x = wide ? cx + (i - 1) * (bw + gap) : cx;
+      const y = wide ? this.hudY + h * 0.42 : this.hudY + 290 + i * (bh + 26);
       const spec = STUNT_LEVELS[id];
-      const sub = spec.maxHeight >= 10 ? 'up to 19' : 'up to 9';
-      return add(new Button(this.scene, { x, y, w: bw, h: bh, label: LEVEL_LABEL[id], sub, fontSize: 64,
-        color: [0xbdf2c4, 0xfff1a8, 0xffd2a8, 0xffb3c0][i], onClick: () => this.pickLevel(id) }));
+      const button = add(new Button(this.scene, { x, y, w: bw, h: bh, label: spec.label, sub: LEVEL_SUB[id], fontSize: 58,
+        color: LEVEL_COLOR[id], onClick: () => this.pickLevel(id) }));
+      items.push({ button, row: wide ? 0 : i, col: wide ? i : 0, run: () => this.pickLevel(id) });
     });
+    // Garage and Replay under the levels.
+    const row = wide ? 1 : LEVEL_IDS.length;
+    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 290 + LEVEL_IDS.length * (bh + 26) + 30;
+    const sw = wide ? 420 : 370;
+    const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Garage', fontSize: 56,
+      color: 0x8fd3ff, onClick: () => this.openGarage() }));
+    items.push({ button: garage, row, col: 0, run: () => this.openGarage() });
+    const last = this.save.lastTrack;
+    const replay = add(new Button(this.scene, { x: cx + (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Replay', fontSize: 56,
+      sub: last ? STUNT_LEVELS[last.level].label : 'Finish a track first', color: 0xe6c8ff, onClick: () => this.startReplay() }));
+    replay.setEnabled(!!last);
+    items.push({ button: replay, row, col: 1, run: () => this.startReplay() });
+    this.hubItems = items;
+    this.pickCursor = Math.max(0, LEVEL_IDS.indexOf(this.save.level));
     this.focusPick();
   }
 
-  private focusPick(): void { this.pickButtons.forEach((b, i) => b.setFocused(i === this.pickCursor)); }
+  private focusPick(): void { this.hubItems.forEach((it, i) => it.button.setFocused(i === this.pickCursor)); }
 
   private pickAction(a: DeviceAction): void {
-    const cols = this.o.rect.w >= 1400 ? 4 : 2;
-    const n = this.pickButtons.length;
-    if (a === 'left') this.pickCursor = Math.max(0, this.pickCursor - 1);
-    else if (a === 'right') this.pickCursor = Math.min(n - 1, this.pickCursor + 1);
-    else if (a === 'up') this.pickCursor = Math.max(0, this.pickCursor - cols);
-    else if (a === 'down') this.pickCursor = Math.min(n - 1, this.pickCursor + cols);
-    else if (a === 'confirm') { this.pickLevel(LEVEL_IDS[this.pickCursor]); return; }
+    if (this.garage) { this.garage.action(a); return; }
+    const cur = this.hubItems[this.pickCursor];
+    if (!cur) return;
+    const enabled = (it: HubItem): boolean => !!it.button.rect().enabled;
+    const find = (row: number, col: number): number => {
+      const inRow = this.hubItems.map((it, i) => ({ it, i })).filter(({ it }) => it.row === row && enabled(it));
+      if (!inRow.length) return -1;
+      inRow.sort((p, q) => Math.abs(p.it.col - col) - Math.abs(q.it.col - col));
+      return inRow[0].i;
+    };
+    let next = -1;
+    if (a === 'left' || a === 'right') next = find(cur.row, cur.col + (a === 'left' ? -1 : 1));
+    else if (a === 'up' || a === 'down') next = find(cur.row + (a === 'up' ? -1 : 1), cur.col);
+    else if (a === 'confirm') { cur.run(); return; }
     else if (a === 'back' && this.track) { this.clearOverlay(); this.mode = this.flow?.phase === 'finish' ? 'done' : 'aim'; return; }
-    this.focusPick();
-    this.o.audio.sfx('select');
+    if (next >= 0 && next !== this.pickCursor) {
+      this.pickCursor = next;
+      this.focusPick();
+      this.o.audio.sfx('select');
+    }
   }
 
   private pickLevel(level: LevelId): void {
@@ -182,15 +228,22 @@ export class Pane {
   private clearOverlay(): void {
     for (const g of this.overlay) g.destroy();
     this.overlay = [];
-    this.pickButtons = [];
+    this.hubItems = [];
   }
 
   // ------------------------------------------------------------------ track and panels
 
+  /** Tricks per panel: narrow (split-screen) panes get fewer so a whole panel still fits the screen. */
+  private tricksFor(level: LevelId): number {
+    const spec = STUNT_LEVELS[level];
+    return this.o.rect.w < STUNT_HUD.compactBelow ? spec.tricksNarrow : spec.tricks;
+  }
+
   private startTrack(level: LevelId): void {
     this.clearOverlay();
+    this.replaying = false;
     this.seed = (this.seed + 1) >>> 0;
-    this.track = generateTrack(this.seed, level);
+    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level) });
     this.flow = startFlow(this.track);
     this.dropAllPanels();
     this.showCurrent(true);
@@ -200,6 +253,46 @@ export class Pane {
   private nextTrack(): void {
     if (!this.track) return;
     this.startTrack(this.track.level);
+  }
+
+  /** Replay the last finished track: the equation list first, then one run over every panel. */
+  private startReplay(): void {
+    const last = this.save.lastTrack;
+    if (!last) return;
+    const track = generateTrack(last.seed, last.level, { tricks: last.tricks });
+    const flow = replayFlow(track, last.answers);
+    if (!flow) return;
+    this.o.audio.sfx('click');
+    this.clearOverlay();
+    this.track = track;
+    this.flow = flow;
+    this.replaying = true;
+    this.dropAllPanels();
+    this.ensureBuilt(track.panels.length - 1);
+    const start = this.startOf(0);
+    this.car.root.setVisible(true);
+    this.car.park(start.x, start.y);
+    this.mode = 'busy';
+    this.hud.setEnabled(false);
+    this.hud.setRunAll(false);
+    this.hud.hideEquation();
+    this.targetFrame = frameAim(this.geoms[0], this.heightsFor(0), this.paneSize());
+    this.frame = { ...this.targetFrame };
+    this.o.audio.music('raceRun');
+    const lines = track.panels.map((p, i) => {
+      const parts = equationParts(p);
+      const a = last.answers[i];
+      const v = a.kind === 'number' ? String(a.value) : '';
+      const op = parts.unknown === 'op' && a.kind === 'operator' ? (a.op === '+' ? '+' : '−') : parts.op;
+      return `${parts.start} ${op} ${parts.unknown === 'operand' ? v : parts.operand} = ${parts.unknown === 'result' ? v : parts.result}`;
+    });
+    const sec = STUNT_HUD.replay.introSec;
+    this.hud.replayList(lines, sec);
+    this.scene.time.delayedCall(sec * 1000 + 300, () => {
+      if (!this.alive() || !this.replaying || this.flow !== flow) return;
+      this.mode = 'aim';
+      this.go('all');
+    });
   }
 
   private placement(originX: number): { originX: number; groundY: number; maxHeight: number } {
@@ -348,6 +441,7 @@ export class Pane {
   update(dt: number): void {
     for (const v of this.views) v.update(dt);
     for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
+    this.updateHold(dt);
     if (this.mode === 'run' && this.legs.length) this.stepRun(dt);
     else if (this.targetFrame) {
       const a = 1 - Math.exp(-dt / (STUNT_PLAY.frameSec / 3));
@@ -370,7 +464,10 @@ export class Pane {
     this.runT = Math.min(this.runEnd, this.runT + dt);
     let li = this.legs.findIndex((l) => this.runT < l.t0 + l.plan.duration);
     if (li < 0) li = this.legs.length - 1;
-    if (li !== this.legI) { this.legI = li; this.lastFed = -1; this.lastLand = -1; }
+    if (li !== this.legI) {
+      this.legI = li; this.lastFed = -1; this.lastLand = -1;
+      if (this.replaying) this.showReplayEquation(this.legs[li].index);
+    }
     const leg = this.legs[li];
     const plan = leg.plan;
     const geom = this.geoms[leg.index];
@@ -398,7 +495,8 @@ export class Pane {
       view.passWall();
       this.o.audio.sfx('whoosh');
       // The panel being solved: big success; the panels replayed in Run all just sparkle.
-      if (leg.index === this.flow!.index) { this.hud.result(true); this.o.audio.sfx('cheer', { volume: 0.6 }); }
+      if (this.replaying) { this.hud.result(true); this.o.audio.sfx('cheer', { volume: 0.4 }); }
+      else if (leg.index === this.flow!.index) { this.hud.result(true); this.o.audio.sfx('cheer', { volume: 0.6 }); }
     }
     if (this.runT >= this.runEnd) void this.endRun();
   }
@@ -436,8 +534,35 @@ export class Pane {
     this.flow = runDone(this.flow!);
     await this.wait(STUNT_PLAY.passHold);
     if (!this.alive()) return;
-    if (this.flow.phase === 'finish') { this.finish(); return; }
+    if (this.flow.phase === 'finish') { if (this.replaying) { this.isReplayDone = true; this.replayDone(); } else { this.isReplayDone = false; this.finish(); } return; }
     this.showCurrent(false);
+  }
+
+  /** Replay: the equation of the panel the car is driving, solved, as the faint title (✓ when it passes the gate). */
+  private showReplayEquation(i: number): void {
+    const panel = this.track!.panels[i];
+    this.hud.setPanel(panel, i, this.track!.panels.length);
+    this.hud.setAnswer(answerFor(this.flow!, i), null);
+    this.hud.intro();
+  }
+
+  /** Replay finished: a small card, no rewards. */
+  private replayDone(): void {
+    this.replaying = false;
+    this.car.celebrate();
+    this.o.audio.sting('success');
+    this.mode = 'done';
+    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => {
+      if (this.mode !== 'done') return;
+      const { w, h } = this.o.rect;
+      const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
+      const cx = this.hudX + w / 2, cy = this.hudY + h / 2;
+      add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 420, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
+      add(makeText(this.scene, cx, cy - 110, 'What a replay!', { size: 72, color: 0xffd43b, stroke: 8 }));
+      add(new Button(this.scene, { x: cx - 190, y: cy + 70, w: 340, h: 130, label: 'Again', fontSize: 52, color: 0x5bd16a,
+        badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.startReplay() }));
+      add(new Button(this.scene, { x: cx + 190, y: cy + 70, w: 340, h: 130, label: 'Tracks', fontSize: 52, onClick: () => this.openPick() }));
+    });
   }
 
   /** Where crash debris lands: the ground under the impact, or the pit floor under a gate jump. */
@@ -492,6 +617,7 @@ export class Pane {
 
   destroy(): void {
     this.stopEngine?.();
+    this.heldInput.dispose();
     this.clearOverlay();
     this.dropAllPanels();
     this.car.destroy();

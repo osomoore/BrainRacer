@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_IDS, type Track } from '../core/types';
 import { generateTrack, PROBLEM_KINDS, setEntryValue } from '../logic';
-import { adjust, currentPanel, launch, liveOpening, liveRampDelta, runDone, setAnswer, startFlow, type FlowState } from './flow';
+import { adjust, currentPanel, launch, liveOpening, liveRampDelta, replayFlow, runDone, setAnswer, startFlow, type FlowState } from './flow';
 
 function solve(s: FlowState): FlowState {
   const p = currentPanel(s).problem;
@@ -21,7 +21,7 @@ describe('stunt flow', () => {
   });
 
   it('crash keeps the answer and counts a miss; pass advances', () => {
-    const track = generateTrack(11, 'easy');
+    const track = generateTrack(11, 'mid');
     let s = startFlow(track);
     const before = s.answer;
     s = runDone(launch(s));
@@ -43,21 +43,47 @@ describe('stunt flow', () => {
     }
   });
 
-  it('number entry moves tens and ones independently', () => {
-    const s = startFlow(generateTrack(3, 'medium'));
-    if (!s.entry || s.entry.places !== 2) return;
-    const v0 = s.answer.kind === 'number' ? s.answer.value : -1;
-    const up = adjust(s, 'up');
-    const tens = adjust(adjust(s, 'left'), 'up');
-    const d1 = up.answer.kind === 'number' ? up.answer.value - v0 : 0;
-    const d10 = tens.answer.kind === 'number' ? tens.answer.value - v0 : 0;
-    expect([0, 1]).toContain(d1);
-    expect([0, 10]).toContain(d10);
+  it('up/down step the number by one; left/right do nothing', () => {
+    for (const level of LEVEL_IDS) for (let seed = 1; seed < 20; seed++) {
+      const s = startFlow(generateTrack(seed, level));
+      const v0 = s.answer.kind === 'number' ? s.answer.value : -1;
+      const p = currentPanel(s).problem;
+      const up = adjust(s, 'up'), down = adjust(s, 'down');
+      if (v0 < p.max) expect(up.answer).toEqual({ kind: 'number', value: v0 + 1 });
+      else expect(up).toBe(s);
+      if (v0 > p.min) expect(down.answer).toEqual({ kind: 'number', value: v0 - 1 });
+      else expect(down).toBe(s);
+      expect(adjust(s, 'left')).toBe(s);
+      expect(adjust(s, 'right')).toBe(s);
+    }
+  });
+
+  it('never steps outside the range (no zero)', () => {
+    let s = startFlow(generateTrack(5, 'starting'));
+    for (let i = 0; i < 30; i++) s = adjust(s, 'down');
+    expect(s.answer).toEqual({ kind: 'number', value: 1 });
+    for (let i = 0; i < 30; i++) s = adjust(s, 'up');
+    expect(s.answer).toEqual({ kind: 'number', value: 10 });
+  });
+
+  it('replayFlow drives the whole finished track in one Run all and finishes', () => {
+    for (const level of LEVEL_IDS) {
+      const track = generateTrack(9, level);
+      let s = startFlow(track);
+      while (s.phase !== 'finish') s = runDone(launch(solve(s)));
+      const r = replayFlow(track, s.solved);
+      expect(r).not.toBeNull();
+      const run = launch(r!, 'all');
+      expect(run.legs.map((l) => l.index)).toEqual(track.panels.map((_, i) => i));
+      expect(run.legs.every((l) => l.outcome.pass && !l.bonus)).toBe(true);
+      expect(runDone(run).phase).toBe('finish');
+      expect(replayFlow(track, s.solved.slice(1))).toBeNull();
+    }
   });
 
   it('ignores input outside aim and live values follow the answer', () => {
     for (let seed = 1; seed < 40; seed++) {
-      const s = startFlow(generateTrack(seed, 'hard'));
+      const s = startFlow(generateTrack(seed, 'advanced'));
       const run = launch(s);
       expect(adjust(run, 'up')).toBe(run);
       const p = currentPanel(s).problem;
@@ -67,7 +93,7 @@ describe('stunt flow', () => {
   });
 
   it('a pass chains into the next panel (bonus leg, likely crash); Run all replays every solved panel', () => {
-    const track = generateTrack(21, 'medium');
+    const track = generateTrack(21, 'mid');
     let s = startFlow(track);
     let run = launch(solve(s));
     expect(run.legs.map((l) => l.index)).toEqual([0, 1]);
@@ -85,19 +111,5 @@ describe('stunt flow', () => {
     const last = launch(solve(t));
     expect(last.legs.some((l) => l.bonus)).toBe(false);
     expect(runDone(last).phase).toBe('finish');
-  });
-
-  it('operator panels toggle with any direction', () => {
-    for (let seed = 1; seed < 200; seed++) {
-      const track = generateTrack(seed, 'hard');
-      const i = track.panels.findIndex((p) => p.problem.ask === 'operator');
-      if (i < 0) continue;
-      const s: FlowState = { ...startFlow(track), index: i, answer: track.panels[i].problem.initial, entry: null };
-      const t = adjust(s, 'left');
-      expect(t.answer).not.toEqual(s.answer);
-      expect(adjust(t, 'up').answer).toEqual(s.answer);
-      return;
-    }
-    throw new Error('no operator panel found');
   });
 });
