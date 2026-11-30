@@ -222,6 +222,12 @@ export const STUNT_ART = {
 
 // --- S3 car ------------------------------------------------------------------------------------
 export const STUNT_CAR = {
+  /**
+   * ONE world scale for every Race Shop rig (design px -> world px), so bodies keep their real proportions (a van is
+   * taller than a sports car, a pickup longer) and accessories never shrink the body. 0.34 makes the default van
+   * (size.medium, road wheels, soft springs: 212 design px) about carFitUnits * unitPx (72 px) tall. Tested in dims.test.ts.
+   */
+  worldScale: 0.34,
   /** Debris gravity (px/s^2), matches the dev boot's arcade gravity. */
   gravity: 1600,
   /** Seconds a piece lives after the crash before it poofs, plus a small per-piece stagger (s). */
@@ -306,4 +312,17 @@ export const STUNT_GEN = {
   /** Weights going up: small d (< favourDelta) and large d (>= favourDelta). Bouncer weight is ignored above bouncerMaxDelta. */
   upWeights: { jump: 3, booster: 3, bouncer: 3 },
   upWeightsBig: { jump: 4, booster: 4, bouncer: 1 },
+} as const;
+
+// --- S3 garage ---------------------------------------------------------------------------------
+export const STUNT_GARAGE = {
+  /** Vertical layout, fractions of the pane height (centres). */
+  titleY: 0.07, groundY: 0.37, vehicleY: 0.50, aspectY: 0.62, itemY: 0.75, captionY: 0.855, doneY: 0.94,
+  /** Preview car: the car is drawn this many times bigger than on the track, within these pane fractions. */
+  previewMaxW: 0.62, previewMaxH: 0.27, previewMaxScale: 5,
+  tileH: 120, tileGap: 16,
+  /** Item tile width and vehicle tile width (px). */
+  itemW: 200, vehicleW: 270,
+  /** Aspect order in the garage (aspects with only one option are hidden). */
+  aspects: ['paint', 'wheels', 'extra', 'bumpers', 'engine', 'springs', 'shape'],
 } as const;
