@@ -1,81 +1,186 @@
 import { describe, expect, it } from 'vitest';
-import { STUNT } from '../config';
-import { LEVEL_IDS, type Panel } from '../core/types';
-import { generateTrack } from './generator';
+import { STUNT, STUNT_GEOM } from '../config';
+import type { Panel, PanelGeometry, RunPlan, StyleId } from '../core/types';
+import { gateShape } from './styles';
+import { mkPanel, panelCases } from './panelFixtures';
 import { panelGeometry } from './geometry';
-import { PROBLEM_KINDS } from './problems';
-import { Ground, planRun } from './run';
+import { carHalfLen, Ground, simulate } from './run';
 
-function check(panel: Panel, maxHeight: number, right: boolean) {
-  const p = panel.problem;
-  const answer = right ? PROBLEM_KINDS[p.ask].correct(p) : p.initial;
-  const out = PROBLEM_KINDS[p.ask].evaluate(p, answer);
-  const geom = panelGeometry(panel, out.rampDelta, { originX: 0, groundY: 0, maxHeight });
-  const plan = planRun(panel, geom, answer);
-  const s = plan.samples;
-  expect(plan.outcome.pass).toBe(right);
-  for (let i = 1; i < s.length; i++) {
-    expect(s[i].t).toBeGreaterThanOrEqual(s[i - 1].t);
-    expect(Number.isFinite(s[i].x) && Number.isFinite(s[i].y)).toBe(true);
-    expect(Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y)).toBeLessThan(80); // no teleports
-  }
-  const ground = new Ground(geom.ground.top, geom.ground.gaps);
-  // Never sinks into the ground (or a gap's pit) except while looping (car above its baseline then).
-  for (const q of s) { const g = ground.at(q.x); if (g) expect(q.y).toBeLessThan(g.y + 3); }
-  const arrivalY = -Math.max(0, Math.min(maxHeight, out.arrival)) * geom.unitPx;
-  const half = STUNT.carFitUnits * geom.unitPx * 1.4;
-  if (panel.style === 'gatejump') {
-    // Through the gate in the air: at the wall's middle the wheels are just above the arrival floor.
-    const mid = geom.exitWallX + geom.wallThick / 2;
-    if (right) {
-      const k = s.findIndex((q) => q.x >= mid);
-      const a = s[k - 1], b = s[k];
-      const y = a.y + ((b.y - a.y) * (mid - a.x)) / (b.x - a.x); // wheel height exactly at the wall's middle
-      expect(a.airborne && b.airborne).toBe(true);
-      expect(y).toBeLessThan(arrivalY);
-      expect(y).toBeGreaterThan(arrivalY - 0.5 * geom.unitPx);
-      // ...and back on its wheels at the arrival height before the next panel.
-      const nextStart = geom.nextOriginX + geom.wallThick + half;
-      const land = s.filter((q) => q.x > nextStart - 100 && q.x <= nextStart);
-      expect(land.length).toBeGreaterThan(0);
-      for (const q of land) { expect(q.airborne).toBe(false); expect(q.y).toBeCloseTo(arrivalY, 1); }
-      expect(s[s.length - 1].x).toBeGreaterThanOrEqual(nextStart - 1);
-    } else expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
-  } else {
-    // Approaching the gate the car is down on the exit platform at the arrival height.
-    const near = s.filter((q) => q.x > geom.exitWallX - half - 120 && q.x < geom.exitWallX - half);
-    expect(near.length).toBeGreaterThan(0);
-    for (const q of near) { expect(q.airborne).toBe(false); expect(q.y).toBeCloseTo(arrivalY, 1); }
-    if (right) expect(s[s.length - 1].x).toBeGreaterThan(geom.exitWallX + geom.wallThick);
-    else expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
-  }
-  // A loop is either ridden (the car turns upside down) or jumped clean over.
-  for (const lp of geom.stunts.loops) {
-    const ridden = s.some((q) => q.angle < -Math.PI);
-    const over = s.some((q) => q.airborne && Math.abs(q.x - lp.x) < 60);
-    expect(ridden || over).toBe(true);
-  }
-  expect(plan.duration).toBeLessThan(20);
+const at = { originX: 0, groundY: 0, maxHeight: 20 };
+const passOut = (p: Panel) => ({ pass: true, arrival: p.problem.eq.result, opening: p.problem.eq.result, rampDelta: p.problem.eq.result - p.problem.eq.start });
+
+function legOf(p: Panel, origin = 0, opts = {}): { geom: PanelGeometry; plan: RunPlan } {
+  const geom = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, { ...at, originX: origin });
+  return { geom, plan: simulate(geom, passOut(p), opts) };
 }
 
-describe('run sim', () => {
-  for (const level of LEVEL_IDS) {
-    it(`${level}: every panel lands on the platform and meets the gate (pass and crash)`, () => {
-      for (let seed = 1; seed <= 25; seed++) {
-        const track = generateTrack(seed, level);
-        for (const panel of track.panels) { check(panel, track.maxHeight, true); check(panel, track.maxHeight, false); }
+describe('run sim: one leg', () => {
+  it('never sinks into the ground, never teleports, lands softly, ends airborne at the hand-over plane', () => {
+    let n = 0;
+    for (const p of panelCases()) {
+      const { geom, plan } = legOf(p);
+      const ground = new Ground(geom.ground.top, geom.ground.gaps);
+      const half = carHalfLen(geom), w = half * STUNT_GEOM.wheelFrac;
+      const s = plan.samples;
+      const tag = `${p.style} ${p.problem.eq.start}->${p.problem.eq.result} ${p.features.join(',')} mathAt ${p.mathAt}`;
+      for (let i = 0; i < s.length; i++) {
+        const q = s[i];
+        if (i) {
+          expect(q.t).toBeGreaterThanOrEqual(s[i - 1].t);
+          if (Math.hypot(q.x - s[i - 1].x, q.y - s[i - 1].y) >= 80) throw new Error(`teleport at x=${q.x} (${tag})`);
+        }
+        const g = ground.at(q.x);
+        // Loops ride a ring above the ground; everything else stays on or above it.
+        if (g && q.y > g.y + 2) throw new Error(`car buried ${(q.y - g.y).toFixed(1)}px at x=${q.x.toFixed(0)} (${tag})`);
+        if ((q.land ?? 0) > 0.45) throw new Error(`hard landing ${q.land} at x=${q.x.toFixed(0)} (${tag})`);
+        // Wheels right after touching down are not dug in either.
+        if (i > 0 && !q.airborne && s.slice(Math.max(0, i - 3), i).some((r) => r.airborne)) {
+          for (const o of [w, -w]) {
+            const wx = q.x + o * Math.cos(q.angle), wy = q.y + o * Math.sin(q.angle);
+            const gw = ground.at(wx);
+            if (gw && wy > gw.y + 7) throw new Error(`wheel buried ${(wy - gw.y).toFixed(1)}px at x=${q.x.toFixed(0)} (${tag})`);
+          }
+        }
+      }
+      const last = plan.exit!;
+      expect(last).toBeDefined();
+      expect(last.x).toBeCloseTo(geom.exitWallX + geom.wallThick, 3);
+      if (!last.airborne) throw new Error(`grounded at the hand-over (${tag})`);
+      expect(s[s.length - 1].x).toBeCloseTo(last.x, 3);
+      n++;
+    }
+    expect(n).toBeGreaterThan(80);
+  });
+
+  it('is back on its wheels before every next piece and the gate kicker (planned landing runs)', () => {
+    for (const p of panelCases()) {
+      const { geom, plan } = legOf(p);
+      const kick = geom.stunts.kicks[geom.stunts.kicks.length - 1];
+      const nexts = geom.segments.slice(2).map((x) => x.x0).concat(kick.x0);
+      for (const x of nexts) {
+        const near = plan.samples.filter((q) => q.x > x - STUNT_GEOM.recoverPx + 5 && q.x < x);
+        for (const q of near) if (q.airborne && !geom.stunts.loops.length) throw new Error(`airborne ${x - q.x}px before a piece (${p.style} ${p.features.join(',')} mathAt ${p.mathAt})`);
+      }
+    }
+  });
+
+  it('the gate jump: through the opening a little above its floor, same for every height', () => {
+    const gs = gateShape(STUNT.unitPx);
+    for (const [s, r] of [[3, 9], [14, 5], [8, 8]]) {
+      const p = mkPanel(0, s, r, 'curve', ['snow', 'snow']);
+      const { geom, plan } = legOf(p);
+      const floorY = -r * geom.unitPx;
+      const mid = geom.exitWallX + geom.wallThick / 2;
+      const k = plan.samples.findIndex((q) => q.x >= mid);
+      const a = plan.samples[k - 1], b = plan.samples[k];
+      const y = a.y + ((b.y - a.y) * (mid - a.x)) / (b.x - a.x);
+      expect(a.airborne && b.airborne).toBe(true);
+      expect(y).toBeLessThan(floorY);
+      expect(y).toBeGreaterThan(floorY - 0.5 * geom.unitPx);
+      expect(plan.exit!.y - floorY).toBeCloseTo(gs.planeY, 0);
+    }
+  });
+
+  it('wrong answers: the car flies into the exit wall at the height it actually arrived', () => {
+    for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+      const p = mkPanel(1, 6, 9, style, ['kicker', 'snow']);
+      const geom = panelGeometry(p, 3, { ...at });
+      const plan = simulate(geom, { pass: false, arrival: 9, opening: 4, rampDelta: 3 });
+      expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+      expect(plan.exit).toBeUndefined();
+      const hit = plan.samples[plan.samples.length - 1];
+      expect(hit.y).toBeLessThan(-9 * geom.unitPx + 1); // at or above the arrival floor
+      expect(hit.y).toBeGreaterThan(-9 * geom.unitPx - 1.5 * geom.unitPx);
+    }
+  });
+
+  it('wrong operands: the car rides the player\'s ramp and still reaches the wall at its arrival height', () => {
+    for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+      const p = mkPanel(1, 8, 12, style, ['kicker', 'snow'], 1, 'operand');
+      for (const d of [-7, -1, 1, 4, 8, 12]) {
+        const geom = panelGeometry(p, d, at);
+        const plan = simulate(geom, { pass: false, arrival: 8 + d, opening: 12, rampDelta: d });
+        expect(plan.impact).toBeDefined();
+        expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+        const hit = plan.samples[plan.samples.length - 1];
+        expect(hit.y).toBeLessThan(-(8 + d) * geom.unitPx + 1);
+        expect(hit.y).toBeGreaterThan(-(8 + d) * geom.unitPx - 1.5 * geom.unitPx);
+      }
+    }
+  });
+});
+
+describe('big drops and climbs: no ground penetration (−9..+9)', () => {
+  for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+    it(`${style}: every sample stays on or above the ground, wheels never dug in on landing`, () => {
+      for (let d = -9; d <= 9; d++) {
+        const s = d >= 0 ? 4 : 14;
+        const p = mkPanel(1, s, s + d, style, ['kicker', 'snow', 'hill'], 2);
+        const { geom, plan } = legOf(p);
+        const ground = new Ground(geom.ground.top, geom.ground.gaps);
+        const w = carHalfLen(geom) * STUNT_GEOM.wheelFrac;
+        plan.samples.forEach((q, i) => {
+          const g = ground.at(q.x);
+          if (g) expect(q.y).toBeLessThanOrEqual(g.y + 2);
+          if (i > 0 && !q.airborne && plan.samples[i - 1].airborne) {
+            for (const o of [w, -w]) {
+              const gw = ground.at(q.x + o * Math.cos(q.angle));
+              if (gw) expect(q.y + o * Math.sin(q.angle)).toBeLessThanOrEqual(gw.y + 7);
+            }
+          }
+        });
       }
     });
   }
-  it('gets airborne somewhere on most tracks (it is a stunt course)', () => {
-    let air = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const track = generateTrack(seed, 'medium');
-      const panel = track.panels[0];
-      const ans = PROBLEM_KINDS[panel.problem.ask].correct(panel.problem);
-      const geom = panelGeometry(panel, PROBLEM_KINDS[panel.problem.ask].evaluate(panel.problem, ans).rampDelta, { originX: 0, groundY: 0, maxHeight: 19 });
-      if (planRun(panel, geom, ans).samples.some((q) => q.airborne)) air++;
-    }
-    expect(air).toBeGreaterThan(14);
+});
+
+describe('chained legs through shared gates', () => {
+  // (A loop rides a ring, so x goes back and forth inside it: the chain uses loop-free tricks.)
+  it('5 panels: x increases monotonically and position and velocity are continuous at every hand-over', () => {
+    const specs: [number, number, StyleId][] = [[6, 11, 'booster'], [11, 4, 'jump'], [4, 9, 'bouncer'], [9, 8, 'curve'], [8, 15, 'jump']];
+    let origin = 0;
+    let state: RunPlan['exit'];
+    let lastX = -Infinity;
+    const planes: number[] = [];
+    specs.forEach(([s, r, style], i) => {
+      const p = mkPanel(i, s, r, style, i % 2 ? ['hill', 'hoops'] : ['bumps', 'gap', 'water'], i % 3);
+      const geom = panelGeometry(p, r - s, { ...at, originX: origin });
+      const final = i === specs.length - 1;
+      const plan = simulate(geom, passOut(p), { startState: state, final });
+      if (state) {
+        // The leg starts exactly where the last one ended.
+        expect(plan.samples[0].x).toBeCloseTo(state.x, 6);
+        expect(plan.samples[0].y).toBeCloseTo(state.y, 6);
+        expect(state.x).toBeCloseTo(geom.originX + geom.wallThick, 3);
+      }
+      for (const q of plan.samples) { expect(q.x).toBeGreaterThanOrEqual(lastX - 1e-9); lastX = q.x; }
+      if (!final) {
+        expect(plan.exit).toBeDefined();
+        planes.push(geom.exitWallX + geom.wallThick);
+        // The previous leg's end state is the next leg's synthetic default (same flight, same place), so the two agree.
+        const next = panelGeometry(mkPanel(i + 1, r, 5, 'curve', ['snow']), 5 - r, { ...at, originX: geom.nextOriginX });
+        expect(next.handover!.x).toBeCloseTo(plan.exit!.x, 3);
+        expect(next.handover!.y).toBeCloseTo(plan.exit!.y, 0);
+        expect(next.handover!.vx).toBeCloseTo(plan.exit!.vx, 0);
+        expect(next.handover!.vy).toBeCloseTo(plan.exit!.vy, 0);
+        state = plan.exit;
+        origin = geom.nextOriginX;
+      } else {
+        // Finish run: lands on flat ground at the result height and rolls on.
+        const end = plan.samples[plan.samples.length - 1];
+        expect(end.airborne).toBe(false);
+        expect(end.y).toBeCloseTo(-r * geom.unitPx, 0);
+        expect(end.x).toBeGreaterThanOrEqual(geom.exitWallX + geom.wallThick + STUNT_GEOM.passRunOn - 1);
+        expect(plan.exit).toBeUndefined();
+      }
+    });
+    expect(planes.length).toBe(4);
+  });
+
+  it('a leg started without startState uses the shared-gate hand-over when the panel is not the first', () => {
+    const p = mkPanel(2, 7, 7, 'curve', ['snow', 'snow']);
+    const { geom, plan } = legOf(p);
+    expect(plan.samples[0].x).toBeCloseTo(geom.handover!.x, 6);
+    expect(plan.samples[0].airborne).toBe(true);
   });
 });

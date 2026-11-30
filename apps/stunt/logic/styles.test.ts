@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT, STUNT_GEOM } from '../config';
-import { solveJump, STYLE_GEOM } from './styles';
+import { gateGround, gateShape, solveJump, STYLE_GEOM } from './styles';
 
 const U = STUNT.unitPx, GY = 2000;
 const yOf = (h: number) => GY - h * U;
@@ -23,12 +23,53 @@ describe('ramp styles', () => {
       expect(j.ky + vy * t + 0.5 * STUNT_GEOM.gravity * t * t).toBeCloseTo(j.ty, 3);
       const slope = (vy + STUNT_GEOM.gravity * t) / vx;
       const r = j.ramp;
-      // First chord of the ramp (1/16 of it) vs the flight slope: within 5% = a tangent touchdown.
       const chord = (r[1].y - r[0].y) / (r[1].x - r[0].x);
-      // Near the top of the arc (big up-jumps) the flight is almost level: then the ramp is almost flat too.
       if (slope < 0.25) expect(Math.abs(chord - slope)).toBeLessThan(0.25);
       else expect(Math.abs(chord / slope - 1)).toBeLessThan(0.05);
       expect(r[r.length - 1]).toEqual({ x: len, y: yOf(h1) });
     });
   }
+  for (const style of ['booster', 'bouncer'] as const) {
+    for (let d = 1; d <= 12; d += 1) {
+      it(`${style} +${d}: ends flat on the ledge at the result height inside its length, with a launch element`, () => {
+        const len = STYLE_GEOM[style].length(d);
+        const g = STYLE_GEOM[style].ground(0, 3, 3 + d, U, GY);
+        const last = g.top[g.top.length - 1];
+        expect(last.y).toBeCloseTo(yOf(3 + d));
+        expect(last.x).toBeLessThanOrEqual(len + 1e-6);
+        for (let i = 1; i < g.top.length; i++) expect(g.top[i].x).toBeGreaterThanOrEqual(g.top[i - 1].x);
+        if (style === 'booster') { expect(g.boosts?.length).toBe(1); expect(g.kick?.vy).toBeLessThan(0); }
+        else { expect(g.pad!.vy).toBeGreaterThan(0); expect(g.gaps.length).toBe(1); }
+      });
+    }
+  }
+  it('booster and bouncer going down fall back to the jump drop-off', () => {
+    for (const style of ['booster', 'bouncer'] as const) {
+      const g = STYLE_GEOM[style].ground(0, 12, 6, U, GY);
+      expect(g.gaps.length).toBe(1);
+      expect(g.kick).toBeDefined();
+    }
+  });
+});
+
+describe('gate jump (same for every height)', () => {
+  const gs = gateShape(U);
+  it('passes the gate middle a little above the opening floor and is airborne at the hand-over plane', () => {
+    const yAt = (dx: number) => gs.ky + gs.b * (dx - gs.lipDx) + gs.a * (dx - gs.lipDx) ** 2;
+    expect(yAt(gs.midDx)).toBeCloseTo(-STUNT_GEOM.gjClear * U, 5);
+    expect(yAt(gs.planeDx)).toBeLessThan(-1);
+    expect(gs.landDx).toBeGreaterThan(gs.planeDx);
+    expect(gs.planeY).toBeCloseTo(yAt(gs.planeDx), 6);
+    expect(gs.vx).toBeLessThanOrEqual(STUNT_GEOM.gjVxMax + 1e-6);
+  });
+  it('ground under the flight is continuous and below the arc, and ends at the arrival height on the plane', () => {
+    const gg = gateGround(0, 0, U);
+    for (let i = 1; i < gg.pts.length; i++) expect(gg.pts[i].x).toBeGreaterThanOrEqual(gg.pts[i - 1].x);
+    expect(gg.pts[gg.pts.length - 1]).toEqual({ x: gs.planeDx, y: 0 });
+    for (const p of gg.pts) {
+      if (p.x <= gs.lipDx) continue;
+      const dx = p.x - gs.lipDx;
+      expect(p.y).toBeGreaterThanOrEqual(gs.ky + gs.b * dx + gs.a * dx * dx - 1e-6);
+    }
+  });
 });

@@ -24,8 +24,17 @@ export function baseCenterY(geom: PanelGeometry): number {
  * fit, the top wins only when the range is taller than the view.
  * `heights` = [start, opening, arrival, ...] (units).
  */
-function centerYFor(geom: PanelGeometry, heights: number[], visH: number): number {
+/** Heights to frame: the caller's, else the panel's two baselines (start, result) with the opening at the result. */
+function framedHeights(geom: PanelGeometry, heights: number[]): number[] {
+  if (heights.length) return heights;
+  const m = geom.segments.find((s) => s.kind === 'math');
+  const start = geom.segments[0].h0, result = m ? m.h1 : start;
+  return [start, result, result];
+}
+
+function centerYFor(geom: PanelGeometry, given: number[], visH: number): number {
   const u = geom.unitPx;
+  const heights = framedHeights(geom, given);
   const visUnits = visH / u;
   const start = heights[0] ?? 0;
   const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / u; // lowest track point (units)
@@ -38,7 +47,8 @@ function centerYFor(geom: PanelGeometry, heights: number[], visH: number): numbe
 }
 
 /**
- * Aim: zoom out (never in past `unitsPerScreen`) until the whole panel, car to gate plus the ruler labels, fits the
+ * Aim (whole panel): from the entry gate to the exit gate (+ ruler labels), both baselines and the gate control band
+ * under the exit gate. Zoom out (never in past `unitsPerScreen`) until the whole panel, car to gate plus the ruler labels, fits the
  * pane; the zoom never drops below `minZoom` (narrow split-screen panes then put the gate at `gateFrac` instead and
  * the intro pan shows the route). High tracks raise the view.
  */
