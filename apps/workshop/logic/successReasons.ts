@@ -1,5 +1,6 @@
 import type { AspectId, Challenge, ReadingLevel, RunResult, VariantId, WorkshopCatalog } from '../core/types';
 import { Rng } from '../core/rng';
+import { STARTER_LONG_LINES } from '../content/starterWords';
 import { index } from './catalogIndex';
 import { PHRASE_WORD_LIMIT, readingLines, wordCount } from './wording';
 
@@ -9,8 +10,10 @@ export function namedReason(cat: WorkshopCatalog, parts: readonly VariantId[], e
   const full = parts.map((id) => variants.get(id)?.name ?? id);
   if (reading === 1) {
     // Prefer the full fix. If it will not fit, praise its first part using the exact shop name.
+    // Endings a reviewer approved as long lines always name every part.
     const line = `${full.join(', ')} ${ending}`;
-    return wordCount(line) <= PHRASE_WORD_LIMIT[1] ? line : `${full[0]} ${ending}`;
+    const approvedLong = STARTER_LONG_LINES.includes(ending);
+    return approvedLong || wordCount(line) <= PHRASE_WORD_LIMIT[1] ? line : `${full[0]} ${ending}`;
   }
   const short = parts.map((id, i) => cat.successPartNames?.[id] ?? full[i]);
   const withAnd = (names: string[]) => names.length <= 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;

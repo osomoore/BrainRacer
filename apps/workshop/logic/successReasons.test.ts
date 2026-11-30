@@ -3,7 +3,7 @@ import { CATALOGS } from '../content';
 import { READING_LEVELS } from '../core/types';
 import type { Challenge, LeveledPhrases, RunResult, WorkshopCatalog } from '../core/types';
 import { resolveSpec } from './text';
-import { successReasons } from './successReasons';
+import { namedReason, successReasons } from './successReasons';
 import { validateCatalog } from './validateCatalog';
 import { evaluate } from './evaluate';
 import { defaultModel } from './stats';
@@ -151,4 +151,10 @@ describe('success reason catalog validation', () => {
     };
     expect(validateCatalog(hard).join('\n')).toMatch(/hard word/i);
   });
+});
+
+it('names every part on a reviewer-approved long Level 1 win, but only the first part on other long ones', () => {
+  const cat = CATALOGS.dino;
+  expect(namedReason(cat, ['head.horned', 'tail.heavy'], 'hit the log away.', 1)).toBe('Horn Head, Heavy Tail hit the log away.');
+  expect(namedReason(cat, ['head.horned', 'tail.heavy'], 'pushed the log.', 1)).toBe('Horn Head pushed the log.');
 });
