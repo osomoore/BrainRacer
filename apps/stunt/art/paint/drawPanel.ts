@@ -38,6 +38,31 @@ export const drawOpeningFrame: DrawFn = (g, w, h) => {
   g.restore();
 };
 
+/** Size of the target-ring textures; the ring's clear inner height is `RING_TEX.inner` (the art scales it to the opening). */
+export const RING_TEX = { w: 160, h: 260, inner: 200, rx: 60, ry: 109, band: 22 } as const;
+
+/** One half of the target ring around the end-gate opening (red / white stripes, thick outline). `near` = left half (drawn in front of the car). */
+const ringHalf = (near: boolean): DrawFn => (g, w, h) => {
+  const cx = w / 2, cy = h / 2, { rx, ry, band } = RING_TEX;
+  const a0 = near ? Math.PI / 2 : -Math.PI / 2, a1 = a0 + Math.PI;
+  if (!near) {
+    // soft glowing target disc inside the ring (behind the car)
+    const gr = g.createRadialGradient(cx, cy, 6, cx, cy, ry - band / 2);
+    gr.addColorStop(0, 'rgba(255,241,118,0.55)'); gr.addColorStop(1, 'rgba(255,241,118,0.12)');
+    g.fillStyle = gr; ell(g, cx, cy, rx - band / 2, ry - band / 2); g.fill();
+  }
+  g.lineCap = 'butt';
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, a0, a1); g.lineWidth = band + 10; g.strokeStyle = INK; g.stroke();
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n + 0.01);
+    g.lineWidth = band; g.strokeStyle = i % 2 ? '#ffffff' : '#ff3b3b'; g.stroke();
+  }
+  g.beginPath(); g.ellipse(cx, cy, rx - band / 2 + 1, ry - band / 2 + 1, 0, a0, a1); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke();
+};
+export const drawRingBack = ringHalf(false);
+export const drawRingFront = ringHalf(true);
+
 export const drawOpeningGlow: DrawFn = (g, w, h) => {
   g.save();
   g.shadowColor = C.glow; g.shadowBlur = 26;
@@ -98,6 +123,22 @@ export const drawBadgeOpening: DrawFn = (g, w, h) => {
   rrPath(g, 5, 5, w - 10, h - 10, 30); fillOl(g, vGrad(g, 0, h, [[0, '#b9f6ca'], [0.5, '#69db7c'], [1, '#2f9e44']]), 7);
   gloss(g, w * 0.3, h * 0.2, w * 0.2, h * 0.07, 0.6);
 };
+/** Start-value plate (blue). */
+export const drawBadgeStart: DrawFn = (g, w, h) => {
+  rrPath(g, 5, 5, w - 10, h - 10, 30); fillOl(g, vGrad(g, 0, h, [[0, '#d0ebff'], [0.5, '#74c0fc'], [1, '#1c7ed6']]), 7);
+  gloss(g, w * 0.3, h * 0.2, w * 0.2, h * 0.07, 0.6);
+};
+export const drawBadgeTailStart: DrawFn = (g, w, h) => {
+  poly(g, [[6, 6], [w - 6, 6], [w / 2, h - 6]]); fillOl(g, '#74c0fc', 6);
+};
+/** Glow frame behind a plate the player is adjusting (nine-slice, corners 40). */
+export const drawBadgeGlow: DrawFn = (g, w, h) => {
+  g.save();
+  g.shadowColor = C.glow; g.shadowBlur = 24;
+  rrPath(g, 34, 34, w - 68, h - 68, 26); g.lineWidth = 16; g.strokeStyle = C.glow; g.stroke();
+  g.shadowBlur = 0; g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke();
+  g.restore();
+};
 /** Small triangle pointing down (+ the opening plate's pointer). */
 export const drawBadgeTail: DrawFn = (g, w, h) => {
   poly(g, [[6, 6], [w - 6, 6], [w / 2, h - 6]]); fillOl(g, '#69db7c', 6);
@@ -137,3 +178,25 @@ export const drawFxStreak: DrawFn = (g, w, h) => {
 };
 /** Tiny confetti paper strip. */
 export const drawFxPaper: DrawFn = (g, w, h) => { rrPath(g, 2, 2, w - 4, h - 4, 3); fillOl(g, '#ffffff', 2, '#d0d0d0'); };
+
+// ---------------------------------------------------------------- transition art
+
+/** Big speed chevron pointing right (booster arch, booster strip). */
+export const drawTransChevron: DrawFn = (g, w, h) => {
+  poly(g, [[6, 6], [w * 0.5, 6], [w - 6, h / 2], [w * 0.5, h - 6], [6, h - 6], [w * 0.34, h / 2]]); fillOl(g, vGrad(g, 0, h, [[0, '#fff566'], [1, '#ffb300']]), 6);
+  gloss(g, w * 0.4, h * 0.26, w * 0.16, h * 0.07, 0.6);
+};
+/** Booster strip lying on the track (stretches to the strip length): bright lime with dark chevrons. */
+export const drawBoostMat: DrawFn = (g, w, h) => {
+  rrPath(g, 3, 3, w - 6, h - 6, 10); fillOl(g, vGrad(g, 0, h, [[0, '#e8ff6b'], [1, '#69db00']]), 5);
+  g.save(); rrPath(g, 3, 3, w - 6, h - 6, 10); g.clip();
+  g.fillStyle = 'rgba(27,27,58,0.8)';
+  for (let x = -h; x < w + h; x += 44) { poly(g, [[x, 4], [x + 14, 4], [x + 14 + h * 0.4, h / 2], [x + 14, h - 4], [x, h - 4], [x + h * 0.4, h / 2]]); g.fill(); }
+  g.restore();
+};
+/** Hazard stripes (tileable along x): yellow / dark diagonals, for pit floors. */
+export const drawHazard: DrawFn = (g, w, h) => {
+  g.fillStyle = '#ffd43b'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(27,27,58,0.85)';
+  for (let x = -h; x < w + h; x += w / 2) { poly(g, [[x, h], [x + w / 4, h], [x + w / 4 + h, 0], [x + h, 0]]); g.fill(); }
+};
