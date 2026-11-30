@@ -30,9 +30,11 @@ export interface GenParams {
   fallback?: boolean;
   /** Optional facet-level filter (level 1: only requirements whose listed fixes use shown stations). */
   facetOk?: (facet: FacetDef, level: number) => boolean;
+  /** Optional caller-owned candidate priority; larger scores win, normal generator rank breaks ties. */
+  rankCandidate?: (spec: StarterSpec, checks: readonly Check[], normalRank: number) => number;
 }
 
-export interface GenResult { challenge: Challenge; minCost: number }
+export interface GenResult { challenge: Challenge; minCost: number; rank?: number }
 
 const challengeKeys = new WeakMap<Pick<Challenge, 'stages'>, string>();
 
@@ -122,12 +124,12 @@ export function generateChallenge(cat: WorkshopCatalog, id: ChallengeId, source:
   const tried = new Set(p.usedKeys);
   const specs = p.fallback ? fallbackSpecs(cat, rng, p.facetOk) : sampledSpecs(cat, rng, p);
 
-  let best: { spec: StarterSpec; rank: number; cost: number } | null = null;
+  let best: { spec: StarterSpec; rank: number; normalRank: number; cost: number } | null = null;
   for (const spec of specs) {
     if (!spec) continue;
     const checks = specChecks(cat, spec);
     const key = checksKey(checks);
-    if (!checks.length || tried.has(key)) continue;
+    if (!checks.length || (p.rankCandidate ? p.usedKeys.has(key) : tried.has(key))) continue;
     tried.add(key);
     if (lastModel && allPass(checks, lastModel)) continue;
     const solvesNow = allPass(checks, curModel);
@@ -139,11 +141,12 @@ export function generateChallenge(cat: WorkshopCatalog, id: ChallengeId, source:
     const needsNewest = availNoNewest ? solve(cat, checks, availNoNewest, { stopAtFirst: true }) === null : false;
     const prefOk = !p.newest || (wantNewest ? needsNewest : !needsNewest);
     const unique = !p.avoidScenarios.has(spec.stages[0].scenario);
-    const rank = (solvesNow ? 0 : 8) + (cost >= p.minChanged ? 4 : 0) + (prefOk ? 2 : 0) + (unique ? 1 : 0);
-    if (!best || rank > best.rank) best = { spec, rank, cost };
-    if (rank === 15 || (p.fallback && best)) break;
+    const normalRank = (solvesNow ? 0 : 8) + (cost >= p.minChanged ? 4 : 0) + (prefOk ? 2 : 0) + (unique ? 1 : 0);
+    const rank = p.rankCandidate ? p.rankCandidate(spec, checks, normalRank) : normalRank;
+    if (!best || rank > best.rank) best = { spec, rank, normalRank, cost };
+    if (!p.rankCandidate && (rank === 15 || (p.fallback && best))) break;
   }
   if (!best) return null;
   const challenge = resolveSpec(cat, best.spec, { id, source, tier: p.tier, seed });
-  return { challenge, minCost: best.cost };
+  return { challenge, minCost: best.cost, rank: best.normalRank };
 }

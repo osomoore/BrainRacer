@@ -469,7 +469,10 @@ User design (2026-11-24): today Easy challenge text is a flat "Pick the X" / "Ge
 
 Writing quality matters most: kids 5–9, natural, fun, the hint is obvious but not a command. Use the top model for the writing and lower-tier helpers for wiring and tests.
 
-## P4 — Station welcome: free part and welcome challenge (logic) · `OPEN`
+## P4 — Station welcome: free part and welcome challenge (logic) · `DONE (feature/ws-station-welcome)`
+
+Result (2026-11-30): Claude switched the "cannot win without F" check from the whole catalog to the player's own parts (user's choice). Simulation: 580 of 600 openings get a real welcome (20 fallbacks, all Dino Lab Tail), 0 winnable before F is on. Known gap: Family Sync merge can drop a pending `freeParts` entry. `CHALLENGE_RULES_VERSION` 17 re-deals unfinished cards once.
+
 
 **Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-station-welcome`, branch `feature/ws-station-welcome`. No dev server needed.
 **Scope:** `apps/workshop/logic/**` (board, shop, affordability, practice, aspects, save, simulate), `apps/workshop/core/types.ts` (add the save field only), `apps/workshop/config.ts`, a report script under `scripts/` or `apps/workshop/dev/`, tests, `docs/WORKSHOP_PROGRESSION.md` (only if behavior differs from the spec). **Not in scope:** screens, popup, shop UI, wording files (job P5 does the UI; Claude and the user write the wording).

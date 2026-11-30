@@ -9,13 +9,17 @@ import { adminSandbox, grantCurrency } from './admin';
 import { setBuddy } from './buddies';
 import { shopOffers } from './shop';
 import { available, availableFor, sanitizeModel } from './available';
-import { hint, newProgress, purchase, recordFail, recordWin, refreshBoard, regenerate, setOverride, setPart } from './board';
+import { hint, newProgress, purchase, recordFail, recordWin, refreshBoard, regenerate, setOverride, setPart, type StationWelcomeOutcome } from './board';
 import { evaluate } from './evaluate';
 import { failNotes } from './failHints';
 import { newPlayerSave, normalizeSave, progressOf } from './save';
 import { computeModel, defaultModel } from './stats';
 
-export function createEngine(catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>>): WorkshopEngine {
+export type StationWelcomeEngine = Omit<WorkshopEngine, 'recordWin'> & {
+  recordWin: (...args: Parameters<WorkshopEngine['recordWin']>) => StationWelcomeOutcome;
+};
+
+export function createEngine(catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>>): StationWelcomeEngine {
   const c = (id: WorkshopId): WorkshopCatalog => catalogs[id];
   return {
     catalog: c,
@@ -50,7 +54,7 @@ export function createEngine(catalogs: Readonly<Record<WorkshopId, WorkshopCatal
   };
 }
 
-export const engine: WorkshopEngine = createEngine(CATALOGS);
+export const engine: StationWelcomeEngine = createEngine(CATALOGS);
 
 export { validateCatalog } from './validateCatalog';
 export { simulate } from './simulate';

@@ -2,16 +2,16 @@
 import { CHALLENGE_RULES_VERSION, WS_PRICES, WS_RULES } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
-  Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
+  AspectId, Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
 } from '../core/types';
 import { initialAspects, isHiddenAspect, partsVisible, unlockAspectForWin, visibleAspectIds } from './aspects';
-import { availableFor, sanitizeModel } from './available';
+import { available, availableFor, sanitizeModel } from './available';
 import { affordability, BOARD_CATEGORIES, boardCategory, type BoardCategory } from './affordability';
 import { challengeKey, generateChallenge } from './generator';
 import { index } from './catalogIndex';
 import { catalogFixes } from './text';
 import { namedVariants } from './namedFixes';
-import { computeModel, defaultModel, allPass, partTag } from './stats';
+import { computeModel, defaultModel, allPass } from './stats';
 import { currencyStarters } from './starters';
 import { shopOffers } from './shop';
 import { makePracticeChallenge, practiceChallenge, repeatReadyPractice } from './practice';
@@ -19,6 +19,11 @@ import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
 import { readingText, STARTER_HINT } from './wording';
 import { evaluate } from './evaluate';
+import { solve } from './solver';
+import type { Check, StarterSpec } from '../core/types';
+
+export interface StationWelcome { aspect: AspectId; freePart: VariantId }
+export type StationWelcomeOutcome = WinOutcome & { openedStation?: StationWelcome };
 
 /** A fresh workshop; `buddySeed` (the profile's seed) picks the starting buddy. */
 export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: ReadingLevel): WorkshopProgress {
@@ -26,7 +31,7 @@ export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: 
     ...initialAspects(cat, reading),
     model: defaultModel(cat), wallet: WS_RULES.startWallet, bought: [], overrides: {}, challenges: {}, active: [], completed: {}, fails: {}, failHints: {},
     lastWin: null, nextStarter: 0, firstWins: 0, genSeq: 1, rulesVersion: CHALLENGE_RULES_VERSION,
-    buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)),
+    buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)), freeParts: {},
   };
 }
 
@@ -35,6 +40,7 @@ export function copyProgress(p: WorkshopProgress): WorkshopProgress {
     ...p,
     startingAspects: [...p.startingAspects],
     pendingAspects: [...p.pendingAspects],
+    freeParts: { ...p.freeParts },
     model: { ...p.model },
     buddies: { ...p.buddies, unlocked: [...p.buddies.unlocked] },
     bought: [...p.bought],
@@ -89,6 +95,69 @@ function nextGeneratedId(cat: WorkshopCatalog, p: WorkshopProgress): ChallengeId
 function readyFallback(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudget, id: ChallengeId): Challenge {
   return repeatReadyPractice(cat, id, hashSeed(id), tierOf(p.firstWins), budget.owned, p.model,
     new Set(visibleAspectIds(cat, p)), new Set(p.active.map((active) => challengeKey(p.challenges[active]))));
+}
+
+function welcomeCandidate(cat: WorkshopCatalog, p: WorkshopProgress, aspect: AspectId, part: VariantId,
+  usedKeys: ReadonlySet<string>): { challenge: Challenge; changes: number; hintMatch: boolean; generatorRank?: number } | null {
+  const variants = index(cat).variantById;
+  const shown = new Set(visibleAspectIds(cat, p));
+  const forced = { ...p.model, [aspect]: part };
+  const passPool = new Set([...available(cat, p), part]);
+  // Loose rule (decided 2026-11-30): the player's own parts cannot win it without the free part.
+  const withoutFree = new Set([...available(cat, p)].filter(id => id !== part));
+  const fixesShown = (fixes: readonly (readonly VariantId[])[] | undefined) =>
+    !fixes?.length || fixes.some(fix => fix.every(id => shown.has(variants.get(id)?.aspect ?? '')));
+  const visibilityOk = (challenge: Challenge) => challenge.stages.every(stage => stage.requirements.every(req =>
+    shown.has(req.hint.aspect) && fixesShown(req.namedFixes)));
+  const suitable = (challenge: Challenge, generatorRank?: number) => {
+    const checks = flatChecks(challenge);
+    if (!visibilityOk(challenge) || p.challenges[challenge.id] || usedKeys.has(challengeKey(challenge))) return null;
+    const solution = solve(cat, checks, passPool, { ref: forced });
+    if (!solution || solve(cat, checks, withoutFree, { stopAtFirst: true })) return null;
+    return { challenge, changes: solution.cost, hintMatch: challenge.stages.some(s => s.requirements.some(r => r.hint.aspect === aspect)), generatorRank };
+  };
+  const starters = currencyStarters(cat);
+  const authored = starters.map(({ challenge }) => challenge).filter(c => c.source === 'starter')
+    .map(challenge => suitable(challenge)).filter((x): x is NonNullable<typeof x> => !!x)
+    .sort((a, b) => a.changes - b.changes || Number(b.hintMatch) - Number(a.hintMatch));
+
+  const withFree = passPool;
+  const noFree = withoutFree;
+  const id = `${cat.id}-g${p.genSeq}`;
+  const opts = {
+    tier: tierOf(p.firstWins), avail: withFree, current: p.model, lastWin: p.lastWin,
+    minChanged: WS_RULES.minChangedAspects, newest: newestVariant(p, available(cat, p)), usedKeys,
+    avoidScenarios: new Set(p.active.map(key => p.challenges[key].stages[0].scenario)),
+    attempts: WS_RULES.genAttempts, strictCurrent: true,
+    facetOk: (facet: FacetDef, level: number) => shown.has(facet.hintAspect) && fixesShown(catalogFixes(cat, facet, level)),
+    accepts: (checks: readonly Check[]) => !!solve(cat, checks, withFree, { ref: forced })
+      && !solve(cat, checks, noFree, { stopAtFirst: true }),
+    rankCandidate: (spec: StarterSpec, checks: readonly Check[], normalRank: number) => {
+      const solution = solve(cat, checks, withFree, { ref: forced });
+      if (!solution) return -1;
+      const hintsStation = spec.stages.some(stage => stage.facets.some(({ facet }) => index(cat).facetById.get(facet)?.facet.hintAspect === aspect));
+      return -solution.cost * 1000 + Number(hintsStation) * 100 + normalRank;
+    },
+  };
+  const normal = generateChallenge(cat, id, 'generated', hashSeed(`${id}:welcome:${part}`), opts);
+  const candidate = normal && suitable(normal.challenge, normal.rank);
+  const fallback = generateChallenge(cat, id, 'generated', hashSeed(`${id}:welcome:${part}:fallback`), { ...opts, fallback: true });
+  const fallbackCandidate = fallback && suitable(fallback.challenge, fallback.rank);
+  return [candidate, fallbackCandidate, authored[0]].filter((x): x is NonNullable<typeof x> => !!x)
+    .sort((a, b) => a.changes - b.changes || Number(b.hintMatch) - Number(a.hintMatch)
+      || (b.generatorRank ?? -1) - (a.generatorRank ?? -1))[0] ?? null;
+}
+
+interface SelectedWelcome { aspect: AspectId; freePart: VariantId; challenge?: Challenge }
+
+function selectedWelcomePart(cat: WorkshopCatalog, p: WorkshopProgress, aspect: AspectId): SelectedWelcome | undefined {
+  const offers = shopOffers(cat, p, aspect);
+  const used = new Set(Object.values(p.challenges).map(challengeKey));
+  for (const { variant } of offers) {
+    const candidate = welcomeCandidate(cat, p, aspect, variant, used);
+    if (candidate) return { aspect, freePart: variant, challenge: candidate.challenge };
+  }
+  return offers[0] ? { aspect, freePart: offers[0].variant } : undefined;
 }
 
 /** Keep all unfinished cards and fill vacancies in category order. */
@@ -197,29 +266,6 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
     }
   };
 
-  const nextFeatured = (needsReady: boolean) => {
-    const aspect = p.pendingAspects[0];
-    if (!aspect) return;
-    for (const { challenge, shopPart } of starters) {
-      if (!shopPart || variantAspect(shopPart) !== aspect || !namesShown(challenge)
-        || p.challenges[challenge.id] || usedKeys.has(challengeKey(challenge))) continue;
-      const checks = flatChecks(challenge);
-      const solution = budget.solve(checks);
-      if (!solution || (needsReady && solution.cost !== 0)
-        || budget.cheapest([...checks, { kind: 'noTag', tag: partTag(shopPart) }])) continue;
-      return { challenge, category: boardCategory(solution.cost, p.wallet) };
-    }
-    // The default part gives every newly opened station a ready introduction.
-    const free = cat.aspects.find(a => a.id === aspect)?.starters[0];
-    const ownedPart = free && budget.owned.has(free) ? free
-      : index(cat).byAspect.get(aspect)?.find(v => budget.owned.has(v.id))?.id;
-    const part = ownedPart ? variants.get(ownedPart) : undefined;
-    if (!part) return;
-    const id = nextGeneratedId(cat, p);
-    p.genSeq++;
-    return { challenge: makePracticeChallenge(cat, id, hashSeed(id), tierOf(p.firstWins), [part]), category: 'ready' as const };
-  };
-
   const draw = (category: BoardCategory): Challenge => {
     const id = nextGeneratedId(cat, p);
     const seed = hashSeed(id);
@@ -266,14 +312,12 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
     const category = occupied.has('ready')
       ? paidCategories.find((kind) => !occupied.has(kind)) ?? paidCategories[0] ?? 'ready'
       : 'ready';
-    const featured = nextFeatured(!occupied.has('ready'));
-    const starter = featured ? undefined : nextStarter();
-    const challenge = featured?.challenge ?? (starter?.category === category ? starter.challenge : draw(category));
-    if (featured) p.pendingAspects.shift();
+    const starter = nextStarter();
+    const challenge = starter?.category === category ? starter.challenge : draw(category);
     if (starter?.challenge === challenge) p.nextStarter = starter.index + 1;
     p.challenges[challenge.id] = visibleHints(challenge);
     p.active.push(challenge.id);
-    occupied.add(featured?.category ?? category);
+    occupied.add(category);
     const key = challengeKey(challenge);
     usedKeys.add(key);
     generatedKeys.add(key);
@@ -288,6 +332,7 @@ export function purchase(cat: WorkshopCatalog, p: WorkshopProgress, aspect: stri
   const progress = copyProgress(p);
   progress.bought.push(variant);
   progress.wallet -= price;
+  if (progress.freeParts[aspect] === variant) delete progress.freeParts[aspect];
   sortBoard(progress, affordability(cat, progress));
   return { progress, status: 'bought', price };
 }
@@ -300,7 +345,7 @@ export function recordFail(p: WorkshopProgress, challengeId: ChallengeId, notes:
   return q;
 }
 
-export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId: ChallengeId, model: Model, now: number): WinOutcome {
+export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId: ChallengeId, model: Model, now: number): StationWelcomeOutcome {
   const challenge = p.challenges[challengeId];
   const sanitized = sanitizeModel(cat, p, model);
   const validBuild = cat.aspects.every((aspect) => model[aspect.id] === sanitized[aspect.id]);
@@ -317,11 +362,33 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
   q.model = { ...model };
   const { buddies, unlockedBuddy } = advanceBuddies(q.buddies, challenge.seed, q.firstWins);
   q.buddies = buddies;
-  unlockAspectForWin(cat, q);
+  const openedAspect = unlockAspectForWin(cat, q);
+  const selectedWelcome = openedAspect ? selectedWelcomePart(cat, { ...q, active: q.active.filter(id => id !== challengeId) }, openedAspect) : undefined;
+  const openedPart = selectedWelcome?.freePart;
+  if (openedAspect && openedPart) q.freeParts[openedAspect] = openedPart;
+  if (openedAspect) q.pendingAspects = q.pendingAspects.filter(aspect => aspect !== openedAspect);
+  if (selectedWelcome) {
+    const free = index(cat).variantById.get(selectedWelcome.freePart);
+    let welcome = selectedWelcome.challenge;
+    if (!welcome && free) {
+      const id = nextGeneratedId(cat, q);
+      q.genSeq++;
+      welcome = makePracticeChallenge(cat, id, hashSeed(id), tierOf(q.firstWins), [free]);
+    } else if (welcome?.source === 'generated') {
+      q.genSeq++;
+    }
+    if (welcome) {
+      welcome = { ...welcome, ...(challenge.boardColor === undefined ? {} : { boardColor: challenge.boardColor }) };
+      q.challenges[welcome.id] = welcome;
+      const slot = q.active.indexOf(challengeId);
+      if (slot >= 0) q.active[slot] = welcome.id;
+    }
+  }
   delete q.fails[challengeId];
   if (q.failHints) delete q.failHints[challengeId];
   const progress = refreshBoard(cat, q);
-  return { progress, firstWin: true, payout, newChallenges: progress.active.filter((id) => !p.active.includes(id)), unlockedBuddy };
+  return { progress, firstWin: true, payout, newChallenges: progress.active.filter((id) => !p.active.includes(id)), unlockedBuddy,
+    ...(openedAspect && openedPart ? { openedStation: { aspect: openedAspect, freePart: openedPart } } : {}) };
 }
 
 export function regenerate(cat: WorkshopCatalog, p: WorkshopProgress): WorkshopProgress {

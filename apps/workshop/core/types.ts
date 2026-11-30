@@ -368,6 +368,8 @@ export interface WorkshopProgress {
   startingAspects: AspectId[];
   /** Newly opened aspects still waiting for their first featured card. */
   pendingAspects: AspectId[];
+  /** One unclaimed free shop part for each newly opened station. */
+  freeParts: Partial<Record<AspectId, VariantId>>;
 }
 
 export interface PlayerSave {

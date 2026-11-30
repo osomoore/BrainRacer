@@ -20,12 +20,13 @@ export function initialAspects(cat: WorkshopCatalog, reading?: ReadingLevel): As
   return { unlockedAspects: startingAspects.length, startingAspects, pendingAspects: [] };
 }
 
-export function unlockAspectForWin(cat: WorkshopCatalog, p: WorkshopProgress): void {
+export function unlockAspectForWin(cat: WorkshopCatalog, p: WorkshopProgress): AspectId | undefined {
   if (p.firstWins % WS_BUDDIES.winsPerUnlock !== 0) return;
   const aspect = aspectOrder(cat)[p.unlockedAspects];
   if (!aspect) return;
   p.unlockedAspects++;
   p.pendingAspects.push(aspect);
+  return aspect;
 }
 
 export function visibleAspectIds(cat: Pick<WorkshopCatalog, 'id' | 'aspects'>, p: Pick<AspectProgress, 'unlockedAspects'>): AspectId[] {

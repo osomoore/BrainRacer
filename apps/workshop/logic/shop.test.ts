@@ -34,6 +34,15 @@ describe('fixed shop prices', () => {
     });
   });
 
+  it('uses the free second offer as the cheapest prerequisite to reveal the third variant', () => {
+    const p = { ...newProgress(C), freeParts: { wheels: 'wheels.racing' } };
+    expect(shopOffers(C, p, 'wheels').map(({ variant, price }) => [variant, price]))
+      .toEqual([['wheels.mud', 2], ['wheels.racing', 0]]);
+    expect(purchaseRoutes(C, p).get('wheels.snow')).toEqual({
+      variants: ['wheels.racing', 'wheels.snow'], cost: 8,
+    });
+  });
+
   it('skips bought variants without re-pricing the rest', () => {
     const before = Object.fromEntries(C.variants.map((v) => [v.id, priceOf(C, v.id)]));
     let p = rich();

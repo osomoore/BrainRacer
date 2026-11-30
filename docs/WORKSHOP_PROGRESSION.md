@@ -35,7 +35,7 @@ branch codex/e1 (not merged).
      else the other offer. The other offer keeps its normal price. It is one specific part, never the player's choice.
   3. A **real welcome challenge** (not a practice card) goes straight into the slot the won card left, skipping the
      usual board-mix check. It can be won with the parts the player owns plus the free part, it cannot be won
-     without the free part, and among such challenges it needs the **fewest other changes** to the current build
+     with the player's own parts alone (loose rule, chosen 2026-11-30: a later purchase may also solve it), and among such challenges it needs the **fewest other changes** to the current build
      (ideally none); ties prefer a facet whose hint station is the new station. It changes at least one station
      from the last win by construction (the free part), which meets the "never 0 changes" rule.
   4. Only if no real challenge fits either offer: a practice card for the free part (never for the default part).

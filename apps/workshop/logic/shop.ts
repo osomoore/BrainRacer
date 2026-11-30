@@ -5,7 +5,8 @@ import type { AspectId, VariantId, WorkshopCatalog, WorkshopProgress } from '../
 import { visibleAspectIds } from './aspects';
 import { index } from './catalogIndex';
 
-type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>;
+type ShopProgress = Pick<WorkshopProgress, 'wallet' | 'bought' | 'overrides' | 'unlockedAspects' | 'startingAspects'>
+  & Partial<Pick<WorkshopProgress, 'freeParts'>>;
 
 function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
   const a = cat.aspects.find((item) => item.id === aspect);
@@ -15,9 +16,10 @@ function aspectOrder(cat: WorkshopCatalog, aspect: AspectId): VariantId[] {
 }
 
 /** Price of a variant in its original offer order. The first starter is free. */
-export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'startingAspects'>): number {
+export function priceOf(cat: WorkshopCatalog, variant: VariantId, progress?: Pick<WorkshopProgress, 'startingAspects'> & Partial<Pick<WorkshopProgress, 'freeParts'>>): number {
   const aspect = index(cat).variantById.get(variant)?.aspect;
   if (!aspect) return 0;
+  if (progress?.freeParts?.[aspect] === variant) return 0;
   const i = aspectOrder(cat, aspect).indexOf(variant);
   if (i < 0) return 0;
   const starting = progress?.startingAspects.includes(aspect) ?? true;
@@ -35,11 +37,12 @@ export function purchaseRoutes(cat: WorkshopCatalog, p: ShopProgress) {
   for (const id of visibleAspectIds(cat, p)) {
     const ordered = unownedOrder(cat, p, id);
     const prices = ordered.map((variant) => priceOf(cat, variant, p));
-    let revealCost = 0;
     ordered.forEach((variant, i) => {
       const count = Math.max(0, i - WS_RULES.offersPerAspect + 1);
-      if (count) revealCost += prices[count - 1];
-      routes.set(variant, { variants: [...ordered.slice(0, count), variant], cost: revealCost + prices[i] });
+      const reveal = ordered.slice(0, i).map((part, index) => ({ part, index, price: prices[index] }))
+        .sort((a, b) => a.price - b.price || a.index - b.index).slice(0, count)
+        .sort((a, b) => a.index - b.index);
+      routes.set(variant, { variants: [...reveal.map(({ part }) => part), variant], cost: reveal.reduce((sum, item) => sum + item.price, prices[i]) });
     });
   }
   return routes;

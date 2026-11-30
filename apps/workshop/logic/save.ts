@@ -159,6 +159,15 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     out.nextStarter = 0; // Legacy indexes referred to a filtered list.
     if (out.buddies.unlocked.length < BUDDY_KINDS.length) out.buddies.progress = out.firstWins % WS_BUDDIES.winsPerUnlock;
   }
+  out.freeParts = {};
+  if (isObj(raw.freeParts)) {
+    const visible = new Set(aspectIdsAt(cat, out.unlockedAspects));
+    for (const [aspect, variant] of Object.entries(raw.freeParts)) {
+      if (!visible.has(aspect) || typeof variant !== 'string' || ix.variantById.get(variant)?.aspect !== aspect
+        || freeStarters.has(variant) || out.bought.includes(variant)) continue;
+      out.freeParts[aspect] = variant;
+    }
+  }
   // Only the current editable model is constrained to today's availability.
   out.model = sanitizeModel(cat, out, out.model);
   out.lastWin = isObj(raw.lastWin) ? repairModel(cat, raw.lastWin, out.model) : null;
@@ -171,7 +180,11 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   }
   out.genSeq = seq;
   sortBoard(out, affordability(cat, out));
-  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) return redeal(cat, out);
+  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) {
+    // Old pending stations predate the free-part grant and must not gain it retroactively.
+    out.pendingAspects = [];
+    return redeal(cat, out);
+  }
   return out;
 }
 

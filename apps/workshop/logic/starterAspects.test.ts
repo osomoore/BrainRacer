@@ -61,15 +61,22 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
       expect(visibleAspectIds(cat, progress)).toEqual(order.slice(0, win === 10 ? 5 : 4));
     }
 
-    const [startingPart, earnedPart] = [order[0], order[4]].map(aspect => cat.aspects.find(a => a.id === aspect)!.starters[1]);
+    const startingPart = cat.aspects.find(a => a.id === order[0])!.starters[1];
     expect(priceOf(cat, startingPart, progress)).toBe(2);
-    expect(priceOf(cat, earnedPart, progress)).toBe(8);
+    const welcomePart = progress.freeParts[order[4]];
+    expect(welcomePart).toBeDefined();
+    expect(priceOf(cat, welcomePart!, progress)).toBe(0);
+    for (const part of order.slice(4)) {
+      const id = cat.aspects.find(a => a.id === part)!.starters[1];
+      expect(priceOf(cat, id, progress)).toBe(id === welcomePart ? 0 : 8);
+    }
     const lowered = engine.normalizeSave({ ...save, workshops: { [id]: progress } })!;
     const reopened = engine.progressOf(lowered, id);
     expect(reopened).toEqual(progress);
     expect(visibleAspectIds(cat, reopened)).toEqual(order.slice(0, 5));
     expect(priceOf(cat, startingPart, reopened)).toBe(2);
-    expect(priceOf(cat, earnedPart, reopened)).toBe(8);
+    expect(reopened.freeParts[order[4]]).toBe(welcomePart);
+    expect(priceOf(cat, welcomePart!, reopened)).toBe(0);
   });
 
   it('preserves aspects and prices already granted by the previous level-change rule', () => {
@@ -96,10 +103,8 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     });
     expect(migrated.active).toHaveLength(3);
     expect(migrated.model).toEqual(raw.model);
-    const opened = starterOnly ? order.slice(6, count) : [];
-    expect(migrated.pendingAspects).toEqual(opened.slice(3));
-    const featured = migrated.active.flatMap(card => migrated.challenges[card].stages[0].requirements.map(req => req.hint.aspect));
-    expect(featured).toEqual(expect.arrayContaining(opened.slice(0, 3)));
+    expect(migrated.pendingAspects).toEqual([]);
+    expect(migrated.freeParts).toEqual({});
   });
 });
 
