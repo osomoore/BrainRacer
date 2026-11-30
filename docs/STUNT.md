@@ -1,0 +1,204 @@
+# Math Stunt Racer — design and build guide
+
+Fourth app in the family, next to Brain Racer, Adventure Workshop and Adventure World (`stunt.html`, code in
+`apps/stunt/`). A toy race car drives through a chain of side-view panels. Each panel is one addition or subtraction
+problem: the car enters at the height of the first number, a ramp carries it up or down by the second number, and the
+player sets the opening in the exit wall to the answer. A right answer lets the car through to the next panel. A
+wrong one smashes the toy car into the wall and its parts bounce everywhere. The player fixes the answer and tries
+again. Finish every panel to complete the stunt track.
+
+Branch: `feature/stunt` (from `dev`). Started 2026-11-30.
+
+## Status (2026-11-30)
+
+Playable end to end: title/join (1–2 players) → profiles → level pick (per pane) → panels one at a time with the
+place-value dials → crash (car breaks apart, rebuilds) or pass (next panel) → finish card (stars, a new cosmetic part
+goes straight on the car) → next track. Split screen with 2 controllers/keyboards works (each pane its own track,
+camera, HUD; compact controls at half width). Checked in headless Chromium only (software GL, ~24 fps): real pads, TV
+box, phone touch, audio by ear and projector legibility are still to check. Not done yet: garage (choose parts),
+launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allStuntArtJobs()`, portrait phone mode.
+
+## Decisions (user, 2026-11-30)
+
+- **One panel at a time.** Set one answer → launch → watch → next panel.
+- **Not linked to other apps' progress.** Stunt Racer shares **assets** (Race Shop car art via `buildRig`, Workshop
+  audio, shared menu UI) and **profiles** (`shared/profiles.ts`) only. It never reads the Workshop or World saves,
+  never uses the player's Race Shop build. Its own cars and cosmetic unlocks live in its own save.
+- **Existing apps are not affected.** Stunt Racer imports from `apps/workshop/` and `shared/` read-only and never
+  edits them. Only repo-level additions: `stunt.html` and one Vite input entry. The launcher tile
+  (`shared/hub.ts` `GAMES`) is added only when the user approves.
+- **Platforms:** PC and set-top box with controllers (1–2 players, side-by-side split screen, 960×1080 per pane);
+  keyboard for development; mobile = 1 player, touch, landscape (the shared mobile shell). Layout code works in any
+  pane rectangle (a split pane is already portrait-shaped), so a portrait phone mode can be added later without new
+  layout logic.
+- **Fun features are math-neutral.** A panel may hold any number of stunt features (loop, snow drift, water splash,
+  hoops…) *before* the math ramp. A feature always starts and ends at the same height, so "loop, then +5" works
+  and decorations never change the next value.
+- **Place-value entry (user, 2026-11-30).** A target number is entered by changing the **tens and ones digits
+  independently**: left/right selects the place, up/down changes that digit (no carrying between places); the
+  opening (or the ramp, in `operand` panels) jumps by 10 or by 1. Touch: a ▲/▼ pair under each digit. With heights
+  below 10 only the ones digit is shown. Level ranges are `0–9` or `0–19`, so every digit combination is a valid
+  height (later `0–99` the same way).
+- **Painted art later (user, 2026-11-30).** Track art will be repainted with the user's local ComfyUI. Every stunt
+  texture is a named job in one registry (`apps/stunt/art/textures.ts`) with a code-drawn fallback; painted PNGs in
+  `public/art/stunt/` + `manifest.json` (same format as the Workshop pipeline, `docs/WORKSHOP_ART_PIPELINE.md`)
+  replace them at runtime with no code change. Geometry, ruler numbers and labels stay code-drawn on top.
+- **Zoom and pan.** Each pane's camera zooms out to fit big height differences and pans up/down to follow the car.
+- **Extensible.** New problem kinds (greater/less-than comparisons later), new ramp styles, new features and new
+  themes are registry entries, not edits to the core.
+- **Workflow:** orchestrator (Opus) owns contracts and integration; Sonnet/Haiku sub-agents build packages in
+  their own worktrees with disjoint file ownership (same process as `docs/NEXT.md`).
+
+## Core idea: height is the number line
+
+- Heights are integers `0..maxHeight` (per level). One unit = `STUNT.unitPx` world pixels (design 90 px).
+- Panel `n` exit height = panel `n+1` entry height, so the track is a running total (a random walk the generator
+  keeps inside `0..maxHeight`).
+- Every panel shows a **ruler** (numbered ticks) on the entry and exit walls. Labels are counter-scaled against the
+  camera zoom so they stay ≥ 40 px on screen.
+- The opening's **floor** is the answer height; the gap is `STUNT.openingUnits` tall. The car's wheels ride the
+  path line, and the car is scaled to fit `STUNT.carFitUnits` (< openingUnits) whatever its Race Shop parts, so
+  cosmetics never change the math.
+
+## Panel anatomy (left → right)
+
+```
+| entry wall |  run-in  | feature | feature | … |  math ramp (+b / −b)  | run-out | exit wall (opening) |
+   ruler        flat      net 0      net 0           style-dependent                 ruler + opening
+```
+
+Segments: `entry` (flat at `start`), zero or more `feature` (net height 0), exactly one `math` (start → arrival),
+`exit` (flat at arrival, ends at the wall). Later panels may chain several math segments ("+3 then −1"); the
+type already allows it.
+
+## Problem kinds (registry: `apps/stunt/logic/problems.ts`)
+
+Each kind defines what the player adjusts, the choices, and how an answer becomes an **arrival height** (where the
+car actually goes) and an **opening height** (where the gap is). Pass = arrival equals opening.
+
+| Kind | Shown | Player adjusts | Opening | Car arrives at |
+|---|---|---|---|---|
+| `result` | start, `+b` on the ramp | the opening (tens + ones digits) | the answer | the true result |
+| `operator` | start, `? b` on the ramp, fixed opening | `+` or `−` | true result | start ± b (their choice) |
+| `operand` | start, `+ ?` on the ramp, fixed opening | the ramp size (digits) | true result | start ± their number |
+| `compare` (later) | two numbers | one of three gates (<, =, >) | — | — (kind adds its own geometry) |
+
+In `result` panels a wrong answer still shows the right one: the car always follows the true path, so it smashes into
+the wall exactly at the correct height. In `operator` and `operand` panels the ramp redraws live as the player
+changes it (it is the manipulative); the car follows *their* ramp and misses a fixed opening.
+
+## Ramp styles (registry: `apps/stunt/logic/styles.ts`)
+
+| Style | Look | Used by |
+|---|---|---|
+| `stairs` | one visible step per unit, easy to count | Starter, Easy |
+| `ramp` | smooth slope, label only | Medium |
+| `jump` | kicker ramp launches the car; a ballistic arc reaches the wall at the arrival height | Hard |
+
+A style is pure geometry (how the math segment's ground and car path look for `h0 → h1`) plus an art builder.
+
+## Features (registry: `apps/stunt/logic/features.ts` + `apps/stunt/art/features/`)
+
+`loop` (loop-the-loop), `snow` (plow through a drift, snow spray), `water` (splash through a puddle), `hoops`
+(jump through bright circus hoops; star-burst rings, no real fire), `mud` (splat). Each: pure geometry (length in
+units, car path offsets with `dy(0) = dy(end) = 0`, a speed factor) + art (static scenery, a reaction when the car
+passes). More later: ramps over a sleeping dino, bubble wash, bouncy trampoline, conveyor belt.
+
+## Levels
+
+| Level | Heights | Operand | Ops | Style | Asks | Features / panel | Panels |
+|---|---|---|---|---|---|---|---|
+| Starter | 0–9 | 1–3 | + | stairs | result | 0–1 | 4 |
+| Easy | 0–9 | 1–5 | + − | stairs | result | 1 | 5 |
+| Medium | 0–19 | 1–9 | + − | ramp | result 75 %, missing 25 % | 1–2 | 6 |
+| Hard | 0–19 | 2–9 | + − | jump | result 60 %, missing 40 % | 1–2 | 8 |
+
+All numbers in `STUNT_LEVELS` (`apps/stunt/config.ts`). The level is chosen per player before a track.
+
+## Flow per pane
+
+`aim` (adjust; the camera frames the whole panel) → `run` (car drives the planned path; the camera follows) →
+`pass` (car rolls through, camera pans to the next panel; the next panel's answer starts at its entry height) or
+`crash` (pieces scatter and bounce, poof, the car reassembles at the panel start, back to `aim` with the last answer
+kept) → after the last panel `finish` (celebration, stars, unlock).
+
+**Pass/fail is decided by pure logic before the run starts** (like the Workshop). The animation acts it out. Arcade
+physics is used only for cosmetic debris.
+
+## Rendering and split screen
+
+- Phaser 3.90, 1920×1080 logical, `Scale.FIT`. Arcade physics (gravity) only for debris.
+- Each pane has its own world camera with a viewport = pane rect. Pane `i` builds its world at `y` offset
+  `i * STUNT.paneWorldOffset`, so cameras never see the other pane's objects (no camera filters needed).
+- HUD per pane uses a second, unzoomed camera over the same rect; HUD objects sit in a separate far-off region.
+- Bake rounded shapes to textures (CLAUDE.md rule 15). Gameplay text ≥ 40 px. No word popups.
+
+## Car and crash
+
+- Cars are Race Shop side rigs: `buildRig(scene, 'race', model, 'side')` from `apps/workshop/art`. Models are
+  Stunt Racer's own presets and unlocks (`STUNT_CARS`), never the player's Workshop build.
+- **Break apart without touching Workshop code:** read the rig's public `parts` (one list of images per aspect),
+  copy each visible image into a debris sprite at its world transform, hide the rig, give the pieces arcade bodies
+  with comic impulses (wheels roll away, hubcap spins, spring boings, body flips), let them bounce, then poof
+  (sparkle puff) and reassemble at the start.
+
+## Rewards (cosmetic only)
+
+Stars per finished track (one per panel passed on the first try, minimum 1). Stars unlock Race Shop variants for the
+Stunt Racer car (paint, wheels, spoiler, rocket, body, shape) in Stunt Racer's own garage. Nothing changes the math.
+Save: `localStorage` key `stunt.players.v1` (per profile id). Family sync: later.
+
+## Code map
+
+```
+stunt.html                     entry page
+apps/stunt/main.ts             boot (game or ?dev=<Name>)
+apps/stunt/config.ts           tunables (sections per package)
+apps/stunt/core/types.ts       pure contracts (orchestrator-owned)
+apps/stunt/core/runtime.ts     Phaser-facing contracts (orchestrator-owned)
+apps/stunt/logic/              pure: generator, problems, styles, features, geometry, run plan, camera fit, save
+apps/stunt/art/panel/          walls, ruler, opening, ground, ramp styles, backdrop themes
+apps/stunt/art/features/       feature scenery and reactions
+apps/stunt/art/car/            StuntCar (rig wrapper, pose on path, scatter + reassemble)
+apps/stunt/shell/              Title (join), Profiles, Level pick, StuntScene (panes), Garage, Finish
+apps/stunt/hud/                per-pane HUD, touch controls
+apps/stunt/dev/                dev scenes: ?dev=<Name>
+```
+
+## Packages (phase 1, parallel)
+
+| Pkg | Owner | Paths | Notes |
+|---|---|---|---|
+| S1 logic | Sonnet | `apps/stunt/logic/**` | generator, problem kinds, styles, features, geometry, run plan, camera fit, save + tests |
+| S2 panel art | Sonnet | `apps/stunt/art/panel/**`, `apps/stunt/art/features/**`, `apps/stunt/dev/PanelArt.ts` | builds from `PanelGeometry` |
+| S3 car | Sonnet | `apps/stunt/art/car/**`, `apps/stunt/dev/CarCrash.ts` | rig wrapper, scatter, reassemble |
+| S4 shell | Haiku | `stunt.html`, `apps/stunt/main.ts`, `apps/stunt/shell/{Title,Profile}Scene.ts`, `vite.config.ts` (one input line) | copies World's join/profile pattern |
+
+Phase 2 (orchestrator + agents): `StuntScene` with panes and flow, HUD, touch controls, level pick, garage, finish
+screen, e2e smoke test.
+
+## How to run
+
+`npm run dev` → `http://localhost:5173/stunt.html`. Dev scenes: `stunt.html?dev=PanelArt`, `?dev=CarCrash`.
+Quick start (dev only): `stunt.html?play=1&level=easy&seed=3` (or `play=2`).
+
+## Painted track art (ComfyUI)
+
+Stunt art follows the Workshop's "code owns geometry, ComfyUI owns the painting" split
+(`docs/WORKSHOP_ART_PIPELINE.md`). Everything the stunt art bakes is a named job in **one registry**,
+`apps/stunt/art/textures.ts` (`allStuntArtJobs()`, pure, no Phaser, so a script can export the shapes and paint them):
+
+- **Key scheme:** `stunt:<group>:<name>`, groups `wall`, `opening`, `ground`, `step`, `ramp`, `kicker`, `badge`, `fx`,
+  `loop`, `snow`, `water`, `hoops`, `mud`, `backdrop:<theme>` (`sky`, `far`), `prop:<theme>` (`a`, `b`, `c`).
+  Each job has `kind` `shape` (fixed-size piece drawn by code, repaint over it), `tile` (seamless; ground dirt/strip,
+  wallpaper, far band) or `prompt` (prompt-only, e.g. sky gradients), plus `w`/`h` pixels, `prompt`, `negative`.
+- **Runtime:** `stuntTexture(scene, key)` (`apps/stunt/art/paint/painted.ts`) returns the key after baking the code
+  shape, or uses the painted PNG when `public/art/stunt/manifest.json` (same format as the Workshop's `PaintedManifest`:
+  `key -> { file, w, h, specHash }`, files next to it) has the key **and the PNG has exactly the job's size**. A late
+  PNG upgrades the canvas texture in place; art that composites textures (ground, walls) rebuilds once. A missing
+  manifest means all code shapes, no errors. URLs are relative (`art/stunt/`).
+- **Compare:** `stunt.html?dev=PanelArt` (painted) vs `stunt.html?dev=PanelArt&art=shapes` (code shapes).
+- **What stays code:** geometry, ground outline, ruler ticks, ruler numbers, the opening's number and the ramp label
+  text (always readable whatever is painted), focus glows and particles (white fx textures are tinted at runtime).
+  Ground and walls are composites of the registered tiles/blocks; stair blocks, arrows, hoops, loop halves and feature
+  pieces are fixed-size pieces stretched to the segment.

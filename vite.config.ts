@@ -101,7 +101,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
     copyPublicDir: !storeBuild,
     rolldownOptions: { input: storeBuild
       ? { index: page('workshop.html') }
-      : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html') },
+      : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html'), stunt: page('stunt.html') },
     },
   },
   define: {

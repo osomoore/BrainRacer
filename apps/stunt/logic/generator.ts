@@ -1,0 +1,98 @@
+/** Track generator: a seeded random walk over heights; deterministic for (seed, level). */
+import { Rng } from '../../workshop/core/rng';
+import { STUNT_LEVELS, type LevelSpec } from '../config';
+import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type Track } from '../core/types';
+import { PROBLEM_KINDS } from './problems';
+
+interface Cand { op: Op; operand: number; result: number }
+
+function candidates(h: number, spec: LevelSpec): Cand[] {
+  const out: Cand[] = [];
+  for (const op of spec.ops) {
+    for (let n = spec.operand[0]; n <= spec.operand[1]; n++) {
+      const result = op === '+' ? h + n : h - n;
+      if (result >= 0 && result <= spec.maxHeight && result !== h) out.push({ op, operand: n, result });
+    }
+  }
+  return out;
+}
+
+/** can[k][h]: a walk of k more panels can start at height h without dead-ending. */
+function feasibility(spec: LevelSpec, panels: number): boolean[][] {
+  const can: boolean[][] = [new Array(spec.maxHeight + 1).fill(true)];
+  for (let k = 1; k <= panels; k++) {
+    can.push(Array.from({ length: spec.maxHeight + 1 }, (_, h) => candidates(h, spec).some((c) => can[k - 1][c.result])));
+  }
+  return can;
+}
+
+function pickAsk(spec: LevelSpec, rng: Rng): AskKind {
+  const kinds = (Object.keys(spec.asks) as AskKind[]).filter((k) => (spec.asks[k] ?? 0) > 0);
+  if (kinds.length === 0) return 'result';
+  return rng.weighted(kinds, kinds.map((k) => spec.asks[k] ?? 0));
+}
+
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+export function generateTrack(seed: number, level: LevelId): Track {
+  const spec = STUNT_LEVELS[level];
+  const rng = new Rng(((seed >>> 0) ^ Math.imul(LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1)) >>> 0);
+  const can = feasibility(spec, spec.panels);
+  const starts: number[] = [];
+  for (let h = 0; h <= spec.maxHeight; h++) if (can[spec.panels][h]) starts.push(h);
+  let h = starts.length > 0 ? rng.pick(starts) : 0;
+
+  const panels: Panel[] = [];
+  let prevAskMissing = false;
+  let prevCand: Cand | null = null;
+  const ops: Op[] = [];
+  let theme = rng.pick(spec.themes);
+  let prevFeatures: readonly FeatureId[] = [];
+
+  for (let i = 0; i < spec.panels; i++) {
+    // --- equation
+    let pool = candidates(h, spec).filter((c) => can[spec.panels - i - 1][c.result]);
+    if (pool.length === 0) pool = candidates(h, spec);
+    if (pool.length === 0) break; // impossible level definition
+    const last2 = ops.slice(-2);
+    if (last2.length === 2 && last2[0] === last2[1]) {
+      const alt = pool.filter((c) => c.op !== last2[0]);
+      if (alt.length > 0) pool = alt;
+    }
+    if (prevCand) {
+      const pc = prevCand;
+      const alt = pool.filter((c) => !(c.op === pc.op && c.operand === pc.operand));
+      if (alt.length > 0) pool = alt;
+    }
+    const opsAvail = [...new Set(pool.map((c) => c.op))];
+    const op = rng.pick(opsAvail);
+    const c = rng.pick(pool.filter((x) => x.op === op));
+    const eq: Equation = { start: h, op: c.op, operand: c.operand, result: c.result };
+
+    // --- ask
+    let ask: AskKind = i === 0 || prevAskMissing ? 'result' : pickAsk(spec, rng);
+    if (ask === 'operator' && spec.ops.length < 2) ask = 'result';
+    const problem = PROBLEM_KINDS[ask].make(eq, spec, rng);
+
+    // --- features
+    const count = Math.min(rng.int(spec.features[0], spec.features[1]), spec.featurePool.length);
+    let features: FeatureId[] = [];
+    for (let attempt = 0; attempt < 12; attempt++) {
+      features = rng.shuffle([...spec.featurePool]).slice(0, count);
+      if (features.length === 0 || !sameList(features, prevFeatures)) break;
+    }
+
+    // --- theme (stable runs)
+    if (spec.themes.length > 1 && i > 0 && rng.chance(0.4)) theme = rng.pick(spec.themes.filter((t) => t !== theme));
+
+    panels.push({ index: i, problem, style: spec.style, features, theme, seed: rng.int(1, 0x7fffffff) });
+    prevAskMissing = ask !== 'result';
+    prevCand = c;
+    prevFeatures = features;
+    ops.push(c.op);
+    h = c.result;
+  }
+  return { seed, level, maxHeight: spec.maxHeight, panels };
+}

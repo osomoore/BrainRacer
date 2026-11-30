@@ -1,0 +1,133 @@
+/** Shape drawings for the panel pieces (walls, ground, steps, ramp marks, plates, fx). Pure Canvas 2D. */
+import { C, type DrawFn, type G, INK, circle, ell, fillOl, gloss, poly, rrPath, star, vGrad } from './kit';
+
+/** A toy block: rounded, thick outline, top-left highlight, one stud dot. */
+const block = (a: string, b: string, dot: string): DrawFn => (g, w, h) => {
+  rrPath(g, 5, 5, w - 10, h - 10, 14); fillOl(g, vGrad(g, 0, h, [[0, a], [1, b]]), 6);
+  g.save(); rrPath(g, 5, 5, w - 10, h - 10, 14); g.clip();
+  g.fillStyle = 'rgba(255,255,255,0.30)'; g.fillRect(8, 8, w * 0.22, h);
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(8, h - 28, w, 24);
+  g.restore();
+  circle(g, w / 2, h / 2, Math.min(w, h) * 0.17); fillOl(g, dot, 4);
+  gloss(g, w * 0.3, h * 0.24, w * 0.14, h * 0.06, 0.55);
+};
+
+export const drawWallEntryA = block(C.wallEntryA, '#1d4ed8', '#bfdbfe');
+export const drawWallEntryB = block(C.wallEntryB, '#2563eb', '#dbeafe');
+export const drawWallExitA = block(C.wallExitA, '#b91c1c', '#fecaca');
+export const drawWallExitB = block(C.wallExitB, '#dc2626', '#fee2e2');
+
+export const drawWallBase: DrawFn = (g, w, h) => {
+  g.fillStyle = '#3a3358'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2b2545'; g.fillRect(0, h * 0.45, w, h * 0.1);
+  g.fillStyle = INK; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h);
+  g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(10, 0, w * 0.2, h);
+};
+
+export const drawWallCap: DrawFn = (g, w, h) => {
+  rrPath(g, 5, 5, w - 10, h - 10, 18); fillOl(g, vGrad(g, 0, h, [[0, '#fde68a'], [1, '#f59e0b']]), 6);
+  gloss(g, w * 0.3, h * 0.3, w * 0.2, h * 0.1, 0.6);
+};
+
+/** Opening frame: sill + lintel bars, transparent in the middle (the gap). */
+export const drawOpeningFrame: DrawFn = (g, w, h) => {
+  const bar = 26;
+  for (const y of [0, h - bar]) {
+    rrPath(g, 4, y + 3, w - 8, bar - 6, 10); fillOl(g, vGrad(g, y, y + bar, [[0, '#fff59d'], [1, '#fbc02d']]), 5);
+    g.save(); rrPath(g, 4, y + 3, w - 8, bar - 6, 10); g.clip();
+    g.fillStyle = 'rgba(27,27,58,0.55)';
+    for (let x = -h; x < w + h; x += 30) { poly(g, [[x, y], [x + 14, y], [x + 4, y + bar], [x - 10, y + bar]]); g.fill(); }
+    g.restore();
+  }
+};
+
+export const drawOpeningGlow: DrawFn = (g, w, h) => {
+  g.save();
+  g.shadowColor = C.glow; g.shadowBlur = 26;
+  rrPath(g, 28, 28, w - 56, h - 56, 22); g.lineWidth = 16; g.strokeStyle = C.glow; g.stroke();
+  g.shadowBlur = 0; g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke();
+  g.restore();
+};
+
+export const drawGroundDirt: DrawFn = (g, w, h) => {
+  g.fillStyle = C.dirtA; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.dirtB;
+  for (const [x, y, r] of [[40, 50, 16], [150, 30, 11], [210, 110, 18], [90, 150, 13], [30, 215, 14], [170, 200, 17], [120, 100, 9]] as const) { ell(g, x, y, r * 1.4, r); g.fill(); }
+  g.fillStyle = '#c9985f';
+  for (const [x, y, r] of [[70, 90, 6], [190, 60, 5], [140, 170, 7], [50, 130, 5], [225, 225, 6]] as const) { circle(g, x, y, r); g.fill(); }
+};
+
+export const drawGroundDeep: DrawFn = (g, w, h) => {
+  g.fillStyle = C.dirtDeep; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3a2716';
+  for (const [x, y, r] of [[16, 18, 8], [44, 40, 10], [20, 50, 6]] as const) { ell(g, x, y, r * 1.4, r); g.fill(); }
+};
+
+/** Toy-track strip (tileable along x): orange band, light edge stripe on top, dashed centre, dark lower edge. */
+export const drawGroundStrip: DrawFn = (g, w, h) => {
+  g.fillStyle = C.track; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.trackDark; g.fillRect(0, h * 0.72, w, h * 0.28);
+  g.fillStyle = C.trackEdge; g.fillRect(0, h * 0.12, w, h * 0.16);
+  g.fillStyle = '#ffffff'; g.fillRect(w * 0.3, h * 0.42, w * 0.4, h * 0.14);
+  g.fillStyle = INK; g.fillRect(0, 0, w, h * 0.1); g.fillRect(0, h * 0.9, w, h * 0.1);
+};
+
+/** A stair block (stretched to the tread width): two colours, a countable dot on the face. */
+const step = (fill: string, dark: string): DrawFn => (g, w, h) => {
+  rrPath(g, 4, 4, w - 8, h - 8, 12); fillOl(g, vGrad(g, 0, h, [[0, fill], [1, dark]]), 6);
+  g.save(); rrPath(g, 4, 4, w - 8, h - 8, 12); g.clip();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(6, 6, w, h * 0.16);
+  g.restore();
+  circle(g, w / 2, h * 0.58, h * 0.17); fillOl(g, '#ffffff', 5);
+};
+export const drawStepA = step(C.stairA, '#f59f00');
+export const drawStepB = step(C.stairB, '#1c7ed6');
+
+/** Chevron painted on a ramp (points right, +x). */
+export const drawRampChevron: DrawFn = (g, w, h) => {
+  poly(g, [[6, 6], [w * 0.45, 6], [w - 6, h / 2], [w * 0.45, h - 6], [6, h - 6], [w * 0.32, h / 2]]); fillOl(g, '#fff3b0', 5);
+};
+/** Bolder double arrow for the jump kicker. */
+export const drawKickerArrow: DrawFn = (g, w, h) => {
+  for (const ox of [0, w * 0.36]) { poly(g, [[6 + ox, 6], [w * 0.4 + ox, 6], [w * 0.62 + ox, h / 2], [w * 0.4 + ox, h - 6], [6 + ox, h - 6], [w * 0.22 + ox, h / 2]]); fillOl(g, '#ff6b6b', 5); }
+};
+
+/** Ramp-label plate (nine-slice, corners 32): yellow with outline. */
+export const drawBadgePlate: DrawFn = (g, w, h) => {
+  rrPath(g, 5, 5, w - 10, h - 10, 30); fillOl(g, vGrad(g, 0, h, [[0, '#fff3b0'], [0.5, C.badge], [1, '#f59f00']]), 7);
+  gloss(g, w * 0.3, h * 0.2, w * 0.2, h * 0.07, 0.6);
+};
+export const drawBadgeOpening: DrawFn = (g, w, h) => {
+  rrPath(g, 5, 5, w - 10, h - 10, 30); fillOl(g, vGrad(g, 0, h, [[0, '#b9f6ca'], [0.5, '#69db7c'], [1, '#2f9e44']]), 7);
+  gloss(g, w * 0.3, h * 0.2, w * 0.2, h * 0.07, 0.6);
+};
+/** Small triangle pointing down (+ the opening plate's pointer). */
+export const drawBadgeTail: DrawFn = (g, w, h) => {
+  poly(g, [[6, 6], [w - 6, 6], [w / 2, h - 6]]); fillOl(g, '#69db7c', 6);
+};
+
+// ---------------------------------------------------------------- fx particles (white, tinted at runtime)
+
+export const drawFxPuff: DrawFn = (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+};
+export const drawFxCrumb: DrawFn = (g, w, h) => { rrPath(g, 3, 3, w - 6, h - 6, 6); fillOl(g, '#ffffff', 4); };
+export const drawFxStar: DrawFn = (g, w, h) => { star(g, w / 2, h / 2, w * 0.46, w * 0.2); fillOl(g, '#ffffff', 4, '#e0e0e0'); };
+export const drawFxFlake: DrawFn = (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+};
+export const drawFxDrop: DrawFn = (g, w, h) => {
+  g.beginPath(); g.moveTo(w / 2, 3); g.bezierCurveTo(w * 0.95, h * 0.55, w * 0.85, h - 4, w / 2, h - 4); g.bezierCurveTo(w * 0.15, h - 4, w * 0.05, h * 0.55, w / 2, 3);
+  g.closePath(); fillOl(g, '#ffffff', 3, '#cfe8ff'); gloss(g, w * 0.38, h * 0.6, w * 0.1, h * 0.14, 0.8);
+};
+export const drawFxBlob: DrawFn = (g, w, h) => {
+  g.beginPath();
+  for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI * 2, r = (w / 2 - 4) * (0.72 + 0.28 * Math.sin(i * 2.3 + 1)); const x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.closePath(); fillOl(g, '#ffffff', 4, '#d0d0d0');
+};
+export const drawFxRing: DrawFn = (g, w, h) => { ell(g, w / 2, h / 2, w / 2 - 6, h / 2 - 6); g.lineWidth = 7; g.strokeStyle = '#ffffff'; g.stroke(); };
+export type { G };

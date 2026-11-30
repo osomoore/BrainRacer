@@ -9,7 +9,7 @@
 import { workshopName } from './brand';
 import { readShared, writeShared } from './storage';
 
-export type GameId = 'racer' | 'workshop' | 'world';
+export type GameId = 'racer' | 'workshop' | 'world' | 'stunt';
 
 export interface GameInfo {
   id: GameId;
@@ -27,6 +27,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'racer', title: 'Brain Racer', page: 'racer.html', ready: true },
   { id: 'workshop', title: workshopName, page: 'workshop.html', ready: true, beta: true },
   { id: 'world', title: 'Adventure World', page: 'world.html', ready: true, beta: true },
+  { id: 'stunt', title: 'Math Stunt Racer', page: 'stunt.html', ready: true, beta: true },
 ];
 
 /** Launcher page, relative to the site root. */
