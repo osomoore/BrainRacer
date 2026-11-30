@@ -1,0 +1,123 @@
+/**
+ * Stunt art registry (pure: no Phaser, no DOM). Every texture the stunt art bakes is a named job here, so the ComfyUI
+ * paint pass can repaint it and drop the PNG in `public/art/stunt/` without code changes (see docs/STUNT.md,
+ * "Painted track art"). Art code only ever asks for textures through `K` / `stuntTexture` (art/paint/painted.ts).
+ *  - `shape`: a fixed-size piece drawn by code; the paint pass can repaint over it.
+ *  - `tile`: seamless texture repeated by the art (ground, strip, wallpaper...).
+ *  - `prompt`: prompt-only art (skies); the code drawing is just the fallback.
+ * Geometry (where pieces go, ruler ticks, numbers, ramp label text) stays in code on top of the textures.
+ */
+import type { ThemeId } from '../core/types';
+import { drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawMudBack, drawMudFront, drawSnowBack, drawSnowFront, drawWaterBack, drawWaterFront, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
+import * as P from './paint/drawPanel';
+import { FAR_SIZE, PROP_NAMES, PROP_SIZE, SKY_SIZE, SKY_TILED, THEME_IDS, drawFar, drawProps, drawSky } from './paint/drawThemes';
+import type { DrawFn } from './paint/kit';
+
+export type ArtKind = 'shape' | 'prompt' | 'tile';
+
+export interface StuntArtJob {
+  /** `stunt:<group>:<name>`; also the key in public/art/stunt/manifest.json. */
+  key: string;
+  group: string;
+  /** File stem for exported shapes / painted PNGs. */
+  file: string;
+  kind: ArtKind;
+  /** Texture size in pixels (the painted PNG must have exactly this size). */
+  w: number;
+  h: number;
+  prompt: string;
+  negative: string;
+  /** Code drawing (also the fallback when nothing is painted). */
+  draw: DrawFn;
+}
+
+export const STUNT_STYLE = 'cute cartoon toy-track game asset, Matchbox toy stunt track look, thick dark navy outline, bold saturated flat colors with soft cel shading and a glossy highlight, for kids, clean sharp edges, no text, no letters, no people';
+export const STUNT_NEGATIVE = 'realistic, photo, scary, blood, text, letters, numbers, watermark, blurry, noisy, people, faces';
+
+const jobs: StuntArtJob[] = [];
+const add = (group: string, name: string, kind: ArtKind, w: number, h: number, subject: string, draw: DrawFn): string => {
+  const key = `stunt:${group}:${name}`;
+  jobs.push({ key, group, file: key.slice(6).replace(/:/g, '_'), kind, w, h, prompt: `${subject}, ${STUNT_STYLE}${kind === 'tile' ? ', seamless tileable texture' : ''}`, negative: STUNT_NEGATIVE, draw });
+  return key;
+};
+
+// ---- panel pieces
+const wall = {
+  entryA: add('wall', 'entryA', 'shape', 96, 128, 'blue toy building block with a round stud, front view', P.drawWallEntryA),
+  entryB: add('wall', 'entryB', 'shape', 96, 128, 'light blue toy building block with a round stud, front view', P.drawWallEntryB),
+  exitA: add('wall', 'exitA', 'shape', 96, 128, 'red toy building block with a round stud, front view', P.drawWallExitA),
+  exitB: add('wall', 'exitB', 'shape', 96, 128, 'light red toy building block with a round stud, front view', P.drawWallExitB),
+  base: add('wall', 'base', 'tile', 96, 128, 'dark purple stone wall below ground, vertical tile', P.drawWallBase),
+  cap: add('wall', 'cap', 'shape', 112, 48, 'golden toy block wall cap, front view', P.drawWallCap),
+};
+const opening = {
+  frame: add('opening', 'frame', 'shape', 128, 192, 'yellow and black hazard striped door frame, sill and lintel only, empty middle', P.drawOpeningFrame),
+  glow: add('opening', 'glow', 'shape', 128, 240, 'glowing yellow rectangular outline, empty middle', P.drawOpeningGlow),
+};
+const ground = {
+  dirt: add('ground', 'dirt', 'tile', 256, 256, 'brown cartoon dirt with pebbles', P.drawGroundDirt),
+  deep: add('ground', 'deep', 'tile', 64, 64, 'dark brown deep soil', P.drawGroundDeep),
+  strip: add('ground', 'strip', 'tile', 128, 48, 'orange toy race track strip seen from the side, light edge stripe on top, dashed middle line', P.drawGroundStrip),
+};
+const step = {
+  a: add('step', 'a', 'shape', 128, 96, 'yellow toy stair block with a white dot', P.drawStepA),
+  b: add('step', 'b', 'shape', 128, 96, 'blue toy stair block with a white dot', P.drawStepB),
+};
+const ramp = { chevron: add('ramp', 'chevron', 'shape', 64, 48, 'cream colored chevron arrow pointing right painted on a ramp', P.drawRampChevron) };
+const kicker = { arrow: add('kicker', 'arrow', 'shape', 96, 48, 'red double chevron arrow pointing right painted on a jump kicker', P.drawKickerArrow) };
+const badge = {
+  plate: add('badge', 'plate', 'shape', 128, 96, 'yellow rounded sign plate, empty', P.drawBadgePlate),
+  opening: add('badge', 'opening', 'shape', 128, 96, 'green rounded sign plate, empty', P.drawBadgeOpening),
+  tail: add('badge', 'tail', 'shape', 48, 40, 'small green pointer triangle pointing down', P.drawBadgeTail),
+};
+const fx = {
+  puff: add('fx', 'puff', 'shape', 64, 64, 'soft white dust puff', P.drawFxPuff),
+  crumb: add('fx', 'crumb', 'shape', 32, 32, 'tiny white toy block crumb', P.drawFxCrumb),
+  star: add('fx', 'star', 'shape', 64, 64, 'white sparkle star', P.drawFxStar),
+  flake: add('fx', 'flake', 'shape', 32, 32, 'soft white snow flake', P.drawFxFlake),
+  drop: add('fx', 'drop', 'shape', 32, 48, 'white water droplet', P.drawFxDrop),
+  blob: add('fx', 'blob', 'shape', 48, 48, 'white splat blob', P.drawFxBlob),
+  ring: add('fx', 'ring', 'shape', 128, 64, 'white ripple ring seen from the side', P.drawFxRing),
+};
+
+// ---- features
+const feat = {
+  loopBack: add('loop', 'back', 'shape', LOOP_TEX.w, LOOP_TEX.h, 'toy loop-the-loop track piece, back half with glass tube interior', drawLoopBack),
+  loopFront: add('loop', 'front', 'shape', LOOP_TEX.w, LOOP_TEX.h, 'transparent glass tube front of a toy loop-the-loop, glossy highlights', drawLoopFront),
+  snowBack: add('snow', 'back', 'shape', 480, 150, 'tall fluffy snow drift', drawSnowBack),
+  snowFront: add('snow', 'front', 'shape', 480, 110, 'low fluffy snow drift front', drawSnowFront),
+  waterBack: add('water', 'back', 'shape', 480, 120, 'blue water puddle back with ripples', drawWaterBack),
+  waterFront: add('water', 'front', 'shape', 480, 90, 'translucent blue water puddle front with white wave crest', drawWaterFront),
+  mudBack: add('mud', 'back', 'shape', 440, 110, 'brown mud pit with bubbles', drawMudBack),
+  mudFront: add('mud', 'front', 'shape', 440, 80, 'brown mud pit front lip with bubbles', drawMudFront),
+  hoopBack: add('hoops', 'back', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'colorful circus jump hoop with star burst rim, side view', drawHoopBack),
+  hoopFront: add('hoops', 'front', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'near half of a colorful circus hoop with stars', drawHoopFront),
+};
+
+// ---- backdrops
+const sky = {} as Record<ThemeId, string>;
+const far = {} as Record<ThemeId, string>;
+const props = {} as Record<ThemeId, string[]>;
+const THEME_WORDS: Record<ThemeId, string> = {
+  toyroom: 'kids toy room wallpaper', desert: 'sunny desert sky', snowpeak: 'snowy mountain sky', beach: 'sunny beach sky', night: 'night sky with soft purple glow',
+};
+const FAR_WORDS: Record<ThemeId, string> = {
+  toyroom: 'wooden shelf with toy blocks', desert: 'orange desert mesas', snowpeak: 'snowy blue mountains', beach: 'blue sea with white waves', night: 'dark purple hills at night',
+};
+const PROP_WORDS: Record<ThemeId, readonly string[]> = {
+  toyroom: ['blue toy block', 'red toy ball', 'yellow balloon'], desert: ['cactus', 'rock', 'sun'], snowpeak: ['pine tree', 'snowman', 'cloud'],
+  beach: ['palm tree', 'beach umbrella', 'cloud'], night: ['cloud', 'stars', 'crescent moon'],
+};
+for (const t of THEME_IDS) {
+  const [sw, sh] = SKY_SIZE[t];
+  sky[t] = add(`backdrop:${t}`, 'sky', SKY_TILED[t] ? 'tile' : 'prompt', sw, sh, THEME_WORDS[t], drawSky[t]);
+  far[t] = add(`backdrop:${t}`, 'far', 'tile', FAR_SIZE[0], FAR_SIZE[1], FAR_WORDS[t], drawFar[t]);
+  props[t] = PROP_NAMES.map((n, i) => add(`prop:${t}`, n, 'shape', PROP_SIZE, PROP_SIZE, PROP_WORDS[t][i], drawProps[t][i]));
+}
+
+/** Every key the art code may use. */
+export const K = { wall, opening, ground, step, ramp, kicker, badge, fx, feat, sky, far, props } as const;
+
+export function allStuntArtJobs(): readonly StuntArtJob[] { return jobs; }
+const byKey = new Map(jobs.map((j) => [j.key, j]));
+export function stuntJob(key: string): StuntArtJob | undefined { return byKey.get(key); }

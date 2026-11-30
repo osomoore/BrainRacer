@@ -85,7 +85,59 @@ export const STUNT_CAMERA = {
 } as const;
 
 // --- S2 panel art ------------------------------------------------------------------------------
-export const STUNT_ART = {} as const;
+export const STUNT_ART = {
+  /** Gameplay-text font sizes (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
+  fontPx: 60,
+  rampFontPx: 76,
+  openingFontPx: 84,
+  fontFamily: 'Arial Black, Arial, sans-serif',
+  /** Text rasterization factor (crisp when counter-scaled up). */
+  textResolution: 2,
+  /** Cap on the counter-scale so labels never grow absurdly big. */
+  maxLabelScale: 2.6,
+  /** Label spacing safety factor (label screen height * this must fit in one step). */
+  labelSpacing: 1.12,
+  /** Opening slide time (s). */
+  openingSlideSec: 0.15,
+  /** Ground. */
+  groundDepth: 420,
+  groundOvershootLeft: 1200,
+  groundOvershootRight: 1200,
+  groundChunkW: 1024,
+  /** Pit floor depth under jump gaps (px below the ground line). */
+  pitDepth: 260,
+  stripThick: 26,
+  /** Extra wall height above maxHeight + opening (units). */
+  wallTopPadUnits: 0.9,
+  /** Ruler nubs poking out of the wall (px). */
+  nubLen: 18,
+  /** Wall wobble when hit. */
+  wobbleSec: 0.55,
+  wobbleAmpPx: 16,
+  /** Focus pulse speed (rad/s). */
+  pulseRate: 7,
+  /** Backdrop extends this far beyond the panel (px) and this many units above maxHeight. */
+  backdropPadX: 3600,
+  backdropPadUnits: 10,
+  backdropBelow: 1400,
+  /** Hoops: ring centre height above the path (units) and ring height (units). */
+  hoopCenterUnits: 1.15,
+  hoopHeightUnits: 2.1,
+  /** Feature spray throttle (s between bursts). */
+  sprayEvery: 0.045,
+  /** Palette (CSS hex). */
+  col: {
+    ink: '#1b1b3a',
+    track: '#ff9f1c', trackEdge: '#fff3b0', trackDark: '#c76a00',
+    dirtA: '#9a6a3f', dirtB: '#6f4626', dirtDeep: '#47301d',
+    stairA: '#ffd43b', stairB: '#4dabf7',
+    wallEntryA: '#3b82f6', wallEntryB: '#60a5fa',
+    wallExitA: '#ef4444', wallExitB: '#f87171',
+    tick: '#ffffff', tickTen: '#ffd43b',
+    label: '#ffffff', labelTen: '#ffd43b', labelOpening: '#7CFC8A', labelStroke: '#14213d',
+    badge: '#ffd43b', badgeText: '#14213d', glow: '#fff176',
+  },
+} as const;
 
 // --- S3 car ------------------------------------------------------------------------------------
 export const STUNT_CAR = {} as const;

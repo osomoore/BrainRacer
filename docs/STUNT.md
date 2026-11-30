@@ -168,3 +168,24 @@ screen, e2e smoke test.
 
 `npm run dev` → `http://localhost:5173/stunt.html`. Dev scenes: `stunt.html?dev=PanelArt`, `?dev=CarCrash`.
 Quick start (dev only): `stunt.html?play=1&level=easy&seed=3` (or `play=2`).
+
+## Painted track art (ComfyUI)
+
+Stunt art follows the Workshop's "code owns geometry, ComfyUI owns the painting" split
+(`docs/WORKSHOP_ART_PIPELINE.md`). Everything the stunt art bakes is a named job in **one registry**,
+`apps/stunt/art/textures.ts` (`allStuntArtJobs()`, pure, no Phaser, so a script can export the shapes and paint them):
+
+- **Key scheme:** `stunt:<group>:<name>`, groups `wall`, `opening`, `ground`, `step`, `ramp`, `kicker`, `badge`, `fx`,
+  `loop`, `snow`, `water`, `hoops`, `mud`, `backdrop:<theme>` (`sky`, `far`), `prop:<theme>` (`a`, `b`, `c`).
+  Each job has `kind` `shape` (fixed-size piece drawn by code, repaint over it), `tile` (seamless; ground dirt/strip,
+  wallpaper, far band) or `prompt` (prompt-only, e.g. sky gradients), plus `w`/`h` pixels, `prompt`, `negative`.
+- **Runtime:** `stuntTexture(scene, key)` (`apps/stunt/art/paint/painted.ts`) returns the key after baking the code
+  shape, or uses the painted PNG when `public/art/stunt/manifest.json` (same format as the Workshop's `PaintedManifest`:
+  `key -> { file, w, h, specHash }`, files next to it) has the key **and the PNG has exactly the job's size**. A late
+  PNG upgrades the canvas texture in place; art that composites textures (ground, walls) rebuilds once. A missing
+  manifest means all code shapes, no errors. URLs are relative (`art/stunt/`).
+- **Compare:** `stunt.html?dev=PanelArt` (painted) vs `stunt.html?dev=PanelArt&art=shapes` (code shapes).
+- **What stays code:** geometry, ground outline, ruler ticks, ruler numbers, the opening's number and the ramp label
+  text (always readable whatever is painted), focus glows and particles (white fx textures are tinted at runtime).
+  Ground and walls are composites of the registered tiles/blocks; stair blocks, arrows, hoops, loop halves and feature
+  pieces are fixed-size pieces stretched to the segment.
