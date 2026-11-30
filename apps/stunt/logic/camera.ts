@@ -24,11 +24,14 @@ function fitZoom(pane: Pane, w: number, h: number): number {
 /** Whole panel width and the given heights fit the pane. When the width cannot fit at min zoom, the view shows the exit end. */
 export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): ViewFrame {
   const { top, bottom } = verticalRange(geom, heights);
-  const zoom = fitZoom(pane, geom.width, bottom - top);
+  // Ruler numbers sit outside both walls: frame them too.
+  const pad = STUNT_CAMERA.labelPad;
+  const x0 = geom.originX - pad, width = geom.width + 2 * pad;
+  const zoom = fitZoom(pane, width, bottom - top);
   const visW = (pane.w - 2 * STUNT_CAMERA.margin) / zoom;
-  const centerX = geom.width <= visW
-    ? geom.originX + geom.width / 2
-    : geom.originX + geom.width - visW / 2 + STUNT_CAMERA.margin / zoom;
+  const centerX = width <= visW
+    ? x0 + width / 2
+    : x0 + width - visW / 2 + STUNT_CAMERA.margin / zoom;
   return { zoom, centerX, centerY: (top + bottom) / 2 };
 }
 

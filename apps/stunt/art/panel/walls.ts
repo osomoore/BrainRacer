@@ -30,7 +30,8 @@ export function wallLayout(geom: PanelGeometry, maxHeight: number, side: Side): 
   const y = geom.groundY - topUnits * geom.unitPx - 44;
   const h = geom.groundY + A.groundDepth - y;
   if (side === 'entry') {
-    const bodyX1 = geom.entryWallX, bodyX0 = bodyX1 - t;
+    // Entry wall body sits right of entryWallX (logic/geometry.ts): [entryWallX, entryWallX + wallThick].
+    const bodyX0 = geom.entryWallX, bodyX1 = bodyX0 + t;
     return { side, x: bodyX0 - nub, y, w: t + nub, h, bodyX0, bodyX1, faceX: bodyX1, labelX: bodyX0 - nub - 10 };
   }
   const bodyX0 = geom.exitWallX, bodyX1 = bodyX0 + t;
@@ -50,11 +51,9 @@ export class WallArt {
     this.key = `stunt:wallc:${id}:${side}`;
     this.draw();
     const L = this.layout;
-    if (side === 'entry') this.whole = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
-    else {
-      this.lower = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
-      this.upper = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
-    }
+    // Both walls have a gap: the exit's is the answer, the entry's is where the car came in (start height).
+    this.lower = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
+    this.upper = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
     for (const im of [this.whole, this.lower, this.upper]) if (im) this.images.push(im);
   }
 

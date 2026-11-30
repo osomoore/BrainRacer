@@ -4,7 +4,20 @@ import type { PanelGeometry, Panel, Pt, Segment } from '../core/types';
 import { FEATURE_GEOM } from './features';
 import { STYLE_GEOM } from './styles';
 
-export interface PanelPlacement { originX: number; groundY: number; maxHeight: number; unitPx?: number }
+export interface PanelPlacement {
+  originX: number; groundY: number; maxHeight: number; unitPx?: number;
+  /** Fixed math segment length (px). Live-ramp panels pass the true answer's length so the exit wall never moves. */
+  mathLen?: number;
+}
+
+/** Math segment length for a panel: live-ramp asks (operator/operand) use the true delta, so walls stay put. */
+export function fixedMathLen(panel: Panel): number | undefined {
+  if (panel.problem.ask === 'result') return undefined;
+  const { eq } = panel.problem;
+  const style = STYLE_GEOM[panel.style];
+  // A jump must be flyable for any choice (up to 9 either way), so it always uses the longest span.
+  return panel.style === 'jump' ? style.length(9) : style.length(eq.result - eq.start);
+}
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -44,9 +57,9 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     push({ x: x + len, y: y(h0) });
     x += len;
   }
-  const len = style.length(h1 - h0);
+  const len = at.mathLen ?? fixedMathLen(panel) ?? style.length(h1 - h0);
   segments.push({ kind: 'math', x0: x, x1: x + len, h0, h1 });
-  const g = style.ground(x, h0, h1, unitPx, groundY);
+  const g = style.ground(x, h0, h1, unitPx, groundY, len);
   g.top.forEach(push);
   gaps = g.gaps;
   x += len;

@@ -40,11 +40,15 @@ export class AnswerHud {
   private readonly stars: Phaser.GameObjects.Text;
   private controls: Phaser.GameObjects.GameObject[] = [];
   private panel: Panel | null = null;
+  /** Half-width panes (split screen) use smaller controls. */
+  private readonly L: { dialW: number; dialH: number; dialGap: number; arrowW: number; arrowH: number; goW: number; opW: number; digitFont: number };
 
   /** `x0,y0` = top-left of this HUD's region in world space; `w,h` = pane size. */
   constructor(private readonly scene: Phaser.Scene, x0: number, y0: number, private readonly w: number, private readonly h: number,
     device: DeviceId, private readonly handlers: AnswerHudHandlers) {
     this.root = scene.add.container(x0, y0);
+    const compact = w < STUNT_HUD.compactBelow;
+    this.L = compact ? STUNT_HUD.compact : STUNT_HUD;
     const bar = scene.add.rectangle(w / 2, STUNT_HUD.topBarH / 2, w, STUNT_HUD.topBarH, STUNT_HUD.barColor, STUNT_HUD.barAlpha);
     const bottom = scene.add.rectangle(w / 2, h - STUNT_HUD.bottomBarH / 2, w, STUNT_HUD.bottomBarH, STUNT_HUD.barColor, STUNT_HUD.barAlpha);
     this.root.add([bar, bottom]);
@@ -58,7 +62,7 @@ export class AnswerHud {
     this.progress = makeText(scene, w - 24, STUNT_HUD.topBarH / 2, '', { size: STUNT_HUD.smallFont, color: 0xffffff, stroke: 6 }).setOrigin(1, 0.5);
     this.stars = makeText(scene, 24, STUNT_HUD.topBarH / 2, '', { size: STUNT_HUD.smallFont, color: 0xffd43b, stroke: 6 }).setOrigin(0, 0.5);
     this.root.add([this.progress, this.stars]);
-    this.go = new Button(scene, { x: w - STUNT_HUD.goW / 2 - 30, y: h - STUNT_HUD.bottomBarH / 2, w: STUNT_HUD.goW, h: STUNT_HUD.goH,
+    this.go = new Button(scene, { x: w - this.L.goW / 2 - 30, y: h - STUNT_HUD.bottomBarH / 2, w: this.L.goW, h: STUNT_HUD.goH,
       label: 'GO!', fontSize: 64, color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
     const menu = new Button(scene, { x: 30 + STUNT_HUD.menuW / 2, y: h - STUNT_HUD.bottomBarH / 2, w: STUNT_HUD.menuW, h: STUNT_HUD.menuH,
       label: '☰', fontSize: 48, onClick: () => handlers.onMenu() });
@@ -74,9 +78,13 @@ export class AnswerHud {
     this.dials = [];
     this.ops = [];
     const cy = this.h - STUNT_HUD.bottomBarH / 2;
+    const L = this.L;
+    // Controls sit centered between the menu button (left) and GO (right).
+    const left = 30 + STUNT_HUD.menuW, right = this.w - 30 - L.goW;
+    const mid = (left + right) / 2;
     if (panel.problem.ask === 'operator') {
       (['+', '-'] as Op[]).forEach((op, i) => {
-        const button = new Button(this.scene, { x: this.w / 2 + (i - 0.5) * (STUNT_HUD.opW + 30), y: cy, w: STUNT_HUD.opW, h: STUNT_HUD.opW,
+        const button = new Button(this.scene, { x: mid + (i - 0.5) * (L.opW + 30), y: cy, w: L.opW, h: L.opW,
           label: op === '+' ? '+' : MINUS, fontSize: 96, onClick: () => this.handlers.onOperator(op) });
         this.ops.push({ op, button });
         this.root.add(button);
@@ -85,14 +93,16 @@ export class AnswerHud {
     } else {
       const places: Place[] = panel.problem.max >= 10 ? [1, 0] : [0];
       places.forEach((place, i) => {
-        const x = this.w / 2 + (i - (places.length - 1) / 2) * STUNT_HUD.dialGap;
-        const box = this.scene.add.image(x, cy, boxTexture(this.scene, STUNT_HUD.dialW, STUNT_HUD.dialH, 0xffffff));
-        const digit = makeText(this.scene, x, cy, '0', { size: STUNT_HUD.digitFont, color: COLORS.ink });
-        const label = makeText(this.scene, x, cy + STUNT_HUD.dialH / 2 + 26, place === 1 ? '10s' : '1s', { size: 40, color: 0xffffff, stroke: 6 });
-        const arrowX = x + STUNT_HUD.dialW / 2 + STUNT_HUD.arrowW / 2 + 10;
-        const up = new Button(this.scene, { x: arrowX, y: cy - STUNT_HUD.arrowH / 2 - 6, w: STUNT_HUD.arrowW, h: STUNT_HUD.arrowH,
+        // Each dial = digit box + arrow column; the pair is centered as a group.
+        const unit = L.dialW + L.arrowW + 10;
+        const x = mid - (L.arrowW + 10) / 2 + (i - (places.length - 1) / 2) * Math.max(L.dialGap, unit + 24);
+        const box = this.scene.add.image(x, cy, boxTexture(this.scene, L.dialW, L.dialH, 0xffffff));
+        const digit = makeText(this.scene, x, cy, '0', { size: L.digitFont, color: COLORS.ink });
+        const label = makeText(this.scene, x, cy + L.dialH / 2 + 26, place === 1 ? '10s' : '1s', { size: 40, color: 0xffffff, stroke: 6 });
+        const arrowX = x + L.dialW / 2 + L.arrowW / 2 + 10;
+        const up = new Button(this.scene, { x: arrowX, y: cy - L.arrowH / 2 - 6, w: L.arrowW, h: L.arrowH,
           label: '▲', fontSize: 48, onClick: () => this.handlers.onDigit(place, 'up') });
-        const down = new Button(this.scene, { x: arrowX, y: cy + STUNT_HUD.arrowH / 2 + 6, w: STUNT_HUD.arrowW, h: STUNT_HUD.arrowH,
+        const down = new Button(this.scene, { x: arrowX, y: cy + L.arrowH / 2 + 6, w: L.arrowW, h: L.arrowH,
           label: '▼', fontSize: 48, onClick: () => this.handlers.onDigit(place, 'down') });
         this.root.add([box, digit, label, up, down]);
         this.controls.push(box, digit, label, up, down);

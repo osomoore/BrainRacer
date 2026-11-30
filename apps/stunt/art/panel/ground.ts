@@ -36,7 +36,7 @@ export class GroundArt {
   build(geom: PanelGeometry): void {
     this.clear();
     const s = this.scene, A = STUNT_ART;
-    const l = geom.entryWallX - geom.wallThick - A.groundOvershootLeft;
+    const l = geom.entryWallX - A.groundOvershootLeft;
     const r = geom.exitWallX + geom.wallThick + A.groundOvershootRight;
     const top = drawnTop(geom, l, r);
     const ranges = subtractRanges(l, r, geom.ground.gaps);

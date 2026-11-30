@@ -14,7 +14,8 @@ export interface StyleGeom {
   /** Segment length (px) for a signed height change in units. */
   length(delta: number): number;
   /** Ground outline for the span (x0 .. x1). `gaps` = x ranges with no ground (jump). */
-  ground(x0: number, h0: number, h1: number, unitPx: number, groundY: number): { top: Pt[]; gaps: [number, number][] };
+  /** `len` overrides the style's own length (live-ramp panels keep a fixed length). */
+  ground(x0: number, h0: number, h1: number, unitPx: number, groundY: number, len?: number): { top: Pt[]; gaps: [number, number][] };
   /** Seconds to drive the span at cruise `speed`. */
   duration(span: MathSpan, speed: number): number;
   carPath(span: MathSpan, u: number, speed?: number): CarPose;
@@ -29,8 +30,8 @@ const spanOf = (x0: number, h0: number, h1: number, unitPx: number, groundY: num
 
 const stairs: StyleGeom = {
   length: (d) => Math.max(STUNT_GEOM.mathMin.stairs, STUNT_GEOM.mathPerUnit.stairs * Math.abs(d)),
-  ground(x0, h0, h1, unitPx, groundY) {
-    const len = stairs.length(h1 - h0);
+  ground(x0, h0, h1, unitPx, groundY, fixed) {
+    const len = fixed ?? stairs.length(h1 - h0);
     const n = Math.round(Math.abs(h1 - h0));
     const sg = Math.sign(h1 - h0);
     const top: Pt[] = [{ x: x0, y: yOf(groundY, unitPx, h0) }];
@@ -70,8 +71,8 @@ const RAMP_SAMPLES = 28;
 
 const ramp: StyleGeom = {
   length: (d) => Math.max(STUNT_GEOM.mathMin.ramp, STUNT_GEOM.mathPerUnit.ramp * Math.abs(d)),
-  ground(x0, h0, h1, unitPx, groundY) {
-    const len = ramp.length(h1 - h0);
+  ground(x0, h0, h1, unitPx, groundY, fixed) {
+    const len = fixed ?? ramp.length(h1 - h0);
     const top: Pt[] = [];
     const n = h1 === h0 ? 1 : RAMP_SAMPLES;
     for (let i = 0; i <= n; i++) {
@@ -124,7 +125,8 @@ export function solveJump(s: MathSpan): JumpSolution {
     const ky = y0 - K * Math.sin(alpha);
     const D = s.x1 - kx;
     const dh = ky - ty; // target height above the launch point (up positive)
-    const clear = dh > 0 ? STUNT_GEOM.jumpApexUp : STUNT_GEOM.jumpApexDown;
+    // Long flat jumps fly higher so the car never zips across faster than a normal jump.
+    const clear = Math.max(dh > 0 ? STUNT_GEOM.jumpApexUp : STUNT_GEOM.jumpApexDown, D * STUNT_GEOM.jumpApexPerPx);
     const apex = Math.max(dh, 0) + clear;
     const vy = Math.sqrt(2 * g * apex);
     const flight = vy / g + Math.sqrt((2 * (apex - dh)) / g);
@@ -140,8 +142,8 @@ export function solveJump(s: MathSpan): JumpSolution {
 
 const jump: StyleGeom = {
   length: (d) => STUNT_GEOM.mathMin.jump + Math.max(STUNT_GEOM.mathPerUnit.jump, STUNT_GEOM.jumpExtraPerUnit) * Math.abs(d),
-  ground(x0, h0, h1, unitPx, groundY) {
-    const sp = spanOf(x0, h0, h1, unitPx, groundY, jump.length(h1 - h0));
+  ground(x0, h0, h1, unitPx, groundY, fixed) {
+    const sp = spanOf(x0, h0, h1, unitPx, groundY, fixed ?? jump.length(h1 - h0));
     const j = solveJump(sp);
     return {
       top: [{ x: x0, y: yOf(groundY, unitPx, h0) }, { x: j.kx, y: j.ky }],

@@ -16,7 +16,7 @@ import { defaultModel } from '../../../workshop/logic/stats';
 import { puffTexture } from '../../../workshop/run/common/fx';
 import { type PieceKind, type PieceState, fitScale, kindOfAspect, launchFor, mulberry32, spinDelta, stepPiece, unwrapAngle } from './math';
 
-const STAR_KEY = 'stunt:star';
+const STAR_KEY = 'stunt_car_star'; // internal fx texture (not a paintable registry job)
 type Img = Phaser.GameObjects.Image;
 
 interface Piece {

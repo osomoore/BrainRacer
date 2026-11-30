@@ -57,3 +57,20 @@ describe('panelGeometry', () => {
     expect(g2.segments.find((x) => x.kind === 'math')!.h1).toBe(0);
   });
 });
+
+describe('live-ramp panels keep their walls', () => {
+  it('exit wall does not move when the player changes the ramp', async () => {
+    const { generateTrack } = await import('./generator');
+    let checked = 0;
+    for (let seed = 1; seed < 200 && checked < 20; seed++) {
+      for (const panel of generateTrack(seed, 'hard').panels) {
+        if (panel.problem.ask === 'result') continue;
+        const at = { originX: 0, groundY: 0, maxHeight: 19 };
+        const walls = [-9, -3, 0, 4, 9].map((d) => panelGeometry(panel, d, at).exitWallX);
+        expect(new Set(walls).size).toBe(1);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

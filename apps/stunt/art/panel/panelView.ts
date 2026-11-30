@@ -64,6 +64,7 @@ class PanelViewImpl implements PanelView {
     this.ground = new GroundArt(scene, this.id);
     this.ground.build(geom);
     this.entry = new WallArt(scene, this.id, geom, maxHeight, 'entry');
+    this.entry.setOpeningY(geom.groundY - Phaser.Math.Clamp(p.eq.start, 0, maxHeight) * geom.unitPx);
     this.exit = new WallArt(scene, this.id, geom, maxHeight, 'exit');
     this.fx = new Fx(scene);
 

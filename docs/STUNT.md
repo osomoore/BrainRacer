@@ -9,6 +9,15 @@ again. Finish every panel to complete the stunt track.
 
 Branch: `feature/stunt` (from `dev`). Started 2026-11-30.
 
+## Status (2026-11-30)
+
+Playable end to end: title/join (1–2 players) → profiles → level pick (per pane) → panels one at a time with the
+place-value dials → crash (car breaks apart, rebuilds) or pass (next panel) → finish card (stars, a new cosmetic part
+goes straight on the car) → next track. Split screen with 2 controllers/keyboards works (each pane its own track,
+camera, HUD; compact controls at half width). Checked in headless Chromium only (software GL, ~24 fps): real pads, TV
+box, phone touch, audio by ear and projector legibility are still to check. Not done yet: garage (choose parts),
+launcher tile (needs approval), e2e test, ComfyUI export/paint script for `allStuntArtJobs()`, portrait phone mode.
+
 ## Decisions (user, 2026-11-30)
 
 - **One panel at a time.** Set one answer → launch → watch → next panel.

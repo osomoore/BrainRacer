@@ -80,6 +80,8 @@ export const STUNT_GEOM = {
   jumpKickerMaxDeg: 50,
   jumpApexUp: 60,
   jumpApexDown: 110,
+  /** Extra apex height per px of jump distance (keeps long jumps at a sane speed). */
+  jumpApexPerPx: 0.16,
   /** Hoops feature: hop height (px). */
   hoopHop: 80,
   /** Tiny suspension bob (px) for the flat features. */
@@ -93,6 +95,8 @@ export const STUNT_GEOM = {
 export const STUNT_CAMERA = {
   /** Margin around the framed content (px, screen). */
   margin: 70,
+  /** World px framed beyond each wall for the ruler labels. */
+  labelPad: 170,
   minZoom: 0.32,
   maxZoom: 1.1,
   /** Follow smoothing time constant (s). */
@@ -211,6 +215,9 @@ export const STUNT_HUD = {
   goColor: 0x5bd16a,
   menuW: 110,
   menuH: 110,
+  /** Panes narrower than this (split screen) use `compact` control sizes. */
+  compactBelow: 1400,
+  compact: { dialW: 108, dialH: 140, dialGap: 220, arrowW: 82, arrowH: 80, goW: 190, opW: 150, digitFont: 96 },
 } as const;
 
 export const STUNT_PLAY = {

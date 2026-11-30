@@ -64,7 +64,8 @@ export class Pane {
     this.hudCam = scene.cameras.add(rect.x, rect.y, rect.w, rect.h);
     this.hudCam.setScroll(this.hudX, this.hudY);
     this.save = loadStuntSave(o.profileId);
-    this.seed = o.seed ?? (Date.now() & 0x7fffffff) ^ (o.index * 7919);
+    // Each player gets their own track (a fixed seed still differs per pane).
+    this.seed = ((o.seed ?? (Date.now() & 0x7fffffff)) + o.index * 7919) >>> 0;
     this.hud = new AnswerHud(scene, this.hudX, this.hudY, rect.w, rect.h, o.device, {
       onDigit: (place, action) => this.digit(place, action),
       onOperator: (op) => this.operator(op),
