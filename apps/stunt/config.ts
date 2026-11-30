@@ -66,22 +66,22 @@ export const STUNT_GEOM = {
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 560, snow: 420, water: 520, hoops: 760, mud: 520, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
+  featureLen: { loop: 560, snow: 420, water: 640, hoops: 760, mud: 640, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
   loopRadius: 170,
   loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
-  hillUnits: 1.6,
-  dipUnits: 1.5,
+  hillUnits: 0.7,
+  dipUnits: 0.7,
   /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
   hillKick: 300, launchLead: 30, launchTail: 110,
   /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
   bumpCount: 3, bumpUnits: 0.5, bumpKick: 130, bumpSpeed: 1000, bumpGap: 24,
-  kickLen: 200, kickUnits: 0.95,
+  kickLen: 200, kickUnits: 0.7,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
-  poolUnits: 0.75, poolEdge: 80, poolExit: 200,
+  poolUnits: 0.7, poolEdge: 130, poolExit: 240,
   /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
-  gapKicker: 220, gapKickerUnits: 0.85, gapLen: 270, gapLand: 220,
+  gapKicker: 220, gapKickerUnits: 0.7, gapLen: 270, gapLand: 220,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
   padAt: 0.08, padLen: 140, padVy: 980, padVx: 0.62,
   /** Hoops: small kicker then flight through the hoops at a fixed lip speed. */
@@ -89,8 +89,8 @@ export const STUNT_GEOM = {
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
-  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0 } as Readonly<Record<StyleId, number>>,
-  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0 } as Readonly<Record<StyleId, number>>,
+  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
+  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
   jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
@@ -98,14 +98,32 @@ export const STUNT_GEOM = {
   /** Gate jump (levels above Starter): kicker, air distance to the gate, gap after the gate, landing bowl, run-on. */
   gjKicker: 200, gjAirBase: 520, gjAirPerUnit: 40, gjAfter: 150, gjBowl: 420, gjBowlIn: 150, gjRunOn: 120,
   /** Gate jump: wheels clear the gate floor by this much (units); touchdown this far below the arrival height (units). */
-  gjClear: 0.18, gjDip: 0.45,
+  gjClear: 0.2, gjDip: 0.45,
   /** Gate jump arc: at least this downward slope through the gate; horizontal speed cap (px/s). */
-  gjSlope: 0.35, gjVxMax: 1500,
+  gjSlope: 0.35, gjVxMax: 1650,
+  /** Gate jump (every panel end): lip-to-gate-middle distance (px), flat before the kicker, roll after landing (px). */
+  gjAir: 520, gateFlat: 130, gjRoll: 140,
+  /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
+  trickMaxUnits: 0.75,
+  /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
+  hillPop: 0.2, hillSpeed: 1250, kickPop: 0.15, kickSpeed: 1150,
+  /** Live (operator/operand) ramps: bigger |delta| than this falls back to a steep curve in the fixed length. */
+  liveDeltaCap: 9,
+  /** Booster: lead flat, boost strip, ramp length (fixed part + per unit, px), crest this far below the ledge (units), extra launch
+   *  angle over the ramp (rad), smallest launch tan, hop landing slope, hop distance bound (px), landing ramp length, strip speed factor. */
+  boostLead: 30, boostStrip: 170, boostRamp: 200, boostPerUnit: 55, boostCrestUnits: 0.35, boostPop: 0.14, boostMinTan: 1.0,
+  boostLandSlope: 0.5, boostFly: 140, boostLandLen: 130, boostSpeedFactor: 1.35,
+  /** Bouncer: lead flat, apex above the landing point (units), pad launch vx as a fraction of cruise, landing ramp rise (units). */
+  bouncerLead: 50, bouncerApexUnits: 1.3, bouncerVx: 0.7, bouncerLandUnits: 0.4,
+  /** Ground under a non-pit flight follows the arc this far (px) below it for the last `approachLen` px before touchdown. */
+  approachLen: 70, approachRise: 14, approachDrop: 8,
+  /** Car wheel offset (fraction of half length) used for contact; pitch levelling before landing (s). */
+  maxSeatLift: 24, wheelFrac: 0.6, levelSec: 0.25, landTau: 0.03,
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
   cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
   gravity: 3800,
   /** Landing: normal speed above which the car bounces, and how bouncy. */
-  bounceVn: 650, restitution: 0.22,
+  bounceVn: 1000, restitution: 0.22,
   /** Slow zones (fraction of cruise). */
   drag: { snow: 0.62, water: 0.72, mud: 0.58 } as Readonly<Partial<Record<FeatureId, number>>>,
   /** Loop: minimum speed around the ring; px before the loop where an airborne car is pulled down to land. */

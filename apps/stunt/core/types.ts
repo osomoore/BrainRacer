@@ -143,7 +143,9 @@ export interface Pt { x: number; y: number }
 /** Stunt extras along a panel (world px), from the features and the math style. The run sim and the art read these. */
 export interface StuntBits {
   loops: { x: number; y: number; r: number; segment: number }[];
-  pads: { x0: number; x1: number; y: number; vy: number; segment: number }[];
+  pads: { x0: number; x1: number; y: number; vy: number; /** launch vx (px/s); default cruise*padVx */ vx?: number; segment: number }[];
+  /** Booster strips: the car's speed is set to `speed` while on [x0, x1]. */
+  boosts?: { x0: number; x1: number; speed: number; segment: number }[];
   /** Kickers: speed is set on [x0, x1]; at the lip (x1) the car leaves with exactly (vx, vy) when given. */
   kicks: { x0: number; x1: number; speed: number; vx?: number; vy?: number; segment: number }[];
   hoops: { x: number; y: number; segment: number }[];
@@ -175,7 +177,14 @@ export interface PanelGeometry {
   nextOriginX: number;
   /** The gate jump at the end (every panel): kicker lip and where the flight crosses the gate. */
   gate?: { lipX: number; lipY: number; vx: number; vy: number };
+  /** State the car arrives with when entered through the shared gate (absent on panel 0): airborne at the entry wall's far face. */
+  handover?: CarState;
+  /** Anchor for the math label (above the transition). */
+  mathLabel?: { x: number; y: number };
 }
+
+/** The car at one instant; carried from one panel's leg to the next. y-down world px, angle in rad. */
+export interface CarState { x: number; y: number; vx: number; vy: number; angle: number; airborne: boolean; speed: number }
 
 // ------------------------------------------------------------------ run plan
 
@@ -201,6 +210,8 @@ export interface RunPlan {
   /** Crash only: impact point (world px) and the car's velocity there (px/s). */
   impact?: { x: number; y: number; vx: number; vy: number; t: number };
   /** Times the car enters/leaves each feature segment, for art reactions. */
+  /** Pass with a next panel: the car's state at the hand-over plane (far face of the exit wall). */
+  exit?: CarState;
   featureTimes: readonly { segment: number; feature: FeatureId; enter: number; leave: number }[];
 }
 
