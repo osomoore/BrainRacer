@@ -38,9 +38,9 @@ describe('generateTrack', () => {
           expect(k.evaluate(p.problem, k.correct(p.problem)).pass).toBe(true);
           expect(Object.keys(spec.styles)).toContain(p.style);
           expect(spec.themes).toContain(p.theme);
-          expect(p.features.length).toBeGreaterThanOrEqual(Math.min(spec.features[0], spec.featurePool.length));
+          expect(p.features.length).toBeGreaterThanOrEqual(1); // packed into the width budget
           expect(p.features.length).toBeLessThanOrEqual(spec.features[1]);
-          expect(new Set(p.features).size).toBe(p.features.length);
+          for (let j = 1; j < p.features.length; j++) expect(p.features[j]).not.toBe(p.features[j - 1]); // fill repeats, never back to back
           for (const f of p.features) expect(spec.featurePool).toContain(f);
           if (i > 0 && p.features.length > 0 && spec.featurePool.length > 1) {
             expect(p.features).not.toEqual(t.panels[i - 1].features);

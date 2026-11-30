@@ -1,6 +1,8 @@
 /**
  * Per-player game flow (pure): aim -> run -> (pass -> next panel | crash -> aim again) -> finish.
- * The scene owns time and drawing; this owns rules. One panel at a time.
+ * A run is a chain of LEGS (one per panel the car drives): GO = just the current panel; Run all = every solved panel
+ * from the start, then the current one. After a pass the car keeps going into the next panel with its unset gate
+ * (an extra leg that will most likely crash; it never counts as a miss). The scene owns time and drawing.
  */
 import type { Answer, EntryAction, NumberEntry, Outcome, Panel, Track } from '../core/types';
 import { answerFromEntry, applyEntry, PROBLEM_KINDS } from '../logic';
@@ -18,20 +20,41 @@ export interface FlowState {
   readonly misses: number;
   /** Panels passed without a crash. */
   readonly firstTry: number;
-  /** Outcome of the launched run (phase 'run'). */
+  /** Outcome of the current panel in the launched run (phase 'run'). */
   readonly outcome: Outcome | null;
+  /** Answers of the solved panels (index < this.index). */
+  readonly solved: readonly Answer[];
+  /** The legs of the launched run, in driving order (phase 'run'). */
+  readonly legs: readonly RunLeg[];
 }
+
+export interface RunLeg {
+  index: number;
+  answer: Answer;
+  outcome: Outcome;
+  /** The extra leg into the next (unsolved) panel after a pass. */
+  bonus: boolean;
+}
+
+export type LaunchFrom = 'panel' | 'all';
 
 export function currentPanel(s: FlowState): Panel { return s.track.panels[s.index]; }
 
-function aimAt(track: Track, index: number, firstTry: number): FlowState {
+function aimAt(track: Track, index: number, firstTry: number, solved: readonly Answer[]): FlowState {
   const panel = track.panels[index];
   const kind = PROBLEM_KINDS[panel.problem.ask];
   const answer = panel.problem.initial;
-  return { track, index, phase: 'aim', answer, entry: kind.entry(panel.problem, answer), misses: 0, firstTry, outcome: null };
+  return { track, index, phase: 'aim', answer, entry: kind.entry(panel.problem, answer), misses: 0, firstTry, outcome: null, solved, legs: [] };
 }
 
-export function startFlow(track: Track): FlowState { return aimAt(track, 0, 0); }
+export function startFlow(track: Track): FlowState { return aimAt(track, 0, 0, []); }
+
+/** Answer a panel is shown/driven with: solved -> its answer; current -> the live answer; ahead -> its initial one. */
+export function answerFor(s: FlowState, index: number): Answer {
+  if (index < s.index) return s.solved[index];
+  if (index === s.index) return s.answer;
+  return s.track.panels[index].problem.initial;
+}
 
 /** Change the answer (aim phase only). Number answers: place-value entry. Operators: any direction toggles. */
 export function adjust(s: FlowState, action: EntryAction): FlowState {
@@ -70,19 +93,31 @@ export function liveOpening(s: FlowState): number {
   return PROBLEM_KINDS[p.ask].evaluate(p, s.answer).opening;
 }
 
-export function launch(s: FlowState): FlowState {
+export function launch(s: FlowState, from: LaunchFrom = 'panel'): FlowState {
   if (s.phase !== 'aim') return s;
-  const p = currentPanel(s).problem;
-  return { ...s, phase: 'run', outcome: PROBLEM_KINDS[p.ask].evaluate(p, s.answer) };
+  const legs: RunLeg[] = [];
+  for (let i = from === 'all' ? 0 : s.index; i <= s.index; i++) {
+    const p = s.track.panels[i].problem;
+    const answer = answerFor(s, i);
+    legs.push({ index: i, answer, outcome: PROBLEM_KINDS[p.ask].evaluate(p, answer), bonus: false });
+  }
+  const current = legs[legs.length - 1].outcome;
+  const next = s.index + 1;
+  if (current.pass && next < s.track.panels.length) {
+    const p = s.track.panels[next].problem;
+    legs.push({ index: next, answer: p.initial, outcome: PROBLEM_KINDS[p.ask].evaluate(p, p.initial), bonus: true });
+  }
+  return { ...s, phase: 'run', outcome: current, legs };
 }
 
 /** The run animation finished. Pass: next panel (or finish). Crash: aim again, answer kept. */
 export function runDone(s: FlowState): FlowState {
   if (s.phase !== 'run' || !s.outcome) return s;
-  if (!s.outcome.pass) return { ...s, phase: 'aim', misses: s.misses + 1, outcome: null };
+  if (!s.outcome.pass) return { ...s, phase: 'aim', misses: s.misses + 1, outcome: null, legs: [] };
   const firstTry = s.firstTry + (s.misses === 0 ? 1 : 0);
-  if (s.index + 1 >= s.track.panels.length) return { ...s, phase: 'finish', firstTry, outcome: null };
-  return aimAt(s.track, s.index + 1, firstTry);
+  const solved = [...s.solved, s.answer];
+  if (s.index + 1 >= s.track.panels.length) return { ...s, phase: 'finish', firstTry, outcome: null, solved, legs: [] };
+  return aimAt(s.track, s.index + 1, firstTry, solved);
 }
 
 /** Equation text with the unknown shown as `?` (the HUD draws the live answer in its own box). */

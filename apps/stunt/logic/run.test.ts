@@ -24,12 +24,31 @@ function check(panel: Panel, maxHeight: number, right: boolean) {
   for (const q of s) { const g = ground.at(q.x); if (g) expect(q.y).toBeLessThan(g.y + 3); }
   const arrivalY = -Math.max(0, Math.min(maxHeight, out.arrival)) * geom.unitPx;
   const half = STUNT.carFitUnits * geom.unitPx * 1.4;
-  // Approaching the gate the car is down on the exit platform at the arrival height.
-  const near = s.filter((q) => q.x > geom.exitWallX - half - 120 && q.x < geom.exitWallX - half);
-  expect(near.length).toBeGreaterThan(0);
-  for (const q of near) { expect(q.airborne).toBe(false); expect(q.y).toBeCloseTo(arrivalY, 1); }
-  if (right) expect(s[s.length - 1].x).toBeGreaterThan(geom.exitWallX + geom.wallThick);
-  else expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+  if (panel.style === 'gatejump') {
+    // Through the gate in the air: at the wall's middle the wheels are just above the arrival floor.
+    const mid = geom.exitWallX + geom.wallThick / 2;
+    if (right) {
+      const k = s.findIndex((q) => q.x >= mid);
+      const a = s[k - 1], b = s[k];
+      const y = a.y + ((b.y - a.y) * (mid - a.x)) / (b.x - a.x); // wheel height exactly at the wall's middle
+      expect(a.airborne && b.airborne).toBe(true);
+      expect(y).toBeLessThan(arrivalY);
+      expect(y).toBeGreaterThan(arrivalY - 0.5 * geom.unitPx);
+      // ...and back on its wheels at the arrival height before the next panel.
+      const nextStart = geom.nextOriginX + geom.wallThick + half;
+      const land = s.filter((q) => q.x > nextStart - 100 && q.x <= nextStart);
+      expect(land.length).toBeGreaterThan(0);
+      for (const q of land) { expect(q.airborne).toBe(false); expect(q.y).toBeCloseTo(arrivalY, 1); }
+      expect(s[s.length - 1].x).toBeGreaterThanOrEqual(nextStart - 1);
+    } else expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+  } else {
+    // Approaching the gate the car is down on the exit platform at the arrival height.
+    const near = s.filter((q) => q.x > geom.exitWallX - half - 120 && q.x < geom.exitWallX - half);
+    expect(near.length).toBeGreaterThan(0);
+    for (const q of near) { expect(q.airborne).toBe(false); expect(q.y).toBeCloseTo(arrivalY, 1); }
+    if (right) expect(s[s.length - 1].x).toBeGreaterThan(geom.exitWallX + geom.wallThick);
+    else expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+  }
   // A loop is either ridden (the car turns upside down) or jumped clean over.
   for (const lp of geom.stunts.loops) {
     const ridden = s.some((q) => q.angle < -Math.PI);

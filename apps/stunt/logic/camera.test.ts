@@ -61,3 +61,23 @@ describe('camera on high tracks', () => {
     expect(geom.groundY - 19 * geom.unitPx - top).toBeGreaterThanOrEqual(STUNT_CAMERA.topPadUnits * geom.unitPx - 1);
   });
 });
+
+describe('camera bottom edge', () => {
+  const pane = { w: 1920, h: 1080 };
+  const bottomUnits = (f: { zoom: number; centerY: number }, g: typeof geom) => (g.groundY - (f.centerY + pane.h / f.zoom / 2)) / g.unitPx;
+  it('starts about belowStart units under the start height', () => {
+    const t = generateTrack(12, 'medium');
+    const p = t.panels.find((q) => q.problem.eq.start >= 12 && q.problem.eq.result >= q.problem.eq.start)!;
+    if (!p) return;
+    const g = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, { originX: 0, groundY: 0, maxHeight: 19 });
+    const f = frameAim(g, [p.problem.eq.start, p.problem.eq.result, p.problem.eq.result], pane);
+    expect(bottomUnits(f, g)).toBeLessThanOrEqual(p.problem.eq.start - STUNT_CAMERA.belowStart + 1e-6);
+    expect(bottomUnits(f, g)).toBeGreaterThan(p.problem.eq.start - STUNT_CAMERA.belowStart - 3);
+  });
+  it('goes lower when the opening (with its controls) would fall off the screen', () => {
+    const g = geom;
+    const hi = frameAim(g, [15, 15, 15], pane), lo = frameAim(g, [15, 2, 15], pane);
+    expect(bottomUnits(lo, g)).toBeLessThan(bottomUnits(hi, g));
+    expect(bottomUnits(lo, g)).toBeLessThanOrEqual(2 - STUNT_CAMERA.controlBandUnits + 1e-6);
+  });
+});

@@ -66,6 +66,27 @@ describe('stunt flow', () => {
     }
   });
 
+  it('a pass chains into the next panel (bonus leg, likely crash); Run all replays every solved panel', () => {
+    const track = generateTrack(21, 'medium');
+    let s = startFlow(track);
+    let run = launch(solve(s));
+    expect(run.legs.map((l) => l.index)).toEqual([0, 1]);
+    expect(run.legs[1].bonus).toBe(true);
+    expect(run.legs[1].outcome.pass).toBe(false); // the unset next gate
+    s = runDone(run);
+    expect(s.index).toBe(1);
+    expect(s.misses).toBe(0); // the bonus crash is not a miss
+    // Run all from the start with panel 1 still wrong: legs 0 (solved, pass) then 1 (crash), no bonus.
+    run = launch(s, 'all');
+    expect(run.legs.map((l) => [l.index, l.outcome.pass])).toEqual([[0, true], [1, false]]);
+    // Last panel: a pass has no bonus leg and finishes the track.
+    let t = startFlow(track);
+    while (t.index < track.panels.length - 1) t = runDone(launch(solve(t)));
+    const last = launch(solve(t));
+    expect(last.legs.some((l) => l.bonus)).toBe(false);
+    expect(runDone(last).phase).toBe('finish');
+  });
+
   it('operator panels toggle with any direction', () => {
     for (let seed = 1; seed < 200; seed++) {
       const track = generateTrack(seed, 'hard');

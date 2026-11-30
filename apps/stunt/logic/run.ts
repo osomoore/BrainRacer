@@ -9,7 +9,11 @@ import { STUNT, STUNT_GEOM } from '../config';
 import type { Answer, FeatureId, PanelGeometry, Panel, PathSample, Pt, RunPlan } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 
-export interface RunOptions { carHalfLen?: number }
+export interface RunOptions {
+  carHalfLen?: number;
+  /** Ground speed at the start (a chained leg carries the previous panel's speed). */
+  startSpeed?: number;
+}
 
 const G = STUNT_GEOM;
 
@@ -57,8 +61,9 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   const half = opts.carHalfLen ?? carHalfLen(geom);
   const exitSeg = geom.segments[geom.segments.length - 1];
   const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
-  const runOnEnd = geom.exitWallX + geom.wallThick + G.passRunOn + half;
-  const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: runOnEnd + 400, y: exitY }] : []);
+  // Past the panel the next panel's run-in continues at the arrival height.
+  const nextStart = geom.nextOriginX + geom.wallThick + half;
+  const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: Math.max(geom.nextOriginX, geom.exitWallX + geom.wallThick) + 1600, y: exitY }] : []);
   const { loops, pads, kicks, slows } = geom.stunts;
 
   const segAt = (x: number): number => {
@@ -68,7 +73,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   };
   const startX = geom.segments[0].x0 + Math.min(half, geom.segments[0].x1 - geom.segments[0].x0);
   const g0 = ground.at(startX)!;
-  const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: G.minSpeed, angle: 0, air: false, land: 0 };
+  const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: opts.startSpeed ?? G.minSpeed, angle: 0, air: false, land: 0 };
   const loopsDone = new Set<number>();
   const padsDone = new Set<number>();
 
@@ -80,7 +85,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   let step = 0;
   let pendingLand = 0;
   const wallFace = geom.exitWallX - half;
-  const endX = outcome.pass ? geom.exitWallX + geom.wallThick + G.passRunOn : Infinity;
+  const endX = outcome.pass ? Math.max(nextStart, geom.exitWallX + geom.wallThick + G.passRunOn) : Infinity;
   let impact: RunPlan['impact'];
 
   const record = (force = false): void => {
@@ -152,7 +157,9 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       // Leave the ground over a gap, off a kicker lip, or where the ground falls away faster than gravity.
       const lip = kick && nx > kick.x1;
       if (!next || lip || ballisticY < next.y - 0.75) {
-        car.air = true; car.vx = vx; car.vy = vy;
+        // Off a kicker lip the car leaves with exactly the planned velocity (the flight its landing was shaped for).
+        const exact = lip && kick.vx !== undefined && kick.vy !== undefined;
+        car.air = true; car.vx = exact ? kick.vx! : vx; car.vy = exact ? kick.vy! : vy;
         car.x = nx; car.y = car.y + vy * dt;
       } else {
         car.x = nx; car.y = next.y; car.angle = next.angle;

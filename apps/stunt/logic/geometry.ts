@@ -1,10 +1,10 @@
 /** Panel geometry: segments, ground outline, walls. Pure. */
 import { STUNT, STUNT_GEOM } from '../config';
-import type { Answer, PanelGeometry, Panel, Pt, Segment, StuntBits } from '../core/types';
+import type { Answer, PanelGeometry, Panel, Pt, Segment, StuntBits, StyleId } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 import { carHalfLen, simulate } from './run';
 import { FEATURE_GEOM } from './features';
-import { STYLE_GEOM } from './styles';
+import { solveGateJump, STYLE_GEOM } from './styles';
 
 export interface PanelPlacement {
   originX: number; groundY: number; maxHeight: number; unitPx?: number;
@@ -75,6 +75,7 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     if (sh.loop) stunts.loops.push({ x: sh.loop.x, y: y(h0), r: sh.loop.r, segment });
     if (sh.pad) stunts.pads.push({ ...sh.pad, y: y(h0), segment });
     if (sh.kick) stunts.kicks.push({ ...sh.kick, segment });
+    for (const k of sh.kicks ?? []) stunts.kicks.push({ ...k, segment });
     if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
     if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
     for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
@@ -84,30 +85,53 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     x += fg.length + extra;
   }
   const len = at.mathLen ?? fixedMathLen(panel) ?? style.length(h1 - h0);
+  const wallThick = STUNT_GEOM.wallThick;
   segments.push({ kind: 'math', x0: x, x1: x + len, h0, h1 });
-  const g = style.ground(x, h0, h1, unitPx, groundY, len);
-  g.top.forEach(push);
-  gaps.push(...g.gaps);
-  if (g.kick) stunts.kicks.push({ ...g.kick, segment: segments.length - 1 });
-  x += len;
-  push({ x, y: y(h1) });
-  // The exit run is the landing platform at the arrival height (every route lands here before the gate).
-  flatSeg('exit', STUNT_GEOM.runOut + layout.exitExtra, h1);
-
-  const exitWallX = x;
+  let exitWallX: number;
+  let nextOriginX: number;
+  if (panel.style === 'gatejump') {
+    // Kicker, then the car flies THROUGH the gate; the ground resumes in a bowl after the gate.
+    exitWallX = x + len;
+    const hTrue = clamp(panel.problem.eq.result, 0, maxHeight);
+    const j = solveGateJump(x, exitWallX, wallThick, h0, h1, unitPx, groundY, hTrue);
+    j.kickPts.forEach(push);
+    stunts.kicks.push({ ...j.kick, segment: segments.length - 1 });
+    gaps.push([j.kx, j.xT]);
+    j.bowl.forEach(push);
+    nextOriginX = j.xE + STUNT_GEOM.gjRunOn + layout.exitExtra;
+    segments.push({ kind: 'exit', x0: exitWallX + wallThick, x1: nextOriginX, h0: h1, h1 });
+    push({ x: nextOriginX, y: y(h1) });
+  } else {
+    const g = style.ground(x, h0, h1, unitPx, groundY, len);
+    g.top.forEach(push);
+    gaps.push(...g.gaps);
+    if (g.kick) stunts.kicks.push({ ...g.kick, segment: segments.length - 1 });
+    x += len;
+    push({ x, y: y(h1) });
+    // The exit run is the landing platform at the arrival height (every route lands here before the gate).
+    flatSeg('exit', STUNT_GEOM.runOut + layout.exitExtra, h1);
+    exitWallX = x;
+    nextOriginX = exitWallX;
+  }
   return {
     unitPx, originX, groundY,
-    width: exitWallX + STUNT_GEOM.wallThick - originX,
+    width: Math.max(exitWallX + wallThick, nextOriginX) - originX,
     maxHeight,
     entryWallX: originX,
     exitWallX,
-    wallThick: STUNT_GEOM.wallThick,
+    wallThick,
     openingPx: STUNT.openingUnits * unitPx,
     segments,
     ground: { top, gaps },
     style: panel.style,
     stunts,
+    nextOriginX,
   };
+}
+
+/** Track length after the math segment: the landing platform before the gate, or the gate + bowl after a gate jump. */
+export function endLength(style: StyleId): number {
+  return style === 'gatejump' ? STUNT_GEOM.wallThick + STUNT_GEOM.gjAfter + STUNT_GEOM.gjBowlIn + STUNT_GEOM.gjBowl + 200 + STUNT_GEOM.gjRunOn : STUNT_GEOM.runOut;
 }
 
 // ---------------------------------------------------------------- layout planning
@@ -166,7 +190,7 @@ export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
         if (need > 1 && need + 20 > layout.spacers[f]) { layout.spacers[f] += need + 20; changed = true; break; }
       }
       if (changed) break;
-      const need = shortBy(geom.exitWallX - carHalfLen(geom));
+      const need = shortBy(panel.style === 'gatejump' ? geom.nextOriginX + geom.wallThick + carHalfLen(geom) : geom.exitWallX - carHalfLen(geom));
       if (need > 1) { layout.exitExtra += need + 20; changed = true; break; }
     }
     if (!changed) break;
