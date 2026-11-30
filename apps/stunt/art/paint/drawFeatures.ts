@@ -50,31 +50,38 @@ const snow = (top: number, base: number): DrawFn => (g, w, h) => {
 export const drawSnowBack = snow(8, 70);
 export const drawSnowFront = snow(52, 100);
 
-const water = (surface: number, alpha: number): DrawFn => (g, w, h) => {
-  g.beginPath(); g.moveTo(4, h);
-  g.lineTo(4, surface + 8);
-  for (let x = 4; x <= w - 4; x += 20) g.lineTo(x + 10, surface + ((x / 20) % 2 === 0 ? -5 : 5));
-  g.lineTo(w - 4, surface + 8); g.lineTo(w - 4, h); g.closePath();
-  g.fillStyle = vGrad(g, surface, h, [[0, `rgba(105,200,255,${alpha})`], [1, `rgba(20,110,220,${alpha})`]]); g.fill();
-  g.lineWidth = 6; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.7)';
-  for (const f of [0.12, 0.34, 0.58, 0.8]) { ell(g, w * f, surface + 16, 24, 4); g.fill(); }
+// ---------------------------------------------------------------- pools (water / mud fill the dip in the ground)
+/** Seamless (horizontally) translucent water body: soft light streaks and a few bubbles. The pool code adds a depth gradient. */
+export const drawWaterBody: DrawFn = (g, w, h) => {
+  g.fillStyle = 'rgba(34,128,228,0.80)'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,0.20)';
+  for (const [fx, fy, rx] of [[0.2, 0.2, 34], [0.65, 0.42, 44], [0.35, 0.7, 30], [0.85, 0.85, 36]] as const) {
+    for (const dx of [-w, 0, w]) { ell(g, w * fx + dx, h * fy, rx, 4); g.fill(); }
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 3;
+  for (const [fx, fy, r] of [[0.1, 0.55, 6], [0.5, 0.15, 5], [0.78, 0.62, 7], [0.42, 0.9, 5]] as const) { circle(g, w * fx, h * fy, r); g.stroke(); }
 };
-export const drawWaterBack = water(34, 0.95);
-export const drawWaterFront = water(52, 0.62);
-
-const mud = (surface: number, shade: string, dark: string): DrawFn => (g, w, h) => {
-  g.beginPath(); g.moveTo(4, h); g.lineTo(4, surface + 8);
-  for (let x = 4; x <= w - 4; x += 36) g.quadraticCurveTo(x + 18, surface - 10, x + 36, surface + 6);
-  g.lineTo(w - 4, h); g.closePath();
-  fillOl(g, vGrad(g, surface, h, [[0, shade], [1, dark]]), 6);
-  g.fillStyle = 'rgba(255,255,255,0.28)';
-  for (const f of [0.18, 0.47, 0.76]) { ell(g, w * f, surface + 14, 22, 5); g.fill(); }
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4;
-  for (const [f, r] of [[0.3, 9], [0.6, 12], [0.88, 8]] as const) { circle(g, w * f, surface + 28, r); g.stroke(); }
+/** Seamless glossy mud: nearly opaque brown with darker swirls, bubbles and shine. */
+export const drawMudBody: DrawFn = (g, w, h) => {
+  g.fillStyle = 'rgba(88,48,22,0.97)'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(40,20,8,0.40)';
+  for (const [fx, fy, rx, ry] of [[0.18, 0.3, 30, 9], [0.6, 0.55, 40, 11], [0.9, 0.2, 26, 8], [0.4, 0.85, 34, 9]] as const) {
+    for (const dx of [-w, 0, w]) { ell(g, w * fx + dx, h * fy, rx, ry); g.fill(); }
+  }
+  g.fillStyle = 'rgba(255,220,170,0.38)';
+  for (const [fx, fy, rx] of [[0.3, 0.12, 22], [0.75, 0.38, 28], [0.12, 0.7, 18]] as const) { for (const dx of [-w, 0, w]) { ell(g, w * fx + dx, h * fy, rx, 4); g.fill(); } }
+  g.strokeStyle = 'rgba(40,20,8,0.45)'; g.lineWidth = 4;
+  for (const [fx, fy, r] of [[0.32, 0.5, 9], [0.68, 0.78, 11], [0.9, 0.55, 7]] as const) { circle(g, w * fx, h * fy, r); g.stroke(); circle(g, w * fx - r * 0.3, h * fy - r * 0.3, r * 0.25); g.fillStyle = 'rgba(255,230,190,0.6)'; g.fill(); }
 };
-export const drawMudBack = mud(28, '#8d5a34', '#5a3720');
-export const drawMudFront = mud(40, '#7a4a28', '#4d2f1b');
+/** Row of light wave crests (tile along x): scrolled under the pool surface for a gentle shimmer. */
+export const drawWaterWave: DrawFn = (g, w, h) => {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [dy, a, wd] of [[0.3, 0.8, 5], [0.72, 0.45, 4]] as const) {
+    g.beginPath();
+    for (let x = -8; x <= w + 8; x += 4) { const y = h * dy + Math.sin((x / w) * Math.PI * 4 + dy * 3) * 3.5; x === -8 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.lineWidth = wd; g.strokeStyle = `rgba(255,255,255,${a})`; g.stroke();
+  }
+};
 
 export const HOOP_TEX = { w: 112, h: 256 } as const;
 const HOOP_COLS = ['#ff4d6d', '#ffd43b', '#4dabf7', '#51cf66'];
@@ -152,4 +159,17 @@ export const drawSign: DrawFn = (g, w, h) => {
   g.fillStyle = '#cfd8dc'; g.fillRect(w / 2 - 4, h * 0.4, 8, h * 0.58);
   rrPath(g, 4, 4, w - 8, h * 0.5, 14); fillOl(g, vGrad(g, 0, h * 0.5, [[0, '#74c0fc'], [1, '#1c7ed6']]), 6);
   poly(g, [[w * 0.2, h * 0.17], [w * 0.52, h * 0.17], [w * 0.52, h * 0.09], [w * 0.82, h * 0.27], [w * 0.52, h * 0.45], [w * 0.52, h * 0.37], [w * 0.2, h * 0.37]]); fillOl(g, '#ffffff', 4);
+};
+
+// ---------------------------------------------------------------- trackside dressing
+/** One garland section: a sagging string from the top-left to the top-right corner with three pennants. */
+export const drawBunting: DrawFn = (g, w, h) => {
+  const cols = ['#ff4d6d', '#ffd43b', '#4dabf7', '#51cf66'];
+  g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(w / 2, 22, w, 6); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+  for (let i = 0; i < 3; i++) {
+    const u = (i + 0.5) / 3, x = w * u, y = 6 + 16 * 2 * u * (1 - u) * 0.9 + 1;
+    poly(g, [[x - 16, y], [x + 16, y], [x, y + 30]]); fillOl(g, cols[i % cols.length], 4);
+    g.save(); poly(g, [[x - 16, y], [x + 16, y], [x, y + 30]]); g.clip(); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x - 16, y + 7, 32, 6); g.restore();
+  }
+  void h;
 };

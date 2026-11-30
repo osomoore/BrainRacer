@@ -128,3 +128,12 @@ export const drawFxBlob: DrawFn = (g, w, h) => {
 };
 export const drawFxRing: DrawFn = (g, w, h) => { ell(g, w / 2, h / 2, w / 2 - 6, h / 2 - 6); g.lineWidth = 7; g.strokeStyle = '#ffffff'; g.stroke(); };
 export type { G };
+
+/** Thin tapered speed streak (white, fades to the left). */
+export const drawFxStreak: DrawFn = (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.95)');
+  g.fillStyle = gr; poly(g, [[0, h / 2], [w * 0.2, 2], [w - 4, h * 0.3], [w, h / 2], [w - 4, h * 0.7], [w * 0.2, h - 2]]); g.fill();
+};
+/** Tiny confetti paper strip. */
+export const drawFxPaper: DrawFn = (g, w, h) => { rrPath(g, 2, 2, w - 4, h - 4, 3); fillOl(g, '#ffffff', 2, '#d0d0d0'); };

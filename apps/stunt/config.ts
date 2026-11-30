@@ -184,6 +184,12 @@ export const STUNT_ART = {
   padDomePx: 40, padSquashSec: 0.7,
   /** Decorations: flags/cones size (px tall) and props (hill/dip) scale range. */
   flagPx: 120, conePx: 58, signPx: 150, propScale: [0.8, 1.15] as readonly [number, number],
+  /** Whoop crest checker cell (px along the track). */
+  checkerCell: 20,
+  /** Water / mud pools: liquid alpha for the water body, wave scroll (px/s), surface wobble; mud bubble count. */
+  pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06 },
+  /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */
+  party: { buntingSagPx: 170, buntingSectionPx: 128, flutter: 7, flutterAmp: 0.14, streakEvery: 0.035, bigLand: 0.5, bobPx: 12 },
   /** Feature spray throttle (s between bursts). */
   sprayEvery: 0.045,
   /** Palette (CSS hex). */
