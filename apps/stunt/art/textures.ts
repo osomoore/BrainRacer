@@ -52,6 +52,8 @@ const wall = {
 };
 const opening = {
   frame: add('opening', 'frame', 'shape', 128, 32, 'one thin yellow and black hazard striped horizontal bar, used for the sill and the lintel of a gate', P.drawOpeningFrame),
+  ringBack: add('opening', 'ringBack', 'shape', P.RING_TEX.w, P.RING_TEX.h, 'back half of a big round target ring with red and white stripes and a glowing yellow middle, side view', P.drawRingBack),
+  ringFront: add('opening', 'ringFront', 'shape', P.RING_TEX.w, P.RING_TEX.h, 'near half of a big round target ring with red and white stripes, side view', P.drawRingFront),
   glow: add('opening', 'glow', 'shape', 128, 240, 'glowing yellow rectangular outline, empty middle', P.drawOpeningGlow),
 };
 const ground = {
@@ -68,7 +70,15 @@ const kicker = { arrow: add('kicker', 'arrow', 'shape', 96, 48, 'red double chev
 const badge = {
   plate: add('badge', 'plate', 'shape', 128, 96, 'yellow rounded sign plate, empty', P.drawBadgePlate),
   opening: add('badge', 'opening', 'shape', 128, 96, 'green rounded sign plate, empty', P.drawBadgeOpening),
+  start: add('badge', 'start', 'shape', 128, 96, 'blue rounded sign plate, empty', P.drawBadgeStart),
+  tailStart: add('badge', 'tailStart', 'shape', 48, 40, 'small blue pointer triangle pointing down', P.drawBadgeTailStart),
+  glow: add('badge', 'glow', 'shape', 128, 96, 'glowing yellow rounded rectangle outline, empty middle', P.drawBadgeGlow),
   tail: add('badge', 'tail', 'shape', 48, 40, 'small green pointer triangle pointing down', P.drawBadgeTail),
+};
+const trans = {
+  chevron: add('trans', 'chevron', 'shape', 96, 64, 'big yellow speed chevron arrow pointing right, glossy', P.drawTransChevron),
+  boostMat: add('trans', 'boostMat', 'shape', 192, 40, 'bright lime green speed booster strip lying on a toy race track with dark chevrons', P.drawBoostMat),
+  hazard: add('trans', 'hazard', 'tile', 64, 32, 'yellow and black diagonal hazard stripes', P.drawHazard),
 };
 const fx = {
   puff: add('fx', 'puff', 'shape', 64, 64, 'soft white dust puff', P.drawFxPuff),
@@ -126,7 +136,7 @@ for (const t of THEME_IDS) {
 }
 
 /** Every key the art code may use. */
-export const K = { wall, opening, ground, step, ramp, kicker, badge, fx, feat, deco, sky, far, props } as const;
+export const K = { wall, opening, ground, step, ramp, kicker, badge, trans, fx, feat, deco, sky, far, props } as const;
 
 export function allStuntArtJobs(): readonly StuntArtJob[] { return jobs; }
 const byKey = new Map(jobs.map((j) => [j.key, j]));

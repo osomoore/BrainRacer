@@ -167,19 +167,19 @@ export const STUNT_CAMERA = {
 
 // --- S2 panel art ------------------------------------------------------------------------------
 export const STUNT_ART = {
-  /** Gameplay-text font sizes (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
-  fontPx: 56,
-  rampFontPx: 60,
-  openingFontPx: 56,
+  /** Math label font size (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
+  labelFontPx: 64,
+  /** Math label plates: text padding, pointer height, gap to what they label (px at scale 1); start label height above the start level (units). */
+  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, startLiftUnits: 1.3 },
+  /** Faint height lines (one per integer height): thickness (px), alpha, every N-th one stronger. */
+  heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
+  /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
+  trans: { flagPx: 190, archUnits: 2.2, chevronPx: 84, hazardPx: 22, chevronDrift: 60 },
   fontFamily: 'Arial Black, Arial, sans-serif',
   /** Text rasterization factor (crisp when counter-scaled up). */
   textResolution: 2,
   /** Cap on the counter-scale so labels never grow absurdly big. */
   maxLabelScale: 2.6,
-  /** Label spacing safety factor (label screen height * this must fit in one step). */
-  labelSpacing: 1.05,
-  /** Ruler label box height as a fraction of its font size (digits are shorter than the line box). */
-  labelBox: 1,
   /** Opening slide time (s). */
   openingSlideSec: 0.15,
   /** Ground. */
@@ -198,8 +198,6 @@ export const STUNT_ART = {
   gateBarPx: 12,
   /** Extra wall height above maxHeight + opening (units). */
   wallTopPadUnits: 0.9,
-  /** Ruler nubs poking out of the wall (px). */
-  nubLen: 18,
   /** Wall wobble when hit. */
   wobbleSec: 0.55,
   wobbleAmpPx: 16,
@@ -232,8 +230,7 @@ export const STUNT_ART = {
     stairA: '#ffd43b', stairB: '#4dabf7',
     wallEntryA: '#3b82f6', wallEntryB: '#60a5fa',
     wallExitA: '#ef4444', wallExitB: '#f87171',
-    tick: '#ffffff', tickTen: '#ffd43b',
-    label: '#ffffff', labelTen: '#ffd43b', labelOpening: '#7CFC8A', labelStroke: '#14213d',
+    labelStroke: '#14213d',
     badge: '#ffd43b', badgeText: '#14213d', glow: '#fff176',
   },
 } as const;
