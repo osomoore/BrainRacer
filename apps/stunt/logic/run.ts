@@ -9,7 +9,11 @@ import { STUNT, STUNT_GEOM } from '../config';
 import type { Answer, FeatureId, PanelGeometry, Panel, PathSample, Pt, RunPlan } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 
-export interface RunOptions { carHalfLen?: number }
+export interface RunOptions {
+  carHalfLen?: number;
+  /** Ground speed at the start (a chained leg carries the previous panel's speed). */
+  startSpeed?: number;
+}
 
 const G = STUNT_GEOM;
 
@@ -69,7 +73,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   };
   const startX = geom.segments[0].x0 + Math.min(half, geom.segments[0].x1 - geom.segments[0].x0);
   const g0 = ground.at(startX)!;
-  const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: G.minSpeed, angle: 0, air: false, land: 0 };
+  const car: Car = { x: startX, y: g0.y, vx: 0, vy: 0, speed: opts.startSpeed ?? G.minSpeed, angle: 0, air: false, land: 0 };
   const loopsDone = new Set<number>();
   const padsDone = new Set<number>();
 

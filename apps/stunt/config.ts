@@ -259,6 +259,7 @@ export const STUNT_HUD = {
   smallFont: 52,
   menuW: 96,
   goColor: 0x5bd16a,
+  runAllColor: 0x8fd3ff,
   plusColor: 0xbdf2c4,
   minusColor: 0xffc9c9,
   selectRing: 0xffd43b,
@@ -282,4 +283,6 @@ export const STUNT_PLAY = {
   hudOrigin: { x: -200_000, y: -200_000 },
   /** Finish screen: seconds before the results card. */
   finishHold: 1.4,
+  /** Crash debris under a gate jump falls this far below the pit's rims (px). */
+  pitFloor: 160,
 } as const;

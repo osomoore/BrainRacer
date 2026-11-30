@@ -18,6 +18,8 @@ export interface AnswerHudHandlers {
   onDigit(place: Place, action: 'up' | 'down'): void;
   onOperator(op: Op): void;
   onGo(): void;
+  /** Rerun every solved panel from the start, then this one. */
+  onRunAll(): void;
   onMenu(): void;
 }
 
@@ -45,6 +47,8 @@ export class AnswerHud {
   private columns: Column[] = [];
   private ops: { op: Op; button: Button }[] = [];
   private readonly go: Button;
+  private readonly runAll: Button;
+  private runAllOn = false;
   private readonly progress: Phaser.GameObjects.Text;
   private readonly stars: Phaser.GameObjects.Text;
   private controls: Phaser.GameObjects.GameObject[] = [];
@@ -81,6 +85,10 @@ export class AnswerHud {
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
       color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
     this.gate.add(this.go);
+    this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
+      color: STUNT_HUD.runAllColor, badge: device.kind === 'pad' ? 'Y' : device.kind === 'kb' ? (device.layout === 1 ? '1' : '0') : null,
+      onClick: () => handlers.onRunAll() }).setVisible(false);
+    this.gate.add(this.runAll);
     this.root.add(this.gate);
   }
 
@@ -116,12 +124,13 @@ export class AnswerHud {
       this.groupW = places.length * L.btnW + (places.length - 1) * L.gap;
     }
     this.go.setX(this.groupW + L.gap * 4 + L.goW / 2);
+    this.runAll.setX(this.groupW + L.gap * 7 + L.goW * 1.5);
   }
 
   /** Keep the controls centered under the gate's screen x (pane-local px), clamped inside the pane. */
   placeUnderGate(gateScreenX: number): void {
     const L = this.L;
-    const total = this.groupW + L.gap * 4 + L.goW;
+    const total = this.groupW + L.gap * 4 + L.goW + (this.runAllOn ? L.gap * 3 + L.goW : 0);
     const left = Phaser.Math.Clamp(gateScreenX - this.groupW / 2, 16, this.w - total - 16);
     this.gate.setX(left);
   }
@@ -203,15 +212,19 @@ export class AnswerHud {
 
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }
 
+  /** "Run all" appears once a panel has been solved. */
+  setRunAll(on: boolean): void { this.runAllOn = on; this.runAll.setVisible(on); }
+
   /** Gate controls only while aiming. */
   setEnabled(on: boolean): void {
     this.gate.setVisible(on);
     this.go.setEnabled(on);
+    this.runAll.setEnabled(on);
   }
 
   /** Visual feedback for a key/pad action. */
   flash(action: EntryAction | 'go'): void {
-    if (action === 'go') { this.go.pulse(); return; }
+    if (action === 'go') { this.go.pulse(); this.runAll.pulse(); return; }
     const c = this.columns.find((x) => x.ring.visible) ?? this.columns[this.columns.length - 1];
     if (!c) return;
     if (action === 'up') c.up.pulse();
