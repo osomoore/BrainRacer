@@ -47,10 +47,10 @@ export class Pane {
   private flow: FlowState | null = null;
   private track: Track | null = null;
   private seed: number;
-  /** Panels stay built side by side (panel i starts where panel i-1 ends): geometry, view, features, backdrop. */
+  /** Geometry stays for cheap spacing/replay; expensive art is kept only around the active panel. */
   private geoms: PanelGeometry[] = [];
-  private views: PanelView[] = [];
-  private backdrops: { destroy(): void }[] = [];
+  private views: (PanelView | undefined)[] = [];
+  private backdrops: ({ destroy(): void } | undefined)[] = [];
   /** Feature reactions (trampoline squash, splashes, hoop sparkles, landing dust) per panel view, by segment. */
   private readonly feats = new Map<PanelView, { segment: number; v: FeatureView }[]>();
   private lastFed = -1;
@@ -299,7 +299,8 @@ export class Pane {
     this.flow = flow;
     this.replaying = true;
     this.dropAllPanels();
-    this.ensureBuilt(track.panels.length - 1);
+    this.ensureGeometry(track.panels.length - 1);
+    this.keepPanels(0);
     const start = this.startOf(0);
     this.car.root.setVisible(true);
     this.car.park(start.x, start.y);
@@ -336,30 +337,57 @@ export class Pane {
     return PROBLEM_KINDS[p.ask].evaluate(p, answerFor(this.flow!, i)).rampDelta;
   }
 
-  /** Build panels 0..upto (each starts where the previous one ends). Existing ones are kept. */
-  private ensureBuilt(upto: number): void {
-    const n = this.track!.panels.length;
-    for (let i = this.geoms.length; i <= Math.min(upto, n - 1); i++) {
-      const panel = this.track!.panels[i];
-      const originX = i === 0 ? 0 : this.geoms[i - 1].nextOriginX;
-      const geom = panelGeometry(panel, this.deltaFor(i), this.placement(originX));
-      this.geoms[i] = geom;
-      this.backdrops[i] = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
-      const view = buildPanel(this.scene, panel, geom, this.track!.maxHeight, this.track!.minHeight);
-      this.views[i] = view;
-      this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
-        ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
-      const p = panel.problem, ans = answerFor(this.flow!, i);
-      view.setOpening(PROBLEM_KINDS[p.ask].evaluate(p, ans).opening);
-      view.setRampLabel(PROBLEM_KINDS[p.ask].rampLabel(p, ans));
+  /** Restore one panel's art using its retained geometry and the current answer state. */
+  private buildPanelArt(i: number): void {
+    const { panels, maxHeight, minHeight } = this.track!;
+    const panel = panels[i], geom = this.geoms[i], flow = this.flow!;
+    this.backdrops[i] = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
+    const view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
+    this.views[i] = view;
+    this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
+      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
+    const p = panel.problem, ans = answerFor(flow, i);
+    view.setOpening(PROBLEM_KINDS[p.ask].evaluate(p, ans).opening);
+    view.setRampLabel(PROBLEM_KINDS[p.ask].rampLabel(p, ans));
+    if (!this.replaying && i <= flow.index && flow.phase === 'run') {
+      // Restore the shared gate label handoff for panels already visited on this track.
+      view.setFocus('opening');
       view.setFocus('none');
+    }
+    if (i < flow.index || this.replaying) view.update(STUNT_ART.openingSlideSec);
+  }
+
+  /** Geometry is small and remains available for chained simulation and replay. */
+  private ensureGeometry(upto: number): void {
+    const n = this.track!.panels.length;
+    for (let i = 0; i <= Math.min(upto, n - 1); i++) {
+      if (this.geoms[i]) continue;
+      const originX = i === 0 ? 0 : this.geoms[i - 1].nextOriginX;
+      this.geoms[i] = panelGeometry(this.track!.panels[i], this.deltaFor(i), this.placement(originX));
     }
   }
 
   private dropAllPanels(): void {
-    for (const v of this.views) this.dropView(v);
-    for (const b of this.backdrops) b.destroy();
+    for (let i = 0; i < this.views.length; i++) this.dropPanelArt(i);
     this.geoms = []; this.views = []; this.backdrops = [];
+  }
+
+  private dropPanelArt(i: number): void {
+    this.dropView(this.views[i]);
+    delete this.views[i];
+    this.backdrops[i]?.destroy();
+    delete this.backdrops[i];
+  }
+
+  /** Keep the active panel and its immediate neighbors resident. */
+  private keepPanels(center: number): void {
+    const first = Math.max(0, center - 1);
+    const last = Math.min(center + 1, this.track!.panels.length - 1);
+    for (let i = 0; i < this.views.length; i++) {
+      if (this.views[i] && (i < first || i > last)) this.dropPanelArt(i);
+    }
+    this.ensureGeometry(last);
+    for (let i = first; i <= last; i++) if (!this.views[i]) this.buildPanelArt(i);
   }
 
   /** The car waiting on panel i's entry flat, rolling off at the slowest speed (GO on a panel after the first). */
@@ -379,7 +407,7 @@ export class Pane {
   private showCurrent(snap: boolean): void {
     const flow = this.flow!;
     const k = flow.index;
-    this.ensureBuilt(k + 1);
+    this.keepPanels(k);
     const panel = currentPanel(flow);
     this.hud.setPanel(panel, k, flow.track.panels.length);
     this.hud.setRunAll(k > 0);
@@ -435,7 +463,7 @@ export class Pane {
     if (this.mode !== 'aim' || !this.flow || !this.geom) return;
     if (from === 'all' && this.flow.index === 0) from = 'panel';
     this.flow = launch(this.flow, from);
-    this.ensureBuilt(this.flow.index + 1);
+    this.ensureGeometry(this.flow.legs[this.flow.legs.length - 1].index);
     // Plan the legs: the first starts where the car waits; each next one starts from the exact state the previous
     // one handed over at the shared gate (in the air), so the car never moves backward between panels.
     this.legs = [];
@@ -462,6 +490,8 @@ export class Pane {
     const first = this.legs[0].plan.samples[0];
     if (from === 'all') {
       // Run all starts back at the beginning of the track.
+      if (!this.views[0] && this.views[1]) this.dropPanelArt(1);
+      this.keepPanels(0);
       this.car.park(first.x, first.y);
       this.frame = { ...this.frame, centerX: first.x + (this.o.rect.w / this.frame.zoom) * 0.3 };
     }
@@ -470,7 +500,7 @@ export class Pane {
   }
 
   /** Destroy a panel view and its feature views. */
-  private dropView(view: PanelView | null): void {
+  private dropView(view: PanelView | undefined): void {
     if (!view) return;
     for (const f of this.feats.get(view) ?? []) f.v.destroy();
     this.feats.delete(view);
@@ -478,8 +508,8 @@ export class Pane {
   }
 
   update(dt: number): void {
-    this.debug.update(this.views.length);
-    for (const v of this.views) v.update(dt);
+    this.debug.update(this.views.filter(Boolean).length);
+    for (const v of this.views) v?.update(dt);
     for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
     this.updateHold(dt);
     if (this.mode === 'run' && this.legs.length) this.stepRun(dt);
@@ -492,7 +522,7 @@ export class Pane {
       };
     }
     this.worldCam.setZoom(this.frame.zoom).centerOn(this.frame.centerX, this.frame.centerY);
-    for (const v of this.views) v.setZoom(this.frame.zoom);
+    for (const v of this.views) v?.setZoom(this.frame.zoom);
     if (this.geom) {
       // Gate controls stay right under the exit wall as the camera pans.
       const left = this.frame.centerX - this.o.rect.w / (2 * this.frame.zoom);
@@ -504,14 +534,15 @@ export class Pane {
     this.runT = Math.min(this.runEnd, this.runT + dt);
     let li = this.legs.findIndex((l) => this.runT < l.t0 + l.plan.duration);
     if (li < 0) li = this.legs.length - 1;
+    const leg = this.legs[li];
     if (li !== this.legI) {
       this.legI = li; this.lastFed = -1; this.lastLand = -1;
-      if (this.replaying) this.showReplayEquation(this.legs[li].index);
+      this.keepPanels(leg.index);
+      if (this.replaying) this.showReplayEquation(leg.index);
     }
-    const leg = this.legs[li];
     const plan = leg.plan;
     const geom = this.geoms[leg.index];
-    const view = this.views[leg.index];
+    const view = this.views[leg.index]!;
     const lt = this.runT - leg.t0;
     // Samples are not evenly spaced in time (take-offs and touchdowns add one): find the last one at or before lt.
     let lo = 0, hi = plan.samples.length - 1;
@@ -549,7 +580,7 @@ export class Pane {
     this.stopEngine?.(); this.stopEngine = null;
     const last = this.legs[this.legs.length - 1];
     const geom = this.geoms[last.index];
-    const view = this.views[last.index];
+    const view = this.views[last.index]!;
     const plan = last.plan;
     const solving = this.flow!.index;
     if (!plan.outcome.pass) {

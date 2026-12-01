@@ -188,7 +188,11 @@ export const STUNT_ART = {
   groundDepth: 420,
   groundOvershootLeft: 1200,
   groundOvershootRight: 1200,
-  groundChunkW: 1024,
+  groundChunkW: 512,
+  /** Local dirt under the strip, including the shadow and rotated ramp arrows. */
+  groundBandBelow: 96,
+  /** Repeat the small deep-soil pattern into one shared sheet for fewer sprites. */
+  groundDeepTile: 1024,
   /** Pit floor depth under jump gaps (px below the ground line). */
   pitDepth: 230,
   stripThick: 34,

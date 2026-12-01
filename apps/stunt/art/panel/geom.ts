@@ -49,8 +49,35 @@ export function subtractRanges(l: number, r: number, gaps: readonly (readonly [n
 export function chunks(a: number, b: number, w: number): [number, number][] {
   const n = Math.max(1, Math.ceil((b - a) / w));
   const out: [number, number][] = [];
-  for (let i = 0; i < n; i++) out.push([Math.round(a + ((b - a) * i) / n), Math.round(a + ((b - a) * (i + 1)) / n)]);
+  let left = a;
+  for (let i = 1; i <= n; i++) {
+    const right = i === n ? b : Math.round(a + ((b - a) * i) / n);
+    out.push([left, right]);
+    left = right;
+  }
   return out;
+}
+
+/** Bounds for a local canvas band, preserving the old dirt cutoff near the ground line. */
+export function groundBand(pts: readonly Pt[], above: number, below: number, cutoff: number): [number, number] {
+  let min = Infinity, max = -Infinity;
+  for (const { y } of pts) {
+    min = Math.min(min, y);
+    max = Math.max(max, y);
+  }
+  return [Math.floor(min - above), Math.min(Math.ceil(max + below), cutoff)];
+}
+
+/** Clip a rectangle to a world-aligned tile grid; x/y are the world position, u/v the source crop. */
+export function* tiledRect(x: number, y: number, w: number, h: number, tileW: number, tileH: number) {
+  const right = x + w, bottom = y + h;
+  for (let ty = Math.floor(y / tileH) * tileH; ty < bottom; ty += tileH) {
+    const top = Math.max(ty, y), height = Math.min(ty + tileH, bottom) - top;
+    for (let tx = Math.floor(x / tileW) * tileW; tx < right; tx += tileW) {
+      const left = Math.max(tx, x);
+      yield { x: left, y: top, u: left - tx, v: top - ty, w: Math.min(tx + tileW, right) - left, h: height };
+    }
+  }
 }
 
 /**
