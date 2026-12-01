@@ -253,9 +253,22 @@ export interface CompletedTrack {
   answers: Answer[];
 }
 
-/** Save v2 (v1 saves are wiped: early beta). */
+export type FreestyleOp = 'add' | 'sub' | 'both';
+
+/** Per-profile Settings. */
+export interface StuntSettings {
+  /** On = independent problems; off = continuous problems. */
+  independent: boolean;
+  /** Show the calculation (used by Freestyle). */
+  showCalc: boolean;
+  /** Freestyle number range top (10..100 in steps of 10). */
+  freestyleMax: number;
+  freestyleOp: FreestyleOp;
+}
+
+/** Save v3 (v2 saves load with default settings; older ones are wiped: early beta). */
 export interface StuntPlayerSave {
-  version: 2;
+  version: 3;
   stars: number;
   level: LevelId;
   /** Vehicle bodies owned (Race Shop `body.*` ids): van at start, sports car after a Mid Math track, pickup
@@ -271,4 +284,5 @@ export interface StuntPlayerSave {
   /** Tracks finished per level. */
   completed: Partial<Record<LevelId, number>>;
   lastTrack: CompletedTrack | null;
+  settings: StuntSettings;
 }

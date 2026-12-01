@@ -77,14 +77,18 @@ export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): Vi
   return { zoom, centerX, centerY: centerYFor(geom, heights, pane.h / zoom) };
 }
 
-/** Run: hold the aim zoom; pan only to keep the car in view (a little ahead), rise for big air. Smoothed. */
-export function frameFollow(sample: PathSample, geom: PanelGeometry, heights: number[], pane: Pane, prev: ViewFrame, dt: number): ViewFrame {
+/**
+ * Run: hold the aim zoom; pan only to keep the car in view (a little ahead), rise for big air. Smoothed.
+ * `lead` (Run all / replay): the car is kept left of `followLead` of the view width, so more track ahead shows.
+ */
+export function frameFollow(sample: PathSample, geom: PanelGeometry, heights: number[], pane: Pane, prev: ViewFrame, dt: number, lead = false): ViewFrame {
   const zoom = prev.zoom;
   const visW = pane.w / zoom, visH = pane.h / zoom;
   const edge = visW * STUNT_CAMERA.followEdge;
   const left = prev.centerX - visW / 2, right = prev.centerX + visW / 2;
   let targetX = prev.centerX;
-  if (sample.x > right - edge) targetX = sample.x - visW / 2 + edge;
+  const rightEdge = lead ? visW * (1 - STUNT_CAMERA.followLead) : edge;
+  if (sample.x > right - rightEdge) targetX = sample.x - visW / 2 + rightEdge;
   else if (sample.x < left + edge) targetX = sample.x + visW / 2 - edge;
   const base = centerYFor(geom, heights, visH);
   const topMargin = visH * 0.16;

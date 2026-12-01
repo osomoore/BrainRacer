@@ -174,6 +174,8 @@ export const STUNT_CAMERA = {
   followTau: 0.18,
   /** Run: the car is kept at least this fraction of the view width from either edge. */
   followEdge: 0.22,
+  /** Run all / replay: the car is kept at most this fraction of the view width from the LEFT edge (more track ahead). */
+  followLead: 0.38,
   /** Aim fit: screen margin, world px framed beyond each wall for the ruler labels, smallest zoom. */
   margin: 40,
   labelPad: 170,
@@ -355,6 +357,14 @@ export const STUNT_PLAY = {
   keepMargin: 80,
   /** Crash debris under a gate jump falls this far below the pit's rims (px). */
   pitFloor: 160,
+  /** Track start: pause before the first panel's demo run (s). */
+  demoDelaySec: 1.2,
+} as const;
+
+/** Settings panel (and the defaults stored in the save). */
+export const STUNT_SETTINGS = {
+  defaults: { independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' },
+  freestyle: { min: 10, max: 100, step: 10 },
 } as const;
 
 export const STUNT_DEBUG = {

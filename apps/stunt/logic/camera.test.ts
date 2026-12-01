@@ -85,6 +85,16 @@ describe('camera', () => {
     expect(high.y).toBeGreaterThan(f.centerY - pane.h / f.zoom / 2);
     expect(Math.abs(f.centerX - high.x)).toBeLessThan(pane.w / f.zoom / 2);
   });
+  it('playback lead keeps the car further left (more track ahead) than the normal follow', () => {
+    const pane = { w: 1920, h: 1080 };
+    const start = frameAim(geom, [], pane);
+    const car = { t: 0, x: start.centerX + 1800, y: geom.groundY - 8 * geom.unitPx, angle: 0, airborne: false, segment: 1 };
+    let a = start, b = start;
+    for (let i = 0; i < 400; i++) { a = frameFollow(car, geom, [], pane, a, 1 / 60); b = frameFollow(car, geom, [], pane, b, 1 / 60, true); }
+    const frac = (f: typeof a): number => (car.x - (f.centerX - pane.w / f.zoom / 2)) / (pane.w / f.zoom);
+    expect(frac(b)).toBeCloseTo(STUNT_CAMERA.followLead, 2);
+    expect(frac(b)).toBeLessThan(frac(a) - 0.1);
+  });
 });
 
 describe('camera on high tracks', () => {

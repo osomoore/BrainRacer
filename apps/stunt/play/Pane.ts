@@ -13,7 +13,7 @@ import { buildFinishBanner } from '../art/panel/finishBanner';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { LEVEL_IDS, type CarState, type CompletedTrack, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
@@ -23,6 +23,7 @@ import { DebugOverlay } from '../hud/DebugOverlay';
 import { debugEnabled, subscribeDebug, toggleDebug } from '../hud/debugInfo';
 import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
 import { HeldInput, RepeatTimer, type HoldDir } from './hold';
+import { SettingsView } from './SettingsView';
 
 export interface PaneRect { x: number; y: number; w: number; h: number }
 export interface PaneOptions { index: number; rect: PaneRect; device: DeviceId; profileId: string; name: string; level?: LevelId; seed?: number; audio: WorkshopAudio }
@@ -73,6 +74,12 @@ export class Pane {
   private hubItems: HubItem[] = [];
   /** The garage, open over the hub. */
   private garage: GarageView | null = null;
+  /** The Settings panel, open over the hub. */
+  private settings: SettingsView | null = null;
+  /** The launched run keeps the car further left (Run all / replay). */
+  private runLead = false;
+  /** The track-start demo run is going (a crash that is not a miss). */
+  private demo = false;
   /** Hold to repeat on +1 / −1 (keys, pads, touch). */
   private readonly heldInput = new HeldInput();
   private readonly repeat = new RepeatTimer();
@@ -117,7 +124,7 @@ export class Pane {
   // ------------------------------------------------------------------ input
 
   /** Back on the level picker with no track running leaves the game. */
-  wantsQuit(): boolean { return this.mode === 'pick' && !this.track && !this.garage; }
+  wantsQuit(): boolean { return this.mode === 'pick' && !this.track && !this.garage && !this.settings; }
 
   action(a: DeviceAction): void {
     if (this.mode === 'pick') { this.pickAction(a); return; }
@@ -209,6 +216,10 @@ export class Pane {
     const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
       w: dw, h: dh, label: debugLabel(), fontSize: font, onClick: runDebug }));
     items.push({ button: debug, row: row + 1, col: 0, run: runDebug });
+    const runSettings = (): void => this.openSettings();
+    const settingsBtn = add(new Button(this.scene, { x: this.hudX + w - inset - dw / 2, y: this.hudY + h - inset - dh / 2,
+      w: dw, h: dh, label: 'Settings', fontSize: font, onClick: runSettings }));
+    items.push({ button: settingsBtn, row: row + 1, col: 1, run: runSettings });
     this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
     this.hubItems = items;
     this.pickCursor = Math.max(0, LEVEL_IDS.indexOf(this.save.level));
@@ -222,6 +233,7 @@ export class Pane {
 
   private pickAction(a: DeviceAction): void {
     if (this.garage) { if (a !== 'menu' && a !== 'topFace') this.garage.action(a); return; }
+    if (this.settings) { if (a !== 'topFace') this.settings.action(a); return; }
     const cur = this.hubItems[this.pickCursor];
     if (!cur) return;
     const enabled = (it: HubItem): boolean => !!it.button.rect().enabled;
@@ -256,6 +268,19 @@ export class Pane {
     });
   }
 
+  /** Settings: saved per profile as they change. */
+  private openSettings(): void {
+    this.o.audio.sfx('click');
+    this.settings?.destroy();
+    const { w, h } = this.o.rect;
+    this.settings = new SettingsView(this.scene, { x: this.hudX, y: this.hudY, w, h }, this.save, {
+      onChange: (save) => { this.save = save; saveStuntSave(this.o.profileId, save); },
+      onClose: () => { this.settings?.destroy(); this.settings = null; this.openPick(); },
+      device: this.o.device,
+      sfx: (name) => this.o.audio.sfx(name),
+    });
+  }
+
   private pickLevel(level: LevelId): void {
     this.o.audio.sfx('click');
     this.save = { ...this.save, level };
@@ -268,6 +293,8 @@ export class Pane {
     this.unsubscribeDebugButton = undefined;
     this.garage?.destroy();
     this.garage = null;
+    this.settings?.destroy();
+    this.settings = null;
     for (const g of this.overlay) g.destroy();
     this.overlay = [];
     this.hubItems = [];
@@ -285,11 +312,29 @@ export class Pane {
     this.clearOverlay();
     this.replaying = false;
     this.seed = (this.seed + 1) >>> 0;
-    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level) });
+    // `independent` comes from A2's generator option; cast until it is in the options type.
+    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent } as { tricks?: number });
     this.flow = startFlow(this.track);
     this.dropAllPanels();
     this.showCurrent(true);
     this.o.audio.music('raceRun');
+    this.scheduleDemo();
+  }
+
+  /**
+   * Track start: once the aim view has settled, the first panel runs by itself with no answer set so the crash shows
+   * the problem. Not a miss. Skipped when the player already touched the answer (or the unset answer would pass).
+   */
+  private scheduleDemo(): void {
+    const flow = this.flow;
+    if (!flow || this.replaying) return;
+    const p = currentPanel(flow).problem;
+    if (PROBLEM_KINDS[p.ask].evaluate(p, flow.answer).pass) return;
+    this.scene.time.delayedCall(STUNT_PLAY.demoDelaySec * 1000, () => {
+      if (!this.alive() || this.flow !== flow || this.mode !== 'aim' || this.replaying) return;
+      this.demo = true;
+      this.go('panel');
+    });
   }
 
   private nextTrack(): void {
@@ -301,7 +346,8 @@ export class Pane {
   private startReplay(): void {
     const last = this.save.lastTrack;
     if (!last) return;
-    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level) });
+    const independent = (last as CompletedTrack & { independent?: boolean }).independent;
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent } as { tricks?: number });
     // Older multi-trick saves use the current course layout for the seed, which may have different equations.
     const answers = last.tricks === track.tricks ? last.answers
       : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
@@ -360,8 +406,7 @@ export class Pane {
     this.views[i] = view;
     if (i === panels.length - 1) this.banner = buildFinishBanner(this.scene, this.bannerX(geom), geom.groundY - geom.segments[geom.segments.length - 1].h1 * geom.unitPx);
     view.setActive?.(false);
-    this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
-      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment, panel.theme) }] : []));
+    this.buildFeatures(view, panel, geom);
     const p = panel.problem, ans = answerFor(flow, i);
     view.setOpening(PROBLEM_KINDS[p.ask].evaluate(p, ans).opening);
     view.setRampLabel(PROBLEM_KINDS[p.ask].rampLabel(p, ans));
@@ -371,6 +416,12 @@ export class Pane {
       view.setFocus('none');
     }
     if (i < flow.index || this.replaying) view.update(STUNT_ART.openingSlideSec);
+  }
+
+  /** Feature art (props, hoops, water) for a panel view, built from its current geometry. */
+  private buildFeatures(view: PanelView, panel: Track['panels'][number], geom: PanelGeometry): void {
+    this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
+      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment, panel.theme) }] : []));
   }
 
   private bannerX(g: PanelGeometry): number { return g.exitWallX + g.wallThick + STUNT_ART.finish.past; }
@@ -483,6 +534,9 @@ export class Pane {
     if (panel.problem.ask !== 'result') {
       this.geoms[k] = panelGeometry(panel, liveRampDelta(flow), this.placement(this.geom.originX));
       view.setGeometry(this.geoms[k]);
+      // Live ramps move the terrain: feature objects are rebuilt on the new geometry so they follow it.
+      for (const f of this.feats.get(view) ?? []) f.v.destroy();
+      this.buildFeatures(view, panel, this.geoms[k]);
     }
     view.setOpening(liveOpening(flow));
     view.setRampLabel(rampLabel(flow));
@@ -522,6 +576,7 @@ export class Pane {
     }
     this.runEnd = t0;
     this.runT = 0;
+    this.runLead = from === 'all' || this.replaying;
     this.legI = -1;
     this.lastLand = -1;
     this.mode = 'run';
@@ -616,7 +671,7 @@ export class Pane {
     }
     // After the last gate the camera lets the car roll through the finish banner and off screen.
     const rollingOut = plan.outcome.pass && leg.index === this.track!.panels.length - 1 && s.x > this.bannerX(geom);
-    if (!rollingOut) this.frame = frameFollow(s, geom, this.heightsFor(leg.index), this.paneSize(), this.frame, dt);
+    if (!rollingOut) this.frame = frameFollow(s, geom, this.heightsFor(leg.index), this.paneSize(), this.frame, dt, this.runLead);
     if (plan.outcome.pass && !leg.passed && s.x >= geom.exitWallX + geom.wallThick / 2) {
       leg.passed = true;
       view.passWall();
@@ -645,6 +700,7 @@ export class Pane {
       this.scene.time.delayedCall(180, () => this.o.audio.sfx('boing'));
       await this.car.scatter(hit.vx, hit.vy, this.debrisFloor(last.index, hit.y));
       this.flow = runDone(this.flow!);
+      if (this.demo) { this.demo = false; this.flow = { ...this.flow, misses: 0 }; } // the demo crash is not a miss
       const k = this.flow.index;
       const start = this.startOf(k);
       this.o.audio.sfx('pop');

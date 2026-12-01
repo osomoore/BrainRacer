@@ -1,9 +1,9 @@
 /**
- * Stunt Racer save (per profile) in localStorage, tolerant of garbage; in-memory fallback. Save v2: anything that is
- * not a v2 save loads as the fresh default (early beta, no migration).
+ * Stunt Racer save (per profile) in localStorage, tolerant of garbage; in-memory fallback. Save v3: v2 saves load with default
+ * settings; anything older loads as the fresh default (early beta).
  */
-import { STUNT } from '../config';
-import { LEVEL_IDS, type Answer, type CompletedTrack, type LevelId, type StuntPlayerSave } from '../core/types';
+import { STUNT, STUNT_SETTINGS } from '../config';
+import { LEVEL_IDS, type Answer, type CompletedTrack, type FreestyleOp, type LevelId, type StuntPlayerSave, type StuntSettings } from '../core/types';
 
 export const BODY_VAN = 'body.van';
 export const BODY_SPORTS = 'body.sports';
@@ -37,10 +37,40 @@ export const UNLOCK_ORDER: readonly string[] = [
   'extra.winch', 'bumpers.pusher',
 ];
 
+export const FREESTYLE_OPS: readonly FreestyleOp[] = ['add', 'sub', 'both'];
+
+export function defaultSettings(): StuntSettings { return { ...STUNT_SETTINGS.defaults }; }
+
+/** Snap a Freestyle range to a step of 10 inside the allowed span. */
+export function clampFreestyleMax(v: number): number {
+  const { min, max, step } = STUNT_SETTINGS.freestyle;
+  if (!Number.isFinite(v)) return STUNT_SETTINGS.defaults.freestyleMax;
+  return Math.max(min, Math.min(max, Math.round(v / step) * step));
+}
+
+/** Repair a stored settings object (missing or bad fields take the defaults). */
+export function sanitizeSettings(v: unknown): StuntSettings {
+  const d = defaultSettings();
+  if (!v || typeof v !== 'object') return d;
+  const o = v as Record<string, unknown>;
+  return {
+    independent: typeof o.independent === 'boolean' ? o.independent : d.independent,
+    showCalc: typeof o.showCalc === 'boolean' ? o.showCalc : d.showCalc,
+    freestyleMax: typeof o.freestyleMax === 'number' ? clampFreestyleMax(o.freestyleMax) : d.freestyleMax,
+    freestyleOp: FREESTYLE_OPS.includes(o.freestyleOp as FreestyleOp) ? (o.freestyleOp as FreestyleOp) : d.freestyleOp,
+  };
+}
+
+/** The save with some settings changed (values repaired). */
+export function withSettings(save: StuntPlayerSave, patch: Partial<StuntSettings>): StuntPlayerSave {
+  return { ...save, settings: sanitizeSettings({ ...save.settings, ...patch }) };
+}
+
 export function defaultStuntSave(): StuntPlayerSave {
   return {
-    version: 2, stars: 0, level: 'starting', vehicles: [BODY_VAN], vehicle: BODY_VAN,
+    version: 3, stars: 0, level: 'starting', vehicles: [BODY_VAN], vehicle: BODY_VAN,
     unlocked: Object.values(DEFAULT_CAR), car: { ...DEFAULT_CAR }, tracksDone: 0, completed: {}, lastTrack: null,
+    settings: defaultSettings(),
   };
 }
 
@@ -157,12 +187,12 @@ function sanitizeLast(v: unknown): CompletedTrack | null {
   return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers };
 }
 
-/** Anything that is not a clean v2 save is the fresh default; fields inside are repaired. */
+/** Anything that is not a v2 / v3 save is the fresh default; fields inside are repaired. */
 function sanitize(v: unknown): StuntPlayerSave {
   const d = defaultStuntSave();
   if (!v || typeof v !== 'object') return d;
   const o = v as Record<string, unknown>;
-  if (o.version !== 2) return d;
+  if (o.version !== 2 && o.version !== 3) return d;
   const vehicles = Array.isArray(o.vehicles) ? VEHICLE_ORDER.filter((b) => (o.vehicles as unknown[]).includes(b)) : [];
   if (!vehicles.includes(BODY_VAN)) vehicles.unshift(BODY_VAN);
   const vehicle = isStr(o.vehicle) && vehicles.includes(o.vehicle) ? o.vehicle : BODY_VAN;
@@ -177,7 +207,7 @@ function sanitize(v: unknown): StuntPlayerSave {
     for (const id of LEVEL_IDS) { const n = nonNegInt((o.completed as Record<string, unknown>)[id], 0); if (n > 0) completed[id] = n; }
   }
   const level = LEVEL_IDS.includes(o.level as LevelId) ? (o.level as LevelId) : d.level;
-  return { version: 2, stars: nonNegInt(o.stars, 0), level, vehicles, vehicle, unlocked, car, tracksDone: nonNegInt(o.tracksDone, 0), completed, lastTrack: sanitizeLast(o.lastTrack) };
+  return { version: 3, stars: nonNegInt(o.stars, 0), level, vehicles, vehicle, unlocked, car, tracksDone: nonNegInt(o.tracksDone, 0), completed, lastTrack: sanitizeLast(o.lastTrack), settings: sanitizeSettings(o.settings) };
 }
 
 export function loadStuntSave(profileId: string): StuntPlayerSave {

@@ -3,7 +3,7 @@ import { RACE_VARIANTS } from '../../workshop/content/race/variants';
 import { CATALOGS } from '../../workshop/content';
 import { STUNT } from '../config';
 import {
-  BODY_SPORTS, BODY_TRUCK, BODY_VAN, carModel, defaultStuntSave, DEFAULT_CAR, equip, finishTrack, loadStuntSave, nextUnlock,
+  BODY_SPORTS, BODY_TRUCK, clampFreestyleMax, defaultSettings, sanitizeSettings, withSettings, BODY_VAN, carModel, defaultStuntSave, DEFAULT_CAR, equip, finishTrack, loadStuntSave, nextUnlock,
   saveStuntSave, selectVehicle, setStuntStorage, starsForTrack, UNLOCK_ORDER, type StorageLike,
 } from './save';
 
@@ -141,5 +141,30 @@ describe('save', () => {
     const v = { ...s, vehicles: [BODY_VAN, BODY_SPORTS] };
     expect(selectVehicle(v, BODY_SPORTS).vehicle).toBe(BODY_SPORTS);
     expect(carModel(selectVehicle(v, BODY_SPORTS)).body).toBe(BODY_SPORTS);
+  });
+});
+
+describe('settings', () => {
+  it('defaults: continuous problems, show calculation on, Freestyle 20 and Addition', () => {
+    expect(defaultStuntSave().version).toBe(3);
+    expect(defaultStuntSave().settings).toEqual({ independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' });
+  });
+  it('a v2 save keeps its data and gets default settings; bad settings are repaired', () => {
+    const s = fake();
+    setStuntStorage(s);
+    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 2, stars: 7, level: 'mid' }, q: { version: 3, stars: 1, settings: { independent: true, showCalc: 'x', freestyleMax: 47, freestyleOp: 'both' } } }));
+    const p = loadStuntSave('p');
+    expect(p.stars).toBe(7);
+    expect(p.version).toBe(3);
+    expect(p.settings).toEqual(defaultSettings());
+    expect(loadStuntSave('q').settings).toEqual({ independent: true, showCalc: true, freestyleMax: 50, freestyleOp: 'both' });
+  });
+  it('settings round-trip and the range snaps to steps of 10 within 10..100', () => {
+    const s = fake();
+    setStuntStorage(s);
+    saveStuntSave('p', withSettings(defaultStuntSave(), { independent: true, freestyleMax: 90, freestyleOp: 'sub' }));
+    expect(loadStuntSave('p').settings).toEqual({ independent: true, showCalc: true, freestyleMax: 90, freestyleOp: 'sub' });
+    expect([clampFreestyleMax(0), clampFreestyleMax(14), clampFreestyleMax(250), clampFreestyleMax(NaN)]).toEqual([10, 10, 100, 20]);
+    expect(sanitizeSettings(null)).toEqual(defaultSettings());
   });
 });
