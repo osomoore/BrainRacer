@@ -8,7 +8,7 @@ import { DEPTH } from '../../core/runtime';
 import type { PathSample } from '../../core/types';
 import { STUNT_CAR } from '../../config';
 import { buildRig } from '../../../workshop/art';
-import { startPaintedArt } from '../../../workshop/art/paint/painted';
+import { skipPaintedArt, startPaintedArt } from '../../../workshop/art/paint/painted';
 import { CATALOGS } from '../../../workshop/content';
 import type { ModelRig } from '../../../workshop/core/runtime';
 import type { Model } from '../../../workshop/core/types';
@@ -16,6 +16,14 @@ import { defaultModel } from '../../../workshop/logic/stats';
 import { puffTexture } from '../../../workshop/run/common/fx';
 import { carDims, type CarDims } from './dims';
 import { type PieceKind, type PieceState, kindOfAspect, launchFor, mulberry32, spinDelta, stepPiece, unwrapAngle } from './math';
+
+/**
+ * Painted Race Shop bodies exist only for a few (body, paint) pairs and their silhouettes predate the current code
+ * shapes, so changing paint swapped the painted sports car for the code-drawn one (a different-looking car). The
+ * stunt car always uses the code-drawn body, so every vehicle keeps its shape under every paint.
+ */
+export const isRaceBodyKey = (key: string): boolean => key.startsWith('ws:r:body:');
+skipPaintedArt(isRaceBodyKey);
 
 const STAR_KEY = 'stunt_car_star'; // internal fx texture (not a paintable registry job)
 type Img = Phaser.GameObjects.Image;
