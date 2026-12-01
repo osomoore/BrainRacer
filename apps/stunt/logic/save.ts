@@ -95,8 +95,8 @@ export function finishTrack(save: StuntPlayerSave, info: FinishInfo): FinishResu
     vehicles: newVehicle ? VEHICLE_ORDER.filter((b) => b === newVehicle || save.vehicles.includes(b)) : save.vehicles,
     lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })) },
   };
-  // A new part goes straight on the car (the player sees it on the finish card).
-  return { save: part ? equip(next, part) : next, unlockedPart: part, unlockedVehicle: newVehicle };
+  // Unlock only: a new part or vehicle is not put on the car (the finish card says to pick it in the Garage).
+  return { save: next, unlockedPart: part, unlockedVehicle: newVehicle };
 }
 
 // ---------------------------------------------------------------- storage

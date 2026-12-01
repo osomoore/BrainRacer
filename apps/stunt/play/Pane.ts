@@ -652,8 +652,6 @@ export class Pane {
     const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars });
     this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
-    // A new part goes straight onto the car (swap it in the Garage).
-    this.car.setModel(carModel(this.save));
     this.hud.setStars(this.save.stars);
     this.car.celebrate();
     this.o.audio.sting('success');
@@ -666,14 +664,20 @@ export class Pane {
     const { w, h } = this.o.rect;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
     const cx = this.hudX + w / 2, cy = this.hudY + h / 2;
-    add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 560, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
+    add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 600, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
     add(makeText(this.scene, cx, cy - 190, 'Stunt track done!', { size: 72, color: 0xffd43b, stroke: 8 }));
     add(makeText(this.scene, cx, cy - 80, `${'★'.repeat(Math.min(stars, 8))}  +${stars}`, { size: 72, color: 0xffd43b, stroke: 6 }));
-    const news = [vehicle ? `New car: ${partLabel(vehicle)}!` : '', unlock ? `New part: ${partLabel(unlock)}${unlock.startsWith("paint.") ? " paint" : unlock.startsWith("wheels.") ? " wheels" : ""}` : ''].filter(Boolean).join('\n');
+    const news = [
+      vehicle ? `New car: ${partLabel(vehicle)}! Pick it in the Garage` : '',
+      unlock ? `New part: ${partLabel(unlock)}${unlock.startsWith('paint.') ? ' paint' : unlock.startsWith('wheels.') ? ' wheels' : ''}! Try it in the Garage` : '',
+    ].filter(Boolean).join('\n');
     if (news) add(makeText(this.scene, cx, cy + 20, news, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
-    add(new Button(this.scene, { x: cx - 190, y: cy + 170, w: 340, h: 130, label: 'Next track', fontSize: 52, color: 0x5bd16a,
+    const bw = 260, gap = 275, by = cy + 170;
+    add(new Button(this.scene, { x: cx - gap, y: by, w: bw, h: 130, label: 'Replay All', fontSize: 44, color: 0xe6c8ff,
+      onClick: () => this.startReplay() }));
+    add(new Button(this.scene, { x: cx, y: by, w: bw, h: 130, label: 'Next track', fontSize: 44, color: 0x5bd16a,
       badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.nextTrack() }));
-    add(new Button(this.scene, { x: cx + 190, y: cy + 170, w: 340, h: 130, label: 'Tracks', fontSize: 52, onClick: () => this.openPick() }));
+    add(new Button(this.scene, { x: cx + gap, y: by, w: bw, h: 130, label: 'Tracks', fontSize: 44, onClick: () => this.openPick() }));
   }
 
   private wait(sec: number): Promise<void> {

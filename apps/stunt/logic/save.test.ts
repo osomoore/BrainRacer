@@ -102,7 +102,7 @@ describe('save', () => {
     expect(s.tracksDone).toBe(1);
     expect(s.completed).toEqual({ starting: 1 });
     expect(s.unlocked).toContain(UNLOCK_ORDER[0]);
-    expect(s.car.paint).toBe('paint.yellow'); // new part goes on the car
+    expect(s.car).toEqual(defaultStuntSave().car); // unlocked, not equipped
     expect(s.lastTrack).toEqual({ level: 'starting', seed: 7, tricks: 3, answers: [{ kind: 'number', value: 4 }] });
     const r2 = finishTrack(s, { ...fin('starting'), seed: 99 });
     expect(r2.unlockedPart).toBe(UNLOCK_ORDER[1]);
