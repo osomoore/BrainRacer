@@ -5,7 +5,7 @@ import { GAMES, gameUrl, goToGame, lastGame, type GameId } from '../../shared/hu
 import { ensureProfiles } from '../../shared/profiles';
 import { familySync } from '../../shared/sync/runtime';
 import { createMenuInput } from '../../shared/input/menuInput';
-import { moveSelection, shouldForward } from './logic';
+import { moveFocus, shouldForward, type LauncherFocus } from './logic';
 
 ensureProfiles();
 
@@ -96,12 +96,11 @@ h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140
 .prompt{position:absolute;top:935px;width:560px;text-align:center;font:bold 64px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:24px}
 .badge{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:#2ecc40;
   border:5px solid #fff;font:900 56px "Arial Black",Arial,sans-serif;color:#fff}
-.build-info{position:absolute;right:24px;bottom:20px;z-index:5;width:56px;height:56px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
-  background:rgba(20,33,61,.5);border:3px solid rgba(255,255,255,.45);color:#fff;opacity:.5;
-  font:900 32px Georgia,"Times New Roman",serif;transition:opacity .15s}
-.build-info:hover,.build-info[aria-expanded="true"]{opacity:.95}
-.build-popup{position:absolute;right:24px;bottom:92px;z-index:6;max-width:720px;padding:18px 64px 18px 28px;border-radius:24px;
+.launcher-btns{position:absolute;right:24px;bottom:6px;z-index:5;display:flex;gap:16px}
+.lbtn{height:52px;padding:0 28px;border-radius:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  user-select:none;background:#14213d;border:4px solid #5b6fa8;color:#fff;font:bold 40px Arial,"Segoe UI",sans-serif;white-space:nowrap}
+.lbtn.sel{border-color:#ffd43b;box-shadow:0 0 0 6px rgba(255,212,59,.45)}
+.build-popup{position:absolute;right:24px;bottom:76px;z-index:6;max-width:720px;padding:18px 64px 18px 28px;border-radius:24px;
   background:#14213d;border:4px solid #5b6fa8;box-shadow:0 12px 0 rgba(0,0,0,.35);color:#fff}
 .build-popup[hidden]{display:none}
 .build-popup .build-stamp{font:bold 32px/1.3 Arial,"Segoe UI",sans-serif;color:#fff}
@@ -119,7 +118,7 @@ function start(): void {
   stage.innerHTML = '<h1>Pick a game!</h1>';
   app.appendChild(stage);
 
-  let sel = 0;
+  let focus: LauncherFocus = { zone: 'tiles', tile: 0, button: 0 };
   // Tiles share the 1920 px row: 3 tiles = the original 560 px layout; more tiles shrink to fit.
   const margin = 70, gap = 50;
   const tileW = Math.min(560, Math.floor((1920 - 2 * margin - gap * (GAMES.length - 1)) / GAMES.length));
@@ -133,7 +132,7 @@ function start(): void {
     el.style.width = `${tileW}px`;
     el.innerHTML = `${ART[g.id]}<div class="name">${g.title}</div>${g.ready ? '' : '<div class="ribbon">Coming soon</div>'}${g.beta ? '<div class="ribbon beta">BETA</div>' : ''}`;
     el.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    el.addEventListener('click', () => { sel = i; render(); goToGame(g.id); });
+    el.addEventListener('click', () => { focus = { ...focus, zone: 'tiles', tile: i }; render(); goToGame(g.id); });
     stage.appendChild(el);
     return el;
   });
@@ -141,15 +140,22 @@ function start(): void {
   prompt.className = 'prompt';
   prompt.innerHTML = '<span class="badge">A</span><span>Play</span>';
   stage.appendChild(prompt);
-  // Build info: a low-contrast "i" button that only a pointer can open (keyboard/pad keep the tiles).
+  // Bottom-right buttons, reachable with the pad (down from the tiles) or the pointer.
+  const btnRow = document.createElement('div');
+  btnRow.className = 'launcher-btns';
+  stage.appendChild(btnRow);
   const info = document.createElement('div');
-  info.className = 'build-info';
+  info.className = 'lbtn';
   info.setAttribute('role', 'button');
-  info.setAttribute('aria-label', 'Build info');
   info.setAttribute('aria-expanded', 'false');
-  info.tabIndex = -1;
-  info.textContent = 'i';
-  stage.appendChild(info);
+  info.textContent = 'Build info';
+  btnRow.appendChild(info);
+  const reloadBtn = document.createElement('div');
+  reloadBtn.className = 'lbtn';
+  reloadBtn.setAttribute('role', 'button');
+  reloadBtn.textContent = 'Reload';
+  btnRow.appendChild(reloadBtn);
+  const buttons = [info, reloadBtn];
   const popup = document.createElement('div');
   popup.className = 'build-popup';
   popup.hidden = true;
@@ -163,12 +169,32 @@ function start(): void {
     popup.hidden = !open;
     info.setAttribute('aria-expanded', String(open));
   };
-  info.addEventListener('click', () => setInfoOpen(popup.hidden));
+  // Reload: drop service workers and caches only; localStorage/IndexedDB (profiles, saves) stay.
+  const reloadFresh = async (): Promise<void> => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch { /* ignore: best effort */ }
+    try {
+      if (typeof caches !== 'undefined') {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch { /* ignore: best effort */ }
+    location.reload();
+  };
+  const pressButton = (i: number): void => {
+    if (i === 0) setInfoOpen(popup.hidden);
+    else void reloadFresh();
+  };
+  buttons.forEach((b, i) => b.addEventListener('click', () => { focus = { ...focus, zone: 'buttons', button: i }; render(); pressButton(i); }));
   popup.querySelector('.build-close')?.addEventListener('click', () => setInfoOpen(false));
   document.addEventListener('pointerdown', (e) => {
     if (popup.hidden) return;
     const t = e.target as Node | null;
-    if (t && (popup.contains(t) || info.contains(t))) return;
+    if (t && (popup.contains(t) || btnRow.contains(t))) return;
     setInfoOpen(false);
   });
   document.addEventListener('keydown', (e) => {
@@ -176,10 +202,11 @@ function start(): void {
   });
 
   const last = lastGame() ?? 'racer';
-  sel = Math.max(0, GAMES.findIndex((g) => g.id === last));
+  focus = { ...focus, tile: Math.max(0, GAMES.findIndex((g) => g.id === last)) };
   function render(): void {
-    tiles.forEach((t, i) => t.classList.toggle('sel', i === sel));
-    prompt.style.left = `${xs[sel] ?? 70}px`;
+    tiles.forEach((t, i) => t.classList.toggle('sel', focus.zone === 'tiles' && i === focus.tile));
+    buttons.forEach((b, i) => b.classList.toggle('sel', focus.zone === 'buttons' && i === focus.button));
+    prompt.style.left = `${xs[focus.tile] ?? 70}px`;
     prompt.style.width = `${tileW}px`;
   }
   render();
@@ -194,8 +221,11 @@ function start(): void {
   const input = createMenuInput();
   const loop = () => {
     for (const a of input.poll()) {
-      if (a === 'confirm') { goToGame(GAMES[sel].id); return; }
-      sel = moveSelection(sel, a, GAMES.length);
+      // With the build popup open, confirm or back only closes it.
+      if (!popup.hidden && (a === 'confirm' || a === 'back')) { setInfoOpen(false); continue; }
+      if (a === 'confirm' && focus.zone === 'tiles') { goToGame(GAMES[focus.tile].id); return; }
+      if (a === 'confirm') { pressButton(focus.button); continue; }
+      focus = moveFocus(focus, a, GAMES.length, buttons.length);
     }
     render();
     requestAnimationFrame(loop);
