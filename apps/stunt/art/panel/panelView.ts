@@ -72,6 +72,7 @@ class PanelViewImpl implements PanelView {
   private endX = 0;
   private running = false;
   private arrowP = 0;
+  private arrowKey = '';
   private mathIdx: [number, number] = [-1, -1];
   private focus: 'opening' | 'ramp' | 'none' = 'none';
   private target: number;
@@ -301,6 +302,10 @@ class PanelViewImpl implements PanelView {
     if (!idx.length) return;
     const a = g.segments[idx[0]], b = g.segments[idx[idx.length - 1]];
     if (Math.abs(b.h1 - a.h0) < 1e-6) return;
+    // Live-ramp panels (operand/operator asks): a changed answer makes the grown arrow stale, so it starts over.
+    const key = `${this.yOf(a.h0).toFixed(1)}|${this.yOf(b.h1).toFixed(1)}|${this.rampText}`;
+    if (this.panel.problem.ask !== 'result' && this.arrowKey && key !== this.arrowKey) this.arrowP = 0;
+    this.arrowKey = key;
     this.arrow = new ArrowArt(this.scene, (a.x0 + b.x1) / 2, this.yOf(a.h0), this.yOf(b.h1), this.rampText);
     this.arrow.setZoom(this.zoom);
     this.arrow.setProgress(this.arrowP);
