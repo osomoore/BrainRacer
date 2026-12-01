@@ -64,3 +64,26 @@ the kid can check the answer against the ground at the gate instead of the numbe
 - Free panels the car has passed (keep the current panel, the one before it and the next one built); rebuild them on
   demand for Run all / Replay without a visible hitch where possible.
 - Report before/after canvas-texture memory for one 1P and one 2P track (using the SB-B readout numbers or the same sum).
+
+## SB-E: fast track generation (no physics in the fit search)
+Measured (PC, Advanced): `generateTrack` median 20 ms, worst 370 ms; planning the 5 final panels from scratch only
+13-30 ms. The cost is `fitPanel` (generator.ts): every candidate runs `panelGeometry` -> `planLayout`, which simulates the
+whole panel for every possible answer (operand asks: ~20) for up to 14 rounds. The box is ~10x slower than the PC.
+- Landing table: the extra flat each piece needs after it (its landing overhang: the car is back on its wheels and has
+  rolled `recoverPx`) is a property of the piece, not the panel: kick zones set the launch speed, so a piece's flight
+  does not depend on what came before. Compute it once per piece (each feature; each math style per height delta,
+  and the gate) by simulating that piece alone on flat ground, using the worst case over the entry speeds the car can
+  arrive with where the piece is speed-dependent. Memoize it in a module-level table (lazy, per unitPx), not per
+  panel.
+- `planLayout` uses the table (spacer after a piece = its overhang), with no iterative whole-panel simulation rounds.
+  Live-ramp panels take the max over every possible delta from the table. Walls still never move while the answer
+  changes.
+- `fitPanel` checks width with the same arithmetic (`buildGeometry` with the table layout), with no `simulate` calls per
+  candidate, so what the generator accepts is exactly what play builds.
+- Keep: same panel fit target (SB-D test), every landing test (cars landed `recoverPx` before every next piece and the
+  gate kicker, for every answer), SB-A gate pits.
+- Done: `generateTrack` makes no `simulate` calls once the table is warm (test with a counter or spy, not a timing
+  assert). Report generate/plan timings (median and worst over 200 seeds per level) before and after.
+- Files: `apps/stunt/logic/geometry.ts`, `logic/generator.ts`, `logic/features.ts` / `logic/styles.ts` (only to expose
+  per-piece data), `logic/run.ts` only if needed, `config.ts` (STUNT_GEOM only), tests. Do not touch art or play files
+  (SB-C is editing them).
