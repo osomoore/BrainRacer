@@ -5,7 +5,7 @@ import { DEPTH, type BuildBackdrop } from '../../core/runtime';
 import { stuntTexture } from '../paint/painted';
 import { FAR_SIZE, PROP_SIZE, SKY_TILED } from '../paint/drawThemes';
 import { K } from '../textures';
-import { mulberry32 } from './geom';
+import { mulberry32, tiledRect } from './geom';
 
 const PROP_ALPHA = 0.55;
 /** Props live on a global grid of CELL x CELL world cells, seeded by (theme, cell): adjacent panels join with no seam and no doubles. */
@@ -31,9 +31,12 @@ export const buildBackdrop: BuildBackdrop = (scene, theme, geom, _seed) => {
   // Sky and far band span beyond both walls and are world-anchored (tile phase from world x), so neighbours overlap invisibly.
   const skyKey = stuntTexture(scene, K.sky[theme]);
   if (SKY_TILED[theme]) {
-    const sky = scene.add.tileSprite(x0, yTop, w, h, skyKey).setOrigin(0, 0).setDepth(DEPTH.backdrop);
-    sky.tilePositionX = x0; sky.tilePositionY = yTop;
-    objs.push(sky);
+    // World-aligned tile images, edge pieces cropped (a tile sprite would allocate one canvas as big as the whole backdrop).
+    const frame = scene.textures.getFrame(skyKey);
+    for (const tile of tiledRect(x0, yTop, w, h, frame.width, frame.height)) {
+      const img = scene.add.image(tile.x - tile.u, tile.y - tile.v, skyKey).setOrigin(0, 0).setDepth(DEPTH.backdrop);
+      objs.push(img.setCrop(tile.u, tile.v, tile.w, tile.h));
+    }
   } else objs.push(scene.add.image(x0, yTop, skyKey).setOrigin(0, 0).setDisplaySize(w, h).setDepth(DEPTH.backdrop));
 
   // The far band is a row of world-aligned images (a tile sprite would allocate one canvas as wide as the whole backdrop).

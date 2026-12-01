@@ -355,16 +355,17 @@ class PanelViewImpl implements PanelView {
     // Live ramps (operator / operand asks) only; a huge Freestyle climb needs none and would not fit a texture.
     if (w > STUNT_ART.canvasMaxPx || h > STUNT_ART.canvasMaxPx) { this.rampGlowKey = ''; return; }
     this.rampGlowKey = `stunt:rglow:${this.id}:${Math.round(h)}:${Math.round(w)}`;
-    const tex = this.scene.textures.createCanvas(this.rampGlowKey, Math.ceil(w), Math.ceil(h));
+    const tex = this.scene.textures.createCanvas(this.rampGlowKey, Math.ceil(w / 2), Math.ceil(h / 2));
     if (!tex) return;
     const c = tex.getContext();
+    c.scale(0.5, 0.5); // baked at half resolution, shown 2x (blur is in device px, so it is halved too)
     c.translate(-x, -y);
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y + A.stripThick / 2) : c.moveTo(p.x, p.y + A.stripThick / 2)));
-    c.shadowColor = A.col.glow; c.shadowBlur = 24; c.lineWidth = 44; c.strokeStyle = 'rgba(255,241,118,0.55)'; c.stroke();
+    c.shadowColor = A.col.glow; c.shadowBlur = 12; c.lineWidth = 44; c.strokeStyle = 'rgba(255,241,118,0.55)'; c.stroke();
     c.shadowBlur = 0; c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.stroke();
     tex.refresh();
-    this.rampGlow = this.scene.add.image(x, y, this.rampGlowKey).setOrigin(0, 0).setDepth(DEPTH.ground + 2).setAlpha(0);
+    this.rampGlow = this.scene.add.image(x, y, this.rampGlowKey).setOrigin(0, 0).setScale(2).setDepth(DEPTH.ground + 2).setAlpha(0);
   }
 
   setFocus(target: 'opening' | 'ramp' | 'none'): void {
