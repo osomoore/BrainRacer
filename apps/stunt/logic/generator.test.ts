@@ -200,3 +200,12 @@ describe('generateTrack', () => {
     }
   });
 });
+
+describe('trick pool', () => {
+  it('a one-trick track never repeats a trick', () => {
+    for (const level of LEVEL_IDS) for (let seed = 1; seed <= 100; seed++) {
+      const used = generateTrack(seed, level).panels.map((p) => p.features[0]);
+      expect(new Set(used).size).toBe(used.length);
+    }
+  });
+});

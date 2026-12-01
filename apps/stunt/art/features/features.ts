@@ -260,4 +260,4 @@ const kicker: BuildFeature = (scene, seg, geom, seed) => {
   };
 };
 
-export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce, bumps, kicker };
+export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce, bumps, kicker, flip: kicker, wire: hillOrDip(false) };

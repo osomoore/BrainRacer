@@ -26,7 +26,11 @@ export interface FeatureShape {
   /** Slow zone [x0, x1] with a cruise factor. */
   slow?: { x0: number; x1: number; factor: number };
   /** Sunken pool (water/mud): the ground dips to `floorY`; the art fills it to `surfaceY`. */
-  pool?: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud' };
+  pool?: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud'; entryX: number };
+  /** Flip ramp: takeoff lip and touchdown x (the car does one backflip between them). */
+  flip?: { lipX: number; landX: number };
+  /** Wire: posts' feet at x0 / x1, dip depth (px), post-top anchor points. */
+  wire?: { x0: number; x1: number; baseY: number; depth: number; postL: Pt; postR: Pt };
 }
 
 export interface FeatureGeom {
@@ -75,7 +79,7 @@ function pool(id: 'water' | 'mud'): FeatureGeom {
       return {
         pts, gaps: [],
         slow: { x0: a, x1: b, factor: G.drag[id] ?? 1 },
-        pool: { x0: a, x1: b, surfaceY: baseY, floorY: baseY + d, kind: id },
+        pool: { x0: a, x1: b, surfaceY: baseY, floorY: baseY + d, kind: id, entryX: a + G.poolEdge * G.splashEntryFrac },
       };
     },
   };
@@ -202,6 +206,26 @@ function bounce(): FeatureGeom {
   };
 }
 
+/** Wire dip profile: 0 at the posts, 1 at mid-span, smooth (zero slope at both ends). u = 0..1 along the span. */
+export const wireDip = (u: number): number => 0.5 * (1 - Math.cos(2 * Math.PI * Math.min(1, Math.max(0, u))));
+
+/** Wire: the track dips under a cable strung between two posts; the car's path IS the dip (deepest mid-span). */
+function wire(): FeatureGeom {
+  const length = G.featureLen.wire;
+  return {
+    length,
+    shape(x0, baseY, unitPx = STUNT.unitPx) {
+      const a = x0 + G.wireLead, b = x0 + length - G.wireLead, depth = G.wireDepthUnits * unitPx;
+      const top = baseY - G.wirePostUnits * unitPx;
+      const dipPts = Array.from({ length: 41 }, (_, i) => ({ x: a + ((b - a) * i) / 40, y: baseY + depth * wireDip(i / 40) }));
+      return {
+        pts: [{ x: x0, y: baseY }, ...dipPts, { x: x0 + length, y: baseY }], gaps: [],
+        wire: { x0: a, x1: b, baseY, depth, postL: { x: a, y: top }, postR: { x: b, y: top } },
+      };
+    },
+  };
+}
+
 export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   loop: loop(),
   hoops: launchFeature(G.hoopKicker, G.hoopKickerUnits, G.hoopSpeed, 0.8, false, 0, (l, _baseY, unitPx) => {
@@ -221,4 +245,6 @@ export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   dip: dip(),
   gap: launchFeature(G.gapKicker, G.gapKickerUnits, G.gapSpeed, 0.8, true),
   bounce: bounce(),
+  flip: launchFeature(G.flipKick, G.flipUnits, G.flipSpeed, 0.8, false, G.flipPop, (l) => ({ flip: { lipX: l.lipX, landX: l.landX } })),
+  wire: wire(),
 };

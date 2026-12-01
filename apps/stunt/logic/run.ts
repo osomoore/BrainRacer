@@ -75,6 +75,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   // The geometry includes the pit and touchdown curve. Extend the far bank for the finish roll.
   const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: plane + 1600, y: exitY }] : []);
   const { loops, pads, kicks, slows } = geom.stunts;
+  const flips = geom.stunts.flips ?? [];
   const boosts = geom.stunts.boosts ?? [];
 
   const segAt = (x: number): number => {
@@ -137,9 +138,12 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   /** Drive once around a loop (scripted: the ring is not part of the ground polyline). */
   const rideLoop = (lp: { x: number; y: number; r: number }): void => {
     const v = Math.max(car.speed, G.loopMinSpeed);
-    const total = (2 * Math.PI * lp.r) / v;
-    for (let tau = dt; tau <= total + 1e-9; tau += dt) {
-      const phi = (tau / total) * 2 * Math.PI;
+    // Energy based: speed follows the height above the loop's bottom (slow at the top, fast again coming down).
+    const slow = 1 - G.loopTopFrac * G.loopTopFrac;
+    let phi = 0;
+    while (phi < 2 * Math.PI) {
+      const hFrac = (1 - Math.cos(phi)) / 2; // 0 at the bottom, 1 at the top
+      phi = Math.min(2 * Math.PI, phi + ((v * Math.sqrt(1 - slow * hFrac)) / lp.r) * dt);
       car.x = lp.x + lp.r * Math.sin(phi);
       car.y = lp.y - lp.r * (1 - Math.cos(phi));
       car.angle = -phi;
@@ -293,6 +297,19 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
     const inside = samples.filter((p) => p.x >= s.x0 && p.x <= s.x1);
     if (inside.length) featureTimes.push({ segment: i, feature: s.feature, enter: inside[0].t, leave: inside[inside.length - 1].t });
   });
+
+  // Flip ramps: one backflip between takeoff and touchdown (extra `spin`, the real angle is untouched).
+  for (const f of flips) {
+    const i0 = samples.findIndex((p) => p.airborne && p.x >= f.lipX - 1e-6);
+    if (i0 < 0) continue;
+    let i1 = samples.findIndex((p, i) => i > i0 && (!p.airborne || p.land !== undefined));
+    if (i1 < 0) i1 = samples.length - 1;
+    const t0 = samples[i0].t, span = Math.max(1e-6, samples[i1].t - t0);
+    for (let i = i0; i < samples.length; i++) {
+      const u = Math.min(1, Math.max(0, ((samples[i].t - t0) / span - 0.08) / 0.84));
+      samples[i] = { ...samples[i], spin: -2 * Math.PI * u * u * (3 - 2 * u) };
+    }
+  }
 
   // Unwrap rotation so it stays continuous (a loop leaves the car at -2π, not 0).
   let turn = 0;

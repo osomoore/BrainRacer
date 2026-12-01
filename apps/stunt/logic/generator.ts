@@ -47,14 +47,14 @@ function feasibility(spec: LevelSpec, panels: number): boolean[][] {
   return can;
 }
 
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 function pickAsk(spec: LevelSpec, rng: Rng): AskKind {
   const kinds = (Object.keys(spec.asks) as AskKind[]).filter((k) => (spec.asks[k] ?? 0) > 0);
   if (kinds.length === 0) return 'result';
   return rng.weighted(kinds, kinds.map((k) => spec.asks[k] ?? 0));
-}
-
-function sameList(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
 /** Transition style from the height change: every math transition is a jumped gap (cannon for the big climbs). */
@@ -66,7 +66,7 @@ export function pickStyle(d: number, rng: Rng): StyleId {
 }
 
 /** Keep a seeded panel if it fits. Try compact alternatives using the same landing planner as play. */
-function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[], previous: readonly FeatureId[], spec: LevelSpec): Panel {
+function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[], used: ReadonlySet<FeatureId>, spec: LevelSpec): Panel {
   const at = { originX: 0, groundY: 0, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
   const limit = splitAimWidth();
   const { eq } = panel.problem;
@@ -76,7 +76,9 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
   };
   if (fits(panel)) return panel;
 
-  const tricks = featureOrder.filter((feature) => feature !== previous[0]);
+  // A track never repeats a trick (unless the pool is used up).
+  const fresh = featureOrder.filter((feature) => !used.has(feature));
+  const tricks = fresh.length > 0 ? fresh : featureOrder;
 
   const layouts = alternatives.flatMap(({ op, operand, result }) => {
     const d = result - eq.start;
@@ -114,6 +116,7 @@ export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: nu
   const panels: Panel[] = [];
   let prevCand: Cand | null = null;
   const ops: Op[] = [];
+  const usedTricks = new Set<FeatureId>();
   let prevFeatures: readonly FeatureId[] = [];
 
   for (let i = 0; i < spec.panels; i++) {
@@ -147,8 +150,10 @@ export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: nu
     // --- tricks: distinct inside the panel, never the same list as the previous panel
     let features: FeatureId[] = [];
     let featureOrder: FeatureId[] = [];
+    // Unused tricks first (a track never repeats a trick while the pool lasts), never the same list as the previous panel.
     for (let attempt = 0; attempt < 20; attempt++) {
-      featureOrder = rng.shuffle([...spec.featurePool]);
+      const shuffled = rng.shuffle([...spec.featurePool]);
+      featureOrder = [...shuffled.filter((f) => !usedTricks.has(f)), ...shuffled.filter((f) => usedTricks.has(f))];
       features = featureOrder.slice(0, tricks);
       if (!sameList(features, prevFeatures)) break;
     }
@@ -162,9 +167,10 @@ export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: nu
       ...pool.filter((p) => p !== c && p.op === op).sort(compactFirst),
       ...pool.filter((p) => p.op !== op).sort(compactFirst),
       ...feasible.filter((p) => !pool.includes(p)).sort(compactFirst),
-    ], featureOrder, prevFeatures, spec) : panel;
+    ], featureOrder, usedTricks, spec) : panel;
     panels.push(fitted);
     prevCand = fitted.problem.eq;
+    fitted.features.forEach((f) => usedTricks.add(f));
     prevFeatures = fitted.features;
     ops.push(prevCand.op);
     h = prevCand.result;
