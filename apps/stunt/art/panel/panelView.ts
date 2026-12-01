@@ -270,7 +270,7 @@ class PanelViewImpl implements PanelView {
 
   /** Optional hook: the play scene feeds every run sample here (any segment) for landing confetti, dust, speed lines and the bounce pad. */
   carAt(s: PathSample): void {
-    if (s.t < this.lastCarT - 1e-6) { this.streakCool = 0; this.arrowP = 0; }
+    if (s.t < this.lastCarT - 1e-6) this.streakCool = 0;
     this.lastCarT = s.t;
     if (!this.running) { this.running = true; this.applyAlpha(); }
     // The arrow grows behind the car through the math transition and stays once it is across.
@@ -340,8 +340,8 @@ class PanelViewImpl implements PanelView {
   setFocus(target: 'opening' | 'ramp' | 'none'): void {
     this.focus = target;
     if (target !== 'none') {
-      // Aiming again: the arrow is not shown before a run (the equation at the bottom shows the problem).
-      this.running = false; this.arrowP = 0; this.arrow?.setProgress(0);
+      // Aiming again: an arrow that already grew stays (it only fades when another panel becomes active).
+      this.running = false;
       this.applyAlpha();
     }
   }

@@ -13,6 +13,8 @@ const A = STUNT_ART;
 type Dir = '+' | '-';
 const SHAFT_KEY: Record<Dir, string> = { '+': 'stunt:arrow:shaft+', '-': 'stunt:arrow:shaft-' };
 const HEAD_KEY: Record<Dir, string> = { '+': 'stunt:arrow:head+', '-': 'stunt:arrow:head-' };
+/** Always in front of the course (feature fx included), below the HUD (separate camera). */
+const ARROW_DEPTH = DEPTH.fx + 5;
 const CAP = 20;                                       // shaft nine-slice end caps (px of texture)
 
 /** Bake the shared shaft / head textures for one colour (once per scene). */
@@ -57,7 +59,7 @@ export class ArrowArt {
   constructor(scene: Phaser.Scene, private x: number, private yFrom: number, private yTo: number, label: string) {
     this.dir = yTo <= yFrom ? '+' : '-';
     bake(scene, this.dir);
-    const up = this.dir === '+', d = DEPTH.scenery + 4;
+    const up = this.dir === '+', d = ARROW_DEPTH;
     this.shaft = scene.add.nineslice(x, yFrom, SHAFT_KEY[this.dir], undefined, A.arrow.shaftW, CAP * 2, 0, 0, CAP, CAP).setOrigin(0.5, up ? 1 : 0).setDepth(d);
     this.head = scene.add.image(x, yFrom, HEAD_KEY[this.dir]).setOrigin(0.5, up ? 0 : 1).setFlipY(!up).setDepth(d);
     this.text = scene.add.text(x, yFrom, mathText(label), {
@@ -82,12 +84,14 @@ export class ArrowArt {
     const shown = this.p > 0.001 && this.alpha > 0.01;
     for (const o of [this.shaft, this.head, this.text]) o.setVisible(shown).setAlpha(this.alpha);
     if (!shown) return;
-    const sgn = this.dir === '+' ? -1 : 1, total = Math.abs(this.yTo - this.yFrom), len = total * this.p;
-    const headFull = Math.min(A.arrow.headH, Math.max(40, total * 0.45)), headH = Math.min(headFull, len);
+    const sgn = this.dir === '+' ? -1 : 1, raw = Math.abs(this.yTo - this.yFrom);
+    // The body keeps room for the numeral even for one unit; larger operands keep length = operand.
+    const headFull = Math.min(A.arrow.headH, Math.max(A.arrow.headMin, raw * 0.45));
+    const total = Math.max(raw, A.arrow.shaftMin + headFull), len = total * this.p, headH = Math.min(headFull, len);
     const headW = headH * A.arrow.headW / A.arrow.headH, shaftLen = Math.max(0, len - headH);
     this.head.setDisplaySize(headW, headH).setPosition(this.x, this.yFrom + sgn * len);
     this.shaft.setVisible(shown && shaftLen > 1).setSize(A.arrow.shaftW, Math.max(2, shaftLen));
-    this.text.setScale(this.textScale).setPosition(this.x, this.yFrom + sgn * (shaftLen > 90 ? shaftLen / 2 : len / 2)).setVisible(shown && this.p > 0.5);
+    this.text.setScale(this.textScale).setPosition(this.x, this.yFrom + sgn * (shaftLen > A.arrow.shaftMin * 0.7 ? shaftLen / 2 : len / 2)).setVisible(shown && this.p > 0.5);
   }
 
   destroy(): void { this.shaft.destroy(); this.head.destroy(); this.text.destroy(); }
