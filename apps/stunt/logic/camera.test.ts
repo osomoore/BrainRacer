@@ -38,6 +38,18 @@ describe('camera', () => {
       expect(bottom).toBeGreaterThanOrEqual(g.groundY - r * g.unitPx + bandPx - 1);
     }
   });
+  it('keeps the opening and the lowest ground above the bottom equation strip band', () => {
+    const pane = { w: 1920, h: 1080 };
+    for (const [s, r] of [[4, 15], [16, 3], [10, 10], [1, 19]]) {
+      const g = build(s, r);
+      const f = frameAim(g, [], pane);
+      const bottom = f.centerY + pane.h / f.zoom / 2;
+      const stripPx = STUNT_CAMERA.stripUnits * (pane.h / f.zoom / STUNT_CAMERA.unitsPerScreen);
+      const lowest = Math.max(...g.ground.top.map((p) => p.y));
+      expect(lowest).toBeLessThanOrEqual(bottom - stripPx + 1);
+      expect(g.groundY - r * g.unitPx).toBeLessThanOrEqual(bottom - stripPx + 1);
+    }
+  });
   it('panels are short enough to fit one 1P screen at about 24 units per screen height', () => {
     const pane = { w: 1920, h: 1080 };
     let fit = 0, n = 0;
