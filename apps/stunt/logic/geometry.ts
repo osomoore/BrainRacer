@@ -95,7 +95,7 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
 function trackGround() {
   const top: Pt[] = [];
   const gaps: [number, number][] = [];
-  const stunts: Required<StuntBits> = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [], boosts: [] };
+  const stunts: Required<StuntBits> = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [], boosts: [], flips: [], wires: [] };
   const push = (p: Pt): void => {
     const last = top[top.length - 1];
     if (!last || last.x !== p.x || last.y !== p.y) top.push(p);
@@ -128,6 +128,8 @@ function addFeature(track: TrackGround, segment: number, feature: FeatureId, x: 
   if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
   if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
   for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
+  if (sh.flip) stunts.flips.push({ ...sh.flip, segment });
+  if (sh.wire) stunts.wires.push({ ...sh.wire, segment });
 }
 
 function gateHandover(plane: number, y: number, gs: GateShape): CarState {

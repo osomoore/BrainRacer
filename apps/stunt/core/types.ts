@@ -79,8 +79,12 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
  */
 export type StyleId = 'curve' | 'jump' | 'booster' | 'bouncer' | 'gatejump' | 'stairs' | 'ramp';
 
-/** Math-neutral stunt feature registry key (logic/features.ts). */
-export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker';
+/**
+ * Math-neutral stunt feature registry key (logic/features.ts). The trick POOL (config STUNT_LEVELS) is loop, hoops, hill,
+ * bounce, water (Splash; art may dress it as mud on some themes), flip, wire. snow, mud, dip, gap, bumps and kicker stay
+ * as registry ids for dev scenes and tests only; the generator never picks them.
+ */
+export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker' | 'flip' | 'wire';
 
 /** Backdrop theme (art only). */
 export type ThemeId = 'toyroom' | 'desert' | 'snowpeak' | 'beach' | 'night';
@@ -151,7 +155,22 @@ export interface StuntBits {
   hoops: { x: number; y: number; segment: number }[];
   slows: { x0: number; x1: number; factor: number; segment: number }[];
   /** Sunken water / mud pools: the ground dips to the pool floor; the art fills it up to `surfaceY` in front of the car. */
-  pools: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud'; segment: number }[];
+  pools: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud';
+    /** World x where the car's front meets the water (the drop-in edge): trigger the really big splash when the car crosses it. */
+    entryX?: number; segment: number }[];
+  /**
+   * Flip ramps: the car leaves the lip at `lipX` and does ONE backflip before touching down (see PathSample.spin).
+   * `landX` is where it touches down.
+   */
+  flips?: { lipX: number; landX: number; segment: number }[];
+  /**
+   * Wire tricks: a cable strung between two posts over a dip. The ground (so the car's path) dips smoothly, deepest at
+   * mid-span: car y = baseY + depth * wireDip(u), u = (x - x0) / (x1 - x0) (logic/features.ts). The art draws the cable
+   * as two straight spans from the post tops (`postL`, `postR`, world px, the cable's anchor points) to the car's
+   * current wheels, so the sag point travels with the car; `depth` (px) is the deepest sag, `x0`/`x1` the span between
+   * the posts' feet.
+   */
+  wires?: { x0: number; x1: number; baseY: number; depth: number; postL: Pt; postR: Pt; segment: number }[];
 }
 
 /** Everything the art needs to draw one panel. Built by logic/geometry.ts `panelGeometry`. */
@@ -195,6 +214,13 @@ export interface PathSample {
   /** Car body rotation (rad, 0 = facing +x level; loop goes through 2π). */
   angle: number;
   airborne: boolean;
+  /**
+   * Flip ramp only: EXTRA body rotation (rad, <= 0 = backflip, nose up and back) to ADD to `angle` when drawing. It eases
+   * from 0 at takeoff to exactly -2*PI at touchdown and then stays -2*PI on every later sample of the run (visually the
+   * same as 0, and safe to interpolate between samples); absent (0) before takeoff and on every other trick.
+   * Pass/fail never reads it.
+   */
+  spin?: number;
   /** Landing this sample: impact strength 0..1 (squash, dust, bounce sound). */
   land?: number;
   /** Index into geometry.segments. */

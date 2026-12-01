@@ -10,7 +10,7 @@ export function mkPanel(index: number, start: number, result: number, style: Sty
   };
 }
 
-export const ALL: FeatureId[] = ['loop', 'snow', 'water', 'hoops', 'mud', 'hill', 'dip', 'gap', 'bounce', 'bumps', 'kicker'];
+export const ALL: FeatureId[] = ['loop', 'snow', 'water', 'hoops', 'mud', 'hill', 'dip', 'gap', 'bounce', 'bumps', 'kicker', 'flip', 'wire'];
 export const STYLES: StyleId[] = ['curve', 'jump', 'booster', 'bouncer'];
 const CASES: [number, number][] = [[5, 5], [5, 7], [4, 13], [12, 4], [17, 18], [2, 19], [20, 11]];
 

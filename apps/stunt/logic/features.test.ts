@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT, STUNT_GEOM } from '../config';
 import type { FeatureId, PathSample } from '../core/types';
-import { FEATURE_GEOM } from './features';
+import { FEATURE_GEOM, wireDip } from './features';
 import { panelGeometry } from './geometry';
 import { mkPanel } from './panelFixtures';
 import { simulate } from './run';
@@ -75,4 +75,48 @@ describe('stunt features', () => {
       }
     });
   }
+});
+
+describe('round 3 tricks', () => {
+  const at = { originX: 0, groundY: 0, maxHeight: 10 };
+  const run = (id: FeatureId) => {
+    const geom = panelGeometry(mkPanel(0, 5, 5, 'curve', [id]), 0, at);
+    return { geom, plan: simulate(geom, { pass: true, opening: 5, arrival: 5, rampDelta: 0 }) };
+  };
+  it('flip ramp: one full backflip in the air, level on landing', () => {
+    const { geom, plan } = run('flip');
+    expect(geom.stunts.flips).toHaveLength(1);
+    const spins = plan.samples.filter((s) => s.spin !== undefined);
+    expect(spins.length).toBeGreaterThan(5);
+    expect(Math.min(...spins.map((s) => s.spin!))).toBeCloseTo(-2 * Math.PI, 5);
+    expect(spins.every((s, i) => i === 0 || s.spin! <= spins[i - 1].spin! + 1e-9)).toBe(true);
+    const land = plan.samples.find((s) => !s.airborne && s.x > geom.stunts.flips![0].lipX && s.spin !== undefined)!;
+    expect(land.spin).toBeCloseTo(-2 * Math.PI, 5);
+  });
+  it('wire: the path dips smoothly, deepest mid-span, with post positions exposed', () => {
+    const { geom, plan } = run('wire');
+    const w = geom.stunts.wires![0];
+    expect(w.postL.y).toBeLessThan(w.baseY);
+    const mid = plan.samples.reduce((a, s) => s.x >= w.x0 && s.x <= w.x1 && s.y > a.y ? s : a, plan.samples[0]);
+    expect(mid.y - w.baseY).toBeGreaterThan(w.depth * 0.85);
+    expect(Math.abs(mid.x - (w.x0 + w.x1) / 2)).toBeLessThan((w.x1 - w.x0) * 0.2);
+    expect(wireDip(0)).toBe(0);
+    expect(wireDip(0.5)).toBe(1);
+  });
+  it('loop: slower at the top than at the bottom', () => {
+    const { geom, plan } = run('loop');
+    const lp = geom.stunts.loops[0];
+    const ring = plan.samples.filter((s) => s.x > lp.x - lp.r - 1 && s.x < lp.x + lp.r + 1 && s.y < lp.y - 5);
+    const top = ring.reduce((a, s) => s.y < a.y ? s : a, ring[0]);
+    const iT = plan.samples.indexOf(top);
+    const v = (i: number) => Math.hypot(plan.samples[i + 1].x - plan.samples[i - 1].x, plan.samples[i + 1].y - plan.samples[i - 1].y) / (plan.samples[i + 1].t - plan.samples[i - 1].t);
+    const iB = plan.samples.indexOf(ring[2]);
+    expect(v(iT)).toBeLessThan(v(iB) * 0.8);
+  });
+  it('splash: the pool exposes its entry point', () => {
+    const { geom } = run('water');
+    const p = geom.stunts.pools[0];
+    expect(p.entryX).toBeGreaterThan(p.x0);
+    expect(p.entryX).toBeLessThan(p.x1);
+  });
 });
