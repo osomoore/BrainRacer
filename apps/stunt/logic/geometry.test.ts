@@ -3,7 +3,8 @@ import { STUNT, STUNT_GEOM } from '../config';
 import { LEVEL_IDS, type Panel, type PanelGeometry } from '../core/types';
 import { FEATURE_GEOM } from './features';
 import { generateTrack } from './generator';
-import { fixedMathLen, landingTableFills, panelGeometry, planLayout, resetLandingTables, warmLandingTable } from './geometry';
+import landingJson from './landingTable.json';
+import { fixedMathLen, landingEntry, landingEntryKey, landingTableFills, landingTasks, loadLandingEntries, panelGeometry, planLayout, resetLandingTables } from './geometry';
 import { Ground } from './run';
 import { gateShape } from './styles';
 import { mkPanel, panelCases, STYLES } from './panelFixtures';
@@ -182,31 +183,36 @@ describe('live-ramp panels keep their layout', () => {
   });
 });
 
-describe('landing-table warm-up', () => {
+describe('precomputed landing table', () => {
   const seeds = [1, 2, 3, 7, 42];
   const generated = () => LEVEL_IDS.flatMap((level) => seeds.map((seed) => generateTrack(seed, level)));
   const planned = () => [...panelCases()].map((p) => planLayout(p, at));
+  const entries = landingJson.entries as Record<string, number>;
 
-  it('warming in small budgets gives the same tracks and layouts as the lazy fill', () => {
+  it('the JSON-loaded table gives the same tracks and layouts as the lazy fill, and fills nothing more', () => {
     resetLandingTables();
     const lazyTracks = JSON.stringify(generated());
     const lazyLayouts = JSON.stringify(planned());
     resetLandingTables();
-    let calls = 0;
-    while (!warmLandingTable(STUNT.unitPx, 0.5)) calls++;
-    expect(calls).toBeGreaterThan(0);
+    loadLandingEntries(STUNT.unitPx, entries);
+    const loaded = landingTableFills();
     expect(JSON.stringify(generated())).toBe(lazyTracks);
     expect(JSON.stringify(planned())).toBe(lazyLayouts);
-  }, 300_000);
+    expect(landingTableFills()).toBe(loaded);
+  }, 120_000);
 
-  it('after warm-up completes, generateTrack makes the same tracks and fills nothing more', () => {
-    resetLandingTables();
-    const lazyTracks = JSON.stringify(generated());
-    resetLandingTables();
-    while (!warmLandingTable()) { /* warm */ }
-    const warmed = landingTableFills();
-    expect(JSON.stringify(generated())).toBe(lazyTracks);
-    expect(landingTableFills()).toBe(warmed);
-    expect(warmLandingTable()).toBe(true);
-  }, 300_000);
+  it('landingTable.json has exactly the planner keys and matches a fresh computation (sampled)', () => {
+    const tasks = landingTasks(STUNT.unitPx);
+    if (landingJson.unitPx !== STUNT.unitPx || Object.keys(entries).length !== tasks.length) {
+      throw new Error(`landingTable.json has ${Object.keys(entries).length} entries for unitPx ${landingJson.unitPx}, expected ${tasks.length} for ${STUNT.unitPx}: run npm run stunt:table`);
+    }
+    tasks.forEach((task, i) => {
+      if (i % 8) return;
+      const key = landingEntryKey(task);
+      const fresh = landingEntry(task, STUNT.unitPx);
+      if (entries[key] !== fresh) {
+        throw new Error(`landingTable.json entry ${key} is ${entries[key]} but recomputes to ${fresh}: run npm run stunt:table`);
+      }
+    });
+  }, 60_000);
 });

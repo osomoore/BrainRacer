@@ -11,6 +11,7 @@ import { STUNT, STUNT_GEOM, STUNT_LEVELS } from '../config';
 import type { Answer, AskKind, CarState, FeatureId, Op, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
 import { Rng } from '../../workshop/core/rng';
 import { PROBLEM_KINDS } from './problems';
+import landingJson from './landingTable.json';
 import { simulate } from './run';
 import { FEATURE_GEOM } from './features';
 import { gateGround, gateLanding, gateShape, STYLE_GEOM, type GateShape } from './styles';
@@ -249,10 +250,9 @@ const landingTables = new Map<number, LandingTable>();
 let landingFillCount = 0;
 export function landingTableFills(): number { return landingFillCount; }
 
-/** Test hook: forget every table and warm-up so the lazy path can be compared with a warmed one. */
+/** Test hook: forget every table (the precomputed one included) so the lazy path can be compared with it. */
 export function resetLandingTables(): void {
   landingTables.clear();
-  warmIterators.clear();
   landingFillCount = 0;
 }
 
@@ -375,20 +375,23 @@ export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
   return { spacers, exitExtra, entryExtra: panel.index > 0 ? gateOverhang(table, unitPx) : 0, mathLen };
 }
 
-// ---------------------------------------------------------------- landing-table warm-up
+// ---------------------------------------------------------------- landing-table entries
+// The table for STUNT.unitPx ships precomputed in landingTable.json (regenerate: `npm run stunt:table`).
+// Anything missing from it is still filled lazily, with the same functions.
 
-type LandingTask = { kind: 'feature'; feature: FeatureId } | { kind: 'gate' } | { kind: 'math'; style: StyleId; delta: number; len: number };
+export type LandingTask = { kind: 'feature'; feature: FeatureId } | { kind: 'gate' } | { kind: 'math'; style: StyleId; delta: number; len: number };
 
-const WARM_ASKS = Object.keys(PROBLEM_KINDS) as AskKind[];
+const LANDING_ASKS = Object.keys(PROBLEM_KINDS) as AskKind[];
 
 /**
- * Every table key the planner can request, feature and gate first. Math keys come from the same `mathRequests` the
- * planner uses, over every style, every start and result height of each level and every ask kind, so the warm-up set
- * covers what generation can produce. Keys are yielded once each; a key already filled is a cache hit.
+ * Every table key the planner can request: features, the gate, then math keys from the same `mathRequests` the planner
+ * uses, over every style, start and result height of each level and every ask kind. Each key appears once.
+ * A key set that misses a request only costs a lazy fill; the guard test in geometry.test.ts checks the set.
  */
-function* warmTasks(unitPx: number): Generator<LandingTask> {
-  for (const feature of Object.keys(FEATURE_GEOM) as FeatureId[]) yield { kind: 'feature', feature };
-  yield { kind: 'gate' };
+export function landingTasks(unitPx: number): LandingTask[] {
+  const tasks: LandingTask[] = [];
+  for (const feature of Object.keys(FEATURE_GEOM) as FeatureId[]) tasks.push({ kind: 'feature', feature });
+  tasks.push({ kind: 'gate' });
   const seen = new Set<string>();
   const rng = new Rng(0);
   const styles = Object.keys(STYLE_GEOM) as StyleId[];
@@ -397,51 +400,60 @@ function* warmTasks(unitPx: number): Generator<LandingTask> {
     for (const style of styles) {
       for (let start = spec.minHeight; start <= spec.maxHeight; start++) {
         for (let result = spec.minHeight; result <= spec.maxHeight; result++) {
-          if (result === start) continue;
-          const op: Op = result > start ? '+' : '-';
+          // Equal start and result (operand 0) is not a generated question, but the planner fixtures use it.
+          const op: Op = result >= start ? '+' : '-';
           const eq = { start, op, operand: Math.abs(result - start), result };
-          for (const ask of WARM_ASKS) {
+          for (const ask of LANDING_ASKS) {
             const problem = PROBLEM_KINDS[ask].make(eq, spec, rng);
             const panel: Panel = { index: 0, problem, style, features: [], mathAt: 0, theme: spec.themes[0], seed: 0 };
             for (const req of mathRequests(panel, at)) {
               const key = `${req.style}:${req.delta}:${req.len}`;
               if (seen.has(key)) continue;
               seen.add(key);
-              yield { kind: 'math', ...req };
+              tasks.push({ kind: 'math', ...req });
             }
           }
         }
       }
     }
   }
+  return tasks;
 }
 
-const warmIterators = new Map<number, Iterator<LandingTask> | null>();
+/** Stable name of a table entry in landingTable.json. */
+export function landingEntryKey(task: LandingTask): string {
+  if (task.kind === 'feature') return `feature:${task.feature}`;
+  if (task.kind === 'gate') return 'gate';
+  return `math:${task.style}:${task.delta}:${task.len}`;
+}
 
-/**
- * Fills the landing table for `unitPx` in slices: each call computes entries until `budgetMs` is used (at least one
- * entry per call) and returns true once every warm key is filled. Filled entries are the same ones the lazy path
- * computes, so generation is identical whether or not the table was warmed.
- */
-export function warmLandingTable(unitPx = STUNT.unitPx, budgetMs = 8): boolean {
-  let it = warmIterators.get(unitPx);
-  if (it === null) return true;
-  if (it === undefined) {
-    it = warmTasks(unitPx);
-    warmIterators.set(unitPx, it);
-  }
+function computeTask(table: LandingTable, task: LandingTask, unitPx: number): number {
+  if (task.kind === 'feature') return featureOverhang(table, task.feature, unitPx);
+  if (task.kind === 'gate') return gateOverhang(table, unitPx);
+  return mathOverhang(table, task.style, task.delta, unitPx, task.len);
+}
+
+/** One entry computed from scratch (no cache involved). */
+export function landingEntry(task: LandingTask, unitPx: number): number {
+  return computeTask({ features: new Map(), math: new Map() }, task, unitPx);
+}
+
+/** The complete table for `unitPx`, computed from scratch, keyed by `landingEntryKey`. Used by the generator script. */
+export function computeLandingEntries(unitPx: number): Record<string, number> {
+  const table: LandingTable = { features: new Map(), math: new Map() };
+  const out: Record<string, number> = {};
+  for (const task of landingTasks(unitPx)) out[landingEntryKey(task)] = computeTask(table, task, unitPx);
+  return out;
+}
+
+/** Puts precomputed entries into the table for `unitPx`. Keys not given stay lazy. */
+export function loadLandingEntries(unitPx: number, entries: Readonly<Record<string, number>>): void {
   const table = landingTable(unitPx);
-  const t0 = performance.now();
-  for (;;) {
-    const step = it.next();
-    if (step.done) {
-      warmIterators.set(unitPx, null);
-      return true;
-    }
-    const task = step.value;
-    if (task.kind === 'feature') featureOverhang(table, task.feature, unitPx);
-    else if (task.kind === 'gate') gateOverhang(table, unitPx);
-    else mathOverhang(table, task.style, task.delta, unitPx, task.len);
-    if (performance.now() - t0 >= budgetMs) return false;
+  for (const [key, value] of Object.entries(entries)) {
+    if (key === 'gate') table.gate = value;
+    else if (key.startsWith('feature:')) table.features.set(key.slice('feature:'.length) as FeatureId, value);
+    else if (key.startsWith('math:')) table.math.set(key.slice('math:'.length), value);
   }
 }
+
+if (landingJson.unitPx === STUNT.unitPx) loadLandingEntries(STUNT.unitPx, landingJson.entries);

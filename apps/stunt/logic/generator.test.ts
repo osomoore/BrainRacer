@@ -3,7 +3,8 @@ import { STUNT, STUNT_CAMERA, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../con
 import { LEVEL_IDS, type Answer, type FeatureId, type LevelId, type Track } from '../core/types';
 import { frameAim } from './camera';
 import { generateTrack } from './generator';
-import { panelGeometry } from './geometry';
+import landingJson from './landingTable.json';
+import { loadLandingEntries, panelGeometry, resetLandingTables } from './geometry';
 import { PROBLEM_KINDS } from './problems';
 import * as runLogic from './run';
 
@@ -21,6 +22,7 @@ function seededTrack(seed: number, level: LevelId, tricks = STUNT_LEVELS[level].
 
 describe('generateTrack', () => {
   it('does not simulate fit candidates once the piece table is warm', () => {
+    resetLandingTables(); // start lazy so the first pass has probes to count
     const simulate = vi.spyOn(runLogic, 'simulate');
     try {
       const seeds = [1, 7, 42, 87, 200];
@@ -34,6 +36,7 @@ describe('generateTrack', () => {
       expect(simulate).not.toHaveBeenCalled();
     } finally {
       simulate.mockRestore();
+      loadLandingEntries(STUNT.unitPx, landingJson.entries);
     }
   });
 

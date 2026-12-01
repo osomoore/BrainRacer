@@ -23,6 +23,7 @@
     "e2e:store": "npm run build:store && playwright test --config playwright.store.config.ts",
     "e2e:all": "npm run e2e && npm run e2e:store",
     "assets": "tsx scripts/build-assets.ts",
+    "stunt:table": "tsx scripts/stunt-landing-table.ts",
     "jbq:data": "tsx scripts/jbqData.ts",
     "audio:render": "tsx scripts/renderAudio.ts",
     "audio:workshop": "tsx scripts/renderWorkshopAudio.ts",

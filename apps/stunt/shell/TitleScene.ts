@@ -6,7 +6,6 @@ import type { DeviceId, DeviceInput } from '../../../shared/input/deviceInput';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
 import { STUNT } from '../config';
 import { quickStartPlayers, type QuickStart } from './quickStart';
-import { tickLandingWarm } from './landingWarm';
 
 const SKY = 0x8fd3ff;
 const GROUND = 0x4fbf5a;
@@ -86,7 +85,6 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update(): void {
-    tickLandingWarm();
     const events = this.devices.poll();
     if (this.mobile || this.leaving) return;
     for (const event of events) {
