@@ -197,7 +197,7 @@ function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, 
       // The ramp length is capped so the panel still fits its pane; the pick is otherwise uniform.
       const free = startsFor(1, smallUsed);
       // Freestyle has no ramp cap: starts are uniform over the whole range.
-      const near = freestyle ? free : free.filter((v) => Math.abs(v - (prevResult ?? v)) <= STUNT_GEN.entryRampMaxUnits);
+      const near = freestyle ? free : free.filter((v) => { const d = v - (prevResult ?? v); return d <= STUNT_GEN.entryCannonMaxUnits && d >= -STUNT_GEN.entryRampMaxUnits; });
       if (free.length > 0) h = rng.pick(near.length > 0 ? near : free);
     }
     const next = (c: Cand): 0 | 1 => smallUsed === 1 || isSmall(c, h) ? 1 : 0;
