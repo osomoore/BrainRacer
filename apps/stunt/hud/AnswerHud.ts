@@ -11,6 +11,7 @@
  */
 import Phaser from 'phaser';
 import type { DeviceId } from '../../../shared/input/deviceInput';
+import { isMobile } from '../../../shared/device';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { actionBadge } from './badges';
@@ -65,6 +66,7 @@ export class AnswerHud {
   /** Width of the adjustment control group (for centering under the gate). */
   private groupW = 0;
   private readonly h: number;
+  private readonly mobile = isMobile();
   private readonly L: { bandH: number; btnW: number; btnH: number; btnFont: number; gap: number; goW: number; goH: number; goFont: number };
 
   /** `x0,y0` = top-left of this HUD's region in world space; `w,h` = pane size. */
@@ -96,6 +98,7 @@ export class AnswerHud {
     this.eqC.add(this.mark);
     this.root.add([back, this.eqC, this.stars, this.progress, menu]);
     this.gate = scene.add.container(0, h - this.L.bandH / 2);
+    if (this.mobile) this.gate.setY(h - STUNT_HUD.strip.h / 2);
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
       color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
     this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
@@ -163,6 +166,19 @@ export class AnswerHud {
       });
       this.groupW = 2 * L.btnW + L.gap;
     } else {
+      if (this.mobile) {
+        // Mobile: "+" left, "−" right, each as tall as the equation strip, at the bottom right beside it.
+        const S = STUNT_HUD.strip, bw = STUNT_HUD.mobileStepW;
+        const plus = add(new Button(this.scene, { x: bw / 2, y: 0, w: bw, h: S.h, label: '+', fontSize: 120, color: STUNT_HUD.plusColor,
+          badge: null, onClick: () => this.handlers.onStep('up') }));
+        const minus = add(new Button(this.scene, { x: bw * 1.5 + L.gap, y: 0, w: bw, h: S.h, label: MINUS, fontSize: 120, color: STUNT_HUD.minusColor,
+          badge: null, onClick: () => this.handlers.onStep('down') }));
+        plus.on('pointerdown', () => { this.touchDir = 'up'; });
+        minus.on('pointerdown', () => { this.touchDir = 'down'; });
+        this.columns.push({ up: plus, down: minus });
+        this.groupW = 2 * bw + L.gap;
+        return;
+      }
       const x = L.btnW / 2;
       const up = add(new Button(this.scene, { x, y: -(L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
         label: '+1', fontSize: L.btnFont, color: STUNT_HUD.plusColor, badge: actionBadge(this.device, 'up'), onClick: () => this.handlers.onStep('up') }));
@@ -182,6 +198,12 @@ export class AnswerHud {
     // when the exit gate is near the pane edge.
     const { inset } = STUNT_HUD.launchRow;
     const launchRight = (this.runAllOn ? this.runAll.x : this.go.x) + this.L.goW / 2;
+    if (this.mobile && this.panel?.problem.ask !== 'operator') {
+      const fixed = this.w - this.groupW - inset;
+      this.gate.setX(fixed);
+      this.dodgeEquation(fixed, fixed + this.groupW, launchRight + inset);
+      return;
+    }
     const left = Phaser.Math.Clamp(gateScreenX - this.groupW / 2, launchRight + inset, this.w - this.groupW - inset);
     this.gate.setX(left);
     this.dodgeEquation(left, left + this.groupW, launchRight + inset);
