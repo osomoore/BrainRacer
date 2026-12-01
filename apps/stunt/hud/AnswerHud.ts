@@ -1,7 +1,8 @@
 /**
  * Per-pane HUD, drawn over the full-height track (no bars):
  *  - top: floating equation (the unknown in a yellow box), stars (left), panel progress + menu (right);
- *  - under the gate: one big +1 / −1 pair (or + / − for operator panels) and GO, kept aligned below the exit wall
+ *  - bottom-left: GO and Run All;
+ *  - under the gate: one big +1 / −1 pair (or + / − for operator panels), kept aligned below the exit wall
  *    as the camera pans (`placeUnderGate`). Holding +1 / −1 repeats (touch here, keys/pads in the pane).
  * Every control works by tap and by pad/keys (up/down changes the number, A/Space = GO).
  * Replays: `replayList` shows every equation of the track first.
@@ -37,7 +38,7 @@ export function goBadge(device: DeviceId): string | null {
 
 export class AnswerHud {
   private readonly root: Phaser.GameObjects.Container;
-  /** Group under the gate (place buttons + GO); its x follows the gate. */
+  /** Gate-adjustment controls; their x follows the gate. */
   private readonly gate: Phaser.GameObjects.Container;
   private readonly eq: Phaser.GameObjects.Text[] = [];
   private readonly unknownBox: Phaser.GameObjects.Image;
@@ -54,7 +55,7 @@ export class AnswerHud {
   private readonly stars: Phaser.GameObjects.Text;
   private controls: Phaser.GameObjects.GameObject[] = [];
   private panel: Panel | null = null;
-  /** Width of the control group left of GO (for centering under the gate). */
+  /** Width of the adjustment control group (for centering under the gate). */
   private groupW = 0;
   private readonly h: number;
   private readonly L: { bandH: number; btnW: number; btnH: number; btnFont: number; gap: number; goW: number; goH: number; goFont: number };
@@ -85,12 +86,14 @@ export class AnswerHud {
     this.gate = scene.add.container(0, h - this.L.bandH / 2);
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
       color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
-    this.gate.add(this.go);
     this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
       color: STUNT_HUD.runAllColor, badge: device.kind === 'pad' ? 'Y' : device.kind === 'kb' ? (device.layout === 1 ? '1' : '0') : null,
       onClick: () => handlers.onRunAll() }).setVisible(false);
-    this.gate.add(this.runAll);
-    this.root.add(this.gate);
+    const { inset, left, gap } = STUNT_HUD.launchRow;
+    const bottomY = h - this.L.goH / 2 - inset;
+    this.go.setPosition(left + this.L.goW / 2, bottomY);
+    this.runAll.setPosition(this.go.x + this.L.goW + gap, bottomY);
+    this.root.add([this.gate, this.go, this.runAll]);
     const release = (): void => { this.touchDir = null; };
     scene.input.on('pointerup', release);
     scene.input.on('pointerupoutside', release);
@@ -159,15 +162,15 @@ export class AnswerHud {
       this.columns.push({ up, down });
       this.groupW = L.btnW;
     }
-    this.go.setX(this.groupW + L.gap * 4 + L.goW / 2);
-    this.runAll.setX(this.groupW + L.gap * 7 + L.goW * 1.5);
   }
 
   /** Keep the controls centered under the gate's screen x (pane-local px), clamped inside the pane. */
   placeUnderGate(gateScreenX: number): void {
-    const L = this.L;
-    const total = this.groupW + L.gap * 4 + L.goW + (this.runAllOn ? L.gap * 3 + L.goW : 0);
-    const left = Phaser.Math.Clamp(gateScreenX - this.groupW / 2, 16, this.w - total - 16);
+    // Reserve the bottom-left button row so gate adjustments cannot overlap it
+    // when the exit gate is near the pane edge.
+    const { inset } = STUNT_HUD.launchRow;
+    const launchRight = (this.runAllOn ? this.runAll.x : this.go.x) + this.L.goW / 2;
+    const left = Phaser.Math.Clamp(gateScreenX - this.groupW / 2, launchRight + inset, this.w - this.groupW - inset);
     this.gate.setX(left);
   }
 
@@ -252,11 +255,13 @@ export class AnswerHud {
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }
 
   /** "Run all" appears once a panel has been solved. */
-  setRunAll(on: boolean): void { this.runAllOn = on; this.runAll.setVisible(on); }
+  setRunAll(on: boolean): void { this.runAllOn = on; this.runAll.setVisible(on && this.gate.visible); }
 
   /** Gate controls only while aiming. */
   setEnabled(on: boolean): void {
     this.gate.setVisible(on);
+    this.go.setVisible(on);
+    this.runAll.setVisible(on && this.runAllOn);
     this.go.setEnabled(on);
     this.runAll.setEnabled(on);
   }

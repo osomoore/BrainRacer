@@ -9,7 +9,7 @@
  * (`setFocus` with a target) and showing it hides the previous panel's end label. The end label becomes the start label.
  */
 import Phaser from 'phaser';
-import { STUNT, STUNT_ART } from '../../config';
+import { STUNT, STUNT_ART, STUNT_HUD } from '../../config';
 import { DEPTH, type PanelView } from '../../core/runtime';
 import type { Panel, PanelGeometry, PathSample } from '../../core/types';
 import { K } from '../textures';
@@ -19,7 +19,7 @@ import { buildHillDecor, flutterFlags, gapSpots, gapsIn, placeSpots } from '../f
 import { Fx } from './fx';
 import { clipPolyline } from './geom';
 import { GroundArt, drawnTop } from './ground';
-import { labelScale, rampLabelSide, rampPlateEdgeY } from './labels';
+import { courseTopY, labelScale, rampLabelSide, rampPlateCenter, rampPlateEdgeY } from './labels';
 import { HeightLinesArt } from './lines';
 import { Plate } from './plate';
 import { TransitionArt } from './transition';
@@ -64,6 +64,8 @@ class PanelViewImpl implements PanelView {
   private startShown: boolean;
   private endShown = true;
   private zoom = 1;
+  private endX = 0;
+  private endClearY = Infinity;
   private focus: 'opening' | 'ramp' | 'none' = 'none';
   private target: number;
   private cur: number;
@@ -114,8 +116,8 @@ class PanelViewImpl implements PanelView {
     this.endPlate.setText(String(this.target));
 
     this.buildRampGlow();
-    this.applyOpening();
     this.layout();
+    this.applyOpening();
     this.applyVisibility();
     live.add(this);
     this.unsub = onStuntPainted(() => { this.dirty = true; });
@@ -146,7 +148,7 @@ class PanelViewImpl implements PanelView {
     if (h === this.target) return;
     this.slideFrom = this.cur; this.target = h; this.slideT = 0;
     this.endPlate.setText(String(h));
-    this.applyOpening();
+    this.layout();
   }
 
   private applyOpening(): void {
@@ -174,32 +176,45 @@ class PanelViewImpl implements PanelView {
   }
 
   private layout(): void {
-    this.layoutStart();
-    this.layoutEnd();
-    this.layoutRamp();
-  }
-
-  /** Start value: above the start level, just right of the entry gate, its pointer aimed down at the start elevation. */
-  private layoutStart(): void {
-    const s = this.scale(), face = wallLayout(this.geom, this.maxHeight, 'entry').bodyX1;
-    const start = Phaser.Math.Clamp(this.panel.problem.eq.start, 0, this.maxHeight);
-    this.startPlate.placePointer(face + (24 + 46) * s, this.yOf(start) - A.plate.startLiftUnits * this.geom.unitPx, 'left', s);
-  }
-
-  /** Selected end value: above the end-gate opening (follows it as it slides), pointer aimed at the opening. */
-  private layoutEnd(): void {
-    const s = this.scale(), L = this.exit.layout, shake = this.shakeOffset();
-    const ceilY = this.yOf(this.cur) - this.geom.openingPx;
-    this.endPlate.placePointer(L.bodyX0 - 6 + shake, ceilY - 16, 'right', s);
-  }
-
-  /** Operator + operand: under an addition transition, over a subtraction one. */
-  private layoutRamp(): void {
     const s = this.scale(), g = this.geom, side = rampLabelSide(this.panel.problem.eq.op);
-    const m = this.mathSpan(), cx = g.mathLabel?.x ?? (m.x0 + m.x1) / 2;
+    const pulseScale = s * (1 + A.plate.pulseScale);
     const ground = drawnTop(g, g.entryWallX, g.exitWallX);
-    const y = rampPlateEdgeY(side, ground, cx, (this.rampPlate.width * s) / 2, A.plate.gapPx * s, A.stripThick, side === 'above' ? g.mathLabel?.y : undefined);
+    const clearance = A.plate.carClearUnits * g.unitPx;
+    const clearY = (x0: number, x1: number): number => courseTopY(ground, g.stunts, x0 - clearance, x1 + clearance) - clearance;
+
+    const startX = g.entryWallX + g.wallThick + 70 * s;
+    const [startLeft, startRight] = this.startPlate.pointerSpan(startX, 'left', s);
+    const startY = this.yOf(this.panel.problem.eq.start) - clearance;
+    this.startPlate.placePointer(startX, Math.min(startY, clearY(startLeft, startRight)), 'left', s);
+
+    // Keep the plate inside the exit wall so the focus pulse stays in view at the split-screen edge.
+    const [, endOverhang] = this.endPlate.pointerSpan(0, 'right', pulseScale);
+    this.endX = this.exit.layout.bodyX0 - endOverhang;
+    const [endLeft, endRight] = this.endPlate.pointerSpan(this.endX, 'right', pulseScale);
+    this.endClearY = clearY(endLeft - A.wobbleAmpPx, endRight + A.wobbleAmpPx);
+    this.layoutEnd();
+
+    const halfW = this.rampPlate.width * pulseScale / 2, gap = A.plate.gapPx * s;
+    const center = g.originX + g.width / 2;
+    const anchor = g.mathLabel?.x ?? center;
+    let rampLeft = startRight + gap;
+    if (side === 'below') {
+      // The aim frame centers the course. Reserve the launch row at the narrowest pane width.
+      const row = STUNT_HUD.launchRow;
+      const rowRight = row.left + 2 * STUNT_HUD.compact.goW + row.gap + row.inset;
+      rampLeft = Math.max(rampLeft, center + (rowRight - STUNT.width / 4) / this.zoom);
+    }
+    const cx = rampPlateCenter(anchor, halfW, rampLeft, endLeft - A.wobbleAmpPx - gap);
+    const y = side === 'below' ? rampPlateEdgeY(side, ground, cx, halfW, gap, A.stripThick)
+      : Math.min(clearY(cx - halfW, cx + halfW), g.mathLabel?.y ?? Infinity);
     this.rampPlate.placeEdge(cx, y, side, s);
+  }
+
+  /** The end pointer follows the opening until it reaches the clearance above the run. */
+  private layoutEnd(): void {
+    const x = this.endX + this.shakeOffset();
+    const ceilY = this.yOf(this.cur) - this.geom.openingPx;
+    this.endPlate.placePointer(x, Math.min(ceilY - 16, this.endClearY), 'right', this.scale());
   }
 
   private mathSpan(): { x0: number; x1: number; topY: number } {
@@ -211,7 +226,7 @@ class PanelViewImpl implements PanelView {
 
   setRampLabel(text: string): void {
     this.rampPlate.setText(text);
-    this.layoutRamp();
+    this.layout();
   }
 
   // ---------------------------------------------------------------- geometry / focus
@@ -262,7 +277,7 @@ class PanelViewImpl implements PanelView {
     this.trans.build(geom);
     this.buildDecor();
     this.buildRampGlow();
-    this.layoutRamp();
+    this.layout();
   }
 
   private buildRampGlow(): void {
@@ -334,8 +349,8 @@ class PanelViewImpl implements PanelView {
     const op = this.focus === 'opening', rp = this.focus === 'ramp';
     this.glow.setAlpha(op ? 0.35 + 0.65 * pulse : 0);
     this.rampGlow?.setAlpha(rp ? 0.3 + 0.7 * pulse : 0);
-    this.endPlate.pulse(op ? 1 + 0.07 * pulse : 1, op ? 0.4 + 0.6 * pulse : 0);
-    this.rampPlate.pulse(rp ? 1 + 0.07 * pulse : 1, rp ? 0.4 + 0.6 * pulse : 0);
+    this.endPlate.pulse(op ? 1 + A.plate.pulseScale * pulse : 1, op ? 0.4 + 0.6 * pulse : 0);
+    this.rampPlate.pulse(rp ? 1 + A.plate.pulseScale * pulse : 1, rp ? 0.4 + 0.6 * pulse : 0);
   }
 
   destroy(): void {
