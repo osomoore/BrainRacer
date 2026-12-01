@@ -356,7 +356,7 @@ export class Pane {
     const view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
     this.views[i] = view;
     this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
-      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment) }] : []));
+      ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment, panel.theme) }] : []));
     const p = panel.problem, ans = answerFor(flow, i);
     view.setOpening(PROBLEM_KINDS[p.ask].evaluate(p, ans).opening);
     view.setRampLabel(PROBLEM_KINDS[p.ask].rampLabel(p, ans));

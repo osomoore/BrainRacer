@@ -19,7 +19,7 @@ import { planRun } from '../logic/run';
 
 const STYLES: StyleId[] = ['jump', 'booster', 'bouncer', 'cannon'];
 const THEMES: ThemeId[] = ['toyroom', 'desert', 'snowpeak', 'beach', 'night'];
-const ALL: FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
+const ALL: FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker', 'flip', 'wire'];
 /** Presets cycled with F (any comma list also works in the URL: feature=water,mud,bumps,kicker). */
 const PRESETS = ['water,mud', 'bumps,kicker', 'water,mud,bumps,kicker'];
 const FEATS: string[] = ['none', ...ALL, ...PRESETS, 'all'];
@@ -101,7 +101,7 @@ export default class PanelArt extends Phaser.Scene {
     this.backdrop = buildBackdrop(this, this.panel.theme, this.geom, this.panel.seed);
     this.view = buildPanel(this, this.panel, this.geom, this.maxH);
     this.view.setOpening(this.opening);
-    this.geom.segments.forEach((seg) => { if (seg.kind === 'feature') this.feats.push({ seg, view: FEATURE_ART[seg.feature!](this, seg, this.geom, this.panel.seed + this.feats.length) }); });
+    this.geom.segments.forEach((seg) => { if (seg.kind === 'feature') this.feats.push({ seg, view: FEATURE_ART[seg.feature!](this, seg, this.geom, this.panel.seed + this.feats.length, this.panel.theme) }); });
     this.replan();
     const pane = { w: STUNT.width, h: STUNT.height };
     this.frame = frameAim(this.geom, [], pane);
@@ -127,7 +127,7 @@ export default class PanelArt extends Phaser.Scene {
     if (this.zoomOverride && this.cam !== 'fit') f = { ...f, zoom: this.zoomOverride };
     // on=<feature>: look at that feature's segment (for close-up screenshots), with the car still following the plan.
     const on = this.q.get('on'), onSeg = on ? g.segments.find((m) => m.feature === on) : undefined;
-    if (onSeg) f = { ...f, centerX: (onSeg.x0 + onSeg.x1) / 2, centerY: g.groundY - 120 };
+    if (onSeg) f = { ...f, centerX: (onSeg.x0 + onSeg.x1) / 2, centerY: Math.min(...g.ground.top.filter((p) => p.x >= onSeg.x0 && p.x <= onSeg.x1).map((p) => p.y), g.groundY) - 160 };
     this.frame = f;
     cam.setViewport(0, 0, pane.w, pane.h).setZoom(f.zoom).centerOn(f.centerX, f.centerY);
     this.view?.setZoom(f.zoom);
@@ -153,7 +153,7 @@ export default class PanelArt extends Phaser.Scene {
       if (seg?.kind === 'feature') this.feats.find((f) => f.seg === seg)?.view.carAt((p.x - seg.x0) / (seg.x1 - seg.x0), p);
     }
     this.fed = this.clock;
-    this.car.setPosition(s.x, s.y).setRotation(s.angle);
+    this.car.setPosition(s.x, s.y).setRotation(s.angle + (s.spin ?? 0));
     this.applyCamera(dt);
     if (this.clock >= this.plan.duration && this.plan.impact && !this.hit) { this.hit = true; this.view?.hitWall(this.geom.exitWallX, s.y - 30); }
     if (this.clock < 0.2) this.hit = false;

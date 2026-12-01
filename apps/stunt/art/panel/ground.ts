@@ -85,9 +85,10 @@ export class GroundArt {
     ]);
     // Dressed feature shapes read back from the ground itself: kicker ramps (striped like the gap kicker) and whoop crests (checker).
     const crests: [number, number][] = [];
+    const flipRamps = new Set<number>(); // kicker ranges (by start x) that belong to a flip ramp: purple / white stripes
     for (const seg of geom.segments) {
       if (seg.kind !== 'feature') continue;
-      if (seg.feature === 'kicker') { const k = kickerIn(geom, seg); if (k) kicks.push([k.x0, k.x1]); }
+      if (seg.feature === 'kicker' || seg.feature === 'flip') { const k = kickerIn(geom, seg); if (k) { kicks.push([k.x0, k.x1]); if (seg.feature === 'flip') flipRamps.add(k.x0); } }
       if (seg.feature === 'bumps') for (const c of crestsIn(geom, seg)) crests.push([c.x0, c.x1]);
     }
     const mathSpans = mathSegs.map((m) => [m.x0, m.x1] as [number, number]);
@@ -163,7 +164,7 @@ export class GroundArt {
             if (p.x < a - 40 || p.x > b + 40) return;
             g.save(); g.translate(p.x, p.y); g.rotate(p.ang);
             g.beginPath(); g.moveTo(0, 0); g.lineTo(A.kickStripe * 0.5, 0); g.lineTo(A.kickStripe * 0.5 - T * 0.45, T); g.lineTo(-T * 0.45, T); g.closePath();
-            g.fillStyle = i % 2 ? '#ffffff' : '#ff4d4d'; g.fill();
+            g.fillStyle = i % 2 ? '#ffffff' : flipRamps.has(kx0) ? '#be4bdb' : '#ff4d4d'; g.fill();
             g.restore();
           });
           for (const d of [0, T]) {

@@ -240,6 +240,12 @@ export const STUNT_ART = {
   checkerCell: 20,
   /** Water / mud pools: liquid alpha for the water body, wave scroll (px/s), surface wobble; mud bubble count. */
   pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06, waterEntryDrops: 34 },
+  /** R3 trick art. Big splash (plume column height px, droplets, ring waves); themes that dress the Splash as mud; wire cable. */
+  bigSplash: { plumePx: 330, drops: 90, rings: 4, ringGap: 0.12, mudThemes: ['desert', 'night'] as readonly string[] },
+  /** Wire trick: cable thickness (px), idle sag (px), how far above the car's ground point the cable meets the wheels, valley fill depth below the dip (px). */
+  wire: { cablePx: 9, idleSagPx: 16, wheelUpPx: 20, postPx: 44, valleyBelowPx: 70, sparkEvery: 0.1 },
+  /** Flip ramp: sign / pole size (px tall) and how far before/after the lip they stand. */
+  flip: { signPx: 230, polePx: 290, signBefore: 70, poleAfter: 30 },
   /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */
   party: { buntingSagPx: 170, buntingSectionPx: 128, flutter: 7, flutterAmp: 0.14, streakEvery: 0.035, bigLand: 0.5, bobPx: 12 },
   /** Feature spray throttle (s between bursts). */

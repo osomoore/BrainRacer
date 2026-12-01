@@ -11,6 +11,7 @@ import { LOOP_TEX } from '../paint/drawFeatures';
 import { BACK_DEPTH, flutterFlags, gapSpots, gapsIn, placeSpots } from './decor';
 import { landDust } from './dust';
 import { mud, water } from './pools';
+import { wire } from './wire';
 import type { DecoSpot } from './decor';
 import { crestsIn, kickerIn } from '../panel/spans';
 import { stuntTexture } from '../paint/painted';
@@ -260,4 +261,39 @@ const kicker: BuildFeature = (scene, seg, geom, seed) => {
   };
 };
 
-export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce, bumps, kicker, flip: kicker, wire: hillOrDip(false) };
+/** Flip ramp: round backflip sign before the (purple-striped) curved ramp, star poles on the lip, sparkle trail while the car spins. */
+const flip: BuildFeature = (scene, seg, geom, seed) => {
+  const c = ctx(scene, seg, geom, seed);
+  const si = segIndex(geom, seg);
+  const A = STUNT_ART.flip, top = geom.ground.top;
+  const k = kickerIn(geom, seg);
+  const f = geom.stunts.flips?.find((q) => q.segment === si);
+  const lipX = f?.lipX ?? k?.x1 ?? seg.x0 + c.len * 0.6;
+  const at = (key: string, x: number, px: number, depth: number): Phaser.GameObjects.Image => {
+    const im = scene.add.image(x, yOnPolyline(top, x) + 4, stuntTexture(scene, key)).setOrigin(0.5, 1).setDepth(depth);
+    return im.setScale(px / im.height);
+  };
+  const imgs = [
+    at(K.feat.flipSign, seg.x0 + A.signBefore, A.signPx, BACK_DEPTH),
+    at(K.feat.flipPole, lipX - 14, A.polePx, BACK_DEPTH),
+    at(K.feat.flipPole, lipX + A.poleAfter + 60, A.polePx * 0.8, BACK_DEPTH),
+  ];
+  const fx = new Fx(scene, DEPTH.featureFront + 1);
+  let wasAir = false, lastT = -1, trail = 0;
+  return {
+    carAt(_u, s) {
+      if (s.t < lastT - 1e-6) { wasAir = false; trail = 0; }
+      const dt = s.t - lastT; lastT = s.t;
+      if (s.airborne && !wasAir && s.x >= lipX - 60) { fx.burst('dust', s.x - 20, s.y, 6); fx.burst('sparkle', s.x, s.y - 30, 8); fx.burst('streak', s.x - 60, s.y - 20, 2); }
+      wasAir = s.airborne;
+      const spinning = s.airborne && s.spin !== undefined && s.spin < -0.05 && s.spin > -2 * Math.PI + 0.05;
+      trail -= dt;
+      if (spinning && trail <= 0) { trail = 0.05; fx.burst('sparkle', s.x - 10, s.y - 36, 2); }
+      landDust(fx, s);
+    },
+    update() {},
+    destroy() { imgs.forEach((i) => i.destroy()); fx.destroy(); },
+  };
+};
+
+export const FEATURE_ART_MAP: Record<FeatureId, BuildFeature> = { loop, snow, water, hoops, mud, hill: hillOrDip(true), dip: hillOrDip(false), gap, bounce, bumps, kicker, flip, wire };
