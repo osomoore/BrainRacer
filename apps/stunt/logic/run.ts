@@ -202,9 +202,11 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       // Loops and pads trigger from the ground.
       const lpI = loops.findIndex((lp, i) => !loopsDone.has(i) && car.x >= lp.x && car.x < lp.x + 40);
       if (lpI >= 0) { loopsDone.add(lpI); rideLoop(loops[lpI]); continue; }
-      const pdI = pads.findIndex((pd, i) => !padsDone.has(i) && car.x >= pd.x0 && car.x <= pd.x1);
+      const pdI = pads.findIndex((pd, i) => !padsDone.has(i) && car.x + car.speed * dt >= pd.x0 && car.x <= pd.x1);
       if (pdI >= 0) {
         padsDone.add(pdI);
+        // Spring from the pad's first x exactly (the landing ground is planned from that flight).
+        car.x = Math.max(car.x, pads[pdI].x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
         car.air = true; car.vx = pads[pdI].vx ?? G.cruise * G.padVx; car.vy = -pads[pdI].vy;
         record(true);
         continue;
