@@ -5,7 +5,7 @@
  * the flat exit platform at the arrival height, so the car meets the gate exactly there.
  * World px, y down; angles in Phaser convention (pitching up is negative).
  */
-import { STUNT, STUNT_GEOM } from '../config';
+import { STUNT, STUNT_GEOM, STUNT_SILLY } from '../config';
 import type { Answer, CarState, FeatureId, PanelGeometry, Panel, PathSample, Pt, RunPlan } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 
@@ -19,6 +19,10 @@ export interface RunOptions {
   final?: boolean;
   /** Isolated piece probe: record air transitions and stop when grounded past the piece. */
   probeEndX?: number;
+  /** Super Silly Strong: scales cruise, kicker, boost, pad and cannon speeds (1 = normal play). */
+  speedScale?: number;
+  /** Super Silly Strong: a car that reaches the exit wall outside the opening bounces off it (no crash, the run goes on). */
+  gateWall?: boolean;
 }
 
 const G = STUNT_GEOM;
@@ -67,6 +71,7 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
  */
 export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts: RunOptions = {}): RunPlan {
   const half = opts.carHalfLen ?? carHalfLen(geom);
+  const S = opts.speedScale ?? 1;
   const wheel = half * G.wheelFrac;
   const exitSeg = geom.segments[geom.segments.length - 1];
   const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
@@ -132,7 +137,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
 
   const cruiseAt = (x: number): number => {
     const s = slows.find((z) => x >= z.x0 && x <= z.x1);
-    return G.cruise * (s ? s.factor : 1);
+    return G.cruise * S * (s ? s.factor : 1);
   };
 
   /** Drive once around a loop (scripted: the ring is not part of the ground polyline). */
@@ -207,15 +212,15 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         padsDone.add(pdI);
         // Spring from the pad's first x exactly (the landing ground is planned from that flight).
         car.x = Math.max(car.x, pads[pdI].x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
-        car.air = true; car.vx = pads[pdI].vx ?? G.cruise * G.padVx; car.vy = -pads[pdI].vy;
+        car.air = true; car.vx = (pads[pdI].vx ?? G.cruise * G.padVx) * S; car.vy = -pads[pdI].vy * S;
         record(true);
         continue;
       }
       // Speed: motor toward cruise, slopes help or slow a little, kickers set the exact launch speed.
       const kick = kicks.find((k) => car.x >= k.x0 && car.x <= k.x1);
       const boost = boosts.find((z) => car.x >= z.x0 && car.x <= z.x1);
-      if (kick) car.speed = kick.speed;
-      else if (boost) car.speed = boost.speed;
+      if (kick) car.speed = kick.speed * S;
+      else if (boost) car.speed = boost.speed * S;
       else {
         const target = cruiseAt(car.x);
         const dv = target - car.speed;
@@ -232,7 +237,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       if (!next || lip || ballisticY < next.y - G.crestClearance) {
         // Off a kicker lip the car leaves with exactly the planned velocity (the flight its landing was shaped for).
         const exact = lip && kick.vx !== undefined && kick.vy !== undefined;
-        car.air = true; car.vx = exact ? kick.vx! : vx; car.vy = exact ? kick.vy! : vy;
+        car.air = true; car.vx = exact ? kick.vx! * S : vx; car.vy = exact ? kick.vy! * S : vy;
         if (exact) {
           // Leave from the lip itself, then fly the rest of this step (so the planned flight is hit to the pixel).
           const lipG = ground.at(kick.x1);
@@ -251,6 +256,13 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       car.x += car.vx * dt;
       car.y += car.vy * dt + 0.5 * G.gravity * dt * dt;
       car.vy += G.gravity * dt;
+      if (opts.gateWall && car.vx > 0 && car.x >= wallFace && car.x < plane) {
+        const floorY = geom.groundY - outcome.opening * geom.unitPx;
+        if (car.y > floorY + STUNT_SILLY.gateSlackPx || car.y < floorY - geom.openingPx - STUNT_SILLY.gateSlackPx) {
+          car.x = wallFace - 0.5; car.vx = -car.vx * STUNT_SILLY.wallRestitution; car.vy *= STUNT_SILLY.wallKeepVy;
+          pendingLand = 0.6;
+        }
+      }
       if (crossPlane()) break;
       const velAng = Math.atan2(car.vy, car.vx);
       // The nose follows the flight; close to the ground the car levels out to the slope it lands on (no wheel digs in).
@@ -275,14 +287,14 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         pendingLand = Math.min(1, Math.abs(vn) / (G.bounceVn * 3));
         if (vn >= 0) {
           // Ground rose into a car moving away from it: just ride it.
-          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap, vt)); car.angle = groundAngle(car.x, gr.angle); pendingLand = 0;
+          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap * S, vt)); car.angle = groundAngle(car.x, gr.angle); pendingLand = 0;
         } else if (-vn > G.bounceVn) {
           // Bounce: keep the slide, flip and damp the hit.
           car.vx = vt * tx - vn * G.restitution * nX;
           car.vy = vt * ty - vn * G.restitution * nY;
           car.y = gr.y - 0.5;
         } else {
-          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap, vt)); car.angle = groundAngle(car.x, gr.angle);
+          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap * S, vt)); car.angle = groundAngle(car.x, gr.angle);
         }
       }
       if (car.y > geom.groundY + 4000) break; // safety: never fall forever

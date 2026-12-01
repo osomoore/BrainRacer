@@ -390,6 +390,27 @@ export const STUNT_PLAY = {
   demoDelaySec: 1.2,
 } as const;
 
+/** Super Silly Strong replay: the solved track at extra-high speed; the car bounces and resets, never smashes. */
+export const STUNT_SILLY = {
+  /** Launch / kicker / cannon / cruise speed multiplier for the first try at each panel. */
+  speedScale: 2.4,
+  /** Each reset on a panel multiplies the scale by this (never below 1). */
+  scaleDecay: 0.82,
+  /** After this many resets on one panel the car restarts that panel from its entry at normal speed. */
+  restartAfter: 4,
+  /** A reset puts the car this far (px) behind the last place it was on the ground. */
+  resetBackPx: 260,
+  /** A fall is shown until the car is this far (px) below the panel's ground. */
+  fallShowPx: 900,
+  /** A run that goes nowhere is cut after this long (s). */
+  maxAttemptSec: 9,
+  /** Blink time after a reset (s). */
+  blinkSec: 0.7,
+  /** The exit wall: how far (px) outside the opening the car's contact point may be before it bounces, and the bounce. */
+  gateSlackPx: 30, wallRestitution: 0.35, wallKeepVy: 0.8,
+  banner: 'SUPER SILLY!',
+} as const;
+
 /** Settings panel (and the defaults stored in the save). */
 export const STUNT_SETTINGS = {
   defaults: { independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' },
