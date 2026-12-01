@@ -57,7 +57,7 @@ export interface FeatureView {
   destroy(): void;
 }
 
-export type BuildFeature = (scene: Phaser.Scene, seg: Segment, geom: PanelGeometry, seed: number) => FeatureView;
+export type BuildFeature = (scene: Phaser.Scene, seg: Segment, geom: PanelGeometry, seed: number, theme?: ThemeId) => FeatureView;
 export type FeatureArtRegistry = Record<FeatureId, BuildFeature>;
 
 /** Backdrop behind a panel (sky, toy-room shelves, hills). */

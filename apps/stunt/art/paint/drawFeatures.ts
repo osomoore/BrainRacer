@@ -173,3 +173,45 @@ export const drawBunting: DrawFn = (g, w, h) => {
   }
   void h;
 };
+
+// ---------------------------------------------------------------- flip ramp + wire trick
+/** Big round sign on a post with a looping (backflip) arrow: marks the flip ramp. 128 x 160. */
+export const drawFlipSign: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(w / 2 - 8, h * 0.52, 16, h * 0.46);
+  g.fillStyle = '#cfd8dc'; g.fillRect(w / 2 - 5, h * 0.52, 10, h * 0.46);
+  const cx = w / 2, cy = h * 0.34, R = w * 0.44;
+  circle(g, cx, cy, R); fillOl(g, vGrad(g, cy - R, cy + R, [[0, '#da77f2'], [1, '#7048e8']]), 7);
+  circle(g, cx, cy, R - 12); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.stroke();
+  // circular arrow (almost a full turn) with a head
+  g.lineCap = 'round'; g.lineWidth = 14;
+  g.beginPath(); g.arc(cx, cy, R * 0.5, Math.PI * 0.15, Math.PI * 1.75); g.strokeStyle = INK; g.lineWidth = 20; g.stroke();
+  g.beginPath(); g.arc(cx, cy, R * 0.5, Math.PI * 0.15, Math.PI * 1.75); g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.stroke();
+  const a = Math.PI * 1.75, hx = cx + Math.cos(a) * R * 0.5, hy = cy + Math.sin(a) * R * 0.5;
+  poly(g, [[hx - 4, hy - 22], [hx + 26, hy + 8], [hx - 14, hy + 14]]); fillOl(g, '#ffd43b', 4);
+  gloss(g, cx - R * 0.35, cy - R * 0.55, R * 0.3, R * 0.12, 0.5);
+};
+
+/** Tall striped pole with a star on top, flanks the flip lip. 48 x 192. */
+export const drawFlipPole: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(w / 2 - 8, 40, 16, h - 40);
+  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#be4bdb'; g.fillRect(w / 2 - 5, 44 + i * 16, 10, 16); }
+  g.fillStyle = INK; g.fillRect(w / 2 - 12, h - 8, 24, 8);
+  star(g, w / 2, 24, 22, 10); fillOl(g, '#ffd43b', 5);
+  gloss(g, w / 2 - 6, 18, 6, 4, 0.7);
+};
+
+/** Wire post: stout pole with a yellow ring hook on top. 40 x 160 (cable anchor at the top centre, y = 14). */
+export const drawWirePost: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(w / 2 - 10, 20, 20, h - 20);
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff6b6b'; g.fillRect(w / 2 - 6, 24 + i * 16.5, 12, 16.5); }
+  g.fillStyle = INK; g.fillRect(2, h - 10, w - 4, 10);
+  circle(g, w / 2, 14, 11); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
+  circle(g, w / 2, 14, 11); g.lineWidth = 4.5; g.strokeStyle = '#ffd43b'; g.stroke();
+};
+
+/** One cable span: dark outline, steel body, bright highlight; stretched along its length. 64 x 12. */
+export const drawWireSpan: DrawFn = (g, w, h) => {
+  g.fillStyle = INK; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#90a4ae'; g.fillRect(0, 2.5, w, h - 5);
+  g.fillStyle = '#eceff1'; g.fillRect(0, 3.5, w, 2.5);
+};

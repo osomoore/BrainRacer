@@ -8,7 +8,7 @@
  * Geometry (where pieces go, ruler ticks, numbers, ramp label text) stays in code on top of the textures.
  */
 import type { ThemeId } from '../core/types';
-import { drawCone, drawFlag, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawBunting, drawMudBody, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBody, drawWaterWave, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
+import { drawCone, drawFlag, drawFlipPole, drawFlipSign, drawWirePost, drawWireSpan, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawBunting, drawMudBody, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBody, drawWaterWave, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
 import * as P from './paint/drawPanel';
 import { FAR_SIZE, PROP_NAMES, PROP_SIZE, SKY_SIZE, SKY_TILED, THEME_IDS, drawFar, drawProps, drawSky } from './paint/drawThemes';
 import type { DrawFn } from './paint/kit';
@@ -107,6 +107,10 @@ const feat = {
   hoopFront: add('hoops', 'front', 'shape', HOOP_TEX.w, HOOP_TEX.h, 'near half of a colorful circus hoop with stars', drawHoopFront),
   padBase: add('bounce', 'base', 'shape', 192, 80, 'toy trampoline spring box sunk into a race track, three silver coil springs inside a dark box with an orange rim', drawPadBase),
   padMat: add('bounce', 'mat', 'shape', 192, 28, 'low red bouncy trampoline dome with yellow stripes, side view', drawPadMat),
+  flipSign: add('flip', 'sign', 'shape', 128, 160, 'round purple road sign on a post with a white circular backflip arrow', drawFlipSign),
+  flipPole: add('flip', 'pole', 'shape', 48, 192, 'tall purple and white striped pole with a yellow star on top', drawFlipPole),
+  wirePost: add('wire', 'post', 'shape', 40, 160, 'red and white striped post with a yellow ring hook on top, side view', drawWirePost),
+  wireSpan: add('wire', 'span', 'tile', 64, 12, 'thin steel cable segment, horizontal, dark outline', drawWireSpan),
   padArrow: add('bounce', 'arrow', 'shape', 56, 56, 'yellow double chevron arrow pointing up', drawPadArrow),
 };
 const deco = {

@@ -149,9 +149,12 @@ class Car implements StuntCar {
 
   pose(s: PathSample): void {
     if (this.broken || this.dead) return;
-    this.root.setPosition(s.x, s.y);
     this.angle = unwrapAngle(this.angle, s.angle);
-    this.root.setRotation(this.angle);
+    const spin = s.spin ?? 0, c = this.dims.height / 2;
+    // Flip ramp: extra backflip rotation about the body's middle (the root origin is the wheel contact point).
+    const phi = this.angle + spin;
+    this.root.setPosition(s.x + c * (Math.sin(this.angle) - Math.sin(phi)), s.y + c * (Math.cos(phi) - Math.cos(this.angle)));
+    this.root.setRotation(this.angle + spin);
     if (this.lastX !== null) this.spin += spinDelta(s.x - this.lastX, this.wheelR);
     this.lastX = s.x;
     if (this.wasAir && !s.airborne) this.land();
