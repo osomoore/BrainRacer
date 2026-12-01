@@ -442,6 +442,8 @@ export const STUNT_SETTINGS = {
 } as const;
 
 export const STUNT_DEBUG = {
+  /** The hub Debug button is hidden for now; while hidden, the overlay stays off even if it was left on. */
+  showButton: false,
   storageKey: 'brainracer.stunt.debug',
   button: { w: 260, h: 120, font: 40, inset: 24 },
   cornerInset: 16,

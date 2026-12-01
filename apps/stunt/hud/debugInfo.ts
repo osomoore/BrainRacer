@@ -17,7 +17,7 @@ export function formatDebugError(reason: unknown): string {
   return trace ? `${heading}\n${trace}` : heading;
 }
 
-let enabled = readEnabled();
+let enabled: boolean = STUNT_DEBUG.showButton && readEnabled();
 let lastError: string | undefined;
 const listeners = new Set<() => void>();
 

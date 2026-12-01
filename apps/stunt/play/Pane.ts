@@ -46,8 +46,6 @@ const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8
 /** One focusable item on the hub at a grid cell. */
 interface HubItem { button: Button; row: number; col: number; level?: LevelId; back?: boolean; run(): void }
 const HUB_ROW1: readonly LevelId[] = ['starting', 'mid', 'freestyle'];
-/** The Debug switch is hidden on the hub for now (code kept). */
-const SHOW_DEBUG_BUTTON = false;
 
 export class Pane {
   readonly device: DeviceId;
@@ -249,7 +247,7 @@ export class Pane {
     items.push({ button: replay, row, col: 1, run: () => this.startReplay() });
     this.addRewardTracker(add, wide, cx, w, h);
     const { w: dw, h: dh, inset, font } = STUNT_DEBUG.button;
-    if (SHOW_DEBUG_BUTTON) {
+    if (STUNT_DEBUG.showButton) {
       const debugLabel = (): string => `Debug ${debugEnabled() ? 'On' : 'Off'}`;
       const runDebug = (): void => { this.o.audio.sfx('click'); toggleDebug(); };
       const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
