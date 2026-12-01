@@ -133,7 +133,7 @@ export class Pane {
     this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h, actionBadge(o.device, 'confirm'));
     this.hud.setStars(this.save.stars);
     this.car = createStuntCar(scene, { model: carModel(this.save), fitHeight: STUNT.carFitUnits * STUNT.unitPx });
-    this.car.root.setVisible(false);
+    this.car.root.setVisible(false).setY(this.groundY); // start in this pane's world band so camera routing picks this pane
     if (o.level) this.startTrack(o.level);
     else this.openPick();
   }
