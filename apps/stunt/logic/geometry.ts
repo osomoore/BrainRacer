@@ -231,7 +231,8 @@ export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
           if (landedAt === Infinity) landedAt = q.x;
           if (q.x - landedAt >= R) break;
         }
-        return landedAt === Infinity ? 0 : Math.max(0, landedAt + R - x);
+        // The probe can end at the gate with no usable landing recorded. Add room and retry.
+        return landedAt === Infinity ? R : Math.max(0, landedAt + R - x);
       };
       // After each piece: the next piece (or the gate kicker) starts at segments[k + 2].x0.
       for (let k = 0; k < order.length; k++) {
