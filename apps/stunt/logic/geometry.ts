@@ -7,8 +7,9 @@
  * Gates are shared: `nextOriginX = exitWallX`. The gate jump starts and ends at the same height, so its shape (and
  * the landing distance after the wall) is the same for every height.
  */
-import { STUNT, STUNT_GEOM } from '../config';
-import type { Answer, CarState, FeatureId, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
+import { STUNT, STUNT_GEOM, STUNT_LEVELS } from '../config';
+import type { Answer, AskKind, CarState, FeatureId, Op, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
+import { Rng } from '../../workshop/core/rng';
 import { PROBLEM_KINDS } from './problems';
 import { simulate } from './run';
 import { FEATURE_GEOM } from './features';
@@ -244,6 +245,17 @@ interface LandingTable {
 
 const landingTables = new Map<number, LandingTable>();
 
+/** Table fills since start (or since the last reset): each counts one entry computed by the planner. */
+let landingFillCount = 0;
+export function landingTableFills(): number { return landingFillCount; }
+
+/** Test hook: forget every table and warm-up so the lazy path can be compared with a warmed one. */
+export function resetLandingTables(): void {
+  landingTables.clear();
+  warmIterators.clear();
+  landingFillCount = 0;
+}
+
 function landingTable(unitPx: number): LandingTable {
   let table = landingTables.get(unitPx);
   if (!table) {
@@ -296,6 +308,7 @@ function featureOverhang(table: LandingTable, feature: FeatureId, unitPx: number
     addFeature(track, 0, feature, 0, 0, unitPx);
     extra = pieceOverhang(unitPx, FEATURE_GEOM[feature].length, 0, track, G.probeFeatureEntrySpeed);
     table.features.set(feature, extra);
+    landingFillCount++;
   }
   return extra;
 }
@@ -310,6 +323,7 @@ function mathOverhang(table: LandingTable, style: StyleId, delta: number, unitPx
     addMath(track, 0, style, 0, 0, delta, unitPx, 0, len);
     extra = pieceOverhang(unitPx, len, delta, track, G.gjVxMax);
     table.math.set(key, extra);
+    landingFillCount++;
   }
   return extra;
 }
@@ -324,21 +338,34 @@ function gateOverhang(table: LandingTable, unitPx: number): number {
     gateLanding(gs.landDx, 0, gs).forEach(track.push);
     const geom = landingProbe(unitPx, end, 0, track, gs.landDx, gateHandover(gs.planeDx, 0, gs));
     table.gate = Math.max(0, Math.ceil(probeLanding(geom, 0, end) + G.recoverPx + G.probeLandingMargin - end));
+    landingFillCount++;
   }
   return table.gate;
+}
+
+/** One math landing-table key the planner asks for: style, ramp delta and transition length. */
+interface MathRequest { style: StyleId; delta: number; len: number }
+
+/** Math landing-table keys for a panel: one per possible ramp delta (shared by planLayout and the warm-up). */
+function mathRequests(panel: Panel, at: PanelPlacement): MathRequest[] {
+  const deltas = possibleDeltas(panel, at.maxHeight, at.minHeight ?? 1);
+  const live = at.mathLen !== undefined || panel.problem.ask !== 'result';
+  const mathLen = at.mathLen ?? (live ? liveMathLen(panel, deltas) : undefined);
+  return deltas.map((delta) => {
+    const style = styleFor(panel, delta, live);
+    return { style, delta, len: mathLen ?? mathLength(style, delta) };
+  });
 }
 
 /** Use each piece's landing overhang. Live ramps reserve enough room for every choice in the same layout. */
 export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
   const unitPx = at.unitPx ?? STUNT.unitPx;
   const table = landingTable(unitPx);
-  const deltas = possibleDeltas(panel, at.maxHeight, at.minHeight ?? 1);
   const live = at.mathLen !== undefined || panel.problem.ask !== 'result';
-  const mathLen = at.mathLen ?? (live ? liveMathLen(panel, deltas) : undefined);
+  const mathLen = at.mathLen ?? (live ? liveMathLen(panel, possibleDeltas(panel, at.maxHeight, at.minHeight ?? 1)) : undefined);
   let mathExtra = 0;
-  for (const delta of deltas) {
-    const style = styleFor(panel, delta, live);
-    mathExtra = Math.max(mathExtra, mathOverhang(table, style, delta, unitPx, mathLen ?? mathLength(style, delta)));
+  for (const { style, delta, len } of mathRequests(panel, at)) {
+    mathExtra = Math.max(mathExtra, mathOverhang(table, style, delta, unitPx, len));
   }
   const spacers = pieceOrder(panel).map((p) => p === 'math' ? mathExtra : featureOverhang(table, panel.features[p], unitPx));
   // The flat before the gate kicker already supplies part of the last piece's recovery run.
@@ -346,4 +373,75 @@ export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
   const exitExtra = Math.max(0, spacers[last] - G.gateFlat);
   spacers[last] = 0;
   return { spacers, exitExtra, entryExtra: panel.index > 0 ? gateOverhang(table, unitPx) : 0, mathLen };
+}
+
+// ---------------------------------------------------------------- landing-table warm-up
+
+type LandingTask = { kind: 'feature'; feature: FeatureId } | { kind: 'gate' } | { kind: 'math'; style: StyleId; delta: number; len: number };
+
+const WARM_ASKS = Object.keys(PROBLEM_KINDS) as AskKind[];
+
+/**
+ * Every table key the planner can request, feature and gate first. Math keys come from the same `mathRequests` the
+ * planner uses, over every style, every start and result height of each level and every ask kind, so the warm-up set
+ * covers what generation can produce. Keys are yielded once each; a key already filled is a cache hit.
+ */
+function* warmTasks(unitPx: number): Generator<LandingTask> {
+  for (const feature of Object.keys(FEATURE_GEOM) as FeatureId[]) yield { kind: 'feature', feature };
+  yield { kind: 'gate' };
+  const seen = new Set<string>();
+  const rng = new Rng(0);
+  const styles = Object.keys(STYLE_GEOM) as StyleId[];
+  for (const spec of Object.values(STUNT_LEVELS)) {
+    const at: PanelPlacement = { originX: 0, groundY: 0, minHeight: spec.minHeight, maxHeight: spec.maxHeight, unitPx };
+    for (const style of styles) {
+      for (let start = spec.minHeight; start <= spec.maxHeight; start++) {
+        for (let result = spec.minHeight; result <= spec.maxHeight; result++) {
+          if (result === start) continue;
+          const op: Op = result > start ? '+' : '-';
+          const eq = { start, op, operand: Math.abs(result - start), result };
+          for (const ask of WARM_ASKS) {
+            const problem = PROBLEM_KINDS[ask].make(eq, spec, rng);
+            const panel: Panel = { index: 0, problem, style, features: [], mathAt: 0, theme: spec.themes[0], seed: 0 };
+            for (const req of mathRequests(panel, at)) {
+              const key = `${req.style}:${req.delta}:${req.len}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              yield { kind: 'math', ...req };
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+const warmIterators = new Map<number, Iterator<LandingTask> | null>();
+
+/**
+ * Fills the landing table for `unitPx` in slices: each call computes entries until `budgetMs` is used (at least one
+ * entry per call) and returns true once every warm key is filled. Filled entries are the same ones the lazy path
+ * computes, so generation is identical whether or not the table was warmed.
+ */
+export function warmLandingTable(unitPx = STUNT.unitPx, budgetMs = 8): boolean {
+  let it = warmIterators.get(unitPx);
+  if (it === null) return true;
+  if (it === undefined) {
+    it = warmTasks(unitPx);
+    warmIterators.set(unitPx, it);
+  }
+  const table = landingTable(unitPx);
+  const t0 = performance.now();
+  for (;;) {
+    const step = it.next();
+    if (step.done) {
+      warmIterators.set(unitPx, null);
+      return true;
+    }
+    const task = step.value;
+    if (task.kind === 'feature') featureOverhang(table, task.feature, unitPx);
+    else if (task.kind === 'gate') gateOverhang(table, unitPx);
+    else mathOverhang(table, task.style, task.delta, unitPx, task.len);
+    if (performance.now() - t0 >= budgetMs) return false;
+  }
 }

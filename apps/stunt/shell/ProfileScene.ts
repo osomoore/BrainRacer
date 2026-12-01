@@ -7,6 +7,7 @@ import { familySync } from '../../../shared/sync/runtime';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
 import { Button } from '../../workshop/ui/Button';
 import { setButtonBadge } from '../hud/badgeAttach';
+import { tickLandingWarm } from './landingWarm';
 import { actionBadge } from '../hud/badges';
 import { STUNT } from '../config';
 import type { StuntSelection } from '../core/runtime';
@@ -146,6 +147,7 @@ export class ProfileScene extends Phaser.Scene {
   }
 
   override update(): void {
+    tickLandingWarm();
     const device = this.joined[this.players.length];
     const events = this.devices.poll();
     if (!device) return;

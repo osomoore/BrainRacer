@@ -3,7 +3,7 @@ import { STUNT, STUNT_GEOM } from '../config';
 import { LEVEL_IDS, type Panel, type PanelGeometry } from '../core/types';
 import { FEATURE_GEOM } from './features';
 import { generateTrack } from './generator';
-import { fixedMathLen, panelGeometry } from './geometry';
+import { fixedMathLen, landingTableFills, panelGeometry, planLayout, resetLandingTables, warmLandingTable } from './geometry';
 import { Ground } from './run';
 import { gateShape } from './styles';
 import { mkPanel, panelCases, STYLES } from './panelFixtures';
@@ -180,4 +180,33 @@ describe('live-ramp panels keep their layout', () => {
     const p = mkPanel(0, 5, 8, 'jump', ['snow'], 1, 'operand');
     expect(fixedMathLen(p)).toBeGreaterThanOrEqual(9 * STUNT_GEOM.jumpGapPerUnit + STUNT_GEOM.jumpKicker);
   });
+});
+
+describe('landing-table warm-up', () => {
+  const seeds = [1, 2, 3, 7, 42];
+  const generated = () => LEVEL_IDS.flatMap((level) => seeds.map((seed) => generateTrack(seed, level)));
+  const planned = () => [...panelCases()].map((p) => planLayout(p, at));
+
+  it('warming in small budgets gives the same tracks and layouts as the lazy fill', () => {
+    resetLandingTables();
+    const lazyTracks = JSON.stringify(generated());
+    const lazyLayouts = JSON.stringify(planned());
+    resetLandingTables();
+    let calls = 0;
+    while (!warmLandingTable(STUNT.unitPx, 0.5)) calls++;
+    expect(calls).toBeGreaterThan(0);
+    expect(JSON.stringify(generated())).toBe(lazyTracks);
+    expect(JSON.stringify(planned())).toBe(lazyLayouts);
+  }, 300_000);
+
+  it('after warm-up completes, generateTrack makes the same tracks and fills nothing more', () => {
+    resetLandingTables();
+    const lazyTracks = JSON.stringify(generated());
+    resetLandingTables();
+    while (!warmLandingTable()) { /* warm */ }
+    const warmed = landingTableFills();
+    expect(JSON.stringify(generated())).toBe(lazyTracks);
+    expect(landingTableFills()).toBe(warmed);
+    expect(warmLandingTable()).toBe(true);
+  }, 300_000);
 });
