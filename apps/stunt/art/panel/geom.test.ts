@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunks, clipPolyline, extendPolyline, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, treads, walkPolyline, yOnPolyline } from './geom';
+import { chunks, clipPolyline, extendPolyline, groundBand, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, tiledRect, treads, walkPolyline, yOnPolyline } from './geom';
 
 describe('polyline helpers', () => {
   const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: -100 }];
@@ -28,6 +28,29 @@ describe('polyline helpers', () => {
     expect(risers(s, 100, 400)).toBe(3);
     expect(treads(s, 100, 400).length).toBe(3);
     expect(s[s.length - 1]).toEqual({ x: 400, y: 230 });
+  });
+});
+
+describe('ground band and dirt tiles', () => {
+  it('preserves fractional pit edges and joins neighboring chunks', () => {
+    expect(chunks(10.25, 36.75, 10)).toEqual([[10.25, 19], [19, 28], [28, 36.75]]);
+  });
+
+  it('follows the local track with padding and stops at the dirt cutoff', () => {
+    const top = [{ x: 0, y: -810.4 }, { x: 512, y: -760.2 }];
+    expect(groundBand(top, 58, 96, 24)).toEqual([-869, -664]);
+    expect(groundBand([{ x: 0, y: 0 }], 58, 96, 24)).toEqual([-58, 24]);
+  });
+
+  it('clips shared dirt tiles to the fill rectangle with a continuous world phase across zero', () => {
+    expect([...tiledRect(-3, -1, 9, 4, 4, 4)]).toEqual([
+      { x: -3, y: -1, u: 1, v: 3, w: 3, h: 1 },
+      { x: 0, y: -1, u: 0, v: 3, w: 4, h: 1 },
+      { x: 4, y: -1, u: 0, v: 3, w: 2, h: 1 },
+      { x: -3, y: 0, u: 1, v: 0, w: 3, h: 3 },
+      { x: 0, y: 0, u: 0, v: 0, w: 4, h: 3 },
+      { x: 4, y: 0, u: 0, v: 0, w: 2, h: 3 },
+    ]);
   });
 });
 

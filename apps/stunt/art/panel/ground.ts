@@ -2,7 +2,8 @@
  * Ground art: a smooth toy-track strip following `geom.ground.top` (densely sampled curves, hills, kickers), dirt below,
  * a dark pit with a hazard-striped floor under every gap, kicker stripes + arrows on kicker ramps, chevrons on the math slope. Legacy `stairs`
  * still draws unit blocks. Geometry comes from `PanelGeometry`; looks come from registered textures (art/textures.ts)
- * composited into a few baked chunk canvases (rebuilt only when the geometry changes or a painted PNG arrives).
+ * composited into narrow baked bands (rebuilt when the geometry changes or a painted PNG arrives).
+ * The dirt below the bands and under the pits uses cropped images of shared textures.
  * Never a live Graphics.
  */
 import type Phaser from 'phaser';
@@ -10,9 +11,9 @@ import { DEPTH } from '../../core/runtime';
 import type { PanelGeometry, Pt } from '../../core/types';
 import { STUNT_ART } from '../../config';
 import { K } from '../textures';
-import { stuntSource, stuntTexture } from '../paint/painted';
+import { onStuntPainted, stuntSource, stuntTexture } from '../paint/painted';
 import { crestsIn, kickerIn } from './spans';
-import { chunks, clipPolyline, extendPolyline, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, treads, walkPolyline, yOnPolyline } from './geom';
+import { chunks, clipPolyline, extendPolyline, groundBand, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, tiledRect, treads, walkPolyline, yOnPolyline } from './geom';
 
 type Obj = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible;
 
@@ -32,6 +33,27 @@ export function drawnTop(geom: PanelGeometry, l: number, r: number): Pt[] {
 
 /** True where x is inside one of the [a, b] ranges. */
 const within = (x: number, ranges: readonly (readonly [number, number])[]): boolean => ranges.some(([a, b]) => x >= a && x <= b);
+
+/** Shared sheet large enough to cover the deep soil with a handful of sprites per row. */
+function deepTile(scene: Phaser.Scene): string {
+  const key = 'stunt:ground-deep-tile';
+  if (scene.textures.exists(key)) return key;
+  const size = STUNT_ART.groundDeepTile;
+  const src = stuntSource(scene, K.ground.deep);
+  const tex = scene.textures.createCanvas(key, size, size);
+  if (!tex) return stuntTexture(scene, K.ground.deep);
+  const draw = (): void => {
+    const g = tex.getContext();
+    g.clearRect(0, 0, size, size);
+    g.fillStyle = g.createPattern(src, 'repeat') ?? '#47301d';
+    g.fillRect(0, 0, size, size);
+    tex.refresh();
+  };
+  draw();
+  const unsub = onStuntPainted((painted) => { if (painted === K.ground.deep) draw(); });
+  scene.game.events.once('destroy', unsub);
+  return key;
+}
 
 export class GroundArt {
   private static readonly byScene = new WeakMap<Phaser.Scene, Set<GroundArt>>();
@@ -69,56 +91,60 @@ export class GroundArt {
     const dirt = stuntSource(s, K.ground.dirt), strip = stuntSource(s, K.ground.strip);
     const stepA = stuntSource(s, K.step.a), stepB = stuntSource(s, K.step.b);
     const chevron = stuntSource(s, K.ramp.chevron), arrow = stuntSource(s, K.kicker.arrow);
-    const bandTop = geom.groundY + 24, deepY = geom.groundY + A.groundDepth;
+    const dirtKey = stuntTexture(s, K.ground.dirt);
+    const bandCutoff = geom.groundY + 24, deepY = geom.groundY + A.groundDepth;
+    const bandBelow = stairs ? Math.max(A.groundBandBelow, geom.unitPx + 4) : A.groundBandBelow;
     const sw = (strip as HTMLCanvasElement | HTMLImageElement).width || 128, sh = (strip as HTMLCanvasElement | HTMLImageElement).height || 48;
 
     // One continuous walk along the whole track: slices of the strip texture and chevron / arrow spots.
     const mono = monotone(top);
     const walk = walkPolyline(mono, A.stripSlice).filter((p) => !within(p.x, geom.ground.gaps as readonly [number, number][]) && !within(p.x, stairSpans));
-    const marks = walkPolyline(mono, A.chevronEvery).filter((p, i, all) => {
-      if (within(p.x, geom.ground.gaps as readonly [number, number][]) || within(p.x, stairSpans)) return false;
-      const nx = all[i + 1] ?? p;
-      void nx;
-      return true;
-    });
+    const marks = walkPolyline(mono, A.chevronEvery).filter((p) => !within(p.x, geom.ground.gaps) && !within(p.x, stairSpans));
 
     for (const [ra, rb] of ranges) {
       const firstObj = this.objs.length;
+      const bands: { key: string; x: number; y: number; w: number; h: number }[] = [];
       for (const [a, b] of chunks(ra, rb, A.groundChunkW)) {
         // Preserve a small overlap between chunks, but never let the final
         // chunk spill into the adjacent pit.
         const chunkEnd = Math.min(rb, b + 2);
         const pts = clipPolyline(top, a, chunkEnd);
-        const minY = Math.min(...pts.map((p) => p.y)) - T - 24;
-        const w = chunkEnd - a, h = Math.ceil(bandTop - minY);
+        const padded = clipPolyline(top, Math.max(ra, a - 2 * T), Math.min(rb, chunkEnd + 2 * T));
+        const [minY, bottomY] = groundBand(pts, T + 24, bandBelow, bandCutoff);
+        this.addTiles(dirtKey, a, bottomY, b - a, deepY - bottomY, DEPTH.ground);
+        const w = chunkEnd - a, h = bottomY - minY;
         if (h <= 0 || w <= 0) continue;
         const key = `stunt:gchunk:${this.id}:${this.n++}`;
-        const tex = s.textures.createCanvas(key, w, h);
+        const tex = s.textures.createCanvas(key, Math.ceil(w), Math.ceil(h));
         if (!tex) continue;
         this.texKeys.push(key);
         const g = tex.getContext();
         g.translate(-a, -minY);
         // dirt body
         const dirtPat = g.createPattern(dirt, 'repeat');
-        g.beginPath(); g.moveTo(a, bandTop + 4); pts.forEach((p) => g.lineTo(p.x, p.y)); g.lineTo(chunkEnd, bandTop + 4); g.closePath();
+        g.beginPath();
+        g.moveTo(padded[0].x, bottomY + 4);
+        padded.forEach((p) => g.lineTo(p.x, p.y));
+        g.lineTo(padded[padded.length - 1].x, bottomY + 4);
+        g.closePath();
         g.fillStyle = dirtPat ?? '#9a6a3f'; g.fill();
         // soft shadow under the strip
         g.save(); g.clip();
-        const under = offsetPolyline(pts, T + 10);
+        const under = offsetPolyline(padded, T + 10);
         g.beginPath(); under.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
         g.lineWidth = 26; g.lineJoin = 'round'; g.strokeStyle = 'rgba(40,20,5,0.22)'; g.stroke();
         g.restore();
         // stair blocks (legacy)
         treadList.forEach((t, i) => g.drawImage(i % 2 ? stepB : stepA, t.x0, t.y, t.x1 - t.x0 + 1, geom.unitPx));
         // track strip: a base stroke (hides the hairlines between slices) + slices of the strip texture along the curve
-        const nearly = pts.filter((p) => !within(p.x, stairSpans));
+        const nearly = padded.filter((p) => !within(p.x, stairSpans));
         if (!stairs && nearly.length > 1) {
           const mid = offsetPolyline(nearly, T / 2);
           g.beginPath(); mid.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
           g.lineWidth = T - 3; g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = '#c76a00'; g.stroke();
         }
         for (const p of walk) {
-          if (p.x < a - 14 || p.x > b + 16) continue;
+          if (p.x < a - T - A.stripSlice || p.x > chunkEnd + T) continue;
           const sx = Math.floor(p.s / A.stripSlice) * A.stripSlice % sw;
           g.save(); g.translate(p.x, p.y); g.rotate(p.ang);
           g.drawImage(strip, sx, 0, Math.min(A.stripSlice, sw - sx), sh, 0, 0, A.stripSlice + 1.6, T);
@@ -165,7 +191,7 @@ export class GroundArt {
         }
         // chevrons painted in the dirt: kicker arrows (bold) and slope chevrons on the math ramp
         for (const m of marks) {
-          if (m.x < a - 20 || m.x > b + 20) continue;
+          if (m.x < a - A.groundBandBelow || m.x > chunkEnd + A.groundBandBelow) continue;
           const onKick = within(m.x, kicks);
           const onSlope = !stairs && within(m.x, mathSpans) && Math.abs(Math.tan(m.ang)) > 0.07;
           if (!onKick && !onSlope) continue;
@@ -176,26 +202,28 @@ export class GroundArt {
           g.restore();
         }
         tex.refresh();
-        this.addImage(key, a, minY, DEPTH.ground);
+        bands.push({ key, x: a, y: minY, w, h });
       }
-      this.addTile(K.ground.dirt, ra, bandTop, rb - ra, deepY - bandTop, ra, bandTop, DEPTH.ground);
+      for (const { key, x, y, w, h } of bands) {
+        this.objs.push(s.add.image(x, y, key).setOrigin(0, 0).setCrop(0, 0, w, h).setDepth(DEPTH.ground));
+      }
       if (ra === landingX) this.farBank = this.objs.slice(firstObj);
     }
     // pits under gaps: dark void well below the lower lip, with a dirt floor, outlined cliffs on both sides
     for (const [ga, gb] of geom.ground.gaps) {
       const yA = yOnPolyline(top, ga), yB = yOnPolyline(top, gb);
       const floor = geom.groundY + A.pitDepth, voidTop = Math.max(yA, yB);
-      this.addTile(K.ground.dirt, ga, floor, gb - ga, deepY - floor, ga, floor, DEPTH.ground);
+      this.addTiles(dirtKey, ga, floor, gb - ga, deepY - floor, DEPTH.ground);
       this.addVoid(ga, voidTop, gb - ga, floor - voidTop);
       // cliff edges: each from its own lip down to the pit floor (not past it)
       this.addRect(ga - 4, yA - 2, 8, floor - yA + 2, DEPTH.ground + 1);
       this.addRect(gb - 4, yB - 2, 8, floor - yB + 2, DEPTH.ground + 1);
       // hazard-striped pit floor (reads "don't fall in" without any scary look)
-      this.addTile(K.trans.hazard, ga, floor - A.trans.hazardPx, gb - ga, A.trans.hazardPx, ga, floor - A.trans.hazardPx, DEPTH.ground + 1);
+      this.addTiles(stuntTexture(s, K.trans.hazard), ga, floor - A.trans.hazardPx, gb - ga, A.trans.hazardPx, DEPTH.ground + 1);
       this.addRect(ga, floor - A.trans.hazardPx - 4, gb - ga, 4, DEPTH.ground + 1);
     }
     // deep soil + soft transition band
-    this.addTile(K.ground.deep, l - 1500, deepY, r - l + 3000, 6000, l - 1500, deepY, DEPTH.ground);
+    this.addTiles(deepTile(s), l - 1500, deepY, r - l + 3000, 6000, DEPTH.ground);
     const gk = `stunt:gband:${this.id}`;
     const gt = s.textures.createCanvas(gk, 4, 64);
     if (gt) {
@@ -225,13 +253,12 @@ export class GroundArt {
     this.objs.push(this.scene.add.image(x, y, key).setOrigin(0, 0).setDisplaySize(w, h).setDepth(DEPTH.ground));
   }
 
-  private addImage(key: string, x: number, y: number, depth: number): void {
-    this.objs.push(this.scene.add.image(x, y, key).setOrigin(0, 0).setDepth(depth));
-  }
-  private addTile(key: string, x: number, y: number, w: number, h: number, tx: number, ty: number, depth: number): void {
-    const t = this.scene.add.tileSprite(x, y, w, h, stuntTexture(this.scene, key)).setOrigin(0, 0).setDepth(depth);
-    t.tilePositionX = tx; t.tilePositionY = ty;
-    this.objs.push(t);
+  private addTiles(key: string, x: number, y: number, w: number, h: number, depth: number): void {
+    const frame = this.scene.textures.getFrame(key);
+    for (const tile of tiledRect(x, y, w, h, frame.width, frame.height)) {
+      const img = this.scene.add.image(tile.x - tile.u, tile.y - tile.v, key).setOrigin(0, 0).setDepth(depth);
+      this.objs.push(img.setCrop(tile.u, tile.v, tile.w, tile.h));
+    }
   }
   private addRect(x: number, y: number, w: number, h: number, depth: number): void {
     this.objs.push(this.scene.add.rectangle(x, y, w, h, 0x1b1b3a).setOrigin(0, 0).setDepth(depth));
