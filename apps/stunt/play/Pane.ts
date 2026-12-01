@@ -67,6 +67,10 @@ export class Pane {
   private geoms: PanelGeometry[] = [];
   private views: (PanelView | undefined)[] = [];
   private backdrops: ({ destroy(): void } | undefined)[] = [];
+  /** Ramp delta each panel's geometry (and so its built art) was last made with. */
+  private geomDelta: number[] = [];
+  /** A panel whose art is being built a step per frame ahead of the car (stage 0 backdrop, 1 panel, 2 features). */
+  private partial: { i: number; stage: number; backdrop?: { destroy(): void }; view?: PanelView } | null = null;
   /** Feature reactions (trampoline squash, splashes, hoop sparkles, landing dust) per panel view, by segment. */
   private readonly feats = new Map<PanelView, { segment: number; v: FeatureView }[]>();
   private lastFed = -1;
@@ -430,12 +434,30 @@ export class Pane {
     return PROBLEM_KINDS[p.ask].evaluate(p, answerFor(this.flow!, i)).rampDelta;
   }
 
-  /** Restore one panel's art using its retained geometry and the current answer state. */
+  /** Restore one panel's art all at once (needed right now: replay, Run all, retry, aiming). */
   private buildPanelArt(i: number): void {
+    while (!this.buildStep(i)) { /* finish every stage */ }
+  }
+
+  /** One stage of building panel i's art; true once the panel is complete and resident. */
+  private buildStep(i: number): boolean {
+    if (this.partial && this.partial.i !== i) this.discardPartial();
+    const part = this.partial ?? (this.partial = { i, stage: 0 });
     const { panels, maxHeight, minHeight } = this.track!;
     const panel = panels[i], geom = this.geoms[i], flow = this.flow!;
-    this.backdrops[i] = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
-    const view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
+    if (part.stage === 0) {
+      part.backdrop = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
+      part.stage = 1;
+      return false;
+    }
+    if (part.stage === 1) {
+      part.view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
+      part.stage = 2;
+      return false;
+    }
+    const view = part.view!;
+    this.partial = null;
+    this.backdrops[i] = part.backdrop;
     this.views[i] = view;
     if (i === panels.length - 1) this.banner = buildFinishBanner(this.scene, this.bannerX(geom), geom.groundY - geom.segments[geom.segments.length - 1].h1 * geom.unitPx);
     view.setActive?.(false);
@@ -449,6 +471,14 @@ export class Pane {
       view.setFocus('none');
     }
     if (i < flow.index || this.replaying) view.update(STUNT_ART.openingSlideSec);
+    return true;
+  }
+
+  private discardPartial(): void {
+    const p = this.partial;
+    this.partial = null;
+    p?.view?.destroy();
+    p?.backdrop?.destroy();
   }
 
   /** Feature art (props, hoops, water) for a panel view, built from its current geometry. */
@@ -465,13 +495,16 @@ export class Pane {
     for (let i = 0; i <= Math.min(upto, n - 1); i++) {
       if (this.geoms[i]) continue;
       const originX = i === 0 ? 0 : this.geoms[i - 1].nextOriginX;
-      this.geoms[i] = panelGeometry(this.track!.panels[i], this.deltaFor(i), this.placement(originX));
+      const delta = this.deltaFor(i);
+      this.geoms[i] = panelGeometry(this.track!.panels[i], delta, this.placement(originX));
+      this.geomDelta[i] = delta;
     }
   }
 
   private dropAllPanels(): void {
+    this.discardPartial();
     for (let i = 0; i < this.views.length; i++) this.dropPanelArt(i);
-    this.geoms = []; this.views = []; this.backdrops = [];
+    this.geoms = []; this.views = []; this.backdrops = []; this.geomDelta = [];
   }
 
   private dropPanelArt(i: number): void {
@@ -506,13 +539,29 @@ export class Pane {
     return false;
   }
 
-  /** Free panels outside the resident window once they are fully off screen (checked every frame while running). */
-  private trimPanels(): void {
-    if (!this.track || this.legI < 0) return;
-    const k = this.legs[this.legI]?.index ?? this.flow!.index;
-    for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < k - 1 || i > k + 1) && !this.onScreen(i)) this.dropPanelArt(i);
+  /** During a run, at most one step per frame: build the next panel ahead of the car (backdrop / panel / features),
+   *  otherwise free one passed panel once it is fully off screen. Never both in the same frame. */
+  private pumpPanels(): void {
+    if (!this.track || !this.flow) return;
+    const k = this.legs[Math.max(0, this.legI)]?.index ?? this.flow.index;
+    const n = this.track.panels.length;
+    const want = this.partial ? this.partial.i : [k + 1, k + 2].find((i) => i < n && !this.views[i]);
+    if (want !== undefined && want < n) {
+      this.ensureGeometry(want);
+      this.buildStep(want);
+      return;
     }
+    for (let i = 0; i < this.views.length; i++) {
+      if (this.views[i] && (i < k - 1 || i > k + 2) && !this.onScreen(i)) { this.dropPanelArt(i); return; }
+    }
+  }
+
+  /** At a gate: make sure the panels around the car exist (normally the look-ahead already built them). No drops here. */
+  private ensureWindow(center: number): void {
+    const first = Math.max(0, center - 1);
+    const last = Math.min(center + 1, this.track!.panels.length - 1);
+    this.ensureGeometry(last);
+    for (let i = first; i <= last; i++) if (!this.views[i]) this.buildPanelArt(i);
   }
 
   /** The car waiting on panel i's entry flat, rolling off at the slowest speed (GO on a panel after the first). */
@@ -567,8 +616,11 @@ export class Pane {
     const k = flow.index;
     const panel = currentPanel(flow);
     this.syncActive(k);
-    if (panel.problem.ask !== 'result') {
-      this.geoms[k] = panelGeometry(panel, liveRampDelta(flow), this.placement(this.geom.originX));
+    const live = liveRampDelta(flow);
+    // Live ramps move the terrain; skip the rebuild when the delta is the one this panel was built with.
+    if (panel.problem.ask !== 'result' && live !== this.geomDelta[k]) {
+      this.geoms[k] = panelGeometry(panel, live, this.placement(this.geom.originX));
+      this.geomDelta[k] = live;
       view.setGeometry(this.geoms[k]);
       // Live ramps move the terrain: feature objects are rebuilt on the new geometry so they follow it.
       for (const f of this.feats.get(view) ?? []) f.v.destroy();
@@ -654,7 +706,7 @@ export class Pane {
     for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
     this.updateHold(dt);
     if (this.silly) this.stepSilly(dt);
-    else if (this.mode === 'run' && this.legs.length) { this.stepRun(dt); this.trimPanels(); }
+    else if (this.mode === 'run' && this.legs.length) { this.stepRun(dt); this.pumpPanels(); }
     else if (this.targetFrame) {
       if (this.mode === 'aim' && this.aimPans && this.geom) {
         this.aimClock += dt;
@@ -685,7 +737,7 @@ export class Pane {
     const leg = this.legs[li];
     if (li !== this.legI) {
       this.legI = li; this.lastFed = -1; this.lastLand = -1;
-      this.keepPanels(leg.index);
+      this.ensureWindow(leg.index);
       this.syncActive(leg.index);
       // The first panel of a replay / Run all shows its own equation at once; later ones swap in after the result.
       const own = li === 0 && (this.replaying || leg.index !== this.flow!.index);
