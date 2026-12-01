@@ -229,6 +229,15 @@ export class AnswerHud {
     this.eqC.setX(this.w / 2).setAlpha(1).setScale(Math.min(1, (this.w - 40) / Math.max(1, this.eqWidth)));
   }
 
+  /** The answer was changed after a miss: drop the red X and tint, the box is in its normal aiming state again. */
+  clearMiss(): void {
+    if (this.resultBusy() || (!this.cross.visible && !this.mark.visible)) return;
+    this.scene.tweens.killTweensOf(this.cross);
+    this.cross.setVisible(false);
+    this.mark.setVisible(false);
+    this.unknownBox.setTexture(boxTexture(this.scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
+  }
+
   /** New panel starts aiming (or back to aiming after a crash): the strip is plain again. */
   intro(): void {
     this.rest();

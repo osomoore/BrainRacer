@@ -157,6 +157,7 @@ export class Pane {
     if (next === this.flow) return;
     this.flow = next;
     this.hud.flash(a);
+    this.hud.clearMiss();
     this.o.audio.sfx('click', { rate: a === 'up' ? 1.15 : 1 });
     this.refreshAnswer();
   }
@@ -180,6 +181,7 @@ export class Pane {
     if (this.mode !== 'aim' || !this.flow) return;
     this.flow = setAnswer(this.flow, { kind: 'operator', op }, null);
     this.o.audio.sfx('click');
+    this.hud.clearMiss();
     this.refreshAnswer();
   }
 
@@ -667,8 +669,10 @@ export class Pane {
       this.legI = li; this.lastFed = -1; this.lastLand = -1;
       this.keepPanels(leg.index);
       this.syncActive(leg.index);
-      this.swapDone = false;
-      if (this.replaying) this.showReplayEquation(leg.index);
+      // The first panel of a replay / Run all shows its own equation at once; later ones swap in after the result.
+      const own = li === 0 && (this.replaying || leg.index !== this.flow!.index);
+      this.swapDone = own;
+      if (own) this.showReplayEquation(leg.index);
     }
     this.maybeSwapEquation(leg);
     const plan = leg.plan;
@@ -702,7 +706,7 @@ export class Pane {
       view.passWall();
       this.o.audio.sfx('whoosh');
       // The panel being solved: big success; the panels replayed in Run all just sparkle.
-      if (this.replaying) { this.hud.result(true, this.resultFrom(view)); this.o.audio.sfx('cheer', { volume: 0.4 }); }
+      if (this.replaying || leg.index < this.flow!.index) { this.hud.result(true, this.resultFrom(view)); this.o.audio.sfx('cheer', { volume: 0.4 }); }
       else if (leg.index === this.flow!.index) { this.hud.result(true, this.resultFrom(view)); this.o.audio.sfx('cheer', { volume: 0.6 }); }
     }
     if (this.runT >= this.runEnd) void this.endRun();
@@ -719,7 +723,7 @@ export class Pane {
 
   /** A chained run that reached the next panel: once the car is a third of the way in, the bottom equation is that panel's. */
   private maybeSwapEquation(leg: { index: number; passed: boolean; bonus: boolean }): void {
-    if (this.swapDone || this.replaying || !this.flow || !leg.bonus || this.hud.resultBusy()) return;
+    if (this.swapDone || !this.flow || !(leg.bonus || this.legI > 0) || this.hud.resultBusy()) return;
     const g = this.geoms[leg.index], x = this.car.root.x;
     if (!g) return;
     const frac = (x - g.entryWallX) / Math.max(1, g.exitWallX - g.entryWallX);
