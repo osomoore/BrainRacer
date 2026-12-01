@@ -749,13 +749,15 @@ export class Pane {
       this.scene.time.delayedCall(180, () => this.o.audio.sfx('boing'));
       await this.car.scatter(hit.vx, hit.vy, this.debrisFloor(last.index, hit.y));
       this.flow = runDone(this.flow!);
-      if (this.demo) { this.demo = false; this.flow = { ...this.flow, misses: 0 }; } // the demo crash is not a miss
+      const wasDemo = this.demo;
+      if (wasDemo) { this.demo = false; this.flow = { ...this.flow, misses: 0 }; } // the demo crash is not a miss
       const k = this.flow.index;
       const start = this.startOf(k);
       this.o.audio.sfx('pop');
       await this.car.reassemble(start.x, start.y);
       if (!this.alive()) return;
-      if (k === solving && !last.bonus) await this.revealCalc(solving);
+      // The demo run only shows the problem: no worked answer before the kid has tried.
+      if (k === solving && !last.bonus && !wasDemo) await this.revealCalc(solving);
       if (!this.alive()) return;
       if (k !== solving) { this.showCurrent(false); return; } // solved: on to the next panel (it just crashed there)
       this.mode = 'aim';
