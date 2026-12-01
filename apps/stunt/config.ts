@@ -193,6 +193,8 @@ export const STUNT_ART = {
   heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
   /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
   trans: { flagPx: 190, archUnits: 2.2, chevronPx: 84, hazardPx: 22, chevronDrift: 60 },
+  /** Draw depths: the operation arrow is in front of the whole course; the car (and its debris) in front of the arrow. */
+  arrowDepth: 75, carDepth: 80,
   fontFamily: 'Arial Black, Arial, sans-serif',
   /** Text rasterization factor (crisp when counter-scaled up). */
   textResolution: 2,
@@ -318,8 +320,12 @@ export const STUNT_HUD = {
   eqBoxW: 136,
   eqBoxH: 108,
   unknownColor: 0xffd43b,
+  /** Fills of the unknown box after a run (light, so the dark border and digits always contrast). */
   passTint: 0x8df2a0,
   failTint: 0xff8a8a,
+  boxBorder: 0x1b1b3a,
+  /** Result animation: values shake, then fly into the equation. */
+  result: { shakeSec: 0.4, shakeHz: 6, shakeAmpPx: 9, flySec: 0.5, staggerSec: 0.07 },
   /** Bottom equation strip: height (px, pane bottom up), gap between tokens, pass pulse / fail shake. */
   strip: { h: 156, gap: 22, backAlpha: 0.88 },
   smallFont: 52,
@@ -345,6 +351,8 @@ export const STUNT_HUD = {
 export const STUNT_PLAY = {
   /** Pause after a pass before the next panel is framed (s). */
   passHold: 0.9,
+  /** In a chained run, the bottom equation switches to the next panel once the car is this fraction of the way across it. */
+  nextEquationFrac: 1 / 3,
   /** Camera move to frame a new panel (s). */
   frameSec: 0.7,
   /** HUD region origin in world space (far from both panes' worlds). */

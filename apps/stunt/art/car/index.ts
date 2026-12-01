@@ -4,9 +4,8 @@
  */
 import Phaser from 'phaser';
 import type { CreateStuntCar, StuntCar, StuntCarOptions } from '../../core/runtime';
-import { DEPTH } from '../../core/runtime';
 import type { PathSample } from '../../core/types';
-import { STUNT_CAR } from '../../config';
+import { STUNT_ART, STUNT_CAR } from '../../config';
 import { buildRig } from '../../../workshop/art';
 import { skipPaintedArt, startPaintedArt } from '../../../workshop/art/paint/painted';
 import { CATALOGS } from '../../../workshop/content';
@@ -83,7 +82,7 @@ class Car implements StuntCar {
 
   constructor(private readonly scene: Phaser.Scene, opts: StuntCarOptions) {
     void startPaintedArt();
-    this.depth = opts.depth ?? DEPTH.car;
+    this.depth = opts.depth ?? STUNT_ART.carDepth;
     this.model = mergeModel(opts.model);
     this.dims = carDims(this.model);
     this.rig = buildRig(scene, 'race', this.model, 'side');
