@@ -1,7 +1,7 @@
 /** Track generator: a seeded running-total walk over heights; deterministic for (seed, level, tricks). */
 import { Rng } from '../../workshop/core/rng';
 import { STUNT_GEN, STUNT_LEVELS, type LevelSpec } from '../config';
-import { ALL_LEVEL_IDS, type AskKind, type Equation, type FeatureId, type FreestyleSetup, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
+import { ALL_LEVEL_IDS, type AskKind, type Equation, type FeatureId, type FreestyleOp, type FreestyleSetup, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
 import { splitAimWidth } from './camera';
 import { FEATURE_GEOM } from './features';
 import { buildGeometry, planLayout } from './geometry';
@@ -117,13 +117,15 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
 }
 
 /** `independent`: every panel's start value is free (not the previous result); the entry flat gets a ramp. `freestyle`: range and operators of a Freestyle track. */
-export interface GenOptions { tricks?: number; independent?: boolean; freestyle?: FreestyleSetup }
+export interface GenOptions { tricks?: number; independent?: boolean; freestyle?: FreestyleSetup; op?: FreestyleOp }
 
 /** The level's spec; Freestyle narrows the range top and the operators to the player's setup. */
-export function levelSpec(level: LevelId, freestyle?: FreestyleSetup): LevelSpec {
+export function levelSpec(level: LevelId, freestyle?: FreestyleSetup, op?: FreestyleOp): LevelSpec {
   const spec = STUNT_LEVELS[level];
-  if (level !== 'freestyle' || !freestyle) return spec;
-  const ops: readonly Op[] = freestyle.op === 'add' ? ['+'] : freestyle.op === 'sub' ? ['-'] : ['+', '-'];
+  const pick = (o: FreestyleOp): readonly Op[] => o === 'add' ? ['+'] : o === 'sub' ? ['-'] : ['+', '-'];
+  if (level !== 'freestyle') return op && op !== 'both' ? { ...spec, ops: pick(op) } : spec;
+  if (!freestyle) return spec;
+  const ops = pick(freestyle.op);
   return { ...spec, maxHeight: Math.min(spec.maxHeight, Math.max(spec.minHeight + 1, freestyle.max)), ops };
 }
 
@@ -154,7 +156,7 @@ function hasRepeat(track: Track): boolean {
 }
 
 function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, attempt: number): Track {
-  const spec = levelSpec(level, opts?.freestyle);
+  const spec = levelSpec(level, opts?.freestyle, opts?.op);
   const independent = opts?.independent === true;
   const tricks = Math.max(1, Math.min(opts?.tricks ?? spec.tricks, spec.featurePool.length));
   const rng = new Rng(((seed >>> 0) ^ Math.imul(ALL_LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1) ^ Math.imul(tricks, 0x85ebca6b) ^ Math.imul(attempt, 0xc2b2ae35) ^ (independent ? 0x5bd1e995 : 0)) >>> 0);
@@ -270,5 +272,6 @@ function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, 
     h = prevCand.result;
   }
   return { seed, level, tricks, minHeight: spec.minHeight, maxHeight: spec.maxHeight, theme, panels, ...(independent ? { independent: true } : {}),
+    ...(level !== 'freestyle' && opts?.op && opts.op !== 'both' ? { op: opts.op } : {}),
     ...(level === 'freestyle' && opts?.freestyle ? { freestyle: { ...opts.freestyle } } : {}) };
 }

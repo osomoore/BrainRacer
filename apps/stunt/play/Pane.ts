@@ -14,7 +14,7 @@ import { wallLayout } from '../art/panel/walls';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_REWARDS, STUNT_SILLY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { startGateOf } from '../logic/geometry';
 import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack, rewardProgress, cosmeticsEarned, UNLOCK_ORDER, VEHICLE_ORDER } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
@@ -43,7 +43,10 @@ const freestyleSub = (f: FreestyleSetup): string => `Up to ${f.max}, ${f.op === 
 const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8, advanced: 0xffd2a8, freestyle: 0xc8b6ff };
 
 /** One focusable item on the hub at a grid cell. */
-interface HubItem { button: Button; row: number; col: number; run(): void }
+interface HubItem { button: Button; row: number; col: number; level?: LevelId; back?: boolean; run(): void }
+const HUB_ROW1: readonly LevelId[] = ['starting', 'mid', 'freestyle'];
+/** The Debug switch is hidden on the hub for now (code kept). */
+const SHOW_DEBUG_BUTTON = false;
 
 export class Pane {
   readonly device: DeviceId;
@@ -210,53 +213,59 @@ export class Pane {
     const wide = w >= 1400;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
     add(this.scene.add.rectangle(this.hudX + w / 2, this.hudY + h / 2, w, h, 0x14213d, 0.92));
-    add(makeText(this.scene, this.hudX + w / 2, this.hudY + (wide ? 110 : 78), `${this.o.name}, pick a track`, { size: 64, color: 0xffd43b, stroke: 8 }));
+    add(makeText(this.scene, this.hudX + w / 2, this.hudY + (wide ? 110 : 110), `${this.o.name}, pick a track`, { size: wide ? 64 : 56, color: 0xffd43b, stroke: 8 }));
     const cx = this.hudX + w / 2;
     const items: HubItem[] = [];
-    // Levels: one row of three (wide) or a column (split screen).
-    const bw = wide ? 420 : 560, bh = wide ? 220 : 112, gap = wide ? 28 : 36;
-    const step = wide ? bh + 16 : bh + 10, top0 = wide ? 0 : 375;
-    const hubLevels = ALL_LEVEL_IDS;
-    hubLevels.forEach((id, i) => {
-      const x = wide ? cx + (i - (hubLevels.length - 1) / 2) * (bw + gap) : cx;
-      const y = wide ? this.hudY + h * 0.42 : this.hudY + top0 + i * step;
+    // Levels: row 1 = Starting, Mid, Freestyle; row 2 = Advanced Tricks.
+    const bw = wide ? 420 : 295, bh = wide ? 200 : 150, gap = wide ? 28 : 10;
+    const y1 = this.hudY + (wide ? 330 : 480), y2 = this.hudY + (wide ? 560 : 640);
+    const advH = wide ? 170 : 120, advW = wide ? 420 : 560;
+    HUB_ROW1.forEach((id, i) => {
+      const x = cx + (i - 1) * (bw + gap);
       const spec = STUNT_LEVELS[id];
-      const sub = id === 'freestyle' ? freestyleSub(this.freestyleSetup()) : LEVEL_SUB[id];
-      const button = add(new Button(this.scene, { x, y, w: bw, h: bh, label: spec.label, sub, fontSize: wide ? 54 : 58,
+      const sub = !wide ? undefined : id === 'freestyle' ? freestyleSub(this.freestyleSetup()) : LEVEL_SUB[id];
+      const label = wide ? spec.label : spec.label.replace(' ', '\n');
+      const button = add(new Button(this.scene, { x, y: y1, w: bw, h: bh, label, sub, fontSize: wide ? 54 : 40,
         color: LEVEL_COLOR[id], onClick: () => this.pickLevel(id) }));
-      items.push({ button, row: wide ? 0 : i, col: wide ? i : 0, run: () => this.pickLevel(id) });
+      items.push({ button, row: 0, col: i, level: id, run: () => this.pickLevel(id) });
     });
+    const adv = add(new Button(this.scene, { x: cx, y: y2, w: advW, h: advH, label: STUNT_LEVELS.advanced.label, sub: LEVEL_SUB.advanced, fontSize: wide ? 54 : 48,
+      color: LEVEL_COLOR.advanced, onClick: () => this.pickLevel('advanced') }));
+    items.push({ button: adv, row: 1, col: 1, level: 'advanced', run: () => this.pickLevel('advanced') });
     // Garage and Replay under the levels.
-    const row = wide ? 1 : hubLevels.length;
-    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + top0 + (hubLevels.length - 1) * step + bh / 2 + 20 + 55;
+    const row = 2;
+    const y3 = this.hudY + (wide ? 830 : 800);
     const gh = wide ? 150 : 110;
     const sw = wide ? 420 : 370;
-    const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: gh, label: 'Garage', fontSize: 56,
+    const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y3, w: sw, h: gh, label: 'Garage', fontSize: 56,
       color: 0x8fd3ff, onClick: () => this.openGarage() }));
     items.push({ button: garage, row, col: 0, run: () => this.openGarage() });
     const last = this.save.lastTrack;
-    const replay = add(new Button(this.scene, { x: cx + (sw / 2 + 18), y: y2, w: sw, h: gh, label: 'Replay', fontSize: 56,
+    const replay = add(new Button(this.scene, { x: cx + (sw / 2 + 18), y: y3, w: sw, h: gh, label: 'Replay', fontSize: 56,
       sub: last ? STUNT_LEVELS[last.level].label : 'Finish a track first', color: 0xe6c8ff, onClick: () => this.startReplay() }));
     replay.setEnabled(!!last);
     items.push({ button: replay, row, col: 1, run: () => this.startReplay() });
     this.addRewardTracker(add, wide, cx, w, h);
-    const debugLabel = (): string => `Debug ${debugEnabled() ? 'On' : 'Off'}`;
-    const runDebug = (): void => { this.o.audio.sfx('click'); toggleDebug(); };
     const { w: dw, h: dh, inset, font } = STUNT_DEBUG.button;
-    const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
-      w: dw, h: dh, label: debugLabel(), fontSize: font, onClick: runDebug }));
-    items.push({ button: debug, row: row + 1, col: 0, run: runDebug });
-    const runPlayers = (): void => this.o.onPlayers?.();
-    const players = add(new Button(this.scene, { x: cx, y: this.hudY + h - inset - dh / 2,
-      w: dw, h: dh, label: 'Players', fontSize: font, onClick: runPlayers }));
-    items.push({ button: players, row: row + 1, col: 1, run: runPlayers });
+    if (SHOW_DEBUG_BUTTON) {
+      const debugLabel = (): string => `Debug ${debugEnabled() ? 'On' : 'Off'}`;
+      const runDebug = (): void => { this.o.audio.sfx('click'); toggleDebug(); };
+      const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
+        w: dw, h: dh, label: debugLabel(), fontSize: font, onClick: runDebug }));
+      items.push({ button: debug, row: row + 1, col: 0, run: runDebug });
+      this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
+    }
     const runSettings = (): void => this.openSettings();
     const settingsBtn = add(new Button(this.scene, { x: this.hudX + w - inset - dw / 2, y: this.hudY + h - inset - dh / 2,
       w: dw, h: dh, label: 'Settings', fontSize: font, onClick: runSettings }));
     items.push({ button: settingsBtn, row: row + 1, col: 2, run: runSettings });
-    this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
+    // Top-left Back: the 1/2-player join screen (B / back does the same).
+    const runBack = (): void => this.o.onPlayers?.();
+    const backBtn = add(new Button(this.scene, { x: this.hudX + 24 + (wide ? 130 : 85), y: this.hudY + 24 + (wide ? 60 : 40), w: wide ? 260 : 170, h: wide ? 120 : 80,
+      label: 'Back', fontSize: wide ? 48 : 40, color: 0xffffff, badge: actionBadge(this.o.device, 'back'), onClick: runBack }));
+    items.push({ button: backBtn, row: -1, col: 0, back: true, run: runBack });
     this.hubItems = items;
-    this.pickCursor = Math.max(0, ALL_LEVEL_IDS.indexOf(this.save.level));
+    this.pickCursor = Math.max(0, items.findIndex((it) => it.level === this.save.level));
     this.focusPick();
   }
 
@@ -265,7 +274,7 @@ export class Pane {
     const stars = this.save.stars;
     const p = rewardProgress(stars);
     const allParts = cosmeticsEarned(stars) >= UNLOCK_ORDER.length;
-    const bx = wide ? this.hudX + w - 30 - 230 : cx, by = wide ? this.hudY + h * 0.72 : this.hudY + 218;
+    const bx = wide ? this.hudX + w - 30 - 230 : cx, by = wide ? this.hudY + h * 0.7 : this.hudY + 300;
     const bw = wide ? 460 : 880, bh = wide ? 270 : 176;
     add(this.scene.add.rectangle(bx, by, bw, bh, 0x1d3160, 0.95).setStrokeStyle(6, 0xffd43b));
     const nextCar = this.save.vehicles.length < VEHICLE_ORDER.length ? ` Car at ${STUNT_REWARDS.starsPerVehicle * this.save.vehicles.length} ★` : '';
@@ -286,7 +295,7 @@ export class Pane {
 
   private focusPick(): void {
     const badge = actionBadge(this.o.device, 'confirm');
-    this.hubItems.forEach((it, i) => { it.button.setFocused(i === this.pickCursor); setButtonBadge(this.scene, it.button, i === this.pickCursor ? badge : null); });
+    this.hubItems.forEach((it, i) => { it.button.setFocused(i === this.pickCursor); setButtonBadge(this.scene, it.button, it.back ? actionBadge(this.o.device, 'back') : i === this.pickCursor ? badge : null); });
   }
 
   private pickAction(a: DeviceAction): void {
@@ -368,15 +377,15 @@ export class Pane {
 
   /** The Freestyle range and operators from this player's Settings. */
   private freestyleSetup(): FreestyleSetup {
-    const { freestyleMax, freestyleOp } = this.save.settings;
-    return { max: freestyleMax, op: freestyleOp };
+    const { freestyleMax, op } = this.save.settings;
+    return { max: freestyleMax, op };
   }
 
   private startTrack(level: LevelId): void {
     this.clearOverlay();
     this.replaying = false;
     this.seed = (this.seed + 1) >>> 0;
-    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent,
+    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.op !== 'both', op: this.save.settings.op,
       ...(level === 'freestyle' ? { freestyle: this.freestyleSetup() } : {}) });
     this.flow = startFlow(this.track);
     this.dropAllPanels();
@@ -411,7 +420,7 @@ export class Pane {
     const last = this.save.lastTrack;
     if (!last) return;
     const independent = last.independent;
-    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent, ...(last.freestyle ? { freestyle: last.freestyle } : {}) });
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent, ...(last.op ? { op: last.op } : {}), ...(last.freestyle ? { freestyle: last.freestyle } : {}) });
     // Older multi-trick saves use the current course layout for the seed, which may have different equations.
     const answers = last.tricks === track.tricks ? last.answers
       : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
@@ -916,7 +925,7 @@ export class Pane {
     const flow = this.flow!;
     const stars = starsForTrack(flow.firstTry, flow.track.panels.length, flow.track.level);
     const t = flow.track;
-    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars: stars.total, independent: t.independent, freestyle: t.freestyle });
+    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars: stars.total, independent: t.independent, op: t.op, freestyle: t.freestyle });
     this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
     this.hud.setStars(this.save.stars);
@@ -955,7 +964,7 @@ export class Pane {
   private startSilly(): void {
     const last = this.save.lastTrack;
     if (!last) return;
-    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent: last.independent, ...(last.freestyle ? { freestyle: last.freestyle } : {}) });
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent: last.independent, ...(last.op ? { op: last.op } : {}), ...(last.freestyle ? { freestyle: last.freestyle } : {}) });
     const answers = last.tricks === track.tricks ? last.answers
       : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
     const flow = replayFlow(track, answers);

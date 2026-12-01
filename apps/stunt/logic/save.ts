@@ -53,10 +53,9 @@ export function sanitizeSettings(v: unknown): StuntSettings {
   if (!v || typeof v !== 'object') return d;
   const o = v as Record<string, unknown>;
   return {
-    independent: typeof o.independent === 'boolean' ? o.independent : d.independent,
+    op: FREESTYLE_OPS.includes(o.op as FreestyleOp) ? (o.op as FreestyleOp) : d.op,
     showCalc: typeof o.showCalc === 'boolean' ? o.showCalc : d.showCalc,
     freestyleMax: typeof o.freestyleMax === 'number' ? clampFreestyleMax(o.freestyleMax) : d.freestyleMax,
-    freestyleOp: FREESTYLE_OPS.includes(o.freestyleOp as FreestyleOp) ? (o.freestyleOp as FreestyleOp) : d.freestyleOp,
   };
 }
 
@@ -103,7 +102,7 @@ export function selectVehicle(save: StuntPlayerSave, bodyId: string): StuntPlaye
   return { ...save, vehicle: bodyId };
 }
 
-export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number; independent?: boolean; freestyle?: FreestyleSetup }
+export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number; independent?: boolean; op?: FreestyleOp; freestyle?: FreestyleSetup }
 export interface FinishResult { save: StuntPlayerSave; unlockedPart: string | null; unlockedVehicle: string | null }
 
 /**
@@ -123,7 +122,7 @@ export function finishTrack(save: StuntPlayerSave, info: FinishInfo): FinishResu
     completed: { ...save.completed, [info.level]: (save.completed[info.level] ?? 0) + 1 },
     unlocked: [...new Set([...save.unlocked, ...got.cosmetics])],
     vehicles: got.vehicles,
-    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}), ...(info.freestyle ? { freestyle: { ...info.freestyle } } : {}) },
+    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}), ...(info.op && info.op !== 'both' ? { op: info.op } : {}), ...(info.freestyle ? { freestyle: { ...info.freestyle } } : {}) },
   };
   // Unlock only: a new part or vehicle is not put on the car (the finish card says to pick it in the Garage).
   return { save: next, unlockedPart: part, unlockedVehicle: newVehicle };
@@ -188,7 +187,7 @@ function sanitizeLast(v: unknown): CompletedTrack | null {
   const freestyle: FreestyleSetup | null = o.level === 'freestyle' && fs && typeof fs === 'object' && FREESTYLE_OPS.includes(fs.op as FreestyleOp)
     ? { max: clampFreestyleMax(typeof fs.max === 'number' ? fs.max : NaN), op: fs.op as FreestyleOp } : null;
   if (o.level === 'freestyle' && !freestyle) return null;
-  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}), ...(freestyle ? { freestyle } : {}) };
+  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}), ...(o.op === 'add' || o.op === 'sub' ? { op: o.op } : {}), ...(freestyle ? { freestyle } : {}) };
 }
 
 /** Anything that is not a v2-v4 save is the fresh default; fields inside are repaired. Saves older than v4 restart at 0 stars (one-time

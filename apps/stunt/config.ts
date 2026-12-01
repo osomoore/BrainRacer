@@ -437,8 +437,8 @@ export const STUNT_SILLY = {
 
 /** Settings panel (and the defaults stored in the save). */
 export const STUNT_SETTINGS = {
-  defaults: { independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' },
-  freestyle: { min: 10, max: 100, step: 10 },
+  defaults: { op: 'both', showCalc: true, freestyleMax: 30 },
+  freestyle: { min: 30, max: 100, step: 10 },
 } as const;
 
 export const STUNT_DEBUG = {

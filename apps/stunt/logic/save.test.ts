@@ -174,26 +174,26 @@ describe('save', () => {
 });
 
 describe('settings', () => {
-  it('defaults: continuous problems, show calculation on, Freestyle 20 and Addition', () => {
+  it('defaults: Both operations, show calculation on, Freestyle up to 30', () => {
     expect(defaultStuntSave().version).toBe(4);
-    expect(defaultStuntSave().settings).toEqual({ independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' });
+    expect(defaultStuntSave().settings).toEqual({ op: 'both', showCalc: true, freestyleMax: 30 });
   });
   it('a v2 save keeps its data and gets default settings; bad settings are repaired', () => {
     const s = fake();
     setStuntStorage(s);
-    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 2, stars: 7, level: 'mid' }, q: { version: 4, stars: 1, settings: { independent: true, showCalc: 'x', freestyleMax: 47, freestyleOp: 'both' } } }));
+    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 2, stars: 7, level: 'mid' }, q: { version: 4, stars: 1, settings: { op: 'sub', showCalc: 'x', freestyleMax: 47 } } }));
     const p = loadStuntSave('p');
     expect(p.stars).toBe(0); // v2 predates the star reset
     expect(p.version).toBe(4);
     expect(p.settings).toEqual(defaultSettings());
-    expect(loadStuntSave('q').settings).toEqual({ independent: true, showCalc: true, freestyleMax: 50, freestyleOp: 'both' });
+    expect(loadStuntSave('q').settings).toEqual({ op: 'sub', showCalc: true, freestyleMax: 50 });
   });
-  it('settings round-trip and the range snaps to steps of 10 within 10..100', () => {
+  it('settings round-trip and the range snaps to steps of 10 within 30..100', () => {
     const s = fake();
     setStuntStorage(s);
-    saveStuntSave('p', withSettings(defaultStuntSave(), { independent: true, freestyleMax: 90, freestyleOp: 'sub' }));
-    expect(loadStuntSave('p').settings).toEqual({ independent: true, showCalc: true, freestyleMax: 90, freestyleOp: 'sub' });
-    expect([clampFreestyleMax(0), clampFreestyleMax(14), clampFreestyleMax(250), clampFreestyleMax(NaN)]).toEqual([10, 10, 100, 20]);
+    saveStuntSave('p', withSettings(defaultStuntSave(), { op: 'sub', freestyleMax: 90 }));
+    expect(loadStuntSave('p').settings).toEqual({ op: 'sub', showCalc: true, freestyleMax: 90 });
+    expect([clampFreestyleMax(0), clampFreestyleMax(14), clampFreestyleMax(250), clampFreestyleMax(NaN)]).toEqual([30, 30, 100, 30]);
     expect(sanitizeSettings(null)).toEqual(defaultSettings());
   });
 });

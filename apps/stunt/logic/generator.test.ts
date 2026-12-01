@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STUNT, STUNT_CAMERA, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../config';
-import { LEVEL_IDS, type Answer, type FeatureId, type LevelId, type Track } from '../core/types';
+import { ALL_LEVEL_IDS, LEVEL_IDS, type Answer, type FeatureId, type LevelId, type Track } from '../core/types';
 import { frameAim } from './camera';
 import { generateTrack } from './generator';
 import landingJson from './landingTable.json';
@@ -357,4 +357,16 @@ describe('Freestyle', () => {
     }
     expect(big).toBeGreaterThan(10);
   });
+});
+
+describe('operation choice', () => {
+  for (const level of ALL_LEVEL_IDS) for (const [op, sign] of [['add', '+'], ['sub', '-']] as const) {
+    it(`${level}: ${op}-only tracks contain only ${sign}`, () => {
+      for (let seed = 1; seed <= 8; seed++) {
+        const t = generateTrack(seed, level, { op, independent: true, ...(level === 'freestyle' ? { freestyle: { max: 50, op } } : {}) });
+        expect(t.panels.length).toBeGreaterThan(0);
+        for (const p of t.panels) expect(p.problem.eq.op).toBe(sign);
+      }
+    });
+  }
 });

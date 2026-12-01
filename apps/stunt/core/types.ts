@@ -126,6 +126,8 @@ export interface Track {
   independent?: boolean;
   /** Freestyle only: the range top and operators it was generated with. */
   freestyle?: FreestyleSetup;
+  /** Other levels: the single operator the track was generated with. Absent = both. */
+  op?: FreestyleOp;
 }
 
 // ------------------------------------------------------------------ geometry
@@ -267,6 +269,8 @@ export interface CompletedTrack {
   independent?: boolean;
   /** Freestyle tracks: the range and operators they were generated with. */
   freestyle?: FreestyleSetup;
+  /** Other levels: the single operator used (absent = both). */
+  op?: FreestyleOp;
 }
 
 export type FreestyleOp = 'add' | 'sub' | 'both';
@@ -275,13 +279,12 @@ export interface FreestyleSetup { max: number; op: FreestyleOp }
 
 /** Per-profile Settings. */
 export interface StuntSettings {
-  /** On = independent problems; off = continuous problems. */
-  independent: boolean;
+  /** Addition / Subtraction / Both for every level. Both = continuous problems; one operator = independent problems. */
+  op: FreestyleOp;
   /** Show the calculation (used by Freestyle). */
   showCalc: boolean;
-  /** Freestyle number range top (10..100 in steps of 10). */
+  /** Freestyle number range top (30..100 in steps of 10). */
   freestyleMax: number;
-  freestyleOp: FreestyleOp;
 }
 
 /** Save v4 (v2/v3 saves load with 0 stars: one-time star reset; older ones are wiped: early beta). */
