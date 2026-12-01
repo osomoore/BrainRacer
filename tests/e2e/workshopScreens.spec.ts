@@ -92,7 +92,7 @@ const roomBuddyX = (page: Page, pane = 0) => page.evaluate((index) =>
 test('room: walk to a station, pick another part, it is saved and the room reopens', async ({ page }) => {
   await boot(page);
   await enter(page, { players: 1, data: { from: 'wheels' } });
-  await buyPart(page, 'race', 'wheels', 'wheels.mud');
+  // New games already own Mud Tires (not equipped).
   const before = await storedModel(page, 'p1', 'race');
   expect(before.wheels).toBe('wheels.road');
   const roomTexts = await paneTexts(page);

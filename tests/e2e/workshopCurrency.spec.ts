@@ -18,18 +18,18 @@ async function boot(page: Page): Promise<void> {
 }
 
 /** Enter with a fresh workshop save, reusing the same profile/store setup as workshopScreens. */
-async function enter(page: Page, ws: Ws = 'race', screen = 'room', reading: 1 | 2 = 1): Promise<void> {
+async function enter(page: Page, ws: Ws = 'race', screen = 'room', reading: 1 | 2 = 1, aspect = 'wheels'): Promise<void> {
   await key(page, 'Space');
   await key(page, 'Space');
   await expectScreen(page, 'profile');
-  await page.evaluate(({ ws, screen, reading }) => {
+  await page.evaluate(({ ws, screen, reading, aspect }) => {
     const w = (window as any).__ws;
     let save = w.engine.newPlayerSave(reading);
     save = { ...save, workshops: { race: w.engine.progressOf(save, 'race'), dino: w.engine.progressOf(save, 'dino') } };
     w.store.setPlayer('p1', save);
     const c = w.contexts()[0];
-    c.setProfile('p1'); c.setWorkshop(ws); c.go(screen, screen === 'station' ? { aspect: 'wheels' } : {});
-  }, { ws, screen, reading });
+    c.setProfile('p1'); c.setWorkshop(ws); c.go(screen, screen === 'station' ? { aspect } : {});
+  }, { ws, screen, reading, aspect });
   await expectScreen(page, screen);
   await page.waitForTimeout(350);
 }
@@ -87,17 +87,17 @@ test('upgrading a restricted save preserves its build and opens the station earn
   expect(progress.freeParts ?? {}).toEqual({});
 });
 
-test('buy and install Mud Tires, then win Deep Mud for its payout', async ({ page }) => {
-  await boot(page); await enter(page, 'race', 'station');
+test('buy and install the Big Engine, then win Steep Hill for its payout', async ({ page }) => {
+  await boot(page); await enter(page, 'race', 'station', 1, 'engine');
   const fresh = await saved(page);
   const id = fresh.active.find((cid: string) => fresh.challenges[cid].source === 'starter'
-    && fresh.challenges[cid].stages[0].scenario === 'mud');
+    && fresh.challenges[cid].stages[0].scenario === 'hill');
   expect(id).toBeTruthy();
   await key(page, 'KeyD');
   expect(await visibleText(page)).toContain('Buy for 2');
   await key(page, 'Space');
   expect(await visibleText(page)).toContain('Pay 2 Coins?');
-  expect((await saved(page)).bought).toEqual([]);
+  expect((await saved(page)).bought).toEqual(['wheels.mud']);
   await key(page, 'Escape'); // No: nothing changes
   expect(await visibleText(page)).not.toContain('Pay 2 Coins?');
   expect((await saved(page)).wallet).toBe(4);
@@ -105,8 +105,8 @@ test('buy and install Mud Tires, then win Deep Mud for its payout', async ({ pag
   await key(page, 'Space'); // Yes
   let progress = await saved(page);
   expect(progress.wallet).toBe(2);
-  expect(progress.bought).toEqual(['wheels.mud']);
-  expect(progress.model.wheels).toBe('wheels.mud'); // buying also equips
+  expect(progress.bought).toEqual(['wheels.mud', 'engine.big']);
+  expect(progress.model.engine).toBe('engine.big'); // buying also equips
   expect([...progress.active].sort()).toEqual([...fresh.active].sort());
   expect(progress.challenges).toEqual(fresh.challenges);
   await expectScreen(page, 'room');
@@ -143,7 +143,7 @@ test.describe('split-pane shopping', () => {
         w.store.setPlayer(profile, save);
         c.setProfile(profile);
         c.setWorkshop(ws);
-        c.go('station', { aspect: i === 0 ? 'wheels' : 'teeth' });
+        c.go('station', { aspect: i === 0 ? 'engine' : 'teeth' });
       });
     });
     await expectScreen(page, 'station,station');
@@ -167,7 +167,7 @@ test.describe('split-pane shopping', () => {
     await tapPad(page, 0, 0);
     await tapPad(page, 0, 0); // Yes
     await expect.poll(balances).toEqual([{ width: 960, amount: '2' }, { width: 960, amount: '4' }]);
-    expect((await saved(page)).bought).toEqual(['wheels.mud']);
+    expect((await saved(page)).bought).toEqual(['wheels.mud', 'engine.big']);
 
     const tap = async (label: string) => {
       const point = await page.evaluate((label) => {
