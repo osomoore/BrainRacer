@@ -13,7 +13,7 @@ import { buildFinishBanner } from '../art/panel/finishBanner';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { LEVEL_IDS, type CarState, type CompletedTrack, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
@@ -312,8 +312,7 @@ export class Pane {
     this.clearOverlay();
     this.replaying = false;
     this.seed = (this.seed + 1) >>> 0;
-    // `independent` comes from A2's generator option; cast until it is in the options type.
-    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent } as { tricks?: number });
+    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent });
     this.flow = startFlow(this.track);
     this.dropAllPanels();
     this.showCurrent(true);
@@ -346,8 +345,8 @@ export class Pane {
   private startReplay(): void {
     const last = this.save.lastTrack;
     if (!last) return;
-    const independent = (last as CompletedTrack & { independent?: boolean }).independent;
-    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent } as { tricks?: number });
+    const independent = last.independent;
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent });
     // Older multi-trick saves use the current course layout for the seed, which may have different equations.
     const answers = last.tricks === track.tricks ? last.answers
       : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
@@ -782,7 +781,7 @@ export class Pane {
     const flow = this.flow!;
     const stars = starsForTrack(flow.firstTry, flow.track.panels.length);
     const t = flow.track;
-    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars });
+    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars, independent: t.independent });
     this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
     this.hud.setStars(this.save.stars);
