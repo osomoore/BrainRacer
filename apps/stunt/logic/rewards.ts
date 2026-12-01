@@ -32,3 +32,20 @@ export function rewardProgress(stars: number): RewardProgress {
   const { starsPerCosmetic: c, starsPerVehicle: v } = STUNT_REWARDS;
   return { inTrack: s % c, size: c, toCosmetic: c - (s % c), toVehicle: v - (s % v) };
 }
+
+export interface RewardRows {
+  /** Filled yellow stars on the 10-slot row (toward a new part) and its size. */
+  yellow: number;
+  yellowSlots: number;
+  /** Filled red stars on the 5-slot row (parts won toward a new car) and its size. */
+  red: number;
+  redSlots: number;
+}
+
+/** Two-row tracker: yellow fills to a part, each part fills one red star, a full red row is a car. */
+export function rewardRows(stars: number): RewardRows {
+  const s = Math.max(0, Math.floor(stars));
+  const { starsPerCosmetic: c, starsPerVehicle: v } = STUNT_REWARDS;
+  const redSlots = v / c;
+  return { yellow: s % c, yellowSlots: c, red: Math.floor(s / c) % redSlots, redSlots };
+}

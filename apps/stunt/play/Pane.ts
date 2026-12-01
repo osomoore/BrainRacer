@@ -12,11 +12,11 @@ import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { buildFinishBanner } from '../art/panel/finishBanner';
 import { wallLayout } from '../art/panel/walls';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_REWARDS, STUNT_SILLY } from '../config';
+import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_SILLY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { startGateOf } from '../logic/geometry';
-import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack, rewardProgress, cosmeticsEarned, UNLOCK_ORDER, VEHICLE_ORDER } from '../logic';
+import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack, rewardRows } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
 import { setButtonBadge } from '../hud/badgeAttach';
@@ -269,28 +269,26 @@ export class Pane {
     this.focusPick();
   }
 
-  /** Hub reward tracker: stars toward the next cosmetic (10-star track), the next vehicle, and the total below the track. */
+  /** Hub reward tracker: 10 yellow stars -> new part (row 1), 5 red stars (parts won) -> new car (row 2), no total. */
   private addRewardTracker(add: <T extends Phaser.GameObjects.GameObject>(g: T) => T, wide: boolean, cx: number, w: number, h: number): void {
     const stars = this.save.stars;
-    const p = rewardProgress(stars);
-    const allParts = cosmeticsEarned(stars) >= UNLOCK_ORDER.length;
-    const bx = wide ? this.hudX + w - 30 - 230 : cx, by = wide ? this.hudY + h * 0.7 : this.hudY + 300;
-    const bw = wide ? 460 : 880, bh = wide ? 270 : 176;
+    const r = rewardRows(stars);
+    const bw = wide ? 640 : 880, bh = wide ? 170 : 130;
+    const bx = wide ? this.hudX + w - 30 - bw / 2 : cx, by = wide ? this.hudY + h * 0.7 : this.hudY + 300;
     add(this.scene.add.rectangle(bx, by, bw, bh, 0x1d3160, 0.95).setStrokeStyle(6, 0xffd43b));
-    const nextCar = this.save.vehicles.length < VEHICLE_ORDER.length ? ` Car at ${STUNT_REWARDS.starsPerVehicle * this.save.vehicles.length} ★` : '';
-    const head = allParts ? 'All parts won!' : `New part in ${p.toCosmetic} ★`;
-    const t = (x: number, y: number, str: string, size: number, color: number): void => { add(makeText(this.scene, x, y, str, { size, color, stroke: 6 })); };
-    if (wide) {
-      t(bx, by - 100, head, 44, 0xffffff);
-      t(bx, by - 52, nextCar.trim(), 40, 0x9fe8ff);
-    } else {
-      t(bx, by - 62, `${head}${nextCar ? '   ' : ''}${nextCar.trim()}`, 44, 0xffffff);
-    }
-    const sp = wide ? 42 : 80, sz = wide ? 40 : 64;
-    for (let i = 0; i < p.size; i++) {
-      t(bx + (i - (p.size - 1) / 2) * sp, wide ? by + 5 : by + 2, '★', sz, i < p.inTrack ? 0xffd43b : 0x5a6b8c);
-    }
-    t(bx, wide ? by + 90 : by + 60, `Total: ${stars} ★`, 52, 0xffd43b);
+    const t = (x: number, y: number, str: string, size: number, color: number, originX = 0.5): void => {
+      const o = makeText(this.scene, x, y, str, { size, color, stroke: 6 });
+      o.setOrigin(originX, 0.5);
+      add(o);
+    };
+    const sp = wide ? 34 : 54, sz = wide ? 34 : 48;
+    const left = bx - bw / 2 + 24;
+    const row = (y: number, slots: number, filled: number, on: number, label: string, lc: number): void => {
+      for (let i = 0; i < slots; i++) t(left + sp / 2 + i * sp, y, i < filled ? '★' : '☆', sz, i < filled ? on : 0x8fa3c8);
+      t(left + slots * sp + 14, y, label, 40, lc, 0);
+    };
+    row(by - 32, r.yellowSlots, r.yellow, 0xffd43b, 'New part!', 0xffffff);
+    row(by + 32, r.redSlots, r.red, 0xff5a5a, 'New car!', 0x9fe8ff);
   }
 
   private focusPick(): void {
