@@ -108,6 +108,8 @@ export const STUNT_GEOM = {
   gjVxMax: 1650, gateFlat: 130,
   /** Length of the tangent touchdown curve back to the entry flat (px). */
   gjSettle: 96,
+  /** Independent problems: entry ramp length per height unit and minimum (px), and the flat after it before the trick. */
+  entryRampPerUnit: 80, entryRampMin: 140, entryRampSettle: 80,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
   /** Minimum visible flight for a launching trick, measured from its takeoff (px and seconds). */
@@ -388,6 +390,10 @@ export const STUNT_DEBUG = {
 export const STUNT_GEN = {
   /** |d| at or below this (and every drop): a plain gap 'jump'. */
   curveMaxDelta: 2,
+  /** A change this small (|result - start|) is allowed on at most one panel per track. */
+  smallChangeMax: 2,
+  /** Independent problems: largest height difference between the previous landing and the next start (keeps the entry ramp short). */
+  entryRampMaxUnits: 5,
   /** Going up past curveMaxDelta: medium climbs use a bounce pad or a booster strip; from cannonMinDelta up the cannon fires the car. */
   cannonMinDelta: 6,
   upWeights: { booster: 1, bouncer: 1 },

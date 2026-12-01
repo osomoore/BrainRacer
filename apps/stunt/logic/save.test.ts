@@ -109,6 +109,13 @@ describe('save', () => {
     expect(r2.save.lastTrack?.seed).toBe(99);
     expect(s.tracksDone).toBe(1); // input not mutated
   });
+  it('lastTrack keeps the independent flag through finish and reload', () => {
+    const r = finishTrack(defaultStuntSave(), { ...fin('mid'), independent: true });
+    expect(r.save.lastTrack?.independent).toBe(true);
+    saveStuntSave('p', r.save);
+    expect(loadStuntSave('p').lastTrack?.independent).toBe(true);
+    expect(finishTrack(defaultStuntSave(), fin('mid')).save.lastTrack).not.toHaveProperty('independent');
+  });
   it('vehicles: sports after mid, pickup after advanced, once', () => {
     let s = defaultStuntSave();
     expect(finishTrack(s, fin('starting')).save.vehicles).toEqual([BODY_VAN]);

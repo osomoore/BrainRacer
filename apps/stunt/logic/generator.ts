@@ -37,12 +37,24 @@ function candidates(h: number, spec: LevelSpec): Cand[] {
   return out;
 }
 
-/** can[k][h]: a walk of k more panels can start at height h without dead-ending. */
-function feasibility(spec: LevelSpec, panels: number): boolean[][] {
-  const can: boolean[][] = [new Array(spec.maxHeight + 1).fill(true)];
+/** A change of 1 or 2 is "small": a track has at most one panel with a small change. */
+export function isSmallChange(c: { result: number }, start: number): boolean {
+  return Math.abs(c.result - start) <= STUNT_GEN.smallChangeMax;
+}
+
+/**
+ * can[k][u][h]: a walk of k more panels can start at height h without dead-ending (u = 1: the one small change is
+ * already used, so every remaining change must be big). Independent tracks need no chain, only a candidate per panel.
+ */
+function feasibility(spec: LevelSpec, panels: number): boolean[][][] {
+  const row = (fn: (h: number) => boolean): boolean[] => Array.from({ length: spec.maxHeight + 1 }, (_, h) => h >= spec.minHeight && fn(h));
+  const can: boolean[][][] = [[new Array(spec.maxHeight + 1).fill(true), new Array(spec.maxHeight + 1).fill(true)]];
   for (let k = 1; k <= panels; k++) {
-    can.push(Array.from({ length: spec.maxHeight + 1 }, (_, h) =>
-      h >= spec.minHeight && candidates(h, spec).some((c) => can[k - 1][c.result])));
+    const prev = can[k - 1];
+    can.push([0, 1].map((u) => row((h) => candidates(h, spec).some((c) => {
+      const small = isSmallChange(c, h);
+      return !(u === 1 && small) && prev[u === 1 || small ? 1 : 0][c.result];
+    }))));
   }
   return can;
 }
@@ -104,14 +116,26 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
   return { ...panel, features: [shortest] };
 }
 
+/** `independent`: every panel's start value is free (not the previous result); the entry flat gets a ramp. */
+export interface GenOptions { tricks?: number; independent?: boolean }
+
 /**
- * Deterministic for (seed, level, tricks). A live-ramp panel with a long fixed jump can leave room for only the shortest
+ * Deterministic for (seed, level, tricks, independent). A live-ramp panel with a long fixed jump can leave room for only the shortest
  * tricks, so a walk where no unused trick fits is re-drawn with the next derived stream (the first clean walk wins).
  */
-export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: number }): Track {
+export function generateTrack(seed: number, level: LevelId, opts?: GenOptions): Track {
   let track = buildTrack(seed, level, opts, 0);
-  for (let attempt = 1; attempt < 24 && hasRepeat(track); attempt++) track = buildTrack(seed, level, opts, attempt);
+  for (let attempt = 1; attempt < 24 && (hasRepeat(track) || hasWidePanel(track)); attempt++) track = buildTrack(seed, level, opts, attempt);
   return track;
+}
+
+/** An independent track whose entry ramp leaves a panel wider than the split pane: draw again. */
+function hasWidePanel(track: Track): boolean {
+  if (!track.independent) return false;
+  const spec = STUNT_LEVELS[track.level];
+  const at = { originX: 0, groundY: 0, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
+  const limit = splitAimWidth();
+  return track.panels.some((p) => buildGeometry(p, p.problem.eq.result - p.problem.eq.start, at, planLayout(p, at)).width > limit);
 }
 
 function hasRepeat(track: Track): boolean {
@@ -120,14 +144,21 @@ function hasRepeat(track: Track): boolean {
   return new Set(tricks).size < tricks.length;
 }
 
-function buildTrack(seed: number, level: LevelId, opts: { tricks?: number } | undefined, attempt: number): Track {
+function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, attempt: number): Track {
   const spec = STUNT_LEVELS[level];
+  const independent = opts?.independent === true;
   const tricks = Math.max(1, Math.min(opts?.tricks ?? spec.tricks, spec.featurePool.length));
-  const rng = new Rng(((seed >>> 0) ^ Math.imul(LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1) ^ Math.imul(tricks, 0x85ebca6b) ^ Math.imul(attempt, 0xc2b2ae35)) >>> 0);
+  const rng = new Rng(((seed >>> 0) ^ Math.imul(LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1) ^ Math.imul(tricks, 0x85ebca6b) ^ Math.imul(attempt, 0xc2b2ae35) ^ (independent ? 0x5bd1e995 : 0)) >>> 0);
   const can = feasibility(spec, spec.panels);
-  const starts: number[] = [];
-  for (let h = spec.minHeight; h <= spec.maxHeight; h++) if (can[spec.panels][h]) starts.push(h);
+  const startsFor = (rem: number, u: 0 | 1): number[] => {
+    const out: number[] = [];
+    for (let h = spec.minHeight; h <= spec.maxHeight; h++) if (can[rem][u][h]) out.push(h);
+    return out;
+  };
+  const starts = startsFor(spec.panels, 0);
   let h = starts.length > 0 ? rng.pick(starts) : spec.minHeight;
+  let smallUsed: 0 | 1 = 0;
+  let prevResult: number | null = null;
   const theme = rng.pick(spec.themes);
 
   const panels: Panel[] = [];
@@ -138,12 +169,23 @@ function buildTrack(seed: number, level: LevelId, opts: { tricks?: number } | un
 
   for (let i = 0; i < spec.panels; i++) {
     // --- equation
-    let pool = candidates(h, spec).filter((c) => can[spec.panels - i - 1][c.result]);
+    const rem = spec.panels - i - 1;
+    if (independent && i > 0) {
+      // Independent problems: a free start with at least one allowed candidate (its remaining walk is a single panel at a time).
+      // The ramp length is capped so the panel still fits its pane; the pick is otherwise uniform.
+      const free = startsFor(1, smallUsed);
+      const near = free.filter((v) => Math.abs(v - (prevResult ?? v)) <= STUNT_GEN.entryRampMaxUnits);
+      if (free.length > 0) h = rng.pick(near.length > 0 ? near : free);
+    }
+    const next = (c: Cand): 0 | 1 => smallUsed === 1 || isSmallChange(c, h) ? 1 : 0;
+    // Independent: each panel only needs its own allowed candidate. Continuous: the rest of the walk must stay feasible.
+    const ok = (c: Cand): boolean => !(smallUsed === 1 && isSmallChange(c, h)) && (independent || can[rem][next(c)][c.result]);
+    let pool = candidates(h, spec).filter(ok);
     if (pool.length === 0) pool = candidates(h, spec);
     if (pool.length === 0) break; // impossible level definition
     const feasible = pool;
     const last2 = ops.slice(-2);
-    if (last2.length === 2 && last2[0] === last2[1]) {
+    if (!independent && last2.length === 2 && last2[0] === last2[1]) {
       const alt = pool.filter((c) => c.op !== last2[0]);
       if (alt.length > 0) pool = alt;
     }
@@ -176,7 +218,10 @@ function buildTrack(seed: number, level: LevelId, opts: { tricks?: number } | un
     }
     const mathAt = tricks >= 2 ? rng.int(1, tricks - 1) : rng.int(0, 1);
 
-    const panel: Panel = { index: i, problem, style, features, mathAt, theme, seed: rng.int(1, 0x7fffffff) };
+    const panel: Panel = {
+      index: i, problem, style, features, mathAt, theme, seed: rng.int(1, 0x7fffffff),
+      ...(independent && prevResult !== null && prevResult !== h ? { entryFrom: prevResult } : {}),
+    };
     const compactFirst = (a: Cand, b: Cand): number => a.operand - b.operand;
     // The fit search is for the standard single-trick layout.
     const fitted = tricks === spec.tricks ? fitPanel(panel, [
@@ -187,10 +232,12 @@ function buildTrack(seed: number, level: LevelId, opts: { tricks?: number } | un
     ], featureOrder, usedTricks, spec) : panel;
     panels.push(fitted);
     prevCand = fitted.problem.eq;
+    prevResult = prevCand.result;
+    if (isSmallChange(prevCand, fitted.problem.eq.start)) smallUsed = 1;
     fitted.features.forEach((f) => usedTricks.add(f));
     prevFeatures = fitted.features;
     ops.push(prevCand.op);
     h = prevCand.result;
   }
-  return { seed, level, tricks, minHeight: spec.minHeight, maxHeight: spec.maxHeight, theme, panels };
+  return { seed, level, tricks, minHeight: spec.minHeight, maxHeight: spec.maxHeight, theme, panels, ...(independent ? { independent: true } : {}) };
 }
