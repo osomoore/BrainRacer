@@ -4,7 +4,8 @@ import { reduceJoin, emptyJoin, goButtonLabel, type JoinState } from '../../work
 import { Button } from '../../workshop/ui/Button';
 import type { DeviceId, DeviceInput } from '../../../shared/input/deviceInput';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
-import { STUNT } from '../config';
+import { getStuntMusic, preloadStuntMusic } from '../audio/music';
+import { STUNT, STUNT_MUSIC } from '../config';
 import { quickStartPlayers, type QuickStart } from './quickStart';
 
 const SKY = 0x8fd3ff;
@@ -23,6 +24,8 @@ export class TitleScene extends Phaser.Scene {
   /** `quick`: dev-only `?play=` start; used once, then the normal title shows again. */
   constructor(private readonly devices: DeviceInput, private readonly mobile: boolean, private quick: QuickStart | null = null) { super('Title'); }
 
+  preload(): void { preloadStuntMusic(this); }
+
   create(): void {
     if (this.quick) {
       const quick = this.quick;
@@ -31,6 +34,7 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('Stunt', { players: quickStartPlayers(quick), level: quick.level ?? undefined, seed: quick.seed ?? undefined });
       return;
     }
+    getStuntMusic(this.game).play(STUNT_MUSIC.menu);
     this.join = emptyJoin;
     this.leaving = false;
     this.cards = [];

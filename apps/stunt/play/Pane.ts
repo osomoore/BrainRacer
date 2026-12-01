@@ -12,7 +12,8 @@ import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { buildFinishBanner } from '../art/panel/finishBanner';
 import { wallLayout } from '../art/panel/walls';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_SILLY } from '../config';
+import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_MUSIC, STUNT_PLAY, STUNT_SILLY, stuntMusicFor, type StuntMusicName } from '../config';
+import { getStuntMusic } from '../audio/music';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { startGateOf } from '../logic/geometry';
@@ -209,6 +210,7 @@ export class Pane {
     if (this.mode === 'run' || this.mode === 'busy') return;
     this.clearOverlay();
     this.mode = 'pick';
+    this.menuMusic();
     const { w, h } = this.o.rect;
     const wide = w >= 1400;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
@@ -388,7 +390,7 @@ export class Pane {
     this.flow = startFlow(this.track);
     this.dropAllPanels();
     this.showCurrent(true);
-    this.o.audio.music('raceRun');
+    this.trackMusic();
     this.scheduleDemo();
   }
 
@@ -441,7 +443,7 @@ export class Pane {
     this.hud.hideEquation();
     this.targetFrame = frameAim(this.geoms[0], this.heightsFor(0), this.paneSize());
     this.frame = { ...this.targetFrame };
-    this.o.audio.music('raceRun');
+    this.trackMusic();
     const lines = track.panels.map((p, i) => {
       const parts = equationParts(p);
       const a = answers[i];
@@ -994,7 +996,8 @@ export class Pane {
     this.syncActive(0);
     this.showReplayEquation(0);
     this.mode = 'run';
-    this.o.audio.music('raceRun');
+    this.trackMusic();
+    this.sillyMusic(true);
     this.o.audio.sfx('engineRev');
     this.stopEngine = this.o.audio.loop('engine', { volume: 0.5 });
   }
@@ -1062,7 +1065,14 @@ export class Pane {
     if (!rollingOut) this.frame = frameFollow(s, geom, this.heightsFor(idx), this.paneSize(), this.frame, dt, true);
   }
 
+  /** One shared music for both panes: player 1's pane (index 0) decides. */
+  private setMusic(name: StuntMusicName): void { if (this.o.index === 0) { const m = getStuntMusic(this.scene.game); m.play(name); m.setRate(1); } }
+  private menuMusic(): void { this.setMusic(stuntMusicFor(null)); }
+  private trackMusic(): void { this.setMusic(stuntMusicFor(this.track?.theme ?? null)); }
+  private sillyMusic(on: boolean): void { if (this.o.index === 0) getStuntMusic(this.scene.game).setRate(on ? STUNT_MUSIC.sillyRate : 1); }
+
   private endSilly(): void {
+    this.sillyMusic(false);
     this.silly?.banner.destroy();
     this.silly = null;
     this.replaying = false;

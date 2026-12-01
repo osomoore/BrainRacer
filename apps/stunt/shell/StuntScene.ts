@@ -5,6 +5,7 @@ import type { WorkshopAudio } from '../../workshop/core/runtime';
 import { STUNT, STUNT_PLAY } from '../config';
 import type { StuntSelection } from '../core/runtime';
 import type { LevelId } from '../core/types';
+import { preloadStuntMusic } from '../audio/music';
 import { Pane } from '../play/Pane';
 
 export interface StuntSceneData {
@@ -25,6 +26,7 @@ export class StuntScene extends Phaser.Scene {
 
   preload(): void {
     if (!this.game.registry.get(AUDIO_KEY)) preloadWorkshopAudio(this);
+    preloadStuntMusic(this);
   }
 
   create(data?: Partial<StuntSceneData>): void {

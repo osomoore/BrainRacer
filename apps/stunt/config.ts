@@ -492,3 +492,17 @@ export const STUNT_REWARDS = {
   /** Save version that zeroed everyone's stars once (older saves restart at 0 stars). */
   resetVersion: 4,
 } as const;
+
+// --- music (Brain Racer's rendered loops in public/audio/music) -------------------------------------
+export type StuntMusicName = 'title' | 'candy' | 'race' | 'volcano' | 'underground' | 'industrial';
+export const STUNT_MUSIC = {
+  /** Menu / hub / garage / settings / player join. */
+  menu: 'title' as StuntMusicName,
+  /** World -> music file. */
+  byTheme: { toyroom: 'candy', beach: 'race', desert: 'volcano', snowpeak: 'underground', night: 'industrial' } as Record<ThemeId, StuntMusicName>,
+  /** Playback-rate factor while a Super Silly Strong replay runs. */
+  sillyRate: 1.5,
+  volume: 0.6,
+  fadeSec: 0.6,
+} as const;
+export const stuntMusicFor = (theme: ThemeId | null): StuntMusicName => (theme ? STUNT_MUSIC.byTheme[theme] : STUNT_MUSIC.menu);
