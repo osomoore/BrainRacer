@@ -4,7 +4,7 @@ import { LEVEL_IDS, type Answer, type FeatureId, type LevelId, type Track } from
 import { frameAim } from './camera';
 import { generateTrack } from './generator';
 import landingJson from './landingTable.json';
-import { loadLandingEntries, panelGeometry, resetLandingTables } from './geometry';
+import { loadLandingEntries, panelGeometry, resetLandingTables, startGateOf } from './geometry';
 import { PROBLEM_KINDS } from './problems';
 import * as runLogic from './run';
 
@@ -138,7 +138,7 @@ describe('generateTrack', () => {
             const halfW = pane.w / (2 * frame.zoom), halfH = pane.h / (2 * frame.zoom);
             const tag = `seed ${seed}, panel ${panel.index + 1}, answer ${JSON.stringify(answer)}`;
             const { entryWallX, exitWallX, wallThick } = geom;
-            if (frame.zoom < STUNT_CAMERA.minZoom || frame.centerX - halfW > entryWallX + 1e-6
+            if (frame.zoom < STUNT_CAMERA.minZoom || frame.centerX - halfW > (startGateOf(geom)?.x0 ?? entryWallX) + 1e-6
               || frame.centerX + halfW < exitWallX + wallThick - 1e-6
               || geom.ground.top.some(({ y }) => Math.abs(y - frame.centerY) > halfH + 1e-6)) {
               throw new Error(`Course clipped at aim: ${tag} (width ${geom.width})`);

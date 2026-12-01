@@ -72,6 +72,14 @@ function mathLength(style: StyleId, delta: number): number {
   return len;
 }
 
+/** The start-number gate of an independent panel (after the entry ramp, before the first piece): wall body x range and its height. */
+export function startGateOf(geom: PanelGeometry): { x0: number; x1: number; h: number } | undefined {
+  const e = geom.segments[0];
+  if (!geom.handover || !e || e.kind !== 'entry' || e.h0 === e.h1) return undefined;
+  const x1 = e.x1 - G.startGateBack;
+  return { x0: x1 - G.startGateThick, x1, h: e.h1 };
+}
+
 /** Recovery flats in driving order. The last piece uses exitExtra alongside the gate's existing flat. */
 export interface PanelLayout { spacers: number[]; exitExtra: number; entryExtra?: number; mathLen?: number }
 

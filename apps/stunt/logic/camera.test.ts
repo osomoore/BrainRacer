@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT_CAMERA } from '../config';
 import { aimNeedsPan, aimPan, AIM_PAN_SETTLED, baseCenterY, frameAim, frameFollow, paneZoom } from './camera';
-import { panelGeometry } from './geometry';
+import { generateTrack } from './generator';
+import { panelGeometry, startGateOf } from './geometry';
 import { mkPanel, panelCases } from './panelFixtures';
 
 const at = { originX: 0, groundY: 0, maxHeight: 20 };
@@ -155,5 +156,27 @@ describe('camera bottom edge', () => {
         expect(car.y).toBeLessThan(f.centerY + visH / 2);
       }
     });
+  });
+});
+
+describe('independent start gate', () => {
+  const track = generateTrack(7, 'mid', { independent: true });
+  const panel = track.panels.find((p) => p.index > 0 && p.entryFrom !== undefined)!;
+  const g = panelGeometry(panel, 0, { originX: 3000, groundY: 0, maxHeight: 20, minHeight: 1 });
+  it('has a start gate after the entry ramp, only on independent panels', () => {
+    const sg = startGateOf(g)!;
+    expect(sg).toBeDefined();
+    expect(sg.h).toBe(panel.problem.eq.start);
+    expect(sg.x1).toBeLessThanOrEqual(g.segments[0].x1);
+    expect(sg.x1).toBeGreaterThan(g.segments[0].x1 - 100);
+    expect(startGateOf(build(8, 8))).toBeUndefined();
+  });
+  it('aim: the view starts at the start gate (left edge a little before it, exit gate in view)', () => {
+    const pane = { w: 960, h: 1080 };
+    const sg = startGateOf(g)!, f = frameAim(g, [], pane);
+    const left = f.centerX - pane.w / f.zoom / 2;
+    expect(left).toBeLessThanOrEqual(sg.x0);
+    expect(left).toBeGreaterThan(sg.x0 - STUNT_CAMERA.gateLeftPad - 1);
+    expect(left).toBeGreaterThan(g.entryWallX);
   });
 });

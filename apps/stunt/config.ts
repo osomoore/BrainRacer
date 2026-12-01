@@ -113,6 +113,8 @@ export const STUNT_GEOM = {
   gjSettle: 96,
   /** Independent problems: entry ramp length per height unit and minimum (px), and the flat after it before the trick. */
   entryRampPerUnit: 80, entryRampMin: 140, entryRampSettle: 80,
+  /** Independent panels: the start-number gate (thin wall, px) sits this far before the end of the entry ramp's settle flat. */
+  startGateThick: 36, startGateBack: 20,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
   /** Minimum visible flight for a launching trick, measured from its takeoff (px and seconds). */
@@ -188,6 +190,8 @@ export const STUNT_CAMERA = {
   /** Aim fit: screen margin, world px framed beyond each wall for the ruler labels, smallest zoom. */
   margin: 40,
   labelPad: 170,
+  /** Independent panels: world px left of the start gate that the aim view still shows (room for its number plate). */
+  gateLeftPad: 170,
   minZoom: 0.34,
   /** Courses taller than the view (Freestyle): aim pan (rest on the start, glide to the opening, hold, glide back; s), where the start sits (fraction of the view). */
   panStartHold: 1.2, panMoveSec: 1.4, panOpenHold: 3.5, panStartFrac: 0.38,
