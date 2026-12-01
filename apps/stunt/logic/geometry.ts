@@ -8,11 +8,11 @@
  * the landing distance after the wall) is the same for every height.
  */
 import { STUNT, STUNT_GEOM } from '../config';
-import type { Answer, CarState, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
+import type { Answer, CarState, FeatureId, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
 import { PROBLEM_KINDS } from './problems';
 import { simulate } from './run';
 import { FEATURE_GEOM } from './features';
-import { gateGround, gateLanding, gateShape, STYLE_GEOM } from './styles';
+import { gateGround, gateLanding, gateShape, STYLE_GEOM, type GateShape } from './styles';
 
 export interface PanelPlacement {
   originX: number; groundY: number; maxHeight: number; unitPx?: number;
@@ -33,8 +33,9 @@ function possibleDeltas(panel: Panel, maxHeight: number, minHeight = 1): number[
     ? [{ kind: 'operator', op: '+' }, { kind: 'operator', op: '-' }]
     : p.ask === 'operand' ? Array.from({ length: p.max - p.min + 1 }, (_, i) => ({ kind: 'number' as const, value: p.min + i }))
       : [kind.correct(p)];
-  const lo = Math.min(minHeight, p.eq.start) - p.eq.start, hi = maxHeight - p.eq.start;
-  return [...new Set(answers.map((a) => clamp(kind.evaluate(p, a).rampDelta, lo, hi)))];
+  const start = clamp(p.eq.start, 0, maxHeight);
+  const lo = Math.min(minHeight, start);
+  return [...new Set(answers.map((a) => clamp(p.eq.start + kind.evaluate(p, a).rampDelta, lo, maxHeight) - start))];
 }
 
 /** The style that draws a delta: live panels fall back to a steep curve for wild wrong choices (the length is fixed). */
@@ -46,16 +47,31 @@ export function styleFor(panel: Panel, delta: number, live: boolean): StyleId {
 /** Math segment length for a panel: live-ramp asks (operator/operand) use the longest length any choice needs, so walls stay put. */
 export function fixedMathLen(panel: Panel, maxHeight = 20, minHeight = 1): number | undefined {
   if (panel.problem.ask === 'result') return undefined;
+  return liveMathLen(panel, possibleDeltas(panel, maxHeight, minHeight));
+}
+
+function liveMathLen(panel: Panel, deltas: readonly number[]): number {
   const { eq } = panel.problem;
-  const style = STYLE_GEOM[panel.style];
   const limit = Math.max(G.liveDeltaCap, Math.abs(eq.result - eq.start));
-  let len = style.length(eq.result - eq.start);
-  for (const d of possibleDeltas(panel, maxHeight, minHeight)) if (Math.abs(d) <= limit) len = Math.max(len, style.length(d));
+  let len = mathLength(panel.style, eq.result - eq.start);
+  for (const d of deltas) if (Math.abs(d) <= limit) len = Math.max(len, mathLength(panel.style, d));
   return len;
 }
 
-/** Extra flat track after each piece (tricks and the transition, in driving order) and before the gate kicker. */
-export interface PanelLayout { spacers: number[]; exitExtra: number }
+const mathLengths = new Map<string, number>();
+
+function mathLength(style: StyleId, delta: number): number {
+  const key = `${style}:${delta}`;
+  let len = mathLengths.get(key);
+  if (len === undefined) {
+    len = STYLE_GEOM[style].length(delta);
+    mathLengths.set(key, len);
+  }
+  return len;
+}
+
+/** Recovery flats in driving order. The last piece uses exitExtra alongside the gate's existing flat. */
+export interface PanelLayout { spacers: number[]; exitExtra: number; entryExtra?: number; mathLen?: number }
 
 /** Pieces in driving order: tricks before the transition, 'math', the rest. */
 function pieceOrder(panel: Panel): ('math' | number)[] {
@@ -76,6 +92,51 @@ export function panelGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   return buildGeometry(panel, rampDelta, at, planLayout(panel, at));
 }
 
+function trackGround() {
+  const top: Pt[] = [];
+  const gaps: [number, number][] = [];
+  const stunts: Required<StuntBits> = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [], boosts: [] };
+  const push = (p: Pt): void => {
+    const last = top[top.length - 1];
+    if (!last || last.x !== p.x || last.y !== p.y) top.push(p);
+  };
+  return { top, gaps, stunts, push };
+}
+
+type TrackGround = ReturnType<typeof trackGround>;
+
+function addMath(track: TrackGround, segment: number, style: StyleId, x: number, h0: number, h1: number,
+  unitPx: number, groundY: number, len: number): void {
+  const g = STYLE_GEOM[style].ground(x, h0, h1, unitPx, groundY, len);
+  g.top.forEach(track.push);
+  track.gaps.push(...g.gaps);
+  if (g.kick) track.stunts.kicks.push({ ...g.kick, segment });
+  if (g.pad) track.stunts.pads.push({ ...g.pad, segment });
+  for (const b of g.boosts ?? []) track.stunts.boosts.push({ ...b, segment });
+  track.push({ x: x + len, y: groundY - h1 * unitPx });
+}
+
+function addFeature(track: TrackGround, segment: number, feature: FeatureId, x: number, y: number, unitPx: number): void {
+  const sh = FEATURE_GEOM[feature].shape(x, y, unitPx);
+  const { push, gaps, stunts } = track;
+  sh.pts.forEach(push);
+  gaps.push(...sh.gaps);
+  if (sh.loop) stunts.loops.push({ ...sh.loop, y, segment });
+  if (sh.pad) stunts.pads.push({ ...sh.pad, y, segment });
+  if (sh.kick) stunts.kicks.push({ ...sh.kick, segment });
+  for (const k of sh.kicks ?? []) stunts.kicks.push({ ...k, segment });
+  if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
+  if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
+  for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
+}
+
+function gateHandover(plane: number, y: number, gs: GateShape): CarState {
+  return {
+    x: plane, y: y + gs.planeY, vx: gs.planeVx, vy: gs.planeVy,
+    angle: Math.atan2(gs.planeVy, gs.planeVx), airborne: true, speed: Math.hypot(gs.planeVx, gs.planeVy),
+  };
+}
+
 /** Geometry for an explicit layout (no planning). */
 export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacement, layout: PanelLayout = { spacers: [], exitExtra: 0 }): PanelGeometry {
   const unitPx = at.unitPx ?? STUNT.unitPx;
@@ -87,18 +148,13 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   const gs = gateShape(unitPx);
 
   const segments: Segment[] = [];
-  const top: Pt[] = [];
-  const push = (p: Pt): void => {
-    const l = top[top.length - 1];
-    if (!l || l.x !== p.x || l.y !== p.y) top.push(p);
-  };
-  const gaps: [number, number][] = [];
-  const stunts: StuntBits = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [], boosts: [] };
+  const track = trackGround();
+  const { top, push, gaps, stunts } = track;
 
   const incoming = panel.index > 0;
   // At a shared gate, the ground starts at touchdown, beyond the airborne hand-over plane.
   let x = incoming ? originX + (gs.landDx - gs.wallDx) : originX + wallThick;
-  const entryLen = incoming ? G.gjRoll : G.runIn;
+  const entryLen = incoming ? G.gjRoll + (layout.entryExtra ?? 0) : G.runIn;
   segments.push({ kind: 'entry', x0: x, x1: x + entryLen, h0, h1: h0 });
   if (incoming) {
     gateLanding(x, y(h0), gs).forEach(push);
@@ -116,16 +172,9 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
     const segment = segments.length;
     if (piece === 'math') {
       const sid = styleFor(panel, h1 - h0, live);
-      const style = STYLE_GEOM[sid];
-      const len = at.mathLen ?? fixedMathLen(panel, maxHeight, at.minHeight ?? 1) ?? style.length(h1 - h0);
+      const len = at.mathLen ?? layout.mathLen ?? fixedMathLen(panel, maxHeight, at.minHeight ?? 1) ?? mathLength(sid, h1 - h0);
       segments.push({ kind: 'math', x0: x, x1: x + len + extra, h0, h1 });
-      const g = style.ground(x, h0, h1, unitPx, groundY, len);
-      g.top.forEach(push);
-      gaps.push(...g.gaps);
-      if (g.kick) stunts.kicks.push({ ...g.kick, segment });
-      if (g.pad) stunts.pads.push({ ...g.pad, segment });
-      for (const b of g.boosts ?? []) stunts.boosts!.push({ ...b, segment });
-      push({ x: x + len, y: y(h1) });
+      addMath(track, segment, sid, x, h0, h1, unitPx, groundY, len);
       mathLabel = { x: x + len / 2, y: y(Math.max(h0, h1)) - 2.2 * unitPx };
       x += len;
       hc = h1;
@@ -133,16 +182,7 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
       const f = panel.features[piece];
       const fg = FEATURE_GEOM[f];
       segments.push({ kind: 'feature', feature: f, x0: x, x1: x + fg.length + extra, h0: hc, h1: hc });
-      const sh = fg.shape(x, y(hc), unitPx);
-      sh.pts.forEach(push);
-      gaps.push(...sh.gaps);
-      if (sh.loop) stunts.loops.push({ x: sh.loop.x, y: y(hc), r: sh.loop.r, segment });
-      if (sh.pad) stunts.pads.push({ ...sh.pad, y: y(hc), segment });
-      if (sh.kick) stunts.kicks.push({ ...sh.kick, segment });
-      for (const k of sh.kicks ?? []) stunts.kicks.push({ ...k, segment });
-      if (sh.slow) stunts.slows.push({ ...sh.slow, segment });
-      if (sh.pool) stunts.pools.push({ ...sh.pool, segment });
-      for (const hp of sh.hoops ?? []) stunts.hoops.push({ ...hp, segment });
+      addFeature(track, segment, f, x, y(hc), unitPx);
       x += fg.length;
     }
     // Planned landing run: flat track until the car is back on its wheels.
@@ -165,10 +205,7 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   segments.push({ kind: 'exit', x0: exitX0, x1: exitWallX, h0: h1, h1 });
   stunts.kicks.push({ x0: kx0, x1: kx0 + gs.lipDx, speed: gs.speed, vx: gs.vx, vy: gs.vy, segment: exitSeg });
 
-  const handover: CarState | undefined = incoming ? {
-    x: originX + wallThick, y: y(h0) + gs.planeY, vx: gs.planeVx, vy: gs.planeVy,
-    angle: Math.atan2(gs.planeVy, gs.planeVx), airborne: true, speed: Math.hypot(gs.planeVx, gs.planeVy),
-  } : undefined;
+  const handover = incoming ? gateHandover(originX + wallThick, y(h0), gs) : undefined;
 
   return {
     unitPx, originX, groundY,
@@ -197,57 +234,113 @@ export function endLength(_style?: StyleId): number {
 
 // ---------------------------------------------------------------- layout planning
 
-const planCache = new WeakMap<Panel, Map<string, PanelLayout>>();
+interface LandingTable {
+  features: Map<FeatureId, number>;
+  math: Map<string, number>;
+  gate?: number;
+}
 
-/**
- * Lay the track out around the car's flights: simulate with plain physics and, wherever the car is still in the air
- * when the next piece starts or when it nears the gate kicker, add flat track after the piece until it has landed and
- * rolled `STUNT_GEOM.recoverPx`. Live-ramp panels plan for every choice (one layout, walls never move).
- */
-export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
-  const key = `${at.maxHeight}:${at.minHeight ?? 1}:${at.unitPx ?? STUNT.unitPx}:${at.mathLen ?? ''}`;
-  let byKey = planCache.get(panel);
-  const hit = byKey?.get(key);
-  if (hit) return hit;
-  const R = G.recoverPx;
-  const order = pieceOrder(panel);
-  const layout: PanelLayout = { spacers: order.map(() => 0), exitExtra: 0 };
-  const deltas = possibleDeltas(panel, at.maxHeight, at.minHeight ?? 1);
-  for (let round = 0; round < 14; round++) {
-    let changed = false;
-    for (const delta of deltas) {
-      const geom = buildGeometry(panel, delta, { ...at, originX: 0, groundY: 0 }, layout);
-      const run = simulate(geom, { pass: true, arrival: panel.problem.eq.start + delta, opening: panel.problem.eq.start + delta, rampDelta: delta });
-      const s = run.samples;
-      /** How far past `x` the car must go before it is grounded for R px of travel; 0 when it already is. */
-      const shortBy = (x: number): number => {
-        let lastAir = -Infinity;
-        for (const q of s) { if (q.x > x) break; if (q.airborne) lastAir = q.x; }
-        if (lastAir < x - R) return 0;
-        let landedAt = Infinity;
-        for (const q of s) {
-          if (q.x <= lastAir) continue;
-          if (q.airborne) { landedAt = Infinity; continue; }
-          if (landedAt === Infinity) landedAt = q.x;
-          if (q.x - landedAt >= R) break;
-        }
-        // The probe can end at the gate with no usable landing recorded. Add room and retry.
-        return landedAt === Infinity ? R : Math.max(0, landedAt + R - x);
-      };
-      // After each piece: the next piece (or the gate kicker) starts at segments[k + 2].x0.
-      for (let k = 0; k < order.length; k++) {
-        const nextX = k + 1 < order.length ? geom.segments[k + 2].x0 : geom.stunts.kicks[geom.stunts.kicks.length - 1].x0;
-        const need = shortBy(nextX);
-        if (need > 1) {
-          if (k + 1 < order.length) layout.spacers[k] += need + 20; else layout.exitExtra += need + 20;
-          changed = true; break;
-        }
-      }
-      if (changed) break;
-    }
-    if (!changed) break;
+const landingTables = new Map<number, LandingTable>();
+
+function landingTable(unitPx: number): LandingTable {
+  let table = landingTables.get(unitPx);
+  if (!table) {
+    table = { features: new Map(), math: new Map() };
+    landingTables.set(unitPx, table);
   }
-  if (!byKey) { byKey = new Map(); planCache.set(panel, byKey); }
-  byKey.set(key, layout);
-  return layout;
+  return table;
+}
+
+/** Use the real contact and bounce rules on a piece with flat ground before and after it. */
+function landingProbe(unitPx: number, end: number, delta: number, track: TrackGround, startX: number, handover?: CarState): PanelGeometry {
+  const plane = end + G.recoverPx + G.probeRunOut;
+  track.push({ x: plane, y: -delta * unitPx });
+  return {
+    unitPx, originX: startX, groundY: 0, width: plane - startX, maxHeight: Math.max(0, delta),
+    entryWallX: startX, exitWallX: plane, wallThick: 0, openingPx: STUNT.openingUnits * unitPx, nextOriginX: plane,
+    segments: [{ kind: 'entry', x0: startX, x1: plane, h0: 0, h1: delta }],
+    ground: { top: track.top, gaps: track.gaps }, style: 'curve', stunts: track.stunts, handover,
+  };
+}
+
+function probeLanding(geom: PanelGeometry, delta: number, probeEndX: number, startState?: CarState): number {
+  const run = simulate(geom, { pass: true, arrival: delta, opening: delta, rampDelta: delta }, { startState, probeEndX });
+  const finalFlight = run.samples.findLastIndex((q) => q.airborne);
+  return finalFlight < 0 ? -Infinity : run.samples[finalFlight + 1]?.x ?? geom.exitWallX;
+}
+
+function pieceOverhang(unitPx: number, end: number, delta: number, track: TrackGround, maxSpeed: number): number {
+  const geom = landingProbe(unitPx, end, delta, track, track.top[0].x);
+  const sloped = track.top.some(({ y }, i) => i > 0 && y !== track.top[i - 1].y);
+  const speedDependent = sloped && track.stunts.kicks.length === 0 && track.stunts.pads.length === 0;
+  const steps = speedDependent ? G.probeSpeedSteps : 0;
+  let landedAt = -Infinity;
+  for (let i = 0; i <= steps; i++) {
+    const speed = speedDependent ? G.minSpeed + (maxSpeed - G.minSpeed) * i / steps : maxSpeed;
+    // The previous piece can leave the car anywhere within its next step at the seam.
+    for (const phase of [0, 0.33, 0.67]) {
+      const x = -phase * speed / G.simHz;
+      landedAt = Math.max(landedAt, probeLanding(geom, delta, end, { x, y: 0, speed, vx: 0, vy: 0, angle: 0, airborne: false }));
+    }
+  }
+  return Math.max(0, Math.ceil(landedAt + G.recoverPx + G.probeLandingMargin - end));
+}
+
+function featureOverhang(table: LandingTable, feature: FeatureId, unitPx: number): number {
+  let extra = table.features.get(feature);
+  if (extra === undefined) {
+    const track = trackGround();
+    track.push({ x: -G.probeFeatureEntrySpeed / G.simHz, y: 0 });
+    addFeature(track, 0, feature, 0, 0, unitPx);
+    extra = pieceOverhang(unitPx, FEATURE_GEOM[feature].length, 0, track, G.probeFeatureEntrySpeed);
+    table.features.set(feature, extra);
+  }
+  return extra;
+}
+
+function mathOverhang(table: LandingTable, style: StyleId, delta: number, unitPx: number, len: number): number {
+  const key = `${style}:${delta}:${len}`;
+  let extra = table.math.get(key);
+  if (extra === undefined) {
+    const track = trackGround();
+    // A trick or the entry flat precedes math. The shared gate is the fastest incoming launch.
+    track.push({ x: -G.gjVxMax / G.simHz, y: 0 });
+    addMath(track, 0, style, 0, 0, delta, unitPx, 0, len);
+    extra = pieceOverhang(unitPx, len, delta, track, G.gjVxMax);
+    table.math.set(key, extra);
+  }
+  return extra;
+}
+
+function gateOverhang(table: LandingTable, unitPx: number): number {
+  if (table.gate === undefined) {
+    const gs = gateShape(unitPx);
+    // The kicker prescribes the hand-over state. Only the landing half can consume the next panel's entry flat.
+    const end = gs.landDx + G.gjRoll;
+    const track = trackGround();
+    gateLanding(gs.landDx, 0, gs).forEach(track.push);
+    const geom = landingProbe(unitPx, end, 0, track, gs.landDx, gateHandover(gs.planeDx, 0, gs));
+    table.gate = Math.max(0, Math.ceil(probeLanding(geom, 0, end) + G.recoverPx + G.probeLandingMargin - end));
+  }
+  return table.gate;
+}
+
+/** Use each piece's landing overhang. Live ramps reserve enough room for every choice in the same layout. */
+export function planLayout(panel: Panel, at: PanelPlacement): PanelLayout {
+  const unitPx = at.unitPx ?? STUNT.unitPx;
+  const table = landingTable(unitPx);
+  const deltas = possibleDeltas(panel, at.maxHeight, at.minHeight ?? 1);
+  const live = at.mathLen !== undefined || panel.problem.ask !== 'result';
+  const mathLen = at.mathLen ?? (live ? liveMathLen(panel, deltas) : undefined);
+  let mathExtra = 0;
+  for (const delta of deltas) {
+    const style = styleFor(panel, delta, live);
+    mathExtra = Math.max(mathExtra, mathOverhang(table, style, delta, unitPx, mathLen ?? mathLength(style, delta)));
+  }
+  const spacers = pieceOrder(panel).map((p) => p === 'math' ? mathExtra : featureOverhang(table, panel.features[p], unitPx));
+  // The flat before the gate kicker already supplies part of the last piece's recovery run.
+  const last = spacers.length - 1;
+  const exitExtra = Math.max(0, spacers[last] - G.gateFlat);
+  spacers[last] = 0;
+  return { spacers, exitExtra, entryExtra: panel.index > 0 ? gateOverhang(table, unitPx) : 0, mathLen };
 }

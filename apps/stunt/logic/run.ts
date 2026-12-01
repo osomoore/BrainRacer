@@ -17,6 +17,8 @@ export interface RunOptions {
   startState?: CarState;
   /** Last panel of the track: after a pass the car lands on a flat finish run and rolls `passRunOn`. Default: a pass ends at the hand-over plane and returns `exit`. */
   final?: boolean;
+  /** Isolated piece probe: record air transitions and stop when grounded past the piece. */
+  probeEndX?: number;
 }
 
 const G = STUNT_GEOM;
@@ -122,7 +124,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   };
 
   const record = (force = false): void => {
-    if (!force && step % sampleEvery !== 0) return;
+    if (!force && (opts.probeEndX !== undefined || step % sampleEvery !== 0)) return;
     samples.push({ t, x: car.x, y: car.y - (car.air ? 0 : seatLift()), angle: car.angle, airborne: car.air, segment: segAt(car.x), ...(pendingLand > 0 ? { land: pendingLand } : {}) });
     pendingLand = 0;
   };
@@ -185,6 +187,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       break;
     }
     if (car.x >= endX) break;
+    if (opts.probeEndX !== undefined && car.x >= opts.probeEndX && !car.air) break;
     const prev = { ...car };
     prevCar = prev;
     const wasAir = car.air;
@@ -220,7 +223,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       const next = ground.at(nx);
       // Leave the ground over a gap, off a kicker lip, or where the ground falls away faster than gravity.
       const lip = kick && nx > kick.x1;
-      if (!next || lip || ballisticY < next.y - 0.75) {
+      if (!next || lip || ballisticY < next.y - G.crestClearance) {
         // Off a kicker lip the car leaves with exactly the planned velocity (the flight its landing was shaped for).
         const exact = lip && kick.vx !== undefined && kick.vy !== undefined;
         car.air = true; car.vx = exact ? kick.vx! : vx; car.vy = exact ? kick.vy! : vy;
