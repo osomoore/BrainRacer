@@ -67,11 +67,31 @@ export function columnPlan(a: number, op: Op, b: number): ColumnPlan | null {
 }
 
 /**
- * One press-to-advance beat of the reveal. 'borrow': column `place` borrows from `place + 1` (its digit is reduced,
- * 10 is added here); 'place': the column's add/subtract and its result digit; 'carry': the carry from `place` moves
- * into `place + 1` (and writes that column's digit if it has no digits of its own, e.g. 60 + 40 = 100).
+ * The little problem a column becomes: `terms` joined by `op`, equal to `result` (the full value, e.g. 12 for 7 + 5).
+ * `carryTerm`: the last term is the carry that arrived from the right. `fade`: the answer digit is a leading zero, so it
+ * is shown and then fades out instead of moving into the answer.
  */
-export interface RevealBeat { kind: 'borrow' | 'place' | 'carry'; place: number }
+export interface SubProblem { terms: number[]; op: '+' | '-'; result: number; carryTerm: boolean; fade: boolean }
+
+/**
+ * One press-to-advance beat of the reveal. 'borrow': column `place` borrows from `place + 1` (its digit is reduced,
+ * 10 is added here); 'place': the column's own sub-problem (`sub`) and its result digit; 'carry': the carry from `place`
+ * moves into `place + 1` (and writes that column's digit if it has no digits of its own, e.g. 60 + 40 = 100).
+ */
+export interface RevealBeat { kind: 'borrow' | 'place' | 'carry'; place: number; sub?: SubProblem }
+
+/** The sub-problem of one column (after any borrow in / out has been worked in). */
+export function subProblem(plan: ColumnPlan, place: number): SubProblem {
+  const st = plan.steps[place];
+  const fade = st.digit === null;
+  if (plan.op === '+') {
+    const terms = [st.aDigit ?? 0, st.bDigit ?? 0];
+    if (st.carryIn) terms.push(1);
+    return { terms, op: '+', result: terms.reduce((x, y) => x + y, 0), carryTerm: st.carryIn, fade };
+  }
+  const b = st.bDigit ?? 0;
+  return { terms: [st.aEffective, b], op: '-', result: st.aEffective - b, carryTerm: false, fade };
+}
 
 /** The ordered beats after the numbers line up; once the last one is done the result stays for one more press. */
 export function revealBeats(plan: ColumnPlan): RevealBeat[] {
@@ -79,7 +99,7 @@ export function revealBeats(plan: ColumnPlan): RevealBeat[] {
   plan.steps.forEach((st, p) => {
     if (st.borrowOut) beats.push({ kind: 'borrow', place: p });
     const carriedOnly = st.aDigit === null && st.bDigit === null;
-    if (st.digit !== null && !carriedOnly) beats.push({ kind: 'place', place: p });
+    if (!carriedOnly) beats.push({ kind: 'place', place: p, sub: subProblem(plan, p) });
     if (st.carryOut) beats.push({ kind: 'carry', place: p });
   });
   return beats;
