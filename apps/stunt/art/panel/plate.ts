@@ -43,6 +43,9 @@ export class Plate {
   /** Plate width at container scale 1 (px). */
   get width(): number { return this.pw; }
 
+  /** Plate height at container scale 1 (px), without the pointer. */
+  get height(): number { return this.ph; }
+
   setText(t: string): void {
     this.text.setText(mathText(t));
     this.pw = Math.max(this.text.displayWidth + A.plate.padX, 130);

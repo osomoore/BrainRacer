@@ -184,9 +184,13 @@ export class AnswerHud {
   private clearResult(): void {
     for (const t of this.resultObjs) { this.scene.tweens.killTweensOf(t); t.destroy(); }
     this.resultObjs = [];
+    if (this.resultBack) this.scene.tweens.killTweensOf(this.resultBack);
+    this.resultBack?.destroy();
+    this.resultBack = undefined;
     this.resultTimer?.remove(false);
   }
   private resultTimer?: Phaser.Time.TimerEvent;
+  private resultBack?: Phaser.GameObjects.Image;
 
   /** New panel starts aiming: the bottom equation goes away. */
   intro(): void { this.clearResult(); }
@@ -207,6 +211,13 @@ export class AnswerHud {
       this.resultObjs.push(t);
       return t;
     };
+    // Dark backing (baked texture) so the numbers read over pillars and dirt; fades in with the flight.
+    const backW = Math.ceil(((this.tokens.reduce((n, t) => n + 0.62 * R.font * t.length, 0)) + R.gap * 4 + 80) / 40) * 40;
+    const back = this.scene.add.image(this.w / 2, this.h - R.bottomInset, boxTexture(this.scene, backW, R.font + 56, 0x14213d))
+      .setAlpha(0).setDepth(49).setScale(Math.min(1, (this.w - 30) / backW));
+    this.root.add(back);
+    this.resultBack = back;
+    this.scene.tweens.add({ targets: back, alpha: 0.82, delay: R.blinkMs, duration: R.flyMs });
     const objs = this.tokens.map(mk);
     const gap = R.gap;
     const total = objs.reduce((a, t) => a + t.width, 0) + gap * (objs.length - 1);
@@ -234,9 +245,6 @@ export class AnswerHud {
       });
     }
   }
-
-  /** Back to aiming after a crash: the bottom equation goes away. */
-  toBackground(): void { this.clearResult(); }
 
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }
 

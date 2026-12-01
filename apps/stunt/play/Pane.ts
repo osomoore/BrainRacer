@@ -488,6 +488,7 @@ export class Pane {
     this.mode = 'run';
     this.targetFrame = null;
     this.hud.setEnabled(false);
+    this.hud.hideEquation();
     this.hud.flash('go');
     this.view?.setFocus('none');
     const first = this.legs[0].plan.samples[0];
@@ -526,6 +527,8 @@ export class Pane {
     }
     this.worldCam.setZoom(this.frame.zoom).centerOn(this.frame.centerX, this.frame.centerY);
     for (const v of this.views) v?.setZoom(this.frame.zoom);
+    const viewTop = this.frame.centerY - this.o.rect.h / (2 * this.frame.zoom);
+    for (const v of this.views) v?.setViewTop?.(viewTop);
     if (this.geom) {
       // Gate controls stay right under the exit wall as the camera pans.
       const left = this.frame.centerX - this.o.rect.w / (2 * this.frame.zoom);
@@ -613,7 +616,6 @@ export class Pane {
       if (k !== solving) { this.showCurrent(false); return; } // solved: on to the next panel (it just crashed there)
       this.mode = 'aim';
       this.hud.setEnabled(true);
-      this.hud.toBackground();
       this.refreshAnswer();
       return;
     }
