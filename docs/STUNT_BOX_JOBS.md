@@ -87,3 +87,53 @@ whole panel for every possible answer (operand asks: ~20) for up to 14 rounds. T
 - Files: `apps/stunt/logic/geometry.ts`, `logic/generator.ts`, `logic/features.ts` / `logic/styles.ts` (only to expose
   per-piece data), `logic/run.ts` only if needed, `config.ts` (STUNT_GEOM only), tests. Do not touch art or play files
   (SB-C is editing them).
+
+# Round 2: user feedback after testing (2026-11-30 evening)
+
+## SB-F: gate chasm centred on the gate (after SB-E)
+SB-A put the pit from the gate kicker's lip to the touchdown point, and the touchdown edge sits right next to the wall,
+so the kid still sees exactly where the ground (and so the answer height) is.
+- The chasm extends well out on BOTH sides of the gate opening, left and right, with the gate centred in it.
+- Look: not the dark square pit (that reads as the water/pit trick). It is the dip between two adjacent hills: the
+  ground before the gate rounds down over a crest into the chasm with a small launch lip, and the far side rises out of
+  the chasm in a rounded hill shoulder; the chasm bottom is out of view or a soft dark valley, not hazard stripes.
+- The flight launches from the lip, passes through the middle of the opening and touches down tangent on the far
+  hill's top at the arrival height, far enough past the gate that the landing edge doesn't sit next to the wall.
+- Keep: shared gates, handover, fixed walls for live ramps, wrong answers hit the wall, debris falls into the chasm,
+  the SB-D fit target and landing tests (re-tune with SB-E's landing table if needed).
+- Files: `logic/styles.ts` (gate shape), `logic/geometry.ts`, `logic/run.ts` if needed, `config.ts` (gate keys),
+  `art/panel/ground.ts` + `art/panel/walls.ts` (gate chasm look), `play/Pane.ts` (`debrisFloor` only), tests.
+
+## SB-G: 2 tricks per panel, every hop is a real hop (after SB-E)
+SB-D shrank the launch tricks so much that some (the small kicker/bumps) give the car basically no air.
+- 2 tricks per panel, in 1P and 2P (`tricks` and `tricksNarrow` = 2).
+- Every launching trick (kicker, bumps, hill, gap, hoops, bounce) gives a real, visible hop: set a minimum air time and
+  peak height in config and test it for every launch trick. Use the room freed by the third trick to lengthen them.
+  A trick that can't give a good hop in the space is not used.
+- Keep the SB-D fit target (whole panel fits a 960-px pane at `minZoom`) and the landing tests.
+- Files: `logic/features.ts`, `logic/generator.ts`, `config.ts` (STUNT_LEVELS tricks, STUNT_GEOM trick keys), tests.
+  Don't touch gate code (SB-F).
+
+## SB-H: HUD and course labels
+- The math numbers drawn on the course (start number, the ramp's operation label such as "+5", the end number at the
+  opening) are drawn at double their current on-screen size. Keep them clear of each other and of the track.
+- Go and Run All move to the bottom-left corner of the pane (today they can cover the opening's +1/-1 adjustment under
+  the exit gate). Check 1P and both 2P panes.
+- The little flag-shaped value markers (the badges/plates with a pointer at a height): near height 20 they cover the
+  track run. Place them higher so they never cover the track or the car's path (they may sit above the course top).
+- Files: `hud/AnswerHud.ts`, `art/panel/labels.ts`, `art/panel/plate.ts`, `art/panel/panelView.ts` (label placement only),
+  `config.ts` (STUNT_HUD / STUNT_ART label keys), tests. Don't touch play/Pane.ts or geometry.
+
+## SB-I: finish card
+- The finish card gets a "Replay All" button (replays the track just finished, as the hub's Replay does), next to
+  Next track and Tracks; pad focus/badges work as on the other cards.
+- A newly unlocked part or vehicle is NOT put on the car automatically any more (today `finish()` calls
+  `car.setModel(carModel(save))` with the new part equipped, and `finishTrack` may equip it). It is advertised on the
+  card instead ("New part: Red paint! Try it in the Garage"). The save still unlocks it.
+- Files: `play/Pane.ts` (finish card only), `logic/save.ts` (`finishTrack` only), tests.
+
+## SB-J: bug: changing paint on the sports car turns it into the normal car
+- Repro: Garage, pick the sports car, change paint: the car shown (garage preview and on the track) becomes the
+  normal car. `save.vehicle` and `carModel()` look right, so look at the rig/art (paint layer drawn from the stock
+  body, mergeModel, painted textures keyed without the body, etc.). Fix the root cause for every vehicle and paint.
+- Files: `art/car/*`, `garage/*` as needed (and the Workshop rig only if the cause is there; say so), tests.
