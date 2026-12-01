@@ -19,6 +19,7 @@ import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
 import { setButtonBadge } from '../hud/badgeAttach';
 import { AnswerHud, type ResultFrom, type ResultPoint } from '../hud/AnswerHud';
+import { ColumnCalc } from '../hud/ColumnCalc';
 import { DebugOverlay } from '../hud/DebugOverlay';
 import { debugEnabled, subscribeDebug, toggleDebug } from '../hud/debugInfo';
 import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
@@ -47,6 +48,7 @@ export class Pane {
   private banner?: Phaser.GameObjects.Image;
   private readonly hud: AnswerHud;
   private readonly debug: DebugOverlay;
+  private readonly calc: ColumnCalc;
   private unsubscribeDebugButton?: () => void;
   private save: StuntPlayerSave;
   private mode: Mode = 'pick';
@@ -111,6 +113,7 @@ export class Pane {
       onRunAll: () => this.go('all'),
       onMenu: () => this.openPick(),
     });
+    this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h);
     this.hud.setStars(this.save.stars);
     this.car = createStuntCar(scene, { model: carModel(this.save), fitHeight: STUNT.carFitUnits * STUNT.unitPx });
     this.car.root.setVisible(false);
@@ -127,6 +130,7 @@ export class Pane {
   wantsQuit(): boolean { return this.mode === 'pick' && !this.track && !this.garage && !this.settings; }
 
   action(a: DeviceAction): void {
+    if (this.calc.active) { if (a === 'confirm') this.calc.skip(); return; }
     if (this.mode === 'pick') { this.pickAction(a); return; }
     if (this.mode === 'done') {
       if (a === 'confirm') { if (this.flow?.phase === 'finish' && this.save.lastTrack && this.isReplayDone) this.startReplay(); else this.nextTrack(); }
@@ -731,6 +735,8 @@ export class Pane {
       this.o.audio.sfx('pop');
       await this.car.reassemble(start.x, start.y);
       if (!this.alive()) return;
+      if (k === solving && !last.bonus) await this.revealCalc(solving);
+      if (!this.alive()) return;
       if (k !== solving) { this.showCurrent(false); return; } // solved: on to the next panel (it just crashed there)
       this.mode = 'aim';
       this.hud.setEnabled(true);
@@ -741,9 +747,23 @@ export class Pane {
     this.flow = runDone(this.flow!);
     await this.wait(STUNT_PLAY.passHold);
     if (!this.alive()) return;
+    if (!this.replaying) await this.revealCalc(last.index);
+    if (!this.alive()) return;
     if (this.flow.phase === 'finish') { if (this.replaying) { this.isReplayDone = true; this.replayDone(); } else { this.isReplayDone = false; this.finish(); } return; }
     this.showCurrent(false);
   }
+
+  /** Freestyle with "Show calculation" on: after the result feedback, the place-value column working of the panel's equation. */
+  private async revealCalc(i: number): Promise<void> {
+    const t = this.track;
+    if (!t || !(this.devCalc() || ((t.level as string) === 'freestyle' && this.save.settings.showCalc))) return;
+    while (this.hud.resultBusy() && this.alive()) await this.wait(0.1);
+    if (!this.alive()) return;
+    await this.calc.play(t.panels[i].problem.eq);
+  }
+
+  /** Dev builds only: `?calc=1` turns the reveal on for every level (temporary until Freestyle lands). */
+  private devCalc(): boolean { return import.meta.env.DEV && new URLSearchParams(location.search).get('calc') === '1'; }
 
   /** Replay: the equation of the panel the car is driving, solved, as the faint title (✓ when it passes the gate). */
   private showReplayEquation(i: number): void {
@@ -824,6 +844,7 @@ export class Pane {
     this.clearOverlay();
     this.dropAllPanels();
     this.car.destroy();
+    this.calc.destroy();
     this.hud.destroy();
     this.debug.destroy();
     this.scene.cameras.remove(this.worldCam);
