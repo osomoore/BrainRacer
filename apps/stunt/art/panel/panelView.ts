@@ -59,6 +59,7 @@ class PanelViewImpl implements PanelView {
   private rampGlow?: Phaser.GameObjects.Image;
   private rampGlowKey = '';
   private blinkT = 0;
+  private viewTop = -Infinity;
   private startPlate: Plate;
   private rampPlate: Plate;
   private endPlate: Plate;
@@ -216,7 +217,10 @@ class PanelViewImpl implements PanelView {
     const x = this.endX + this.shakeOffset();
     const ceilY = this.yOf(this.cur) - this.geom.openingPx;
     const lift = A.plate.endLiftUnits * this.geom.unitPx;
-    this.endPlate.placePointer(x, Math.min(ceilY - 16, this.endClearY) - lift, 'right', this.scale());
+const s = this.scale();
+    // Never above the view: the plate (pointer + body + pulse growth) stays below the pane's top edge.
+    const minY = this.viewTop + (A.plate.tailPx + this.endPlate.height * (1 + A.plate.pulseScale)) * s + A.plate.gapPx;
+    this.endPlate.placePointer(x, Math.max(minY, Math.min(ceilY - 16, this.endClearY) - lift), 'right', s);
   }
 
   private mathSpan(): { x0: number; x1: number; topY: number } {
@@ -315,6 +319,12 @@ class PanelViewImpl implements PanelView {
   private hideEndLabel(): void { this.endShown = false; this.applyVisibility(); }
 
   // ---------------------------------------------------------------- reactions
+
+  setViewTop(worldY: number): void {
+    if (Math.abs(worldY - this.viewTop) < 0.5) return;
+    this.viewTop = worldY;
+    this.layoutEnd();
+  }
 
   /** Board positions of the start and end numbers (world coords) for the result copies; also starts the blink. */
   labelAnchors(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number } } {

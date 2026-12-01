@@ -37,6 +37,8 @@ export interface PanelView {
   hitWall(x: number, y: number): void;
   /** Car passes the opening (celebration sparkle). */
   passWall(): void;
+  /** World y of the pane's top edge: keeps the lifted end plate fully on screen. Optional. */
+  setViewTop?(worldY: number): void;
   /** Result: world positions of the start/end number plates (glyph px = height); blinks them. Optional. */
   labelAnchors?(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number } };
   /** Every run sample (landing confetti/dust, speed streaks in the air). Optional. */
