@@ -34,27 +34,36 @@ export class Plate {
     this.text = scene.add.text(0, 0, '', {
       fontFamily: A.fontFamily, fontStyle: 'bold', fontSize: `${A.labelFontPx}px`, color: '#ffffff',
       stroke: A.col.labelStroke, strokeThickness: 11, resolution: A.textResolution,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5).setScale(A.labelTextScale);
     this.root.add([this.glow, this.plate]);
     if (TAIL_KEY[kind]) { this.tail = scene.add.image(0, 0, stuntTexture(scene, TAIL_KEY[kind])).setOrigin(0.5, 1).setDisplaySize(44, A.plate.tailPx); this.root.add(this.tail); }
     this.root.add(this.text);
   }
 
-  /** Plate size at scale 1 (px). */
+  /** Plate width at container scale 1 (px). */
   get width(): number { return this.pw; }
-  get height(): number { return this.ph; }
 
   setText(t: string): void {
     this.text.setText(mathText(t));
-    this.pw = Math.max(this.text.width + A.plate.padX, 130);
-    this.ph = this.text.height + A.plate.padY;
+    this.pw = Math.max(this.text.displayWidth + A.plate.padX, 130);
+    this.ph = this.text.displayHeight + A.plate.padY;
     this.plate.setSize(this.pw, this.ph);
     this.glow.setSize(this.pw + 84, this.ph + 84);
   }
 
+  private pointerLeft(align: HAlign): number {
+    return align === 'left' ? -POINTER_INSET : align === 'right' ? POINTER_INSET - this.pw : -this.pw / 2;
+  }
+
+  /** Horizontal bounds of the plate and its pointer at the given world position and scale. */
+  pointerSpan(x: number, align: HAlign, scale: number): [number, number] {
+    const left = this.pointerLeft(align);
+    return [x + left * scale, x + (left + this.pw) * scale];
+  }
+
   /** Plate above a pointer whose tip is the container origin; `align` says which part of the plate the tip points at. */
   private layoutPointer(align: HAlign): void {
-    const tail = A.plate.tailPx, x0 = align === 'left' ? -POINTER_INSET : align === 'right' ? POINTER_INSET - this.pw : -this.pw / 2;
+    const tail = A.plate.tailPx, x0 = this.pointerLeft(align);
     const cy = -tail + 4 - this.ph / 2;
     this.plate.setPosition(x0 + this.pw / 2, cy);
     this.glow.setPosition(x0 + this.pw / 2, cy);

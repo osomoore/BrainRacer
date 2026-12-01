@@ -171,8 +171,10 @@ export const STUNT_CAMERA = {
 export const STUNT_ART = {
   /** Math label font size (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
   labelFontPx: 64,
-  /** Math label plates: text padding, pointer height, gap to what they label (px at scale 1); start label height above the start level (units). */
-  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, startLiftUnits: 1.3 },
+  /** Enlarge the glyphs without increasing the text texture resolution or scaling the plate padding. */
+  labelTextScale: 2,
+  /** Plate padding, pointer height and gaps in px. Car clearance is measured from the wheel path in height units. */
+  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, carClearUnits: 1.55, pulseScale: 0.07 },
   /** Faint height lines (one per integer height): thickness (px), alpha, every N-th one stronger. */
   heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
   /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
@@ -301,6 +303,8 @@ export const STUNT_HUD = {
   failTint: 0xff9a9a,
   /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
+  /** Launch row margin from the pane edges and gap between its buttons (screen px). */
+  launchRow: { inset: 16, left: 44, gap: 12 },
   /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
   full: { bandH: 180, btnW: 150, btnH: 78, btnFont: 52, gap: 12, goW: 200, goH: 150, goFont: 64 },
   /** Hold to repeat on the up/down buttons (s): first repeat after `delay`, then every `every`, `fast` after `fastAfter`. */
