@@ -14,18 +14,18 @@ export default async function playFunRun(ctx: StageContext): Promise<void> {
     a.img('flowers', a.W * 0.12, a.gy + 8, 0.8);
     a.img('flowers', a.W * 0.91, a.gy + 8, 0.9);
 
-    const logX = a.W * 0.47;
+    const logX = a.W * 0.42;
     a.img('log', logX, a.gy + 5, 0.68);
-    const puddleX = a.W * 0.72;
+    const puddleX = a.W * 0.68;
     prop(a.scene, a.world, T.puddle(270, 58), puddleX, a.gy + 14);
 
     a.place(-130);
     await a.wait(0);
-    await a.walkTo(a.W * 0.27, timing.enterMs, 'run');
+    await a.walkTo(logX - 260, timing.enterMs, 'run');
 
     a.play('crouch');
     a.sfx('boing', { volume: 0.5 });
-    await a.hop(115, timing.hopMs, logX + 120);
+    await a.hop(160, timing.hopMs, logX + 260);
     a.sfx('step', { volume: 0.6 });
 
     await a.walkTo(puddleX - 75, timing.splashMs * 0.55, 'run');
@@ -35,7 +35,7 @@ export default async function playFunRun(ctx: StageContext): Promise<void> {
     void a.burst('drop', a.root.x, a.gy, { n: 8, scale: 0.85, spread: 145 });
     a.sfx('splash', { volume: 0.58 });
 
-    await a.walkTo(a.W * 0.87, timing.finishMs, 'walk', 'Sine.easeOut');
+    await a.walkTo(a.W * 0.78, timing.finishMs, 'walk', 'Sine.easeOut');
     await a.celebrate(timing.cheerMs);
   } finally {
     a.dispose();

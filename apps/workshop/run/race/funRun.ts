@@ -18,8 +18,8 @@ export default async function playRaceFunRun(ctx: StageContext): Promise<void> {
       { color: '#80cd83', h: 150, f: 0.4, seed: 4 },
     ],
     terrain: (x) => -bumpXs.reduce((height, center) => {
-      const offset = Math.min(1, Math.abs(x - center) / 70);
-      return height + 12 * (1 + Math.cos(offset * Math.PI));
+      const offset = Math.min(1, Math.abs(x - center) / 80);
+      return height + 22 * (1 + Math.cos(offset * Math.PI));
     }, 0),
   });
   stage.fx.seed(ctx.rng);
