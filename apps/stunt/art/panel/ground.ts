@@ -176,8 +176,9 @@ export class GroundArt {
       const floor = geom.groundY + A.pitDepth, voidTop = Math.max(yA, yB);
       this.addTile(K.ground.dirt, ga, floor, gb - ga, deepY - floor, ga, floor, DEPTH.ground);
       this.addVoid(ga, voidTop, gb - ga, floor - voidTop);
-      this.addRect(ga - 4, Math.min(yA, yB) - 2, 8, deepY - Math.min(yA, yB), DEPTH.ground + 1);
-      this.addRect(gb - 4, Math.min(yA, yB) - 2, 8, deepY - Math.min(yA, yB), DEPTH.ground + 1);
+      // cliff edges: each from its own lip down to the pit floor (not past it)
+      this.addRect(ga - 4, yA - 2, 8, floor - yA + 2, DEPTH.ground + 1);
+      this.addRect(gb - 4, yB - 2, 8, floor - yB + 2, DEPTH.ground + 1);
       // hazard-striped pit floor (reads "don't fall in" without any scary look)
       this.addTile(K.trans.hazard, ga, floor - A.trans.hazardPx, gb - ga, A.trans.hazardPx, ga, floor - A.trans.hazardPx, DEPTH.ground + 1);
       this.addRect(ga, floor - A.trans.hazardPx - 4, gb - ga, 4, DEPTH.ground + 1);
