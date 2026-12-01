@@ -306,16 +306,17 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       }
       loops.forEach((lp, i) => { if (car.x >= lp.x + loopTol) loopsDone.add(i); });
       if (S > 1) {
-        // Silly: a car that reaches a pad / cannon airborne, low enough over it, is fired from it just like a grounded one.
+        // Silly: a car that reaches a pad / cannon airborne is fired from it just like a grounded one: snapped onto the pad when low over it, kicked in place when flying high above it.
         const pdA = pads.findIndex((pd, i) => {
           if (padsDone.has(i) || car.x < pd.x0 || prev.x > pd.x1) return false;
           const gp = ground.at(Math.min(Math.max(car.x, pd.x0), pd.x1));
-          return !!gp && car.y >= gp.y - STUNT_SILLY.padCatchY;
+          return !!gp && car.y >= gp.y - STUNT_SILLY.padReachY;
         });
         if (pdA >= 0) {
           const pd = pads[pdA];
           padsDone.add(pdA);
-          car.x = Math.max(prev.x, pd.x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
+          const gp = ground.at(Math.max(prev.x, pd.x0));
+          if (gp && car.y >= gp.y - STUNT_SILLY.padCatchY) { car.x = Math.max(prev.x, pd.x0); car.y = gp.y; }
           car.vx = (pd.vx ?? G.cruise * G.padVx) * SP; car.vy = -pd.vy * SP;
           padFlight = true;
           record(true);

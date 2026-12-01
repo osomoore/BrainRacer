@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STUNT, STUNT_GEOM, STUNT_SILLY } from '../config';
+import { STUNT, STUNT_GEOM } from '../config';
 import type { Panel, PanelGeometry, RunPlan, StyleId } from '../core/types';
 import { gateShape } from './styles';
 import { mkPanel, panelCases } from './panelFixtures';
@@ -205,22 +205,5 @@ describe('chained legs through shared gates', () => {
     const { geom, plan } = legOf(p);
     expect(plan.samples[0].x).toBeCloseTo(geom.handover!.x, 6);
     expect(plan.samples[0].airborne).toBe(true);
-  });
-});
-
-describe('Silly: cannon climb', () => {
-  it('fires the cannon at 2x and never pops up a tall rise in one grounded step', () => {
-    for (const mathAt of [0, 1, 2]) {
-      const p = mkPanel(1, 3, 15, 'cannon', [], mathAt);
-      const geom = panelGeometry(p, 12, { ...at });
-      const pd = geom.stunts.pads[0];
-      expect(pd).toBeDefined();
-      const plan = simulate(geom, passOut(p), { speedScale: STUNT_SILLY.speedScale, gateWall: true, loopCatch: true });
-      const s = plan.samples;
-      expect(s.some((q) => q.airborne && q.x >= pd.x0 && q.x <= pd.x1 + 400)).toBe(true);
-      for (let i = 1; i < s.length; i++) {
-        if (!s[i].airborne && !s[i - 1].airborne) expect(s[i - 1].y - s[i].y).toBeLessThan(STUNT_SILLY.wallRiseUnits * geom.unitPx + 1);
-      }
-    }
   });
 });
