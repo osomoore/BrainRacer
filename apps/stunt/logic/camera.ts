@@ -43,8 +43,10 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
   const visUnits = visH / u;
   const start = heights[0] ?? 0;
   const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / u; // lowest track point (units)
-  const bandUnits = STUNT_CAMERA.controlBandUnits * (visUnits / STUNT_CAMERA.unitsPerScreen);
-  const belowCourse = Math.min(...heights.slice(1), lowGround) - bandUnits;
+  const scale = visUnits / STUNT_CAMERA.unitsPerScreen;
+  const stripUnits = STUNT_CAMERA.stripUnits * scale;
+  // The gate opening keeps the gate controls AND the bottom equation strip under it; the lowest ground only the strip.
+  const belowCourse = Math.min(Math.min(...heights.slice(1)) - stripUnits - STUNT_CAMERA.controlBandUnits * scale, lowGround - stripUnits);
   let bottom = Math.min(start - STUNT_CAMERA.belowStart, belowCourse);
   const top = Math.max(...heights) + STUNT_CAMERA.topPadUnits;
   if (bottom + visUnits < top) bottom = top - visUnits;
@@ -61,7 +63,14 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
 export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): ViewFrame {
   const pad = STUNT_CAMERA.labelPad;
   const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (geom.width + 2 * pad);
-  const zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
+  let zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
+  // Tall courses: zoom out until the highest point and the opening both fit between the top pad and the strip band.
+  const hs = framedHeights(geom, heights);
+  const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / geom.unitPx;
+  const lowest = Math.min(Math.min(...hs.slice(1)), lowGround + STUNT_CAMERA.controlBandUnits);
+  const frac = (STUNT_CAMERA.controlBandUnits + STUNT_CAMERA.stripUnits) / STUNT_CAMERA.unitsPerScreen;
+  const needUnits = (Math.max(...hs) + STUNT_CAMERA.topPadUnits - lowest) / (1 - frac);
+  if (needUnits > pane.h / zoom / geom.unitPx) zoom = Math.max(STUNT_CAMERA.minZoom, pane.h / (needUnits * geom.unitPx));
   const visW = pane.w / zoom;
   const fits = geom.width <= visW + 1e-6;
   const centerX = fits ? geom.originX + geom.width / 2 : geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW;

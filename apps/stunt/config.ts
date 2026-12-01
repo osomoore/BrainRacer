@@ -164,8 +164,10 @@ export const STUNT_CAMERA = {
   belowStart: 8,
   /** Units of track kept under the gate opening for the gate controls (at the 1P zoom). */
   controlBandUnits: 4.3,
-  /** Units kept clear above the highest relevant height (the floating equation row lives there). */
+  /** Units kept clear above the highest relevant height (room for hills above the heights). */
   topPadUnits: 4.6,
+  /** Units (of unitsPerScreen) the bottom equation strip covers (= STUNT_HUD.strip.h / 1080 * unitsPerScreen). */
+  stripUnits: 3.4,
   /** Aim framing: the exit wall sits at this fraction of the pane width. */
   gateFrac: 0.7,
   /** Follow smoothing time constant (s). */
@@ -306,6 +308,14 @@ export const STUNT_CAR = {
 export const STUNT_HUD = {
   /** Floating equation row (no bar), y of its center. */
   eqY: 66,
+  eqFont: 80,
+  eqBoxW: 136,
+  eqBoxH: 108,
+  unknownColor: 0xffd43b,
+  passTint: 0x8df2a0,
+  failTint: 0xff8a8a,
+  /** Bottom equation strip: height (px, pane bottom up), gap between tokens, pass pulse / fail shake. */
+  strip: { h: 156, gap: 22, backAlpha: 0.88 },
   smallFont: 52,
   menuW: 96,
   goColor: 0x5bd16a,
@@ -313,8 +323,6 @@ export const STUNT_HUD = {
   plusColor: 0xbdf2c4,
   minusColor: 0xffc9c9,
   selectRing: 0xffd43b,
-  /** After a run: the tried equation at the bottom (font px, gap, distance of its centre from the pane bottom), blink then fly (ms). */
-  result: { font: 72, gap: 22, bottomInset: 70, blinkMs: 520, flyMs: 650 },
   /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
   /** Launch row margin from the pane edges and gap between its buttons (screen px). */
