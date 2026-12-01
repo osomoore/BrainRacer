@@ -82,6 +82,7 @@ export class AnswerHud {
     const stripW = w;
     const back = scene.add.image(w / 2, h - S.h / 2, boxTexture(scene, Math.ceil(stripW / 40) * 40, S.h, 0x14213d)).setAlpha(S.backAlpha);
     this.eqC = scene.add.container(w / 2, h - S.h / 2);
+    this.eqX = this.eqTarget = w / 2;
     this.unknownBox = scene.add.image(0, 0, boxTexture(scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
     this.eqC.add(this.unknownBox);
     this.cross = scene.add.image(0, 0, crossTexture(scene, STUNT_HUD.eqBoxW + 40, STUNT_HUD.eqBoxH + 24)).setVisible(false);
@@ -183,7 +184,40 @@ export class AnswerHud {
     const launchRight = (this.runAllOn ? this.runAll.x : this.go.x) + this.L.goW / 2;
     const left = Phaser.Math.Clamp(gateScreenX - this.groupW / 2, launchRight + inset, this.w - this.groupW - inset);
     this.gate.setX(left);
+    this.dodgeEquation(left, left + this.groupW, launchRight + inset);
   }
+
+  /** Equation centre x (pane-local); it slides aside when the gate controls would cover it. */
+  private eqX = 0;
+  private eqTarget = 0;
+
+  /** Move the equation clear of the gate controls ([cl, cr]) toward the side with more room (shrinking it if neither side
+   *  fits); eased, with a dead band so a moving gate does not make it jitter. */
+  private dodgeEquation(cl: number, cr: number, minLeft: number): void {
+    const margin = 24, base = this.baseScale(), full = Math.max(1, (this.eqWidth - 100) * base);
+    const home = this.w / 2;
+    let target = home, fit = 1;
+    if (this.gate.visible && home + full / 2 > cl - margin && home - full / 2 < cr + margin) {
+      const roomL = cl - margin - minLeft, roomR = this.w - margin - (cr + margin);
+      const onRight = roomR >= roomL;
+      fit = Math.min(1, Math.max(0.5, (onRight ? roomR : roomL) / full));
+      const half = full * fit / 2;
+      target = onRight ? cr + margin + half : cl - margin - half;
+      target = Phaser.Math.Clamp(target, minLeft + half, this.w - margin - half);
+    }
+    if (Math.abs(target - this.eqTarget) > 4) this.eqTarget = target;
+    if (Math.abs(fit - this.fitTarget) > 0.02) this.fitTarget = fit;
+    if (this.resultBusy() || this.shaking) return;
+    const d = this.eqTarget - this.eqX;
+    this.eqX = Math.abs(d) < 0.5 ? this.eqTarget : this.eqX + d * 0.2;
+    const df = this.fitTarget - this.fit;
+    this.fit = Math.abs(df) < 0.005 ? this.fitTarget : this.fit + df * 0.2;
+    this.eqC.setX(this.eqX).setScale(base * this.fit);
+  }
+  private fit = 1;
+  private fitTarget = 1;
+  private baseScale(): number { return Math.min(1, (this.w - 40) / Math.max(1, this.eqWidth)); }
+  private shaking = false;
 
   /** Show the live answer in the bottom strip. */
   setAnswer(answer: Answer, entry: NumberEntry | null): void {
@@ -204,7 +238,7 @@ export class AnswerHud {
     });
     this.mark.setPosition(total / 2 + 70, 0);
     this.eqWidth = total + 160;
-    this.eqC.setScale(Math.min(1, (this.w - 40) / Math.max(1, this.eqWidth)));
+    this.eqC.setScale(this.baseScale() * this.fit);
     for (const c of this.columns) {
       c.up.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] < entry.max);
       c.down.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] > entry.min);
@@ -218,6 +252,7 @@ export class AnswerHud {
   private rest(): void {
     this.busyUntil = 0;
     this.scene.tweens.killTweensOf(this.eqC);
+    this.shaking = false;
     for (const t of this.resultTweens) t.remove();
     this.resultTweens = [];
     this.copies.forEach((c) => c.destroy());
@@ -226,7 +261,7 @@ export class AnswerHud {
     this.mark.setVisible(false);
     this.cross.setVisible(false);
     this.unknownBox.setTexture(boxTexture(this.scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
-    this.eqC.setX(this.w / 2).setAlpha(1).setScale(Math.min(1, (this.w - 40) / Math.max(1, this.eqWidth)));
+    this.eqC.setX(this.eqX).setAlpha(1).setScale(this.baseScale() * this.fit);
   }
 
   /** The answer was changed after a miss: drop the red X and tint, the box is in its normal aiming state again. */
@@ -288,7 +323,9 @@ export class AnswerHud {
     const w = this.unknownW + 40;
     this.cross.setTexture(crossTexture(this.scene, w, STUNT_HUD.eqBoxH + 24)).setVisible(true).setScale(1.5).setAlpha(0);
     this.scene.tweens.add({ targets: this.cross, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: this.eqC, x: this.w / 2 + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
+    this.shaking = true;
+    this.scene.tweens.add({ targets: this.eqC, x: this.eqX + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut',
+      onComplete: () => { this.shaking = false; this.eqC.setX(this.eqX); }, onStop: () => { this.shaking = false; } });
   }
 
   /** Pane-local centre and scale of equation token `i` (for the flying copies). */
