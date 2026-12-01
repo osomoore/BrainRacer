@@ -519,8 +519,9 @@ export class Pane {
   private keepPanels(center: number): void {
     const first = Math.max(0, center - 1);
     const last = Math.min(center + 1, this.track!.panels.length - 1);
+    // Panels prefetched ahead (up to center + STUNT_PLAY.prefetchAhead) stay resident.
     for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < first || i > last) && !this.onScreen(i)) this.dropPanelArt(i);
+      if (this.views[i] && (i < first || i > center + STUNT_PLAY.prefetchAhead) && !this.onScreen(i)) this.dropPanelArt(i);
     }
     this.ensureGeometry(last);
     for (let i = first; i <= last; i++) if (!this.views[i]) this.buildPanelArt(i);
@@ -539,22 +540,22 @@ export class Pane {
     return false;
   }
 
-  /** During a run, at most one step per frame: build the next panel ahead of the car (backdrop / panel / features),
-   *  otherwise free one passed panel once it is fully off screen. Never both in the same frame. */
+  /** While aiming (car standing still), at most one step per frame: build up to STUNT_PLAY.prefetchAhead panels ahead
+   *  (backdrop / panel / features). During a run nothing is built here (the gate's ensureWindow covers a miss);
+   *  instead one passed panel is freed per frame once it is fully off screen. */
   private pumpPanels(): void {
     if (!this.track || !this.flow) return;
     const aiming = this.mode === 'aim';
     const k = aiming ? this.flow.index : this.legs[Math.max(0, this.legI)]?.index ?? this.flow.index;
     const n = this.track.panels.length;
-    const want = this.partial ? this.partial.i : [k + 1, k + 2].find((i) => i < n && !this.views[i]);
-    if (want !== undefined && want < n) {
-      this.ensureGeometry(want);
-      this.buildStep(want);
+    if (aiming) {
+      const ahead = Array.from({ length: STUNT_PLAY.prefetchAhead }, (_, j) => k + 1 + j);
+      const want = this.partial ? this.partial.i : ahead.find((i) => i < n && !this.views[i]);
+      if (want !== undefined && want < n) { this.ensureGeometry(want); this.buildStep(want); }
       return;
     }
-    if (aiming) return;
     for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < k - 1 || i > k + 2) && !this.onScreen(i)) { this.dropPanelArt(i); return; }
+      if (this.views[i] && (i < k - 1 || i > k + STUNT_PLAY.prefetchAhead) && !this.onScreen(i)) { this.dropPanelArt(i); return; }
     }
   }
 
