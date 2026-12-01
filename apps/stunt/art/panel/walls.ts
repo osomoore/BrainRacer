@@ -28,10 +28,8 @@ export function wallLayout(geom: PanelGeometry, maxHeight: number, side: Side): 
   const A = STUNT_ART, t = geom.wallThick;
   const topUnits = maxHeight + STUNT.openingUnits + A.wallTopPadUnits;
   const y = geom.groundY - topUnits * geom.unitPx - 44;
-  // Exit walls stand over the gate pit. Stop the lower pillar at its floor so
-  // the opening remains visibly unsupported across the full lip-to-landing gap.
-  // The start wall has no pit beneath it and keeps the normal deep wall body.
-  const bottomY = geom.groundY + (side === 'exit' ? A.pitDepth : A.groundDepth);
+  // The centre pillar reaches the valley floor. The start wall sits on solid ground.
+  const bottomY = geom.groundY + (side === 'exit' ? A.gateChasmDepth : A.groundDepth);
   const h = bottomY - y;
   if (side === 'entry') {
     // Entry wall body sits right of entryWallX (logic/geometry.ts): [entryWallX, entryWallX + wallThick].
@@ -86,6 +84,13 @@ export class WallArt {
     // below ground
     const pat = g.createPattern(base, 'repeat');
     g.fillStyle = pat ?? '#3a3358'; g.fillRect(bx, gy, t, L.h - gy);
+    if (this.side === 'exit') {
+      const shade = g.createLinearGradient(0, gy, 0, L.h);
+      shade.addColorStop(0, 'rgba(44,28,29,0)');
+      shade.addColorStop(1, 'rgba(44,28,29,0.78)');
+      g.fillStyle = shade;
+      g.fillRect(bx, gy, t, L.h - gy);
+    }
     // unit blocks upward, then the cap
     const nBlocks = Math.floor(gy / u) - 0;
     let topY = gy;

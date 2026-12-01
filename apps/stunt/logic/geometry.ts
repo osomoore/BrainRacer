@@ -3,7 +3,7 @@
  *
  * Panel shape, left to right:
  *   entry gate | entry flat (start height) | tricks before the transition | MATH TRANSITION (start -> result, by style)
- *   | tricks after it (result height) | short flat | gate kicker | jump THROUGH the exit gate | next panel's entry flat.
+ *   | tricks after it (result height) | short flat | gate shoulder | centred gate chasm | next panel's landing hill.
  * Gates are shared: `nextOriginX = exitWallX`. The gate jump starts and ends at the same height, so its shape (and
  * the landing distance after the wall) is the same for every height.
  */
@@ -154,7 +154,7 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   const incoming = panel.index > 0;
   // At a shared gate, the ground starts at touchdown, beyond the airborne hand-over plane.
   let x = incoming ? originX + (gs.landDx - gs.wallDx) : originX + wallThick;
-  const entryLen = incoming ? G.gjRoll + (layout.entryExtra ?? 0) : G.runIn;
+  const entryLen = incoming ? G.gjSettle + (layout.entryExtra ?? 0) : G.runIn;
   segments.push({ kind: 'entry', x0: x, x1: x + entryLen, h0, h1: h0 });
   if (incoming) {
     gateLanding(x, y(h0), gs).forEach(push);
@@ -315,8 +315,9 @@ function mathOverhang(table: LandingTable, style: StyleId, delta: number, unitPx
 function gateOverhang(table: LandingTable, unitPx: number): number {
   if (table.gate === undefined) {
     const gs = gateShape(unitPx);
-    // The kicker prescribes the hand-over state. Only the landing half can consume the next panel's entry flat.
-    const end = gs.landDx + G.gjRoll;
+    // Start at the shared hand-over plane and probe the actual shoulder. Its length is the minimum entry run;
+    // the table supplies any extra flat needed for the landing and recovery.
+    const end = gs.landDx + G.gjSettle;
     const track = trackGround();
     gateLanding(gs.landDx, 0, gs).forEach(track.push);
     const geom = landingProbe(unitPx, end, 0, track, gs.landDx, gateHandover(gs.planeDx, 0, gs));

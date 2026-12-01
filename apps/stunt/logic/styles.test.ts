@@ -62,7 +62,7 @@ describe('gate jump (same for every height)', () => {
     expect(gs.planeY).toBeCloseTo(yAt(gs.planeDx), 6);
     expect(gs.vx).toBeLessThanOrEqual(STUNT_GEOM.gjVxMax + 1e-6);
   });
-  it('the gate flight has a pit from its lip through landing, then settles back to the arrival height', () => {
+  it('the gate flight leaves a rounded dip and meets the far shoulder tangent at the arrival height', () => {
     const gg = gateGround(0, 0, U);
     for (let i = 1; i < gg.pts.length; i++) expect(gg.pts[i].x).toBeGreaterThanOrEqual(gg.pts[i - 1].x);
     expect(gg.gap).toEqual([gs.lipDx, gs.landDx]);
@@ -73,5 +73,13 @@ describe('gate jump (same for every height)', () => {
     // The kicker reaches the exact launch point; no ground points bridge the open flight.
     expect(gg.pts.find((p) => p.x === gs.lipDx)!.y).toBeCloseTo(gs.ky, 6);
     expect(gg.pts.filter((p) => p.x > gs.lipDx && p.x < gs.landDx)).toHaveLength(0);
+    const lipIndex = gg.pts.findIndex((p) => p.x === gs.lipDx);
+    expect(Math.max(...gg.pts.slice(0, lipIndex).map((p) => p.y))).toBeGreaterThan(gs.ky);
+    const [touchdown, next] = gg.pts.slice(lipIndex + 1);
+    const flightDx = gs.landDx - gs.lipDx;
+    expect(gs.ky + gs.b * flightDx + gs.a * flightDx ** 2).toBeCloseTo(touchdown.y, 6);
+    const tangent = gs.b + 2 * gs.a * flightDx;
+    const firstChord = (next.y - touchdown.y) / (next.x - touchdown.x);
+    expect(firstChord).toBeCloseTo(tangent, 1);
   });
 });

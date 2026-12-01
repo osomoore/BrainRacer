@@ -639,10 +639,9 @@ export class Pane {
     });
   }
 
-  /** Crash debris falls to the pit floor beneath the gate instead of stopping at the old ground line. */
   private debrisFloor(i: number, impactY: number): number {
     const g = this.geoms[i];
-    return Math.max(impactY, g.groundY + STUNT_ART.pitDepth);
+    return Math.max(impactY, g.groundY + STUNT_ART.gateChasmDepth);
   }
 
   private finish(): void {

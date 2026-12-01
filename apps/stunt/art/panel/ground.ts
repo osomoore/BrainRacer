@@ -1,6 +1,7 @@
 /**
  * Ground art: a smooth toy-track strip following `geom.ground.top` (densely sampled curves, hills, kickers), dirt below,
- * a dark pit with a hazard-striped floor under every gap, kicker stripes + arrows on kicker ramps, chevrons on the math slope. Legacy `stairs`
+ * a rounded valley under the gate, hazard-striped floors under trick gaps, kicker stripes + arrows on kicker ramps,
+ * chevrons on the math slope. Legacy `stairs`
  * still draws unit blocks. Geometry comes from `PanelGeometry`; looks come from registered textures (art/textures.ts)
  * composited into narrow baked bands (rebuilt when the geometry changes or a painted PNG arrives).
  * The dirt below the bands and under the pits uses cropped images of shared textures.
@@ -69,7 +70,7 @@ export class GroundArt {
     this.clear();
     const s = this.scene, A = STUNT_ART, T = A.stripThick;
     this.geom = geom;
-    // The preceding panel owns the shared pit. Start this panel at touchdown.
+    // The preceding panel owns the shared valley. Start this panel at touchdown.
     const l = geom.handover ? geom.ground.top[0].x : geom.entryWallX - A.groundOvershootLeft;
     const landingX = geom.ground.gaps.find(([a]) => a === geom.gate?.lipX)?.[1];
     const r = geom.exitWallX + geom.wallThick + A.groundOvershootRight;
@@ -79,7 +80,9 @@ export class GroundArt {
     const stairs = geom.style === 'stairs';
     const stairSpans: [number, number][] = stairs ? mathSegs.map((m) => [m.x0 - 1, m.x1 + 1]) : [];
     const treadList = stairs ? mathSegs.flatMap((g) => treads(top, g.x0, g.x1)) : [];
-    const kicks = geom.stunts.kicks.map((k) => [k.x0, k.x1] as [number, number]);
+    const kicks = geom.stunts.kicks.map((k): [number, number] => [
+      k.x1 === geom.gate?.lipX ? Math.max(k.x0, k.x1 - A.gateLipMark) : k.x0, k.x1,
+    ]);
     // Dressed feature shapes read back from the ground itself: kicker ramps (striped like the gap kicker) and whoop crests (checker).
     const crests: [number, number][] = [];
     for (const seg of geom.segments) {
@@ -212,6 +215,10 @@ export class GroundArt {
     // pits under gaps: dark void well below the lower lip, with a dirt floor, outlined cliffs on both sides
     for (const [ga, gb] of geom.ground.gaps) {
       const yA = yOnPolyline(top, ga), yB = yOnPolyline(top, gb);
+      if (ga === geom.gate?.lipX) {
+        this.addGateValley(ga, gb, yA, yB, geom.groundY + A.gateChasmDepth, deepY, dirt);
+        continue;
+      }
       const floor = geom.groundY + A.pitDepth, voidTop = Math.max(yA, yB);
       this.addTiles(dirtKey, ga, floor, gb - ga, deepY - floor, DEPTH.ground);
       this.addVoid(ga, voidTop, gb - ga, floor - voidTop);
@@ -235,6 +242,38 @@ export class GroundArt {
       this.objs.push(im);
     }
     this.registerAdjacency();
+  }
+
+  /** Baked soil below the two track rims, with rounded shoulders and a shaded valley floor. */
+  private addGateValley(left: number, right: number, yLeft: number, yRight: number, floor: number, deepY: number,
+    dirt: CanvasImageSource): void {
+    const width = right - left;
+    const top = Math.min(yLeft, yRight);
+    const key = `stunt:gvalley:${this.id}`;
+    const tex = this.scene.textures.createCanvas(key, Math.ceil(width), Math.ceil(deepY - top));
+    if (!tex) return;
+    this.texKeys.push(key);
+    const g = tex.getContext();
+    const a = yLeft - top, b = yRight - top, bottom = floor - top;
+    const mid = width / 2;
+    g.beginPath();
+    g.moveTo(0, a);
+    g.bezierCurveTo(mid * 0.45, a, mid * 0.28, bottom, mid, bottom);
+    g.bezierCurveTo(width - mid * 0.28, bottom, width - mid * 0.45, b, width, b);
+    g.lineTo(width, deepY - top);
+    g.lineTo(0, deepY - top);
+    g.closePath();
+    g.fillStyle = g.createPattern(dirt, 'repeat') ?? '#9a6a3f';
+    g.fill();
+    const shadow = g.createLinearGradient(0, 0, width, 0);
+    shadow.addColorStop(0, 'rgba(44,28,29,0)');
+    shadow.addColorStop(0.5, 'rgba(44,28,29,0.78)');
+    shadow.addColorStop(1, 'rgba(44,28,29,0)');
+    g.fillStyle = shadow;
+    g.fill();
+    tex.refresh();
+    this.objs.push(this.scene.add.image(left, top, key).setOrigin(0, 0)
+      .setCrop(0, 0, width, deepY - top).setDepth(DEPTH.ground));
   }
 
   /** Dark gradient behind the pit: transparent at the lip level, near-ink at the floor. */

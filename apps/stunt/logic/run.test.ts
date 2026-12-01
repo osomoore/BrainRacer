@@ -108,7 +108,7 @@ describe('run sim: one leg', () => {
     const landing = plan.samples.find((q) => !q.airborne && q.x >= landingX - 1e-6);
     expect(landing).toBeDefined();
     expect(landing!.x).toBeGreaterThanOrEqual(landingX - 1e-6);
-    expect(landing!.x).toBeLessThanOrEqual(b.segments[0].x1);
+    expect(b.segments[0].x1 - landing!.x).toBeGreaterThanOrEqual(STUNT_GEOM.recoverPx);
     expect(new Ground(b.ground.top, b.ground.gaps).at(landingX)!.y).toBeCloseTo(-9 * b.unitPx, 6);
     expect(landing!.land ?? 0).toBeLessThan(0.1);
     const settled = plan.samples.find((q) => !q.airborne && q.x >= landingX + STUNT_GEOM.gjSettle);
