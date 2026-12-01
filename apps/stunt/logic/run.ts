@@ -257,6 +257,11 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
           car.vy += G.gravity * rest;
         } else { car.x = nx; car.y = car.y + vy * dt; }
         record(true);
+      } else if (opts.gateWall && car.y - next.y > STUNT_SILLY.wallRiseUnits * geom.unitPx) {
+        // Silly: a sudden tall rise is a wall, not a ramp: bounce off it instead of popping to the top.
+        car.air = true; car.vx = -car.speed * STUNT_SILLY.wallRestitution; car.vy = -Math.abs(car.speed) * STUNT_SILLY.wallKeepVy * 0.2;
+        car.speed = G.minSpeed; pendingLand = 0.6;
+        record(true);
       } else {
         car.x = nx; car.y = next.y; car.angle = groundAngle(nx, next.angle);
       }
@@ -300,6 +305,23 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         }
       }
       loops.forEach((lp, i) => { if (car.x >= lp.x + loopTol) loopsDone.add(i); });
+      if (S > 1) {
+        // Silly: a car that reaches a pad / cannon airborne, low enough over it, is fired from it just like a grounded one.
+        const pdA = pads.findIndex((pd, i) => {
+          if (padsDone.has(i) || car.x < pd.x0 || prev.x > pd.x1) return false;
+          const gp = ground.at(Math.min(Math.max(car.x, pd.x0), pd.x1));
+          return !!gp && car.y >= gp.y - STUNT_SILLY.padCatchY;
+        });
+        if (pdA >= 0) {
+          const pd = pads[pdA];
+          padsDone.add(pdA);
+          car.x = Math.max(prev.x, pd.x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
+          car.vx = (pd.vx ?? G.cruise * G.padVx) * SP; car.vy = -pd.vy * SP;
+          padFlight = true;
+          record(true);
+          continue;
+        }
+      }
       pads.forEach((pd, i) => { if (car.x > pd.x1) padsDone.add(i); });
       const gr = ground.at(car.x);
       if (gr && (car.y >= gr.y || (car.vy > 0 && buried()))) {

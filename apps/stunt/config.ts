@@ -426,6 +426,10 @@ export const STUNT_SILLY = {
   blinkSec: 0.7,
   /** The exit wall: how far (px) outside the opening the car's contact point may be before it bounces, and the bounce. */
   gateSlackPx: 30, wallRestitution: 0.35, wallKeepVy: 0.8,
+  /** A grounded car meeting a rise taller than this (units) in one step hits it as a wall. */
+  wallRiseUnits: 0.5,
+  /** An airborne car this close (px) above a pad's ground as it crosses the pad still fires it. */
+  padCatchY: 160,
   banner: 'SUPER SILLY!',
 } as const;
 
