@@ -11,7 +11,7 @@ function fake(): StorageLike & { m: Map<string, string> } {
   const m = new Map<string, string>();
   return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
 }
-const fin = (level: 'starting' | 'mid' | 'advanced', stars = 3) => ({ level, seed: 7, tricks: 3, answers: [{ kind: 'number' as const, value: 4 }], stars });
+const fin = (level: 'starting' | 'mid' | 'advanced' | 'freestyle', stars = 3) => ({ level, seed: 7, tricks: 3, answers: [{ kind: 'number' as const, value: 4 }], stars });
 
 describe('save', () => {
   beforeEach(() => setStuntStorage(undefined));
@@ -115,6 +115,14 @@ describe('save', () => {
     saveStuntSave('p', r.save);
     expect(loadStuntSave('p').lastTrack?.independent).toBe(true);
     expect(finishTrack(defaultStuntSave(), fin('mid')).save.lastTrack).not.toHaveProperty('independent');
+  });
+  it('a Freestyle lastTrack keeps its range and operators through finish and reload', () => {
+    const r = finishTrack(defaultStuntSave(), { ...fin('mid'), level: 'freestyle', freestyle: { max: 70, op: 'both' } });
+    saveStuntSave('p', r.save);
+    const back = loadStuntSave('p');
+    expect(back.lastTrack?.level).toBe('freestyle');
+    expect(back.lastTrack?.freestyle).toEqual({ max: 70, op: 'both' });
+    expect(back.completed).toEqual({ freestyle: 1 });
   });
   it('vehicles: sports after mid, pickup after advanced, once', () => {
     let s = defaultStuntSave();

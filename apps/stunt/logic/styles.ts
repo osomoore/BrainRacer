@@ -107,7 +107,8 @@ const jump: StyleGeom = {
   length: (d) => G.jumpKicker + G.jumpGapBase + G.jumpGapPerUnit * Math.abs(d),
   ground(x0, h0, h1, unitPx, groundY, fixed) {
     const len = fixed ?? jump.length(h1 - h0);
-    const j = solveJump(x0, len, h0, h1, unitPx, groundY);
+    // Big drops land steeply: the touchdown ramp keeps a bounded length instead of growing with the gap.
+    const j = solveJump(x0, len, h0, h1, unitPx, groundY, { landFrac: Math.min(G.jumpLandFrac, G.jumpLandMaxPx / len) });
     const y0 = yOf(groundY, unitPx, h0);
     const top = kickerPts(x0, G.jumpKicker, y0, j.ky);
     top.push(...j.ramp);
@@ -169,7 +170,12 @@ interface BouncerPlan { padX0: number; padX1: number; vy: number; vx: number; tx
 
 interface PadParams { lead: number; len: number; vx: number; landUnits: number; apexUnits: number }
 const BOUNCER: PadParams = { lead: G.bouncerLead, len: G.padLen, vx: G.bouncerVx, landUnits: G.bouncerLandUnits, apexUnits: G.bouncerApexUnits };
-const CANNON: PadParams = { lead: G.cannonLead, len: G.cannonLen, vx: G.cannonVx, landUnits: G.cannonLandUnits, apexUnits: G.cannonApexUnits };
+/** Cannon launch for a climb of `d` units: fixed up to `cannonBigFrom`, then a higher, faster arc per extra unit. */
+function cannonParams(d: number): PadParams {
+  const extra = Math.max(0, d - G.cannonBigFrom);
+  return { lead: G.cannonLead, len: G.cannonLen, vx: G.cannonVx + G.cannonVxPerUnit * extra, landUnits: G.cannonLandUnits,
+    apexUnits: G.cannonApexUnits + G.cannonApexPerUnit * extra };
+}
 
 function planBouncer(x0: number, h0: number, h1: number, unitPx: number, groundY: number, pp: PadParams = BOUNCER): BouncerPlan {
   const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
@@ -205,11 +211,11 @@ const bouncer: StyleGeom = {
 
 /** Cannon (up, big climbs): the car rolls into the cannon on the low side and is fired in a high arc across the chasm. */
 const cannon: StyleGeom = {
-  length: (d) => d > 0 ? Math.ceil(planBouncer(0, 0, d, STUNT.unitPx, 0, CANNON).end + 60) : jump.length(d),
+  length: (d) => d > 0 ? Math.ceil(planBouncer(0, 0, d, STUNT.unitPx, 0, cannonParams(d)).end + 60) : jump.length(d),
   ground(x0, h0, h1, unitPx, groundY, fixed) {
     if (h1 <= h0) return jump.ground(x0, h0, h1, unitPx, groundY, fixed);
     const len = fixed ?? cannon.length(h1 - h0);
-    const p = planBouncer(x0, h0, h1, unitPx, groundY, CANNON);
+    const p = planBouncer(x0, h0, h1, unitPx, groundY, cannonParams(h1 - h0));
     const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
     const pitX = p.padX1 + 40;
     const top: Pt[] = [{ x: x0, y: y0 }, { x: pitX, y: y0 }, ...p.ramp];

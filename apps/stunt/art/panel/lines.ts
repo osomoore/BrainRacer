@@ -1,37 +1,52 @@
-/** Faint height lines: one per integer height across the panel, baked once into a thin canvas (no per-frame drawing). */
+/**
+ * Faint height lines: one per integer height across the panel. A baked tile (one period of the strong-line pattern,
+ * shared by every panel) is repeated with a tile sprite, so a 100-unit panel never needs one tall canvas.
+ */
 import type Phaser from 'phaser';
 import { STUNT_ART } from '../../config';
 import { DEPTH } from '../../core/runtime';
 import type { PanelGeometry } from '../../core/types';
 import { heightLines } from './labels';
 
-export class HeightLinesArt {
-  private img?: Phaser.GameObjects.Image;
-  private key: string;
+const TILE_KEY = 'stunt-hlines-tile';
 
-  constructor(private scene: Phaser.Scene, id: string, geom: PanelGeometry, minHeight: number) {
-    const A = STUNT_ART.heightLines, u = geom.unitPx;
-    const lines = heightLines(minHeight, geom.maxHeight, A.every);
-    if (!lines.length) { this.key = ''; return; }
+/** The tile: `every` lines, the strong one (height divisible by `every`) last; rows run from the top downwards. */
+function ensureTile(scene: Phaser.Scene, unitPx: number): string {
+  const A = STUNT_ART.heightLines, key = `${TILE_KEY}:${unitPx}`;
+  if (scene.textures.exists(key)) return key;
+  const tex = scene.textures.createCanvas(key, 8, A.every * unitPx);
+  if (!tex) return key;
+  const g = tex.getContext();
+  for (let i = 0; i < A.every; i++) {
+    const strong = i === A.every - 1, y = i * unitPx + unitPx / 2, t = strong ? A.pxStrong : A.px;
+    g.fillStyle = `rgba(20,33,61,${A.shade * (strong ? 1.6 : 1)})`; g.fillRect(0, y - t / 2 + 1.5, 8, t);
+    g.fillStyle = `rgba(255,255,255,${strong ? A.alphaStrong : A.alpha})`; g.fillRect(0, y - t / 2 - 0.5, 8, t);
+  }
+  tex.refresh();
+  return key;
+}
+
+export class HeightLinesArt {
+  private imgs: Phaser.GameObjects.Image[] = [];
+
+  constructor(scene: Phaser.Scene, _id: string, geom: PanelGeometry, minHeight: number) {
+    const A = STUNT_ART.heightLines, u = geom.unitPx, every = A.every;
+    const lines = heightLines(minHeight, geom.maxHeight, every);
+    if (!lines.length) return;
     const hi = lines[lines.length - 1].h, lo = lines[0].h;
-    const hPx = Math.ceil((hi - lo + 1) * u);
-    this.key = `stunt:hlines:${id}`;
-    const tex = scene.textures.createCanvas(this.key, 8, hPx);
-    if (!tex) return;
-    const g = tex.getContext();
-    for (const l of lines) {
-      // line centre in the texture: heights count down from the top
-      const y = (hi - l.h) * u + u / 2, t = l.strong ? A.pxStrong : A.px;
-      g.fillStyle = `rgba(20,33,61,${A.shade * (l.strong ? 1.6 : 1)})`; g.fillRect(0, y - t / 2 + 1.5, 8, t);
-      g.fillStyle = `rgba(255,255,255,${l.strong ? A.alphaStrong : A.alpha})`; g.fillRect(0, y - t / 2 - 0.5, 8, t);
+    const x0 = geom.entryWallX, w = geom.exitWallX + geom.wallThick - x0;
+    const key = ensureTile(scene, u);
+    // One image per period of the pattern (a tile sprite would allocate a canvas as big as the whole panel).
+    for (let k = Math.floor(lo / every); k <= Math.floor(hi / every); k++) {
+      const top = Math.min(hi, k * every + every - 1), bottom = Math.max(lo, k * every);
+      const im = scene.add.image(x0, geom.groundY - (k * every + every - 1) * u - u / 2, key).setOrigin(0, 0)
+        .setDisplaySize(w, every * u).setDepth(DEPTH.backdrop + 3);
+      if (top - bottom + 1 < every) im.setCrop(0, (k * every + every - 1 - top) * u, 8, (top - bottom + 1) * u);
+      this.imgs.push(im);
     }
-    tex.refresh();
-    const x0 = geom.entryWallX, x1 = geom.exitWallX + geom.wallThick;
-    this.img = scene.add.image(x0, geom.groundY - hi * u - u / 2, this.key).setOrigin(0, 0).setDisplaySize(x1 - x0, (hi - lo + 1) * u).setDepth(DEPTH.backdrop + 3);
   }
 
   destroy(): void {
-    this.img?.destroy();
-    if (this.key && this.scene.textures.exists(this.key)) this.scene.textures.remove(this.key);
+    for (const im of this.imgs) im.destroy();
   }
 }

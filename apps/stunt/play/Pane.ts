@@ -13,8 +13,8 @@ import { buildFinishBanner } from '../art/panel/finishBanner';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
-import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
+import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
 import { setButtonBadge } from '../hud/badgeAttach';
@@ -30,8 +30,10 @@ export interface PaneOptions { index: number; rect: PaneRect; device: DeviceId; 
 
 type Mode = 'pick' | 'aim' | 'run' | 'busy' | 'done';
 
-const LEVEL_SUB: Record<LevelId, string> = { starting: 'Numbers 1 to 10', mid: 'Numbers 1 to 20', advanced: 'Find the jump!' };
-const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8, advanced: 0xffd2a8 };
+const LEVEL_SUB: Record<LevelId, string> = { starting: 'Numbers 1 to 10', mid: 'Numbers 1 to 20', advanced: 'Find the jump!', freestyle: '' };
+/** Freestyle's hub sub-label comes from the player's Settings, e.g. "Up to 40, +". */
+const freestyleSub = (f: FreestyleSetup): string => `Up to ${f.max}, ${f.op === 'add' ? '+' : f.op === 'sub' ? '−' : '+ and −'}`;
+const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8, advanced: 0xffd2a8, freestyle: 0xc8b6ff };
 
 /** One focusable item on the hub at a grid cell. */
 interface HubItem { button: Button; row: number; col: number; run(): void }
@@ -66,6 +68,9 @@ export class Pane {
   private car: StuntCar;
   private frame: ViewFrame = { zoom: 0.6, centerX: 0, centerY: 0 };
   private targetFrame: ViewFrame | null = null;
+  /** Tall (Freestyle) aim views pan between the start and the opening: seconds on that pan clock, and whether this view pans. */
+  private aimClock = 0;
+  private aimPans = false;
   private runT = 0;
   private runEnd = 0;
   private lastLand = -1;
@@ -189,18 +194,20 @@ export class Pane {
     const cx = this.hudX + w / 2;
     const items: HubItem[] = [];
     // Levels: one row of three (wide) or a column (split screen).
-    const bw = wide ? 460 : 560, bh = wide ? 220 : 170, gap = 36;
-    LEVEL_IDS.forEach((id, i) => {
-      const x = wide ? cx + (i - 1) * (bw + gap) : cx;
-      const y = wide ? this.hudY + h * 0.42 : this.hudY + 290 + i * (bh + 26);
+    const bw = wide ? 420 : 560, bh = wide ? 220 : 130, gap = wide ? 28 : 36;
+    const hubLevels = ALL_LEVEL_IDS;
+    hubLevels.forEach((id, i) => {
+      const x = wide ? cx + (i - (hubLevels.length - 1) / 2) * (bw + gap) : cx;
+      const y = wide ? this.hudY + h * 0.42 : this.hudY + 250 + i * (bh + 16);
       const spec = STUNT_LEVELS[id];
-      const button = add(new Button(this.scene, { x, y, w: bw, h: bh, label: spec.label, sub: LEVEL_SUB[id], fontSize: 58,
+      const sub = id === 'freestyle' ? freestyleSub(this.freestyleSetup()) : LEVEL_SUB[id];
+      const button = add(new Button(this.scene, { x, y, w: bw, h: bh, label: spec.label, sub, fontSize: wide ? 54 : 58,
         color: LEVEL_COLOR[id], onClick: () => this.pickLevel(id) }));
       items.push({ button, row: wide ? 0 : i, col: wide ? i : 0, run: () => this.pickLevel(id) });
     });
     // Garage and Replay under the levels.
-    const row = wide ? 1 : LEVEL_IDS.length;
-    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 290 + LEVEL_IDS.length * (bh + 26) - 24;
+    const row = wide ? 1 : hubLevels.length;
+    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 250 + hubLevels.length * (bh + 16) + 20;
     const sw = wide ? 420 : 370;
     const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Garage', fontSize: 56,
       color: 0x8fd3ff, onClick: () => this.openGarage() }));
@@ -222,7 +229,7 @@ export class Pane {
     items.push({ button: settingsBtn, row: row + 1, col: 1, run: runSettings });
     this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
     this.hubItems = items;
-    this.pickCursor = Math.max(0, LEVEL_IDS.indexOf(this.save.level));
+    this.pickCursor = Math.max(0, ALL_LEVEL_IDS.indexOf(this.save.level));
     this.focusPick();
   }
 
@@ -308,11 +315,18 @@ export class Pane {
     return this.o.rect.w < STUNT_HUD.compactBelow ? spec.tricksNarrow : spec.tricks;
   }
 
+  /** The Freestyle range and operators from this player's Settings. */
+  private freestyleSetup(): FreestyleSetup {
+    const { freestyleMax, freestyleOp } = this.save.settings;
+    return { max: freestyleMax, op: freestyleOp };
+  }
+
   private startTrack(level: LevelId): void {
     this.clearOverlay();
     this.replaying = false;
     this.seed = (this.seed + 1) >>> 0;
-    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent });
+    this.track = generateTrack(this.seed, level, { tricks: this.tricksFor(level), independent: this.save.settings.independent,
+      ...(level === 'freestyle' ? { freestyle: this.freestyleSetup() } : {}) });
     this.flow = startFlow(this.track);
     this.dropAllPanels();
     this.showCurrent(true);
@@ -346,7 +360,7 @@ export class Pane {
     const last = this.save.lastTrack;
     if (!last) return;
     const independent = last.independent;
-    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent });
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level), independent, ...(last.freestyle ? { freestyle: last.freestyle } : {}) });
     // Older multi-trick saves use the current course layout for the seed, which may have different equations.
     const answers = last.tricks === track.tricks ? last.answers
       : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
@@ -541,7 +555,9 @@ export class Pane {
     view.setRampLabel(rampLabel(flow));
     view.setFocus(panel.problem.ask === 'result' ? 'opening' : 'ramp');
     this.hud.setAnswer(flow.answer, flow.entry);
-    this.targetFrame = frameAim(this.geom, this.aimHeights(), this.paneSize());
+    this.aimPans = aimNeedsPan(this.geom, this.aimHeights(), this.paneSize());
+    this.aimClock = snap ? 0 : AIM_PAN_SETTLED;
+    this.targetFrame = frameAim(this.geom, this.aimHeights(), this.paneSize(), aimPan(this.aimClock));
     if (snap) {
       // Start on the car, then the aim framing pans over to the gate: the kid sees the whole route once.
       const start = this.startOf(k);
@@ -616,6 +632,10 @@ export class Pane {
     this.updateHold(dt);
     if (this.mode === 'run' && this.legs.length) { this.stepRun(dt); this.trimPanels(); }
     else if (this.targetFrame) {
+      if (this.mode === 'aim' && this.aimPans && this.geom) {
+        this.aimClock += dt;
+        this.targetFrame = frameAim(this.geom, this.aimHeights(), this.paneSize(), aimPan(this.aimClock));
+      }
       const a = 1 - Math.exp(-dt / (STUNT_PLAY.frameSec / 3));
       this.frame = {
         zoom: this.frame.zoom + (this.targetFrame.zoom - this.frame.zoom) * a,
@@ -781,7 +801,7 @@ export class Pane {
     const flow = this.flow!;
     const stars = starsForTrack(flow.firstTry, flow.track.panels.length);
     const t = flow.track;
-    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars, independent: t.independent });
+    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars, independent: t.independent, freestyle: t.freestyle });
     this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
     this.hud.setStars(this.save.stars);

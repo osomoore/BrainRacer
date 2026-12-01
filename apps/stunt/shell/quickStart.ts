@@ -4,7 +4,7 @@
  */
 import type { PlayerProfile } from '../../../shared/profiles';
 import type { LevelId } from '../core/types';
-import { LEVEL_IDS } from '../core/types';
+import { ALL_LEVEL_IDS } from '../core/types';
 import type { StuntSelection } from '../core/runtime';
 
 export interface QuickStart {
@@ -22,7 +22,7 @@ export function parseQuickStart(search: string, dev: boolean): QuickStart | null
   const play = params.get('play');
   if (play !== '1' && play !== '2') return null;
   const levelRaw = params.get('level');
-  const level = LEVEL_IDS.find(id => id === levelRaw) ?? null;
+  const level = ALL_LEVEL_IDS.find(id => id === levelRaw) ?? null;
   const seedRaw = params.get('seed');
   const seedNum = seedRaw !== null && /^\d+$/.test(seedRaw) ? Number(seedRaw) : NaN;
   const seed = Number.isSafeInteger(seedNum) ? seedNum : null;

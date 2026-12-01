@@ -329,6 +329,8 @@ class PanelViewImpl implements PanelView {
     const pts = clipPolyline(drawnTop(g0, m.x0 - 10, m.x1 + 10), m.x0, m.x1);
     const pad = 50, ys = pts.map((p) => p.y);
     const x = m.x0 - pad, y = Math.min(...ys) - pad, w = m.x1 - m.x0 + 2 * pad, h = Math.max(...ys) - Math.min(...ys) + 2 * pad + A.stripThick;
+    // Live ramps (operator / operand asks) only; a huge Freestyle climb needs none and would not fit a texture.
+    if (w > STUNT_ART.canvasMaxPx || h > STUNT_ART.canvasMaxPx) { this.rampGlowKey = ''; return; }
     this.rampGlowKey = `stunt:rglow:${this.id}:${Math.round(h)}:${Math.round(w)}`;
     const tex = this.scene.textures.createCanvas(this.rampGlowKey, Math.ceil(w), Math.ceil(h));
     if (!tex) return;

@@ -40,68 +40,109 @@ export function wallLayout(geom: PanelGeometry, maxHeight: number, side: Side): 
   return { side, x: bodyX0, y, w: t, h, bodyX0, bodyX1, faceX: bodyX0 };
 }
 
+/** One texture-sized slice of a wall: top / height in the wall's local y, and which painter fills it. */
+interface WallPiece { top: number; h: number; kind: 'bottom' | 'mid' | 'top'; key: string }
+
+/**
+ * The wall is cut into slices of at most `STUNT_ART.wallPieceBlocks` unit blocks (a 100-unit wall would be one 9000 px
+ * canvas, past the GPU texture limit). Plain block slices are identical, so they share one texture per wall side.
+ */
+export function wallPieces(L: WallLayout, groundLocalY: number, unitPx: number, key: string): WallPiece[] {
+  const per = STUNT_ART.wallPieceBlocks;
+  const n = wallBlocks(groundLocalY, unitPx);
+  const groups = Math.max(1, Math.ceil(n / per));
+  if (groups === 1) return [{ top: 0, h: L.h, kind: 'bottom', key: `${key}:b` }];
+  const out: WallPiece[] = [{ top: groundLocalY - per * unitPx, h: L.h - (groundLocalY - per * unitPx), kind: 'bottom', key: `${key}:b` }];
+  for (let g = 1; g < groups - 1; g++) out.push({ top: groundLocalY - (g + 1) * per * unitPx, h: per * unitPx, kind: 'mid', key: `stunt:wallmid:${L.side}` });
+  out.push({ top: 0, h: groundLocalY - (groups - 1) * per * unitPx, kind: 'top', key: `${key}:t` });
+  return out;
+}
+
+/** Number of unit blocks stacked above the ground line inside a wall texture. */
+function wallBlocks(groundLocalY: number, unitPx: number): number {
+  let n = 0;
+  while (groundLocalY - (n + 1) * unitPx > 40) n++;
+  return n;
+}
+
 export class WallArt {
   readonly layout: WallLayout;
   readonly images: Phaser.GameObjects.Image[] = [];
   private key: string;
-  private lower?: Phaser.GameObjects.Image;
-  private upper?: Phaser.GameObjects.Image;
-  private whole?: Phaser.GameObjects.Image;
+  private pieces: WallPiece[];
+  private lower: Phaser.GameObjects.Image[] = [];
+  private upper: Phaser.GameObjects.Image[] = [];
 
   constructor(private scene: Phaser.Scene, id: string, private geom: PanelGeometry, maxHeight: number, readonly side: Side) {
     this.layout = wallLayout(geom, maxHeight, side);
     this.key = `stunt:wallc:${id}:${side}`;
+    this.pieces = wallPieces(this.layout, geom.groundY - this.layout.y, geom.unitPx, this.key);
     this.draw();
     const L = this.layout;
     // The exit gap is the answer; the entry gap (panel 0 only) is where the car starts.
-    this.lower = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
-    this.upper = scene.add.image(L.x, L.y, this.key).setOrigin(0, 0).setDepth(DEPTH.wall);
-    for (const im of [this.whole, this.lower, this.upper]) if (im) this.images.push(im);
+    for (const piece of this.pieces) {
+      this.lower.push(scene.add.image(L.x, L.y + piece.top, piece.key).setOrigin(0, 0).setDepth(DEPTH.wall));
+      this.upper.push(scene.add.image(L.x, L.y + piece.top, piece.key).setOrigin(0, 0).setDepth(DEPTH.wall));
+    }
+    this.images.push(...this.lower, ...this.upper);
   }
 
   /** Cut the opening: floor at world y `floorY`. */
   setOpeningY(floorY: number): void {
     const L = this.layout;
     const ceilY = floorY - this.geom.openingPx;
-    const lowerTop = floorY - L.y, upperH = ceilY - L.y;
-    this.lower?.setCrop(0, lowerTop, L.w, Math.max(0.5, L.h - lowerTop));
-    this.upper?.setCrop(0, 0, L.w, Math.max(0.5, upperH));
-    this.upper?.setVisible(upperH > 0.5);
+    this.pieces.forEach((piece, i) => {
+      const ty = L.y + piece.top;
+      const lowerTop = Math.min(piece.h, Math.max(0, floorY - ty)), upperH = Math.min(piece.h, Math.max(0, ceilY - ty));
+      this.lower[i].setCrop(0, lowerTop, L.w, Math.max(0.5, piece.h - lowerTop)).setVisible(piece.h - lowerTop > 0.5);
+      this.upper[i].setCrop(0, 0, L.w, Math.max(0.5, upperH)).setVisible(upperH > 0.5);
+    });
   }
 
-  /** (Re)paint the composite wall texture; also used after a painted PNG arrives. */
+  /** (Re)paint the wall slices; also used after a painted PNG arrives. */
   draw(): void {
     const L = this.layout, g0 = this.geom, s = this.scene, u = g0.unitPx, t = g0.wallThick;
-    let tex = s.textures.exists(this.key) ? (s.textures.get(this.key) as Phaser.Textures.CanvasTexture) : s.textures.createCanvas(this.key, L.w, L.h);
-    if (!tex) return;
-    const g = tex.getContext();
-    g.clearRect(0, 0, L.w, L.h);
-    const bx = 0;                                     // body left edge inside the texture
-    const gy = g0.groundY - L.y;                      // ground line inside the texture
-    const a = stuntSource(s, this.side === 'entry' ? K.wall.entryA : K.wall.exitA);
-    const b = stuntSource(s, this.side === 'entry' ? K.wall.entryB : K.wall.exitB);
+    const gy = g0.groundY - L.y;                      // ground line inside the wall
+    const A = stuntSource(s, this.side === 'entry' ? K.wall.entryA : K.wall.exitA);
+    const B = stuntSource(s, this.side === 'entry' ? K.wall.entryB : K.wall.exitB);
     const base = stuntSource(s, K.wall.base), cap = stuntSource(s, K.wall.cap);
-    // below ground
-    const pat = g.createPattern(base, 'repeat');
-    g.fillStyle = pat ?? '#3a3358'; g.fillRect(bx, gy, t, L.h - gy);
-    if (this.side === 'exit') {
-      const shade = g.createLinearGradient(0, gy, 0, L.h);
-      shade.addColorStop(0, 'rgba(44,28,29,0)');
-      shade.addColorStop(1, 'rgba(44,28,29,0.78)');
-      g.fillStyle = shade;
-      g.fillRect(bx, gy, t, L.h - gy);
+    const n = wallBlocks(gy, u);
+    for (const piece of this.pieces) {
+      const tex = s.textures.exists(piece.key) ? (s.textures.get(piece.key) as Phaser.Textures.CanvasTexture) : s.textures.createCanvas(piece.key, L.w, piece.h);
+      if (!tex) continue;
+      const g = tex.getContext();
+      g.clearRect(0, 0, L.w, piece.h);
+      const y0 = piece.top;                           // world-of-wall y of this slice's top edge
+      const local = (y: number): number => y - y0;
+      if (piece.kind === 'bottom') {
+        // below ground
+        const pat = g.createPattern(base, 'repeat');
+        g.fillStyle = pat ?? '#3a3358'; g.fillRect(0, local(gy), t, piece.h - local(gy));
+        if (this.side === 'exit') {
+          const shade = g.createLinearGradient(0, local(gy), 0, piece.h);
+          shade.addColorStop(0, 'rgba(44,28,29,0)');
+          shade.addColorStop(1, 'rgba(44,28,29,0.78)');
+          g.fillStyle = shade;
+          g.fillRect(0, local(gy), t, piece.h - local(gy));
+        }
+      }
+      // unit blocks upward (even-numbered blocks use the first texture), then the cap above the last block
+      const per = STUNT_ART.wallPieceBlocks;
+      const j0 = piece.kind === 'bottom' ? 0 : Math.round((gy - (y0 + piece.h)) / u);
+      const j1 = piece.kind === 'mid' || (piece.kind === 'bottom' && this.pieces.length > 1) ? j0 + per : n;
+      for (let j = j0; j < j1 && j < n; j++) {
+        const y = gy - (j + 1) * u;
+        if (y < y0 - 1 || y + u > y0 + piece.h + 1) continue;
+        g.drawImage(j % 2 ? B : A, 0, local(y), t, u);
+      }
+      if (piece.kind !== 'mid' && (piece.kind === 'top' || this.pieces.length === 1)) g.drawImage(cap, 0, local(gy - n * u - 40), t, 48);
+      tex.refresh();
     }
-    // unit blocks upward, then the cap
-    const nBlocks = Math.floor(gy / u) - 0;
-    let topY = gy;
-    for (let j = 0; j < nBlocks && gy - (j + 1) * u > 40; j++) { g.drawImage(j % 2 ? b : a, bx, gy - (j + 1) * u, t, u); topY = gy - (j + 1) * u; }
-    g.drawImage(cap, bx, topY - 40, t, 48);
-    tex.refresh();
   }
 
   destroy(): void {
     for (const im of this.images) im.destroy();
-    if (this.scene.textures.exists(this.key)) this.scene.textures.remove(this.key);
+    for (const piece of this.pieces) if (piece.kind !== 'mid' && this.scene.textures.exists(piece.key)) this.scene.textures.remove(piece.key);
   }
 }
 
