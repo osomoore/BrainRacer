@@ -849,7 +849,7 @@ export class Pane {
     if (!this.alive()) return;
     if (!this.replaying) await this.revealCalc(last.index);
     if (!this.alive()) return;
-    if (this.flow.phase === 'finish') { if (this.replaying) { this.isReplayDone = true; this.replayDone(); } else { this.isReplayDone = false; this.finish(); } return; }
+    if (this.flow.phase === 'finish') { this.isReplayDone = false; if (this.replaying) this.replayDone(); else this.finish(); return; }
     this.showCurrent(false);
   }
 
@@ -871,23 +871,13 @@ export class Pane {
     this.hud.intro();
   }
 
-  /** Replay finished: a small card, no rewards. */
+  /** Replay finished: the same end card as a first completion, no rewards. */
   private replayDone(): void {
     this.replaying = false;
     this.car.celebrate();
     this.o.audio.sting('success');
     this.mode = 'done';
-    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => {
-      if (this.mode !== 'done') return;
-      const { w, h } = this.o.rect;
-      const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
-      const cx = this.hudX + w / 2, cy = this.hudY + h / 2;
-      add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 420, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
-      add(makeText(this.scene, cx, cy - 110, 'What a replay!', { size: 72, color: 0xffd43b, stroke: 8 }));
-      add(new Button(this.scene, { x: cx - 190, y: cy + 70, w: 340, h: 130, label: 'Again', fontSize: 52, color: 0x5bd16a,
-        badge: actionBadge(this.o.device, 'confirm'), onClick: () => this.startReplay() }));
-      add(new Button(this.scene, { x: cx + 190, y: cy + 70, w: 340, h: 130, label: 'Tracks', fontSize: 52, badge: actionBadge(this.o.device, 'back'), onClick: () => this.openPick() }));
-    });
+    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(null, null, null));
   }
 
   private debrisFloor(i: number, impactY: number): number {
