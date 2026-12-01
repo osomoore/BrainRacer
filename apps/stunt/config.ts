@@ -431,7 +431,7 @@ export const STUNT_SILLY = {
   /** An airborne car this close (px) above a pad's ground as it crosses the pad still fires it. */
   padCatchY: 160,
   /** ...and one this close (px) above it is fired in place (no snap onto the pad); higher still flies over. */
-  padReachY: 900,
+  padReachY: 200,
   banner: 'SUPER SILLY!',
 } as const;
 
