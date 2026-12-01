@@ -349,8 +349,8 @@ export const STUNT_HUD = {
   result: { shakeSec: 0.4, shakeHz: 6, shakeAmpPx: 9, flySec: 0.5, staggerSec: 0.07 },
   /** Bottom equation strip: height (px, pane bottom up), gap between tokens, pass pulse / fail shake. */
   strip: { h: 156, gap: 22, backAlpha: 0.88 },
-  /** Place-value reveal (Freestyle, Show calculation): sizes (px), column width, and step timings (s). */
-  calc: { font: 112, smallFont: 60, colW: 130, rowH: 128, flySec: 0.6, stepSec: 1.05, introSec: 0.3, holdSec: 0.7, back: 0x14213d, hi: 0xffd43b, carry: 0xff9f43, good: 0x8df2a0 },
+  /** Place-value reveal (Freestyle, Show calculation): sizes (px), column width, intro timings (s), hint font. */
+  calc: { font: 112, smallFont: 60, colW: 130, rowH: 128, flySec: 0.6, introSec: 0.3, hintFont: 44, back: 0x14213d, hi: 0xffd43b, carry: 0xff9f43, good: 0x8df2a0 },
   smallFont: 52,
   menuW: 96,
   goColor: 0x5bd16a,
