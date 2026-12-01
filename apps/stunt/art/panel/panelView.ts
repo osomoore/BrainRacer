@@ -21,6 +21,7 @@ import { clipPolyline } from './geom';
 import { GroundArt, drawnTop } from './ground';
 import { courseTopY, labelScale, rampLabelSide, rampPlateCenter, rampPlateEdgeY } from './labels';
 import { HeightLinesArt } from './lines';
+import { startGateOf } from '../../logic/geometry';
 import { Plate } from './plate';
 import { TransitionArt } from './transition';
 import { WallArt, ensureWallTextures, wallLayout } from './walls';
@@ -41,6 +42,8 @@ class PanelViewImpl implements PanelView {
   private ground: GroundArt;
   private entry?: WallArt;
   private exit: WallArt;
+  /** Independent panels: the small start-number gate (wall + frame bars), open at the start height. */
+  private startGate?: { wall: WallArt; sill: Phaser.GameObjects.Image; lintel: Phaser.GameObjects.Image };
   private fx: Fx;
   private lines: HeightLinesArt;
   private trans: TransitionArt;
@@ -104,6 +107,7 @@ class PanelViewImpl implements PanelView {
       this.lintel = scene.add.image(L.x + L.w / 2, floorY - geom.openingPx - A.gateBarPx / 2, bar).setDisplaySize(L.w + 24, A.gateBarPx).setDepth(DEPTH.wall + 1);
     }
     this.exit = new WallArt(scene, this.id, geom, maxHeight, 'exit');
+    this.buildStartGate();
     this.fx = new Fx(scene);
 
     // The end gate is a TARGET: a red/white ring around the opening (its near half in front of the car), glowing disc inside.
@@ -133,6 +137,23 @@ class PanelViewImpl implements PanelView {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /** (Re)build the start-number gate: a thin low wall around an open gap at the start height (no body, never a crash). */
+  private buildStartGate(): void {
+    if (this.startGate) {
+      this.startGate.wall.destroy(); this.startGate.sill.destroy(); this.startGate.lintel.destroy(); this.startGate = undefined;
+    }
+    const sg = startGateOf(this.geom);
+    if (!sg) return;
+    const g = { ...this.geom, entryWallX: sg.x0, wallThick: sg.x1 - sg.x0 };
+    const wall = new WallArt(this.scene, `${this.id}s`, g, sg.h, 'entry');
+    const floorY = this.yOf(sg.h), L = wall.layout;
+    wall.setOpeningY(floorY);
+    const bar = stuntTexture(this.scene, K.opening.frame);
+    const sill = this.scene.add.image(L.x + L.w / 2, floorY + A.gateBarPx / 2, bar).setDisplaySize(L.w + 12, A.gateBarPx).setDepth(DEPTH.wall + 1);
+    const lintel = this.scene.add.image(L.x + L.w / 2, floorY - this.geom.openingPx - A.gateBarPx / 2, bar).setDisplaySize(L.w + 12, A.gateBarPx).setDepth(DEPTH.wall + 1);
+    this.startGate = { wall, sill, lintel };
+  }
 
   private yOf(h: number): number { return this.geom.groundY - h * this.geom.unitPx; }
 
@@ -196,7 +217,8 @@ class PanelViewImpl implements PanelView {
     const clearY = (x0: number, x1: number): number => courseTopY(ground, g.stunts, x0 - clearance, x1 + clearance) - clearance;
 
     // The start value sits in the entry gate's bar and the end value in the exit gate's bar, two units above the opening.
-    this.startX = wallLayout(g, this.maxHeight, 'entry').bodyX0 + g.wallThick / 2;
+    const sg = startGateOf(g);
+    this.startX = sg ? (sg.x0 + sg.x1) / 2 : wallLayout(g, this.maxHeight, 'entry').bodyX0 + g.wallThick / 2;
     this.endX = this.exit.layout.bodyX0 + g.wallThick / 2;
     const [, startRight] = this.startPlate.span(this.startX, s);
     const [endLeft] = this.endPlate.span(this.endX, pulseScale);
@@ -316,6 +338,7 @@ class PanelViewImpl implements PanelView {
     this.geom = geom;
     this.ground.build(geom);
     this.trans.build(geom);
+    this.buildStartGate();
     this.buildDecor();
     this.buildRampGlow();
     this.buildArrow();
@@ -384,7 +407,7 @@ class PanelViewImpl implements PanelView {
       this.dirty = false;
       this.ground.build(this.geom);
       this.trans.build(this.geom);
-      this.entry?.draw(); this.exit.draw();
+      this.entry?.draw(); this.exit.draw(); this.startGate?.wall.draw();
       this.applyOpening();
     }
     this.streakCool -= dt;
@@ -418,7 +441,8 @@ class PanelViewImpl implements PanelView {
 
   destroy(): void {
     this.unsub();
-    this.lines.destroy(); this.ground.destroy(); this.trans.destroy(); this.entry?.destroy(); this.exit.destroy(); this.fx.destroy();
+    this.lines.destroy(); this.ground.destroy(); this.trans.destroy(); this.entry?.destroy(); this.exit.destroy();
+    this.startGate?.wall.destroy(); this.startGate?.sill.destroy(); this.startGate?.lintel.destroy(); this.fx.destroy();
     this.lintel?.destroy(); this.sill?.destroy(); this.ringBack.destroy(); this.ringFront.destroy();
     this.decor.forEach((d) => d.destroy()); this.glow.destroy(); this.rampGlow?.destroy(); this.bunting.forEach((b) => b.destroy());
     if (this.rampGlowKey && this.scene.textures.exists(this.rampGlowKey)) this.scene.textures.remove(this.rampGlowKey);

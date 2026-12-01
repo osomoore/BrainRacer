@@ -4,6 +4,7 @@
  * controls). The camera pans along the track and only rises when the car flies above the view.
  */
 import { STUNT, STUNT_CAMERA } from '../config';
+import { startGateOf } from './geometry';
 import type { PanelGeometry, PathSample, ViewFrame } from '../core/types';
 
 export interface Pane { w: number; h: number }
@@ -62,15 +63,18 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
  */
 export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane, pan = 1): ViewFrame {
   const pad = STUNT_CAMERA.labelPad;
-  const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (geom.width + 2 * pad);
+  // Independent panels start at their start-number gate: the view's left edge lines up with it.
+  const gate = startGateOf(geom);
+  const left = gate ? gate.x0 - STUNT_CAMERA.gateLeftPad : geom.originX, width = geom.originX + geom.width - left;
+  const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (width + 2 * pad);
   let zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
   // Tall courses: zoom out until the highest point and the opening both fit between the top pad and the strip band.
   const hs = framedHeights(geom, heights);
   const needUnits = aimNeedUnits(geom, hs);
   if (needUnits > pane.h / zoom / geom.unitPx) zoom = Math.max(STUNT_CAMERA.minZoom, pane.h / (needUnits * geom.unitPx));
   const visW = pane.w / zoom;
-  const fits = geom.width <= visW + 1e-6;
-  const centerX = fits ? geom.originX + geom.width / 2 : geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW;
+  const fits = width <= visW + 1e-6;
+  const centerX = fits ? (gate ? left + visW / 2 : geom.originX + geom.width / 2) : geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW;
   if (needUnits > pane.h / zoom / geom.unitPx + 1e-6) {
     // Too tall for the view even zoomed out (Freestyle, up to 100 units): pan between the start (pan 0) and the opening (pan 1).
     const opening = hs[1] ?? hs[0];
@@ -78,7 +82,7 @@ export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane, pan
     const visH = pane.h / zoom;
     const keepBelowTop = (h: number, base: number, frac: number): number => Math.min(base, geom.groundY - h * geom.unitPx + (0.5 - frac) * visH);
     const target = { x: centerX, y: keepBelowTop(opening, centerYFor(geom, [opening, opening, opening], visH), STUNT_CAMERA.panOpeningTop) };
-    const startAt = { x: Math.min(centerX, geom.entryWallX + visW * STUNT_CAMERA.panStartFrac),
+    const startAt = { x: Math.min(centerX, (gate ? left : geom.entryWallX) + visW * STUNT_CAMERA.panStartFrac),
       y: keepBelowTop(hs[0], centerYFor(geom, [hs[0], hs[0], hs[0]], visH), STUNT_CAMERA.panStartTop) };
     const k = Math.min(1, Math.max(0, pan));
     return { zoom, centerX: startAt.x + (target.x - startAt.x) * k, centerY: startAt.y + (target.y - startAt.y) * k };
