@@ -317,6 +317,15 @@ export const STUNT_PLAY = {
   pitFloor: 160,
 } as const;
 
+export const STUNT_DEBUG = {
+  storageKey: 'brainracer.stunt.debug',
+  button: { w: 260, h: 120, font: 40, inset: 24 },
+  cornerInset: 16,
+  font: 32,
+  sampleMs: 1000,
+  stackLines: 3,
+} as const;
+
 /** Track generator (logic/generator.ts): transition-style choice from the height change d = result - start. */
 export const STUNT_GEN = {
   /** |d| at or below this: gentle 'curve' ramp. */

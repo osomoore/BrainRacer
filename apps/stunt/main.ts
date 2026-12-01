@@ -6,7 +6,11 @@ import '../../shared/offline';
 import { installMobileShell } from '../../shared/mobile';
 import { ensureProfiles } from '../../shared/profiles';
 import { STUNT } from './config';
+import { recordDebugError } from './hud/debugInfo';
+import { mountDebugError } from './hud/DebugOverlay';
 
+installErrorHooks();
+mountDebugError();
 ensureProfiles();
 installMobileShell();
 
@@ -23,10 +27,11 @@ async function bootDev(name: string): Promise<void> {
   const scenes = import.meta.glob<{ default: new () => Phaser.Scene }>('./dev/*.ts');
   const load = scenes[`./dev/${name}.ts`];
   if (!load) throw new Error(`no dev scene apps/stunt/dev/${name}.ts`);
-  const [{ default: Phaser }, scene] = await Promise.all([import('phaser'), load()]);
+  const [{ default: Phaser }, scene, { hookStuntGame }] = await Promise.all([import('phaser'), load(), import('./shell/game')]);
   expose(new Phaser.Game({
     type: Phaser.AUTO, parent: stage, width: STUNT.width, height: STUNT.height, backgroundColor: '#8fd3ff',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    callbacks: { preBoot: hookStuntGame },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1600 }, fixedStep: true, fps: 60 } },
     scene: [scene.default],
   }));
@@ -34,4 +39,13 @@ async function bootDev(name: string): Promise<void> {
 
 function expose(game: Phaser.Game): void {
   (window as Window & { __stunt?: Phaser.Game }).__stunt = game;
+}
+
+function installErrorHooks(): void {
+  window.addEventListener('error', (event) => {
+    recordDebugError(event.error ?? event.message);
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    recordDebugError(event.reason);
+  });
 }

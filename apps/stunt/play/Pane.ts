@@ -10,12 +10,14 @@ import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
+import { STUNT, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { AnswerHud } from '../hud/AnswerHud';
+import { DebugOverlay } from '../hud/DebugOverlay';
+import { debugEnabled, subscribeDebug, toggleDebug } from '../hud/debugInfo';
 import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
 import { HeldInput, RepeatTimer, type HoldDir } from './hold';
 
@@ -27,7 +29,7 @@ type Mode = 'pick' | 'aim' | 'run' | 'busy' | 'done';
 const LEVEL_SUB: Record<LevelId, string> = { starting: 'Numbers 1 to 10', mid: 'Numbers 1 to 20', advanced: 'Find the jump!' };
 const LEVEL_COLOR: Record<LevelId, number> = { starting: 0xbdf2c4, mid: 0xfff1a8, advanced: 0xffd2a8 };
 
-/** One focusable item on the hub (levels, garage, replay) at a grid cell. */
+/** One focusable item on the hub at a grid cell. */
 interface HubItem { button: Button; row: number; col: number; run(): void }
 
 export class Pane {
@@ -38,6 +40,8 @@ export class Pane {
   private readonly hudY: number;
   private readonly groundY: number;
   private readonly hud: AnswerHud;
+  private readonly debug: DebugOverlay;
+  private unsubscribeDebugButton?: () => void;
   private save: StuntPlayerSave;
   private mode: Mode = 'pick';
   private flow: FlowState | null = null;
@@ -84,6 +88,7 @@ export class Pane {
     this.worldCam = scene.cameras.add(rect.x, rect.y, rect.w, rect.h).setBackgroundColor('#8fd3ff');
     this.hudCam = scene.cameras.add(rect.x, rect.y, rect.w, rect.h);
     this.hudCam.setScroll(this.hudX, this.hudY);
+    this.debug = new DebugOverlay(scene, this.hudCam, this.hudX, this.hudY);
     this.save = loadStuntSave(o.profileId);
     // Each player gets their own track (a fixed seed still differs per pane).
     this.seed = ((o.seed ?? (Date.now() & 0x7fffffff)) + o.index * 7919) >>> 0;
@@ -157,7 +162,7 @@ export class Pane {
 
   // ------------------------------------------------------------------ level pick
 
-  /** The hub: pick a level (Track), open the Garage, or replay the last finished track. */
+  /** The hub: tracks, Garage, Replay and the device's debug switch. */
   private openPick(): void {
     if (this.mode === 'run' || this.mode === 'busy') return;
     this.clearOverlay();
@@ -181,7 +186,7 @@ export class Pane {
     });
     // Garage and Replay under the levels.
     const row = wide ? 1 : LEVEL_IDS.length;
-    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 290 + LEVEL_IDS.length * (bh + 26) + 30;
+    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 290 + LEVEL_IDS.length * (bh + 26) - 24;
     const sw = wide ? 420 : 370;
     const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Garage', fontSize: 56,
       color: 0x8fd3ff, onClick: () => this.openGarage() }));
@@ -191,6 +196,13 @@ export class Pane {
       sub: last ? STUNT_LEVELS[last.level].label : 'Finish a track first', color: 0xe6c8ff, onClick: () => this.startReplay() }));
     replay.setEnabled(!!last);
     items.push({ button: replay, row, col: 1, run: () => this.startReplay() });
+    const debugLabel = (): string => `Debug ${debugEnabled() ? 'On' : 'Off'}`;
+    const runDebug = (): void => { this.o.audio.sfx('click'); toggleDebug(); };
+    const { w: dw, h: dh, inset, font } = STUNT_DEBUG.button;
+    const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
+      w: dw, h: dh, label: debugLabel(), fontSize: font, onClick: runDebug }));
+    items.push({ button: debug, row: row + 1, col: 0, run: runDebug });
+    this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
     this.hubItems = items;
     this.pickCursor = Math.max(0, LEVEL_IDS.indexOf(this.save.level));
     this.focusPick();
@@ -241,6 +253,8 @@ export class Pane {
   }
 
   private clearOverlay(): void {
+    this.unsubscribeDebugButton?.();
+    this.unsubscribeDebugButton = undefined;
     this.garage?.destroy();
     this.garage = null;
     for (const g of this.overlay) g.destroy();
@@ -464,6 +478,7 @@ export class Pane {
   }
 
   update(dt: number): void {
+    this.debug.update(this.views.length);
     for (const v of this.views) v.update(dt);
     for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
     this.updateHold(dt);
@@ -645,6 +660,7 @@ export class Pane {
     this.dropAllPanels();
     this.car.destroy();
     this.hud.destroy();
+    this.debug.destroy();
     this.scene.cameras.remove(this.worldCam);
     this.scene.cameras.remove(this.hudCam);
   }
