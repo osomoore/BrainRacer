@@ -70,7 +70,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
   const plane = geom.exitWallX + geom.wallThick;
   const handOver = outcome.pass && !opts.final;
-  // Past the gate the ground continues flat at the arrival height (finish run / the next panel's entry flat).
+  // The geometry includes the pit and touchdown curve. Extend the far bank for the finish roll.
   const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: plane + 1600, y: exitY }] : []);
   const { loops, pads, kicks, slows } = geom.stunts;
   const boosts = geom.stunts.boosts ?? [];
@@ -90,6 +90,14 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   const padsDone = new Set<number>();
 
   const dt = 1 / G.simHz;
+  const entryLanding = geom.handover ? geom.segments[0].x0 : Infinity;
+  const exitLanding = opts.final ? geom.ground.gaps.find(([a]) => a === geom.gate?.lipX)?.[1] ?? Infinity : Infinity;
+  const groundAngle = (x: number, angle: number): number => {
+    const settling = (x >= entryLanding && x < entryLanding + G.gjSettle)
+      || (x >= exitLanding && x < exitLanding + G.gjSettle);
+    // Ease the pose onto the short touchdown curve so the front wheel doesn't snap down onto the flat.
+    return settling ? car.angle + wrapPi(angle - car.angle) * (1 - Math.exp(-dt / G.landTau)) : angle;
+  };
   const sampleEvery = Math.max(1, Math.round(G.simHz / G.sampleHz));
   const samples: PathSample[] = [];
   const featureTimes: { segment: number; feature: FeatureId; enter: number; leave: number }[] = [];
@@ -226,7 +234,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         } else { car.x = nx; car.y = car.y + vy * dt; }
         record(true);
       } else {
-        car.x = nx; car.y = next.y; car.angle = next.angle;
+        car.x = nx; car.y = next.y; car.angle = groundAngle(nx, next.angle);
       }
     } else {
       // ------------------------------------------------ airborne
@@ -258,14 +266,14 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         pendingLand = Math.min(1, Math.abs(vn) / (G.bounceVn * 3));
         if (vn >= 0) {
           // Ground rose into a car moving away from it: just ride it.
-          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = gr.angle; pendingLand = 0;
+          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = groundAngle(car.x, gr.angle); pendingLand = 0;
         } else if (-vn > G.bounceVn) {
           // Bounce: keep the slide, flip and damp the hit.
           car.vx = vt * tx - vn * G.restitution * nX;
           car.vy = vt * ty - vn * G.restitution * nY;
           car.y = gr.y - 0.5;
         } else {
-          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = gr.angle;
+          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = groundAngle(car.x, gr.angle);
         }
       }
       if (car.y > geom.groundY + 4000) break; // safety: never fall forever

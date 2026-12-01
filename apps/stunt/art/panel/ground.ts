@@ -14,7 +14,7 @@ import { stuntSource, stuntTexture } from '../paint/painted';
 import { crestsIn, kickerIn } from './spans';
 import { chunks, clipPolyline, extendPolyline, monotone, offsetPolyline, risers, stairPolyline, subtractRanges, treads, walkPolyline, yOnPolyline } from './geom';
 
-type Obj = Phaser.GameObjects.GameObject;
+type Obj = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible;
 
 /** Ground polyline for drawing: the supplied top, extended flat to [l, r], stair treads synthesized when needed. */
 export function drawnTop(geom: PanelGeometry, l: number, r: number): Pt[] {
@@ -34,16 +34,22 @@ export function drawnTop(geom: PanelGeometry, l: number, r: number): Pt[] {
 const within = (x: number, ranges: readonly (readonly [number, number])[]): boolean => ranges.some(([a, b]) => x >= a && x <= b);
 
 export class GroundArt {
+  private static readonly byScene = new WeakMap<Phaser.Scene, Set<GroundArt>>();
   private objs: Obj[] = [];
+  private farBank: Obj[] = [];
   private texKeys: string[] = [];
   private n = 0;
+  private geom?: PanelGeometry;
 
   constructor(private scene: Phaser.Scene, private id: string) {}
 
   build(geom: PanelGeometry): void {
     this.clear();
     const s = this.scene, A = STUNT_ART, T = A.stripThick;
-    const l = geom.entryWallX - A.groundOvershootLeft;
+    this.geom = geom;
+    // The preceding panel owns the shared pit. Start this panel at touchdown.
+    const l = geom.handover ? geom.ground.top[0].x : geom.entryWallX - A.groundOvershootLeft;
+    const landingX = geom.ground.gaps.find(([a]) => a === geom.gate?.lipX)?.[1];
     const r = geom.exitWallX + geom.wallThick + A.groundOvershootRight;
     const top = drawnTop(geom, l, r);
     const ranges = subtractRanges(l, r, geom.ground.gaps);
@@ -77,10 +83,14 @@ export class GroundArt {
     });
 
     for (const [ra, rb] of ranges) {
+      const firstObj = this.objs.length;
       for (const [a, b] of chunks(ra, rb, A.groundChunkW)) {
-        const pts = clipPolyline(top, a, b + 2);
+        // Preserve a small overlap between chunks, but never let the final
+        // chunk spill into the adjacent pit.
+        const chunkEnd = Math.min(rb, b + 2);
+        const pts = clipPolyline(top, a, chunkEnd);
         const minY = Math.min(...pts.map((p) => p.y)) - T - 24;
-        const w = b + 2 - a, h = Math.ceil(bandTop - minY);
+        const w = chunkEnd - a, h = Math.ceil(bandTop - minY);
         if (h <= 0 || w <= 0) continue;
         const key = `stunt:gchunk:${this.id}:${this.n++}`;
         const tex = s.textures.createCanvas(key, w, h);
@@ -90,7 +100,7 @@ export class GroundArt {
         g.translate(-a, -minY);
         // dirt body
         const dirtPat = g.createPattern(dirt, 'repeat');
-        g.beginPath(); g.moveTo(a, bandTop + 4); pts.forEach((p) => g.lineTo(p.x, p.y)); g.lineTo(b + 2, bandTop + 4); g.closePath();
+        g.beginPath(); g.moveTo(a, bandTop + 4); pts.forEach((p) => g.lineTo(p.x, p.y)); g.lineTo(chunkEnd, bandTop + 4); g.closePath();
         g.fillStyle = dirtPat ?? '#9a6a3f'; g.fill();
         // soft shadow under the strip
         g.save(); g.clip();
@@ -169,6 +179,7 @@ export class GroundArt {
         this.addImage(key, a, minY, DEPTH.ground);
       }
       this.addTile(K.ground.dirt, ra, bandTop, rb - ra, deepY - bandTop, ra, bandTop, DEPTH.ground);
+      if (ra === landingX) this.farBank = this.objs.slice(firstObj);
     }
     // pits under gaps: dark void well below the lower lip, with a dirt floor, outlined cliffs on both sides
     for (const [ga, gb] of geom.ground.gaps) {
@@ -195,6 +206,7 @@ export class GroundArt {
       const im = s.add.image(l - 1500, deepY - 64, gk).setOrigin(0, 0).setDisplaySize(r - l + 3000, 64).setDepth(DEPTH.ground + 1);
       this.objs.push(im);
     }
+    this.registerAdjacency();
   }
 
   /** Dark gradient behind the pit: transparent at the lip level, near-ink at the floor. */
@@ -226,10 +238,37 @@ export class GroundArt {
   }
 
   private clear(): void {
+    const set = GroundArt.byScene.get(this.scene);
+    set?.delete(this);
     for (const o of this.objs) o.destroy();
     this.objs = [];
+    this.farBank = [];
+    this.geom = undefined;
     for (const k of this.texKeys) if (this.scene.textures.exists(k)) this.scene.textures.remove(k);
     this.texKeys = [];
+    if (set) this.refreshAdjacency(set);
+  }
+
+  private registerAdjacency(): void {
+    let set = GroundArt.byScene.get(this.scene);
+    if (!set) { set = new Set(); GroundArt.byScene.set(this.scene, set); }
+    set.add(this);
+    this.refreshAdjacency(set);
+  }
+
+  /** Use the next panel's landing surface when present. Keep the standalone bank for the finish. */
+  private refreshAdjacency(set: Set<GroundArt>): void {
+    for (const panel of set) {
+      const g = panel.geom!;
+      let hasNext = false;
+      for (const next of set) {
+        if (next.geom?.entryWallX === g.nextOriginX && next.geom.groundY === g.groundY) {
+          hasNext = true;
+          break;
+        }
+      }
+      for (const obj of panel.farBank) obj.setVisible(!hasNext);
+    }
   }
   destroy(): void { this.clear(); }
 }

@@ -62,14 +62,16 @@ describe('gate jump (same for every height)', () => {
     expect(gs.planeY).toBeCloseTo(yAt(gs.planeDx), 6);
     expect(gs.vx).toBeLessThanOrEqual(STUNT_GEOM.gjVxMax + 1e-6);
   });
-  it('ground under the flight is continuous and below the arc, and ends at the arrival height on the plane', () => {
+  it('the gate flight has a pit from its lip through landing, then settles back to the arrival height', () => {
     const gg = gateGround(0, 0, U);
     for (let i = 1; i < gg.pts.length; i++) expect(gg.pts[i].x).toBeGreaterThanOrEqual(gg.pts[i - 1].x);
-    expect(gg.pts[gg.pts.length - 1]).toEqual({ x: gs.planeDx, y: 0 });
-    for (const p of gg.pts) {
-      if (p.x <= gs.lipDx) continue;
-      const dx = p.x - gs.lipDx;
-      expect(p.y).toBeGreaterThanOrEqual(gs.ky + gs.b * dx + gs.a * dx * dx - 1e-6);
-    }
+    expect(gg.gap).toEqual([gs.lipDx, gs.landDx]);
+    expect(gg.plane).toBe(gs.planeDx);
+    expect(gg.pts.at(-1)!.x).toBeGreaterThan(gs.landDx);
+    expect(gg.pts.at(-1)!.y).toBeCloseTo(0, 6);
+    expect(gg.pts.find((p) => p.x === gs.landDx)!.y).toBeCloseTo(0, 6);
+    // The kicker reaches the exact launch point; no ground points bridge the open flight.
+    expect(gg.pts.find((p) => p.x === gs.lipDx)!.y).toBeCloseTo(gs.ky, 6);
+    expect(gg.pts.filter((p) => p.x > gs.lipDx && p.x < gs.landDx)).toHaveLength(0);
   });
 });

@@ -12,7 +12,7 @@ import type { Answer, CarState, Panel, PanelGeometry, Pt, Segment, StuntBits, St
 import { PROBLEM_KINDS } from './problems';
 import { simulate } from './run';
 import { FEATURE_GEOM } from './features';
-import { gateGround, gateShape, STYLE_GEOM } from './styles';
+import { gateGround, gateLanding, gateShape, STYLE_GEOM } from './styles';
 
 export interface PanelPlacement {
   originX: number; groundY: number; maxHeight: number; unitPx?: number;
@@ -95,12 +95,16 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   const gaps: [number, number][] = [];
   const stunts: StuntBits = { loops: [], pads: [], kicks: [], hoops: [], slows: [], pools: [], boosts: [] };
 
-  let x = originX + wallThick;
   const incoming = panel.index > 0;
-  // Entry flat: panels after the first catch the car coming through the shared gate (landing + a short roll).
-  const entryLen = incoming ? Math.max(0, gs.landDx - gs.planeDx) + G.gjRoll : G.runIn;
+  // At a shared gate, the ground starts at touchdown, beyond the airborne hand-over plane.
+  let x = incoming ? originX + (gs.landDx - gs.wallDx) : originX + wallThick;
+  const entryLen = incoming ? G.gjRoll : G.runIn;
   segments.push({ kind: 'entry', x0: x, x1: x + entryLen, h0, h1: h0 });
-  push({ x, y: y(h0) });
+  if (incoming) {
+    gateLanding(x, y(h0), gs).forEach(push);
+  } else {
+    push({ x, y: y(h0) });
+  }
   push({ x: x + entryLen, y: y(h0) });
   x += entryLen;
 
@@ -150,10 +154,13 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   const flatLen = G.gateFlat + layout.exitExtra;
   push({ x: x + flatLen, y: y(h1) });
   const kx0 = x + flatLen;
-  const gg = gateGround(kx0, y(h1), unitPx);
+  // The far bank belongs to the next panel (or the finish) and is fixed while a live ramp changes.
+  const landingHeight = clamp(panel.problem.eq.result, Math.min(at.minHeight ?? 1, h0), maxHeight);
+  const gg = gateGround(kx0, y(h1), unitPx, y(landingHeight));
   gg.pts.forEach(push);
+  gaps.push(gg.gap);
   const exitWallX = kx0 + gs.wallDx;
-  const plane = exitWallX + wallThick;
+  const plane = gg.plane;
   const exitSeg = segments.length;
   segments.push({ kind: 'exit', x0: exitX0, x1: exitWallX, h0: h1, h1 });
   stunts.kicks.push({ x0: kx0, x1: kx0 + gs.lipDx, speed: gs.speed, vx: gs.vx, vy: gs.vy, segment: exitSeg });
