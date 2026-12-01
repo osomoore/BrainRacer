@@ -544,5 +544,19 @@ Background (playtest 2026-11-30, see `docs/WORKSHOP_BACKLOG.md` "Playtest 2026-1
 
 Checks: `npm run typecheck`, `npm test`, at most one e2e spec (`workshopScreens.spec.ts`). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so.
 
+## P8 — Fun Run animation (car and dino) · `OPEN`
+
+**Worktree:** `C:/Users/osomo/Projects/BrainRacer/.worktrees/ws-funrun`, branch `feature/ws-funrun`. **Port:** 5228 if you need a server.
+**Scope:** new files `apps/workshop/run/race/funRun.ts` and `apps/workshop/run/dino/funRun.ts`; the default export (player) at the bottom of `apps/workshop/run/race/practice.ts` and `apps/workshop/run/dino/practice.ts`; new timing keys in `WS_RUN.funRun` in `apps/workshop/config.ts`. Nothing else.
+
+Background: the Fun Run card (`makeFunRunChallenge` in `apps/workshop/logic/practice.ts`, requirement facet `practice.funRun`, a `noTag` check that always passes) plays no animation, because `practiceBeats` only finds part beats and returns none. The Fun Run is the first thing a new player sees, so it should be cute and exciting. Exactly this, nothing more:
+
+1. **Car Fun Run** (`run/race/funRun.ts`): one sunny side-view scene built with the existing `SideStage` (same look as the race practice scenes: hills, clouds, sun, bushes). The player's own car drives in, rolls over a few gentle bumps, does a small happy hop off a little ramp, and finishes through a flag arch with confetti, then the usual cheer. It always succeeds.
+2. **Dino Fun Run** (`run/dino/funRun.ts`): the same idea with the existing dino stage helpers used in `run/dino/practice.ts`, in a sunny meadow. The player's own dino trots in, hops over a log, splashes through a puddle, and finishes with the usual cheer. It always succeeds.
+3. **Hook-up:** in each workshop's `practice.ts` default export, if the stage has a requirement with facet `practice.funRun`, play the new Fun Run scene; otherwise play the practice scenes exactly as now.
+4. Use only existing props, effects, sounds and rig animations. Durations go in `WS_RUN.funRun`. Keep the total about the length of one practice beat plus a little (roughly 5–7 s). No player text, no new art assets or sounds, no new tests, no changes to other runs.
+
+Checks: `npm run typecheck` and `npm test` only (no e2e, no screenshot loops; Claude does the screenshots). Follow the AGENTS.md budget rules. Commit once if git allows; otherwise leave the work uncommitted and say so. Report which files changed and how to open a Fun Run in the browser.
+
 ## Done
 - C1 · `DONE (codex/c1)`
