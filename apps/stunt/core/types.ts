@@ -9,8 +9,11 @@
 // ------------------------------------------------------------------ levels and problems
 
 /** Starting Stunts (1–10, find the result), Mid Math (1–20, result), Advanced Tricks (1–20, find the operand). */
-export type LevelId = 'starting' | 'mid' | 'advanced';
+export type LevelId = 'starting' | 'mid' | 'advanced' | 'freestyle';
+/** The three fixed levels. Freestyle (range and operators from the player's Settings) is separate: see ALL_LEVEL_IDS. */
 export const LEVEL_IDS: readonly LevelId[] = ['starting', 'mid', 'advanced'];
+/** Every track type a save or a replay can name. */
+export const ALL_LEVEL_IDS: readonly LevelId[] = [...LEVEL_IDS, 'freestyle'];
 
 export type Op = '+' | '-';
 
@@ -121,6 +124,8 @@ export interface Track {
   panels: readonly Panel[];
   /** Independent problems (each panel's start is chosen freely). Absent = continuous problems. */
   independent?: boolean;
+  /** Freestyle only: the range top and operators it was generated with. */
+  freestyle?: FreestyleSetup;
 }
 
 // ------------------------------------------------------------------ geometry
@@ -260,9 +265,13 @@ export interface CompletedTrack {
   answers: Answer[];
   /** The track was generated with independent problems. */
   independent?: boolean;
+  /** Freestyle tracks: the range and operators they were generated with. */
+  freestyle?: FreestyleSetup;
 }
 
 export type FreestyleOp = 'add' | 'sub' | 'both';
+/** What a Freestyle track reads from the Settings. */
+export interface FreestyleSetup { max: number; op: FreestyleOp }
 
 /** Per-profile Settings. */
 export interface StuntSettings {

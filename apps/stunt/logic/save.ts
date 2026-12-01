@@ -3,7 +3,7 @@
  * settings; anything older loads as the fresh default (early beta).
  */
 import { STUNT, STUNT_SETTINGS } from '../config';
-import { LEVEL_IDS, type Answer, type CompletedTrack, type FreestyleOp, type LevelId, type StuntPlayerSave, type StuntSettings } from '../core/types';
+import { ALL_LEVEL_IDS, type Answer, type CompletedTrack, type FreestyleOp, type FreestyleSetup, type LevelId, type StuntPlayerSave, type StuntSettings } from '../core/types';
 
 export const BODY_VAN = 'body.van';
 export const BODY_SPORTS = 'body.sports';
@@ -104,7 +104,7 @@ export function selectVehicle(save: StuntPlayerSave, bodyId: string): StuntPlaye
   return { ...save, vehicle: bodyId };
 }
 
-export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number; independent?: boolean }
+export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number; independent?: boolean; freestyle?: FreestyleSetup }
 export interface FinishResult { save: StuntPlayerSave; unlockedPart: string | null; unlockedVehicle: string | null }
 
 /**
@@ -123,7 +123,7 @@ export function finishTrack(save: StuntPlayerSave, info: FinishInfo): FinishResu
     completed: { ...save.completed, [info.level]: (save.completed[info.level] ?? 0) + 1 },
     unlocked: part ? [...save.unlocked, part] : save.unlocked,
     vehicles: newVehicle ? VEHICLE_ORDER.filter((b) => b === newVehicle || save.vehicles.includes(b)) : save.vehicles,
-    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}) },
+    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}), ...(info.freestyle ? { freestyle: { ...info.freestyle } } : {}) },
   };
   // Unlock only: a new part or vehicle is not put on the car (the finish card says to pick it in the Garage).
   return { save: next, unlockedPart: part, unlockedVehicle: newVehicle };
@@ -182,9 +182,13 @@ function sanitizeLast(v: unknown): CompletedTrack | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   const answers = sanitizeAnswers(o.answers);
-  if (!LEVEL_IDS.includes(o.level as LevelId) || typeof o.seed !== 'number' || !Number.isFinite(o.seed) || !answers) return null;
+  if (!ALL_LEVEL_IDS.includes(o.level as LevelId) || typeof o.seed !== 'number' || !Number.isFinite(o.seed) || !answers) return null;
   const tricks = nonNegInt(o.tricks, 3);
-  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}) };
+  const fs = o.freestyle as Record<string, unknown> | undefined;
+  const freestyle: FreestyleSetup | null = o.level === 'freestyle' && fs && typeof fs === 'object' && FREESTYLE_OPS.includes(fs.op as FreestyleOp)
+    ? { max: clampFreestyleMax(typeof fs.max === 'number' ? fs.max : NaN), op: fs.op as FreestyleOp } : null;
+  if (o.level === 'freestyle' && !freestyle) return null;
+  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}), ...(freestyle ? { freestyle } : {}) };
 }
 
 /** Anything that is not a v2 / v3 save is the fresh default; fields inside are repaired. */
@@ -204,9 +208,9 @@ function sanitize(v: unknown): StuntPlayerSave {
   }
   const completed: Partial<Record<LevelId, number>> = {};
   if (o.completed && typeof o.completed === 'object') {
-    for (const id of LEVEL_IDS) { const n = nonNegInt((o.completed as Record<string, unknown>)[id], 0); if (n > 0) completed[id] = n; }
+    for (const id of ALL_LEVEL_IDS) { const n = nonNegInt((o.completed as Record<string, unknown>)[id], 0); if (n > 0) completed[id] = n; }
   }
-  const level = LEVEL_IDS.includes(o.level as LevelId) ? (o.level as LevelId) : d.level;
+  const level = ALL_LEVEL_IDS.includes(o.level as LevelId) ? (o.level as LevelId) : d.level;
   return { version: 3, stars: nonNegInt(o.stars, 0), level, vehicles, vehicle, unlocked, car, tracksDone: nonNegInt(o.tracksDone, 0), completed, lastTrack: sanitizeLast(o.lastTrack), settings: sanitizeSettings(o.settings) };
 }
 

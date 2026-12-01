@@ -55,6 +55,9 @@ export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
     tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
   advanced: { label: 'Advanced Tricks', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { operand: 1 }, band: [10, 20],
     tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
+  /** Freestyle: the range top and operators come from the player's Settings (this entry is the widest case: up to 100, + and -). */
+  freestyle: { label: 'Freestyle', minHeight: 1, maxHeight: 100, ops: ['+', '-'], asks: { result: 1 }, band: null,
+    tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach', 'night'] },  // no toyroom: its wallpaper sky is a tile sprite, which allocates a canvas as big as the panel
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------
@@ -100,7 +103,7 @@ export const STUNT_GEOM = {
   mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0, booster: 0, bouncer: 0, cannon: 0 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
-  jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
+  jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3, jumpLandMaxPx: 500,
   jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
   /** Gate jump: approach length and half-span (px), lip dip and wheel clearance at the gate (height units). */
   gjKicker: 130, gjAir: 200, gjDip: 0.22, gjClear: 0.2,
@@ -127,6 +130,8 @@ export const STUNT_GEOM = {
   /** Cannon (big climbs): lead flat before the cannon, apex above the landing point (units), muzzle vx as a fraction of cruise,
    *  landing ramp rise (units), cannon length (px, the car rolls in over it). */
   cannonLead: 60, cannonApexUnits: 2.0, cannonVx: 0.72, cannonLandUnits: 0.4, cannonLen: 150,
+  /** Climbs above `cannonBigFrom` units: apex and muzzle speed grow per extra unit so a 100-unit climb is still a real arc. */
+  cannonBigFrom: 20, cannonApexPerUnit: 0.1, cannonVxPerUnit: 0.008,
   /** Ground under a non-pit flight follows the arc this far (px) below it for the last `approachLen` px before touchdown. */
   approachLen: 70, approachRise: 14, approachDrop: 8,
   /** Car wheel offset (fraction of half length) used for contact; pitch levelling before landing (s). */
@@ -134,6 +139,8 @@ export const STUNT_GEOM = {
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
   cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
   gravity: 3800,
+  /** Touchdown: the car keeps at most this ground speed (px/s): the landing ramp of a 100-unit drop absorbs the rest. */
+  landSpeedCap: 3300,
   /** Ignore tiny clearances from crossing a ground-polyline joint within a simulation step. */
   crestClearance: 1.75,
   /** Landing: normal speed above which the car bounces, and how bouncy. */
@@ -182,6 +189,12 @@ export const STUNT_CAMERA = {
   margin: 40,
   labelPad: 170,
   minZoom: 0.34,
+  /** Courses taller than the view (Freestyle): aim pan (rest on the start, glide to the opening, hold, glide back; s), where the start sits (fraction of the view). */
+  panStartHold: 1.2, panMoveSec: 1.4, panOpenHold: 3.5, panStartFrac: 0.38,
+  /** ...and how far below the top edge (fraction of the view height) the start / the opening sit at least. */
+  panStartTop: 0.42, panOpeningTop: 0.3,
+  /** Tall follow: the car stays between these fractions of the view height (from the top), camera time constant (s). */
+  tallBandTop: 0.22, tallBandBottom: 0.68, tallTau: 0.07,
   maxZoom: 1.1,
 } as const;
 
@@ -213,6 +226,8 @@ export const STUNT_ART = {
   /** Finish banner (after the last gate): on-screen size and the distance past the exit wall (px). */
   finish: { w: 480, h: 240, past: 520 },
   groundChunkW: 512,
+  /** No baked canvas is taller or wider than this (px): the TV box's GPU texture limit. */
+  canvasMaxPx: 2048,
   /** Local dirt under the strip, including the shadow and rotated ramp arrows. */
   groundBandBelow: 96,
   /** Repeat the small deep-soil pattern into one shared sheet for fewer sprites. */
@@ -230,6 +245,8 @@ export const STUNT_ART = {
   gateBarPx: 12,
   /** Extra wall height above maxHeight + opening (units). */
   wallTopPadUnits: 3.1,
+  /** A wall texture holds at most this many unit blocks (the rest is cut into shared slices; a canvas stays under 2048 px high). */
+  wallPieceBlocks: 16,
   /** Operation arrow (Q2): shaft width, head size (px) and colours (plus / minus). */
   arrow: { shaftW: 250, headW: 400, headH: 230, shaftMin: 140, headMin: 100, labelPad: 24, plus: '#40c057', minus: '#ff8a3d' },
   /** Fade (s) of the numbers of panels that are not the active one. */

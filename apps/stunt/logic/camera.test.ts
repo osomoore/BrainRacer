@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT_CAMERA } from '../config';
-import { baseCenterY, frameAim, frameFollow, paneZoom } from './camera';
+import { aimNeedsPan, aimPan, AIM_PAN_SETTLED, baseCenterY, frameAim, frameFollow, paneZoom } from './camera';
 import { panelGeometry } from './geometry';
 import { mkPanel, panelCases } from './panelFixtures';
 
@@ -120,5 +120,40 @@ describe('camera bottom edge', () => {
     expect(bottomUnits(lo, geom)).toBeLessThan(bottomUnits(hi, geom));
     const visUnits = pane.h / lo.zoom / geom.unitPx;
     expect(bottomUnits(lo, geom)).toBeLessThanOrEqual(2 - STUNT_CAMERA.controlBandUnits * (visUnits / STUNT_CAMERA.unitsPerScreen) + 1e-6);
+  });
+
+  describe('tall (Freestyle) panels', () => {
+    const tallAt = { originX: 0, groundY: 0, maxHeight: 100 };
+    const tall = panelGeometry(mkPanel(1, 90, 20, 'jump', ['hill']), -70, tallAt);
+    const pane = { w: 1920, h: 1080 };
+    it('classic panels never pan; a 70-unit drop does and pans from the start to the opening', () => {
+      expect(aimNeedsPan(geom, [], pane)).toBe(false);
+      expect(aimNeedsPan(tall, [90, 20, 20], pane)).toBe(true);
+      const hs = [90, 20, 20];
+      const atStart = frameAim(tall, hs, pane, 0), atOpening = frameAim(tall, hs, pane, 1);
+      expect(atStart.zoom).toBe(STUNT_CAMERA.minZoom);
+      expect(atStart.centerY).toBeLessThan(atOpening.centerY - 1000);
+      const visH = pane.h / atStart.zoom;
+      // the start height is in view at pan 0, the opening at pan 1
+      expect(tall.groundY - 90 * tall.unitPx).toBeGreaterThan(atStart.centerY - visH / 2);
+      expect(tall.groundY - 20 * tall.unitPx).toBeLessThan(atOpening.centerY + visH / 2);
+      expect(tall.groundY - 20 * tall.unitPx).toBeGreaterThan(atOpening.centerY - visH / 2);
+    });
+    it('the pan clock rests on the start, glides to the opening, holds and glides back', () => {
+      expect(aimPan(0)).toBe(0);
+      expect(aimPan(AIM_PAN_SETTLED)).toBe(1);
+      expect(aimPan(AIM_PAN_SETTLED + STUNT_CAMERA.panOpenHold / 2)).toBe(1);
+      expect(aimPan(STUNT_CAMERA.panStartHold + STUNT_CAMERA.panMoveSec / 2)).toBeCloseTo(0.5);
+    });
+    it('the follow camera keeps a fast falling car inside the view', () => {
+      let f = frameAim(tall, [90, 20, 20], pane, 0);
+      const visH = pane.h / f.zoom;
+      for (let i = 0; i <= 120; i++) {
+        const car = { t: i / 60, x: f.centerX, y: tall.groundY - (90 - 70 * (i / 120) ** 2) * tall.unitPx, angle: 0, airborne: true, segment: 1 };
+        f = frameFollow(car, tall, [90, 20, 20], pane, f, 1 / 60);
+        expect(car.y).toBeGreaterThan(f.centerY - visH / 2);
+        expect(car.y).toBeLessThan(f.centerY + visH / 2);
+      }
+    });
   });
 });

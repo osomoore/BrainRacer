@@ -275,14 +275,14 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         pendingLand = Math.min(1, Math.abs(vn) / (G.bounceVn * 3));
         if (vn >= 0) {
           // Ground rose into a car moving away from it: just ride it.
-          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = groundAngle(car.x, gr.angle); pendingLand = 0;
+          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap, vt)); car.angle = groundAngle(car.x, gr.angle); pendingLand = 0;
         } else if (-vn > G.bounceVn) {
           // Bounce: keep the slide, flip and damp the hit.
           car.vx = vt * tx - vn * G.restitution * nX;
           car.vy = vt * ty - vn * G.restitution * nY;
           car.y = gr.y - 0.5;
         } else {
-          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = groundAngle(car.x, gr.angle);
+          car.air = false; car.speed = Math.max(G.minSpeed, Math.min(G.landSpeedCap, vt)); car.angle = groundAngle(car.x, gr.angle);
         }
       }
       if (car.y > geom.groundY + 4000) break; // safety: never fall forever

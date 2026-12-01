@@ -111,7 +111,15 @@ export class GroundArt {
     for (const [ra, rb] of ranges) {
       const firstObj = this.objs.length;
       const bands: { key: string; x: number; y: number; w: number; h: number }[] = [];
-      for (const [a, b] of chunks(ra, rb, A.groundChunkW)) {
+      // A steep stretch (a landing ramp after a 100-unit drop) makes a tall band: halve its chunk until the canvas stays small.
+      const bandH = (a: number, b: number): number => {
+        const [lo, hi] = groundBand(clipPolyline(top, a, Math.min(rb, b + 2)), T + 24, bandBelow, bandCutoff);
+        return hi - lo;
+      };
+      const fits = (c: [number, number]): [number, number][] =>
+        c[1] - c[0] > 8 && bandH(c[0], c[1]) > A.canvasMaxPx
+          ? [...fits([c[0], Math.round((c[0] + c[1]) / 2)]), ...fits([Math.round((c[0] + c[1]) / 2), c[1]])] : [c];
+      for (const [a, b] of chunks(ra, rb, A.groundChunkW).flatMap(fits)) {
         // Preserve a small overlap between chunks, but never let the final
         // chunk spill into the adjacent pit.
         const chunkEnd = Math.min(rb, b + 2);
@@ -254,31 +262,36 @@ export class GroundArt {
     dirt: CanvasImageSource): void {
     const width = right - left;
     const top = Math.min(yLeft, yRight);
-    const key = `stunt:gvalley:${this.id}`;
-    const tex = this.scene.textures.createCanvas(key, Math.ceil(width), Math.ceil(deepY - top));
-    if (!tex) return;
-    this.texKeys.push(key);
-    const g = tex.getContext();
+    // Bands of at most canvasMaxPx rows: a drop from 100 units makes the valley 8000 px deep, past the GPU texture limit.
+    const depth = Math.ceil(deepY - top), band = STUNT_ART.canvasMaxPx;
     const a = yLeft - top, b = yRight - top, bottom = floor - top;
     const mid = width / 2;
-    g.beginPath();
-    g.moveTo(0, a);
-    g.bezierCurveTo(mid * 0.45, a, mid * 0.28, bottom, mid, bottom);
-    g.bezierCurveTo(width - mid * 0.28, bottom, width - mid * 0.45, b, width, b);
-    g.lineTo(width, deepY - top);
-    g.lineTo(0, deepY - top);
-    g.closePath();
-    g.fillStyle = g.createPattern(dirt, 'repeat') ?? '#9a6a3f';
-    g.fill();
-    const shadow = g.createLinearGradient(0, 0, width, 0);
-    shadow.addColorStop(0, 'rgba(44,28,29,0)');
-    shadow.addColorStop(0.5, 'rgba(44,28,29,0.78)');
-    shadow.addColorStop(1, 'rgba(44,28,29,0)');
-    g.fillStyle = shadow;
-    g.fill();
-    tex.refresh();
-    this.objs.push(this.scene.add.image(left, top, key).setOrigin(0, 0)
-      .setCrop(0, 0, width, deepY - top).setDepth(DEPTH.ground));
+    for (let off = 0, n = 0; off < depth; off += band, n++) {
+      const h = Math.min(band, depth - off), key = `stunt:gvalley:${this.id}:${n}`;
+      const tex = this.scene.textures.createCanvas(key, Math.ceil(width), h);
+      if (!tex) return;
+      this.texKeys.push(key);
+      const g = tex.getContext();
+      g.translate(0, -off);
+      g.beginPath();
+      g.moveTo(0, a);
+      g.bezierCurveTo(mid * 0.45, a, mid * 0.28, bottom, mid, bottom);
+      g.bezierCurveTo(width - mid * 0.28, bottom, width - mid * 0.45, b, width, b);
+      g.lineTo(width, deepY - top);
+      g.lineTo(0, deepY - top);
+      g.closePath();
+      g.fillStyle = g.createPattern(dirt, 'repeat') ?? '#9a6a3f';
+      g.fill();
+      const shadow = g.createLinearGradient(0, 0, width, 0);
+      shadow.addColorStop(0, 'rgba(44,28,29,0)');
+      shadow.addColorStop(0.5, 'rgba(44,28,29,0.78)');
+      shadow.addColorStop(1, 'rgba(44,28,29,0)');
+      g.fillStyle = shadow;
+      g.fill();
+      tex.refresh();
+      this.objs.push(this.scene.add.image(left, top + off, key).setOrigin(0, 0)
+        .setCrop(0, 0, width, h).setDepth(DEPTH.ground));
+    }
   }
 
   /** Dark gradient behind the pit: transparent at the lip level, near-ink at the floor. */

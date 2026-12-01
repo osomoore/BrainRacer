@@ -7,7 +7,7 @@
  * Gates are shared: `nextOriginX = exitWallX`. The gate jump starts and ends at the same height, so its shape (and
  * the landing distance after the wall) is the same for every height.
  */
-import { STUNT, STUNT_GEOM, STUNT_LEVELS } from '../config';
+import { STUNT, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../config';
 import type { Answer, AskKind, CarState, FeatureId, Op, Panel, PanelGeometry, Pt, Segment, StuntBits, StyleId } from '../core/types';
 import { Rng } from '../../workshop/core/rng';
 import { PROBLEM_KINDS } from './problems';
@@ -405,7 +405,20 @@ export function landingTasks(unitPx: number): LandingTask[] {
   const seen = new Set<string>();
   const rng = new Rng(0);
   const styles = Object.keys(STYLE_GEOM) as StyleId[];
-  for (const spec of Object.values(STUNT_LEVELS)) {
+  // Freestyle (up to 100 units): result questions only, so every key is a delta in one of two styles (a gap jump for
+  // every drop and the smallest climbs, the cannon for the big climbs). Keyed by delta, not by start and result.
+  const free = STUNT_LEVELS.freestyle;
+  const span = free.maxHeight - free.minHeight;
+  for (let delta = -span; delta <= span; delta++) {
+    if (delta === 0) continue;
+    const style: StyleId = delta <= STUNT_GEN.curveMaxDelta ? 'jump' : delta >= STUNT_GEN.cannonMinDelta ? 'cannon' : 'booster';
+    const key = `${style}:${delta}:${mathLength(style, delta)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tasks.push({ kind: 'math', style, delta, len: mathLength(style, delta) });
+  }
+  for (const [id, spec] of Object.entries(STUNT_LEVELS)) {
+    if (id === 'freestyle') continue;
     const at: PanelPlacement = { originX: 0, groundY: 0, minHeight: spec.minHeight, maxHeight: spec.maxHeight, unitPx };
     for (const style of styles) {
       for (let start = spec.minHeight; start <= spec.maxHeight; start++) {

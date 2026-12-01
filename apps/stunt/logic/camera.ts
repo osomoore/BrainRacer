@@ -60,21 +60,59 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
  * pane. At minimum zoom, use the space reserved for margins and labels to keep both walls in view.
  * Oversized courses use the exit gate as the focal point. High tracks raise the view.
  */
-export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): ViewFrame {
+export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane, pan = 1): ViewFrame {
   const pad = STUNT_CAMERA.labelPad;
   const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (geom.width + 2 * pad);
   let zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
   // Tall courses: zoom out until the highest point and the opening both fit between the top pad and the strip band.
   const hs = framedHeights(geom, heights);
-  const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / geom.unitPx;
-  const lowest = Math.min(Math.min(...hs.slice(1)), lowGround + STUNT_CAMERA.controlBandUnits);
-  const frac = (STUNT_CAMERA.controlBandUnits + STUNT_CAMERA.stripUnits) / STUNT_CAMERA.unitsPerScreen;
-  const needUnits = (Math.max(...hs) + STUNT_CAMERA.topPadUnits - lowest) / (1 - frac);
+  const needUnits = aimNeedUnits(geom, hs);
   if (needUnits > pane.h / zoom / geom.unitPx) zoom = Math.max(STUNT_CAMERA.minZoom, pane.h / (needUnits * geom.unitPx));
   const visW = pane.w / zoom;
   const fits = geom.width <= visW + 1e-6;
   const centerX = fits ? geom.originX + geom.width / 2 : geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW;
+  if (needUnits > pane.h / zoom / geom.unitPx + 1e-6) {
+    // Too tall for the view even zoomed out (Freestyle, up to 100 units): pan between the start (pan 0) and the opening (pan 1).
+    const opening = hs[1] ?? hs[0];
+    // Each end keeps its subject at least a fraction of the view below the top edge (room for the value plate and the HUD).
+    const visH = pane.h / zoom;
+    const keepBelowTop = (h: number, base: number, frac: number): number => Math.min(base, geom.groundY - h * geom.unitPx + (0.5 - frac) * visH);
+    const target = { x: centerX, y: keepBelowTop(opening, centerYFor(geom, [opening, opening, opening], visH), STUNT_CAMERA.panOpeningTop) };
+    const startAt = { x: Math.min(centerX, geom.entryWallX + visW * STUNT_CAMERA.panStartFrac),
+      y: keepBelowTop(hs[0], centerYFor(geom, [hs[0], hs[0], hs[0]], visH), STUNT_CAMERA.panStartTop) };
+    const k = Math.min(1, Math.max(0, pan));
+    return { zoom, centerX: startAt.x + (target.x - startAt.x) * k, centerY: startAt.y + (target.y - startAt.y) * k };
+  }
   return { zoom, centerX, centerY: centerYFor(geom, heights, pane.h / zoom) };
+}
+
+/** Units of height the aim framing must show: the highest point plus pad down to the lowest, with room for the controls and strip. */
+function aimNeedUnits(geom: PanelGeometry, hs: number[]): number {
+  const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / geom.unitPx;
+  const lowest = Math.min(Math.min(...hs.slice(1)), lowGround + STUNT_CAMERA.controlBandUnits);
+  const frac = (STUNT_CAMERA.controlBandUnits + STUNT_CAMERA.stripUnits) / STUNT_CAMERA.unitsPerScreen;
+  return (Math.max(...hs) + STUNT_CAMERA.topPadUnits - lowest) / (1 - frac);
+}
+
+/** Does this panel's aim view have to pan (taller than the view at the smallest zoom)? Classic levels never do. */
+export function aimNeedsPan(geom: PanelGeometry, heights: number[], pane: Pane): boolean {
+  return aimNeedUnits(geom, framedHeights(geom, heights)) > pane.h / STUNT_CAMERA.minZoom / geom.unitPx + 1e-6;
+}
+
+/**
+ * Aim pan position over time (s since the panel appeared or the answer last changed): rest on the start, glide to the
+ * opening, hold there, glide back to the start, and so on. 0 = start, 1 = opening. `AIM_PAN_SETTLED` is the time the
+ * first glide ends (an answer change jumps the clock there so the kid sees the opening move).
+ */
+export const AIM_PAN_SETTLED = STUNT_CAMERA.panStartHold + STUNT_CAMERA.panMoveSec;
+export function aimPan(sec: number): number {
+  const { panStartHold: a, panMoveSec: m, panOpenHold: h } = STUNT_CAMERA;
+  const t = sec % (a + m + h + m);
+  const ease = (u: number): number => u * u * (3 - 2 * u);
+  if (t < a) return 0;
+  if (t < a + m) return ease((t - a) / m);
+  if (t < a + m + h) return 1;
+  return 1 - ease((t - a - m - h) / m);
 }
 
 /**
@@ -90,6 +128,14 @@ export function frameFollow(sample: PathSample, geom: PanelGeometry, heights: nu
   const rightEdge = lead ? visW * (1 - STUNT_CAMERA.followLead) : edge;
   if (sample.x > right - rightEdge) targetX = sample.x - visW / 2 + rightEdge;
   else if (sample.x < left + edge) targetX = sample.x + visW / 2 - edge;
+  const hs = framedHeights(geom, heights);
+  if (aimNeedUnits(geom, hs) > visH / geom.unitPx + 1e-6) {
+    // Tall course: the car stays inside a vertical band (big cannon arcs and drops), with a quicker camera.
+    const lo = sample.y - (STUNT_CAMERA.tallBandBottom - 0.5) * visH, hi = sample.y + (0.5 - STUNT_CAMERA.tallBandTop) * visH;
+    const targetY = Math.min(hi, Math.max(lo, prev.centerY));
+    const a = 1 - Math.exp(-Math.max(0, dt) / STUNT_CAMERA.tallTau);
+    return { zoom, centerX: prev.centerX + (targetX - prev.centerX) * a, centerY: prev.centerY + (targetY - prev.centerY) * a };
+  }
   const base = centerYFor(geom, heights, visH);
   const topMargin = visH * 0.16;
   // Keep the car at least `topMargin` below the top edge: top = centerY - visH/2 <= sample.y - topMargin.

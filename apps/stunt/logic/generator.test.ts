@@ -286,3 +286,46 @@ describe('trick pool', () => {
     }
   });
 });
+
+describe('Freestyle', () => {
+  const setups = [{ max: 10, op: 'add' }, { max: 20, op: 'sub' }, { max: 40, op: 'both' }, { max: 100, op: 'both' }] as const;
+  for (const setup of setups) {
+    for (const independent of [false, true]) {
+      it(`max ${setup.max} ${setup.op}${independent ? ' independent' : ''}: values in range, right operators, no repeated trick`, () => {
+        for (let seed = 1; seed <= 60; seed++) {
+          const t = generateTrack(seed, 'freestyle', { freestyle: setup, independent });
+          expect(t.panels.length).toBe(5);
+          expect(t.maxHeight).toBe(setup.max);
+          expect(t.freestyle).toEqual(setup);
+          for (const { problem } of t.panels) {
+            const { start, op, operand, result } = problem.eq;
+            for (const v of [start, operand, result]) { expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(setup.max); }
+            if (setup.op === 'add') expect(op).toBe('+');
+            if (setup.op === 'sub') expect(op).toBe('-');
+            expect(problem.ask).toBe('result');
+          }
+          expect(new Set(t.panels.map((p) => p.features[0])).size).toBe(5);
+          if (setup.max >= 20 && setup.op === 'both') expect(t.panels.filter((p) => Math.abs(p.problem.eq.result - p.problem.eq.start) <= STUNT_GEN.smallChangeMax).length).toBeLessThanOrEqual(1);
+        }
+      });
+    }
+  }
+  it('up to 100: climbs of 100 units and drops play through to the gate by the physics', () => {
+    let big = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const t = generateTrack(seed, 'freestyle', { freestyle: { max: 100, op: 'both' } });
+      for (const p of t.panels) {
+        const d = p.problem.eq.result - p.problem.eq.start;
+        if (Math.abs(d) < 40) continue;
+        big++;
+        const geom = panelGeometry(p, d, { originX: 0, groundY: 0, minHeight: 1, maxHeight: 100 });
+        const answer = PROBLEM_KINDS.result.correct(p.problem);
+        const run = runLogic.planRun(p, geom, answer, { final: true });
+        expect(run.impact).toBeUndefined();
+        expect(run.samples[run.samples.length - 1].x).toBeGreaterThan(geom.exitWallX);
+        expect(Math.max(...run.samples.map((q) => q.y)) - Math.min(...run.samples.map((q) => q.y))).toBeGreaterThan(Math.abs(d) * 90 * 0.9);
+      }
+    }
+    expect(big).toBeGreaterThan(10);
+  });
+});
