@@ -1,7 +1,7 @@
 /** Pure garage logic (no Phaser): what can be picked, the cursor, and the effect of a pad / key action. */
-import { STUNT_GARAGE } from '../config';
-import type { LevelId, StuntPlayerSave } from '../core/types';
-import { DEFAULT_CAR, equip, selectVehicle, UNLOCK_ORDER, VEHICLE_ORDER, VEHICLE_UNLOCKS } from '../logic/save';
+import { STUNT_GARAGE, STUNT_REWARDS } from '../config';
+import type { StuntPlayerSave } from '../core/types';
+import { DEFAULT_CAR, equip, selectVehicle, UNLOCK_ORDER, VEHICLE_ORDER } from '../logic/save';
 
 export type GarageAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back';
 export type GarageRow = 'vehicle' | 'aspect' | 'item';
@@ -26,14 +26,9 @@ export const ASPECT_LABEL: Readonly<Record<string, string>> = {
   paint: 'Paint', wheels: 'Wheels', extra: 'Extras', bumpers: 'Bumpers', engine: 'Engine', springs: 'Springs', shape: 'Shape',
 };
 
-/** How to earn each locked vehicle. */
-export const VEHICLE_HINT: Readonly<Record<string, string>> = { 'body.sports': 'Finish a Mid Math track', 'body.truck': 'Finish an Advanced Tricks track' };
-
-/** Level that unlocks a body, for the lock hint. */
-export function unlockLevel(bodyId: string): LevelId | null {
-  for (const [lvl, b] of Object.entries(VEHICLE_UNLOCKS)) if (b === bodyId) return lvl as LevelId;
-  return null;
-}
+/** How to earn each locked vehicle (total stars). */
+export const VEHICLE_HINT: Readonly<Record<string, string>> = Object.fromEntries(
+  VEHICLE_ORDER.map((id, i) => [id, i === 0 ? '' : `Win ${STUNT_REWARDS.starsPerVehicle * i} stars`]));
 
 export const label = (id: string): string => PART_LABEL[id] ?? (id.split('.')[1] ?? id);
 

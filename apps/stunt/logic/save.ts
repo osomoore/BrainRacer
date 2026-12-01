@@ -2,7 +2,8 @@
  * Stunt Racer save (per profile) in localStorage, tolerant of garbage; in-memory fallback. Save v3: v2 saves load with default
  * settings; anything older loads as the fresh default (early beta).
  */
-import { STUNT, STUNT_SETTINGS } from '../config';
+import { STUNT, STUNT_REWARDS, STUNT_SETTINGS } from '../config';
+import { cosmeticsEarned, extraVehiclesEarned } from './rewards';
 import { ALL_LEVEL_IDS, type Answer, type CompletedTrack, type FreestyleOp, type FreestyleSetup, type LevelId, type StuntPlayerSave, type StuntSettings } from '../core/types';
 
 export const BODY_VAN = 'body.van';
@@ -10,8 +11,6 @@ export const BODY_SPORTS = 'body.sports';
 export const BODY_TRUCK = 'body.truck';
 /** Vehicle bodies in garage order. */
 export const VEHICLE_ORDER: readonly string[] = [BODY_VAN, BODY_SPORTS, BODY_TRUCK];
-/** Level whose first finished track unlocks a vehicle. */
-export const VEHICLE_UNLOCKS: Readonly<Partial<Record<LevelId, string>>> = { mid: BODY_SPORTS, advanced: BODY_TRUCK };
 
 /** What the player starts with (cosmetic aspects only: no body, size is always medium). */
 export const DEFAULT_CAR: Readonly<Record<string, string>> = {
@@ -23,7 +22,7 @@ export const DEFAULT_CAR: Readonly<Record<string, string>> = {
 const FIXED_MODEL: Readonly<Record<string, string>> = { gears: 'gears.easy', size: 'size.medium' };
 
 /**
- * Cosmetics awarded one per finished track, in this friendly order (colour, wheels, extras, bumpers, engine...,
+ * Cosmetics awarded one per 10 total stars (and vehicles one per 50), in this friendly order (colour, wheels, extras, bumpers, engine...,
  * alternating aspects). Only parts that show on the side-view rig and look right on van, sports car and pickup.
  * Left out: bodies (earned as vehicles), gears (never drawn), `extra.floats` (a striped band that hides the wheel bottoms), `springs.lifted` and
  * `wheels.monster` (the car would grow taller than the gate opening), `shape.sleek` / `shape.wedge` (turn a van or pickup into something else; only
@@ -68,15 +67,15 @@ export function withSettings(save: StuntPlayerSave, patch: Partial<StuntSettings
 
 export function defaultStuntSave(): StuntPlayerSave {
   return {
-    version: 3, stars: 0, level: 'starting', vehicles: [BODY_VAN], vehicle: BODY_VAN,
+    version: 4, stars: 0, level: 'starting', vehicles: [BODY_VAN], vehicle: BODY_VAN,
     unlocked: Object.values(DEFAULT_CAR), car: { ...DEFAULT_CAR }, tracksDone: 0, completed: {}, lastTrack: null,
     settings: defaultSettings(),
   };
 }
 
-/** One star per first-try pass, at least 1 (and at most one per panel). */
-export function starsForTrack(firstTryPasses: number, panels: number): number {
-  return Math.max(1, Math.min(Math.max(0, Math.floor(firstTryPasses)), Math.max(1, panels)));
+/** Cosmetics (beyond the defaults) and vehicles that a star total has earned. */
+export function unlocksForStars(stars: number): { cosmetics: string[]; vehicles: string[] } {
+  return { cosmetics: UNLOCK_ORDER.slice(0, cosmeticsEarned(stars)), vehicles: VEHICLE_ORDER.slice(0, 1 + extraVehiclesEarned(stars)) };
 }
 
 /** Next cosmetic the player has not unlocked yet (null when all are out). */
@@ -108,21 +107,22 @@ export interface FinishInfo { level: LevelId; seed: number; tricks: number; answ
 export interface FinishResult { save: StuntPlayerSave; unlockedPart: string | null; unlockedVehicle: string | null }
 
 /**
- * A track was finished: +stars, counts, `lastTrack` replaced, the next cosmetic unlocked (and put on the car when its
- * aspect is still the default), and the vehicle for a first Mid Math / Advanced Tricks completion.
+ * A track was finished: +stars (already scored by `starsForTrack`), counts, `lastTrack` replaced, and the cosmetics / vehicles
+ * the new star total has earned (every 10 / 50 stars). `unlockedPart` / `unlockedVehicle` report the newest one, if any.
  */
 export function finishTrack(save: StuntPlayerSave, info: FinishInfo): FinishResult {
-  const part = nextUnlock(save);
-  const veh = VEHICLE_UNLOCKS[info.level] ?? null;
-  const newVehicle = veh && !save.vehicles.includes(veh) ? veh : null;
+  const stars = save.stars + Math.max(0, Math.floor(info.stars));
+  const got = unlocksForStars(stars);
+  const part = got.cosmetics.filter((c) => !save.unlocked.includes(c)).pop() ?? null;
+  const newVehicle = got.vehicles.filter((v) => !save.vehicles.includes(v)).pop() ?? null;
   const next: StuntPlayerSave = {
     ...save,
-    stars: save.stars + Math.max(0, Math.floor(info.stars)),
+    stars,
     level: info.level,
     tracksDone: save.tracksDone + 1,
     completed: { ...save.completed, [info.level]: (save.completed[info.level] ?? 0) + 1 },
-    unlocked: part ? [...save.unlocked, part] : save.unlocked,
-    vehicles: newVehicle ? VEHICLE_ORDER.filter((b) => b === newVehicle || save.vehicles.includes(b)) : save.vehicles,
+    unlocked: [...new Set([...save.unlocked, ...got.cosmetics])],
+    vehicles: got.vehicles,
     lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}), ...(info.freestyle ? { freestyle: { ...info.freestyle } } : {}) },
   };
   // Unlock only: a new part or vehicle is not put on the car (the finish card says to pick it in the Garage).
@@ -191,17 +191,18 @@ function sanitizeLast(v: unknown): CompletedTrack | null {
   return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}), ...(freestyle ? { freestyle } : {}) };
 }
 
-/** Anything that is not a v2 / v3 save is the fresh default; fields inside are repaired. */
+/** Anything that is not a v2-v4 save is the fresh default; fields inside are repaired. Saves older than v4 restart at 0 stars (one-time
+ * reset); unlocks always follow the stars (defaults stay), and the car / vehicle fall back to the defaults when no longer unlocked. */
 function sanitize(v: unknown): StuntPlayerSave {
   const d = defaultStuntSave();
   if (!v || typeof v !== 'object') return d;
   const o = v as Record<string, unknown>;
-  if (o.version !== 2 && o.version !== 3) return d;
-  const vehicles = Array.isArray(o.vehicles) ? VEHICLE_ORDER.filter((b) => (o.vehicles as unknown[]).includes(b)) : [];
-  if (!vehicles.includes(BODY_VAN)) vehicles.unshift(BODY_VAN);
+  if (o.version !== 2 && o.version !== 3 && o.version !== STUNT_REWARDS.resetVersion) return d;
+  const stars = o.version === STUNT_REWARDS.resetVersion ? nonNegInt(o.stars, 0) : 0;
+  const earned = unlocksForStars(stars);
+  const vehicles = [...earned.vehicles];
   const vehicle = isStr(o.vehicle) && vehicles.includes(o.vehicle) ? o.vehicle : BODY_VAN;
-  const known = new Set([...Object.values(DEFAULT_CAR), ...UNLOCK_ORDER]);
-  const unlocked = [...new Set([...Object.values(DEFAULT_CAR), ...(Array.isArray(o.unlocked) ? o.unlocked.filter(isStr) : []).filter((x) => known.has(x))])];
+  const unlocked = [...new Set([...Object.values(DEFAULT_CAR), ...earned.cosmetics])];
   const car: Record<string, string> = { ...d.car };
   if (o.car && typeof o.car === 'object' && !Array.isArray(o.car)) {
     for (const [k, val] of Object.entries(o.car as Record<string, unknown>)) if (k in DEFAULT_CAR && isStr(val) && aspectOf(val) === k && unlocked.includes(val)) car[k] = val;
@@ -211,7 +212,7 @@ function sanitize(v: unknown): StuntPlayerSave {
     for (const id of ALL_LEVEL_IDS) { const n = nonNegInt((o.completed as Record<string, unknown>)[id], 0); if (n > 0) completed[id] = n; }
   }
   const level = ALL_LEVEL_IDS.includes(o.level as LevelId) ? (o.level as LevelId) : d.level;
-  return { version: 3, stars: nonNegInt(o.stars, 0), level, vehicles, vehicle, unlocked, car, tracksDone: nonNegInt(o.tracksDone, 0), completed, lastTrack: sanitizeLast(o.lastTrack), settings: sanitizeSettings(o.settings) };
+  return { version: STUNT_REWARDS.resetVersion, stars, level, vehicles, vehicle, unlocked, car, tracksDone: nonNegInt(o.tracksDone, 0), completed, lastTrack: sanitizeLast(o.lastTrack), settings: sanitizeSettings(o.settings) };
 }
 
 export function loadStuntSave(profileId: string): StuntPlayerSave {

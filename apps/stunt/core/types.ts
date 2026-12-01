@@ -284,9 +284,9 @@ export interface StuntSettings {
   freestyleOp: FreestyleOp;
 }
 
-/** Save v3 (v2 saves load with default settings; older ones are wiped: early beta). */
+/** Save v4 (v2/v3 saves load with 0 stars: one-time star reset; older ones are wiped: early beta). */
 export interface StuntPlayerSave {
-  version: 3;
+  version: 4;
   stars: number;
   level: LevelId;
   /** Vehicle bodies owned (Race Shop `body.*` ids): van at start, sports car after a Mid Math track, pickup

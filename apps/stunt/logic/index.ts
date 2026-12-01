@@ -7,4 +7,5 @@ export * from './geometry';
 export * from './run';
 export * from './camera';
 export * from './save';
+export * from './rewards';
 export * from './columns';

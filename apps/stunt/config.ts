@@ -481,3 +481,14 @@ export const STUNT_GARAGE = {
   /** Aspect order in the garage (aspects with only one option are hidden). */
   aspects: ['paint', 'wheels', 'extra', 'bumpers', 'engine', 'springs', 'shape'],
 } as const;
+
+/** Star rewards: first-try stars, perfect-track bonus and the unlock thresholds (logic/rewards.ts). */
+export const STUNT_REWARDS = {
+  /** Total stars per next cosmetic / per next vehicle. */
+  starsPerCosmetic: 10,
+  starsPerVehicle: 50,
+  /** Extra stars when every gate of a track was passed on the first try (levels not listed: none). */
+  perfectBonus: { mid: 1, freestyle: 3 } as Partial<Record<LevelId, number>>,
+  /** Save version that zeroed everyone's stars once (older saves restart at 0 stars). */
+  resetVersion: 4,
+} as const;

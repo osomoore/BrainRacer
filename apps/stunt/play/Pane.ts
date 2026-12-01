@@ -12,11 +12,11 @@ import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { buildFinishBanner } from '../art/panel/finishBanner';
 import { wallLayout } from '../art/panel/walls';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_SILLY } from '../config';
+import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_REWARDS, STUNT_SILLY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { startGateOf } from '../logic/geometry';
-import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
+import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack, rewardProgress, cosmeticsEarned, UNLOCK_ORDER, VEHICLE_ORDER } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
 import { setButtonBadge } from '../hud/badgeAttach';
@@ -210,15 +210,16 @@ export class Pane {
     const wide = w >= 1400;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
     add(this.scene.add.rectangle(this.hudX + w / 2, this.hudY + h / 2, w, h, 0x14213d, 0.92));
-    add(makeText(this.scene, this.hudX + w / 2, this.hudY + 110, `${this.o.name}, pick a track`, { size: 64, color: 0xffd43b, stroke: 8 }));
+    add(makeText(this.scene, this.hudX + w / 2, this.hudY + (wide ? 110 : 78), `${this.o.name}, pick a track`, { size: 64, color: 0xffd43b, stroke: 8 }));
     const cx = this.hudX + w / 2;
     const items: HubItem[] = [];
     // Levels: one row of three (wide) or a column (split screen).
-    const bw = wide ? 420 : 560, bh = wide ? 220 : 130, gap = wide ? 28 : 36;
+    const bw = wide ? 420 : 560, bh = wide ? 220 : 112, gap = wide ? 28 : 36;
+    const step = wide ? bh + 16 : bh + 10, top0 = wide ? 0 : 375;
     const hubLevels = ALL_LEVEL_IDS;
     hubLevels.forEach((id, i) => {
       const x = wide ? cx + (i - (hubLevels.length - 1) / 2) * (bw + gap) : cx;
-      const y = wide ? this.hudY + h * 0.42 : this.hudY + 250 + i * (bh + 16);
+      const y = wide ? this.hudY + h * 0.42 : this.hudY + top0 + i * step;
       const spec = STUNT_LEVELS[id];
       const sub = id === 'freestyle' ? freestyleSub(this.freestyleSetup()) : LEVEL_SUB[id];
       const button = add(new Button(this.scene, { x, y, w: bw, h: bh, label: spec.label, sub, fontSize: wide ? 54 : 58,
@@ -227,16 +228,18 @@ export class Pane {
     });
     // Garage and Replay under the levels.
     const row = wide ? 1 : hubLevels.length;
-    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + 250 + hubLevels.length * (bh + 16) + 20;
+    const y2 = wide ? this.hudY + h * 0.72 : this.hudY + top0 + (hubLevels.length - 1) * step + bh / 2 + 20 + 55;
+    const gh = wide ? 150 : 110;
     const sw = wide ? 420 : 370;
-    const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Garage', fontSize: 56,
+    const garage = add(new Button(this.scene, { x: cx - (sw / 2 + 18), y: y2, w: sw, h: gh, label: 'Garage', fontSize: 56,
       color: 0x8fd3ff, onClick: () => this.openGarage() }));
     items.push({ button: garage, row, col: 0, run: () => this.openGarage() });
     const last = this.save.lastTrack;
-    const replay = add(new Button(this.scene, { x: cx + (sw / 2 + 18), y: y2, w: sw, h: 150, label: 'Replay', fontSize: 56,
+    const replay = add(new Button(this.scene, { x: cx + (sw / 2 + 18), y: y2, w: sw, h: gh, label: 'Replay', fontSize: 56,
       sub: last ? STUNT_LEVELS[last.level].label : 'Finish a track first', color: 0xe6c8ff, onClick: () => this.startReplay() }));
     replay.setEnabled(!!last);
     items.push({ button: replay, row, col: 1, run: () => this.startReplay() });
+    this.addRewardTracker(add, wide, cx, w, h);
     const debugLabel = (): string => `Debug ${debugEnabled() ? 'On' : 'Off'}`;
     const runDebug = (): void => { this.o.audio.sfx('click'); toggleDebug(); };
     const { w: dw, h: dh, inset, font } = STUNT_DEBUG.button;
@@ -255,6 +258,30 @@ export class Pane {
     this.hubItems = items;
     this.pickCursor = Math.max(0, ALL_LEVEL_IDS.indexOf(this.save.level));
     this.focusPick();
+  }
+
+  /** Hub reward tracker: stars toward the next cosmetic (10-star track), the next vehicle, and the total below the track. */
+  private addRewardTracker(add: <T extends Phaser.GameObjects.GameObject>(g: T) => T, wide: boolean, cx: number, w: number, h: number): void {
+    const stars = this.save.stars;
+    const p = rewardProgress(stars);
+    const allParts = cosmeticsEarned(stars) >= UNLOCK_ORDER.length;
+    const bx = wide ? this.hudX + w - 30 - 230 : cx, by = wide ? this.hudY + h * 0.72 : this.hudY + 218;
+    const bw = wide ? 460 : 880, bh = wide ? 270 : 176;
+    add(this.scene.add.rectangle(bx, by, bw, bh, 0x1d3160, 0.95).setStrokeStyle(6, 0xffd43b));
+    const nextCar = this.save.vehicles.length < VEHICLE_ORDER.length ? ` Car at ${STUNT_REWARDS.starsPerVehicle * this.save.vehicles.length} ★` : '';
+    const head = allParts ? 'All parts won!' : `New part in ${p.toCosmetic} ★`;
+    const t = (x: number, y: number, str: string, size: number, color: number): void => { add(makeText(this.scene, x, y, str, { size, color, stroke: 6 })); };
+    if (wide) {
+      t(bx, by - 100, head, 44, 0xffffff);
+      t(bx, by - 52, nextCar.trim(), 40, 0x9fe8ff);
+    } else {
+      t(bx, by - 62, `${head}${nextCar ? '   ' : ''}${nextCar.trim()}`, 44, 0xffffff);
+    }
+    const sp = wide ? 42 : 80, sz = wide ? 40 : 64;
+    for (let i = 0; i < p.size; i++) {
+      t(bx + (i - (p.size - 1) / 2) * sp, wide ? by + 5 : by + 2, '★', sz, i < p.inTrack ? 0xffd43b : 0x5a6b8c);
+    }
+    t(bx, wide ? by + 90 : by + 60, `Total: ${stars} ★`, 52, 0xffd43b);
   }
 
   private focusPick(): void {
@@ -887,16 +914,16 @@ export class Pane {
 
   private finish(): void {
     const flow = this.flow!;
-    const stars = starsForTrack(flow.firstTry, flow.track.panels.length);
+    const stars = starsForTrack(flow.firstTry, flow.track.panels.length, flow.track.level);
     const t = flow.track;
-    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars, independent: t.independent, freestyle: t.freestyle });
+    const r = finishTrack(this.save, { level: t.level, seed: t.seed, tricks: t.tricks, answers: [...flow.solved], stars: stars.total, independent: t.independent, freestyle: t.freestyle });
     this.save = r.save;
     saveStuntSave(this.o.profileId, this.save);
     this.hud.setStars(this.save.stars);
     this.car.celebrate();
     this.o.audio.sting('success');
     this.mode = 'done';
-    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(stars, r.unlockedPart, r.unlockedVehicle));
+    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(stars.total, r.unlockedPart, r.unlockedVehicle));
   }
 
   private showFinishCard(stars: number | null, unlock: string | null, vehicle: string | null): void {

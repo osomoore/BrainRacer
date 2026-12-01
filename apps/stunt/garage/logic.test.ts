@@ -14,8 +14,8 @@ describe('garage logic', () => {
     const s = defaultStuntSave();
     expect(garageAspects(s)).toEqual([]);
     expect(vehicleTiles(s).map((v) => v.owned)).toEqual([true, false, false]);
-    expect(vehicleTiles(s)[1].hint).toMatch(/Mid Math/);
-    expect(vehicleTiles(s)[2].hint).toMatch(/Advanced/);
+    expect(vehicleTiles(s)[1].hint).toMatch(/50 stars/);
+    expect(vehicleTiles(s)[2].hint).toMatch(/100 stars/);
     const r = garageStep(s, initialGarageState(s), 'down');
     expect(r.state.row).toBe('vehicle');
   });
@@ -63,7 +63,7 @@ describe('garage logic', () => {
   it('every reward has a label and a Race Shop variant', () => {
     const ids = new Set(RACE_VARIANTS.map((v) => v.id));
     let s = defaultStuntSave();
-    for (let i = 0; i < UNLOCK_ORDER.length; i++) s = finishTrack(s, { level: 'starting', seed: 1, tricks: 3, answers: [], stars: 1 }).save;
+    for (let i = 0; i < UNLOCK_ORDER.length; i++) s = finishTrack(s, { level: 'starting', seed: 1, tricks: 3, answers: [], stars: 10 }).save;
     for (const id of s.unlocked) { expect(ids.has(id)).toBe(true); expect(PART_LABEL[id], id).toBeTruthy(); }
     expect(garageAspects(s)).toEqual(['paint', 'wheels', 'extra', 'bumpers', 'engine', 'springs', 'shape']);
   });

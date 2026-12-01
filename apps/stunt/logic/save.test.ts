@@ -4,7 +4,7 @@ import { CATALOGS } from '../../workshop/content';
 import { STUNT } from '../config';
 import {
   BODY_SPORTS, BODY_TRUCK, clampFreestyleMax, defaultSettings, sanitizeSettings, withSettings, BODY_VAN, carModel, defaultStuntSave, DEFAULT_CAR, equip, finishTrack, loadStuntSave, nextUnlock,
-  saveStuntSave, selectVehicle, setStuntStorage, starsForTrack, UNLOCK_ORDER, type StorageLike,
+  saveStuntSave, selectVehicle, setStuntStorage, UNLOCK_ORDER, type StorageLike,
 } from './save';
 
 function fake(): StorageLike & { m: Map<string, string> } {
@@ -52,12 +52,12 @@ describe('save', () => {
     const l = loadStuntSave('p');
     expect(l.stars).toBe(0);
     expect(l.level).toBe('starting');
-    expect(l.vehicles).toEqual([BODY_VAN, BODY_TRUCK]);
+    expect(l.vehicles).toEqual([BODY_VAN]); // one-time reset: unlocks follow the (zeroed) stars
     expect(l.vehicle).toBe(BODY_VAN);
-    expect(l.unlocked).toContain('paint.red');
+    expect(l.unlocked).not.toContain('paint.red');
     expect(l.unlocked).not.toContain('body.jeep');
     expect(l.unlocked).not.toContain('gears.speedy');
-    expect(l.car.paint).toBe('paint.red');
+    expect(l.car.paint).toBe(DEFAULT_CAR.paint);
     expect(l.car.wheels).toBe(DEFAULT_CAR.wheels);
     expect(l.car.extra).toBe(DEFAULT_CAR.extra); // not unlocked
     expect(l.car.body).toBeUndefined();
@@ -74,10 +74,7 @@ describe('save', () => {
     saveStuntSave('q', { ...defaultStuntSave(), stars: 2 });
     expect(loadStuntSave('q').stars).toBe(2);
   });
-  it('stars and unlocks', () => {
-    expect(starsForTrack(0, 5)).toBe(1);
-    expect(starsForTrack(3, 5)).toBe(3);
-    expect(starsForTrack(9, 5)).toBe(5);
+  it('nextUnlock', () => {
     const s = defaultStuntSave();
     expect(nextUnlock(s)).toBe(UNLOCK_ORDER[0]);
     s.unlocked.push(UNLOCK_ORDER[0]);
@@ -92,22 +89,23 @@ describe('save', () => {
     const aspects = new Set(CATALOGS.race.aspects.map((a) => a.id));
     for (const a of aspects) expect(m[a], a).toBeTruthy();
   });
-  it('finishTrack awards one visible part in order, counts, replaces lastTrack', () => {
+  it('finishTrack adds stars, unlocks a cosmetic per 10 stars, counts, replaces lastTrack', () => {
     let s = defaultStuntSave();
-    const r1 = finishTrack(s, fin('starting', 2));
-    expect(r1.unlockedPart).toBe(UNLOCK_ORDER[0]);
-    expect(r1.unlockedVehicle).toBeNull();
+    const r1 = finishTrack(s, fin('starting', 4));
+    expect(r1.unlockedPart).toBeNull();
     s = r1.save;
-    expect(s.stars).toBe(2);
+    expect(s.stars).toBe(4);
     expect(s.tracksDone).toBe(1);
     expect(s.completed).toEqual({ starting: 1 });
-    expect(s.unlocked).toContain(UNLOCK_ORDER[0]);
-    expect(s.car).toEqual(defaultStuntSave().car); // unlocked, not equipped
+    expect(s.unlocked).toEqual(defaultStuntSave().unlocked);
     expect(s.lastTrack).toEqual({ level: 'starting', seed: 7, tricks: 3, answers: [{ kind: 'number', value: 4 }] });
-    const r2 = finishTrack(s, { ...fin('starting'), seed: 99 });
-    expect(r2.unlockedPart).toBe(UNLOCK_ORDER[1]);
+    const r2 = finishTrack(s, { ...fin('starting', 6), seed: 99 });
+    expect(r2.unlockedPart).toBe(UNLOCK_ORDER[0]);
+    expect(r2.save.unlocked).toContain(UNLOCK_ORDER[0]);
+    expect(r2.save.car).toEqual(defaultStuntSave().car); // unlocked, not equipped
     expect(r2.save.lastTrack?.seed).toBe(99);
     expect(s.tracksDone).toBe(1); // input not mutated
+    expect(finishTrack(r2.save, fin('starting', 25)).save.unlocked).toEqual(expect.arrayContaining(UNLOCK_ORDER.slice(0, 3)));
   });
   it('lastTrack keeps the independent flag through finish and reload', () => {
     const r = finishTrack(defaultStuntSave(), { ...fin('mid'), independent: true });
@@ -124,23 +122,39 @@ describe('save', () => {
     expect(back.lastTrack?.freestyle).toEqual({ max: 70, op: 'both' });
     expect(back.completed).toEqual({ freestyle: 1 });
   });
-  it('vehicles: sports after mid, pickup after advanced, once', () => {
+  it('vehicles: sports at 50 stars, pickup at 100, regardless of level', () => {
     let s = defaultStuntSave();
-    expect(finishTrack(s, fin('starting')).save.vehicles).toEqual([BODY_VAN]);
-    const m = finishTrack(s, fin('mid'));
+    expect(finishTrack(s, fin('mid', 49)).save.vehicles).toEqual([BODY_VAN]);
+    const m = finishTrack(s, fin('starting', 50));
     expect(m.unlockedVehicle).toBe(BODY_SPORTS);
     s = m.save;
     expect(s.vehicles).toEqual([BODY_VAN, BODY_SPORTS]);
-    const a = finishTrack(s, fin('advanced'));
+    const a = finishTrack(s, fin('advanced', 50));
     expect(a.unlockedVehicle).toBe(BODY_TRUCK);
     expect(a.save.vehicles).toEqual([BODY_VAN, BODY_SPORTS, BODY_TRUCK]);
-    const again = finishTrack(a.save, fin('mid'));
+    const again = finishTrack(a.save, fin('mid', 3));
     expect(again.unlockedVehicle).toBeNull();
-    expect(again.save.vehicles).toEqual([BODY_VAN, BODY_SPORTS, BODY_TRUCK]);
-    expect(again.save.completed.mid).toBe(2);
+    expect(again.save.completed.mid).toBe(1);
+  });
+  it('v3 saves reset once: stars, unlocks and selections back to the defaults; v4 keeps stars and recomputes unlocks', () => {
+    const s = fake();
+    setStuntStorage(s);
+    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 3, stars: 40, vehicles: ['body.van', 'body.truck'], vehicle: 'body.truck', unlocked: ['paint.red'], car: { paint: 'paint.red' } },
+      q: { version: 4, stars: 55, vehicle: 'body.sports', car: { paint: 'paint.yellow', wheels: 'wheels.mud' } } }));
+    const p = loadStuntSave('p');
+    expect([p.version, p.stars, p.vehicle, p.vehicles]).toEqual([4, 0, BODY_VAN, [BODY_VAN]]);
+    expect(p.unlocked).toEqual(defaultStuntSave().unlocked);
+    expect(p.car.paint).toBe(DEFAULT_CAR.paint);
+    const q = loadStuntSave('q');
+    expect(q.stars).toBe(55);
+    expect(q.vehicles).toEqual([BODY_VAN, BODY_SPORTS]);
+    expect(q.vehicle).toBe(BODY_SPORTS);
+    expect(q.unlocked).toContain('paint.yellow');
+    expect(q.car.paint).toBe('paint.yellow');
+    expect(q.car.wheels).toBe(DEFAULT_CAR.wheels); // wheels.mud is 13th
   });
   it('no part left: still counts', () => {
-    const s = { ...defaultStuntSave(), unlocked: [...Object.values(DEFAULT_CAR), ...UNLOCK_ORDER] };
+    const s = { ...defaultStuntSave(), stars: 500, unlocked: [...Object.values(DEFAULT_CAR), ...UNLOCK_ORDER] };
     const r = finishTrack(s, fin('starting'));
     expect(r.unlockedPart).toBeNull();
     expect(r.save.tracksDone).toBe(1);
@@ -161,16 +175,16 @@ describe('save', () => {
 
 describe('settings', () => {
   it('defaults: continuous problems, show calculation on, Freestyle 20 and Addition', () => {
-    expect(defaultStuntSave().version).toBe(3);
+    expect(defaultStuntSave().version).toBe(4);
     expect(defaultStuntSave().settings).toEqual({ independent: false, showCalc: true, freestyleMax: 20, freestyleOp: 'add' });
   });
   it('a v2 save keeps its data and gets default settings; bad settings are repaired', () => {
     const s = fake();
     setStuntStorage(s);
-    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 2, stars: 7, level: 'mid' }, q: { version: 3, stars: 1, settings: { independent: true, showCalc: 'x', freestyleMax: 47, freestyleOp: 'both' } } }));
+    s.m.set(STUNT.saveKey, JSON.stringify({ p: { version: 2, stars: 7, level: 'mid' }, q: { version: 4, stars: 1, settings: { independent: true, showCalc: 'x', freestyleMax: 47, freestyleOp: 'both' } } }));
     const p = loadStuntSave('p');
-    expect(p.stars).toBe(7);
-    expect(p.version).toBe(3);
+    expect(p.stars).toBe(0); // v2 predates the star reset
+    expect(p.version).toBe(4);
     expect(p.settings).toEqual(defaultSettings());
     expect(loadStuntSave('q').settings).toEqual({ independent: true, showCalc: true, freestyleMax: 50, freestyleOp: 'both' });
   });
