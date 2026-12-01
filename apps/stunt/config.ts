@@ -394,8 +394,6 @@ export const STUNT_PLAY = {
   finishHold: 1.4,
   /** Panels left of the window stay built while any part is within this many px of the view. */
   keepMargin: 80,
-  /** Panels built ahead while aiming (one build step per frame); nothing is built mid-run. */
-  prefetchAhead: 3,
   /** Crash debris under a gate jump falls this far below the pit's rims (px). */
   pitFloor: 160,
   /** Track start: pause before the first panel's demo run (s). */
