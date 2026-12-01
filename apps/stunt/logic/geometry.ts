@@ -159,14 +159,24 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   // At a shared gate, the ground starts at touchdown, beyond the airborne hand-over plane.
   let x = incoming ? originX + (gs.landDx - gs.wallDx) : originX + wallThick;
   const entryLen = incoming ? G.gjSettle + (layout.entryExtra ?? 0) : G.runIn;
-  segments.push({ kind: 'entry', x0: x, x1: x + entryLen, h0, h1: h0 });
+  // Independent problems: the car lands at the previous result and a short ramp leads to this panel's start height.
+  const from = incoming && panel.entryFrom !== undefined ? clamp(panel.entryFrom, 0, maxHeight) : h0;
+  const rampLen = from === h0 ? 0 : Math.max(G.entryRampMin, G.entryRampPerUnit * Math.abs(h0 - from));
+  const rampTail = rampLen > 0 ? rampLen + G.entryRampSettle : 0;
+  segments.push({ kind: 'entry', x0: x, x1: x + entryLen + rampTail, h0: from, h1: h0 });
   if (incoming) {
-    gateLanding(x, y(h0), gs).forEach(push);
+    gateLanding(x, y(from), gs).forEach(push);
   } else {
     push({ x, y: y(h0) });
   }
-  push({ x: x + entryLen, y: y(h0) });
+  push({ x: x + entryLen, y: y(from) });
   x += entryLen;
+  if (rampLen > 0) {
+    STYLE_GEOM.curve.ground(x, from, h0, unitPx, groundY, rampLen).top.forEach(push);
+    push({ x: x + rampLen, y: y(h0) });
+    push({ x: x + rampTail, y: y(h0) });
+    x += rampTail;
+  }
 
   const live = at.mathLen !== undefined || panel.problem.ask !== 'result';
   let mathLabel = { x, y: y(Math.max(h0, h1)) - 2.2 * unitPx };
@@ -209,7 +219,7 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   segments.push({ kind: 'exit', x0: exitX0, x1: exitWallX, h0: h1, h1 });
   stunts.kicks.push({ x0: kx0, x1: kx0 + gs.lipDx, speed: gs.speed, vx: gs.vx, vy: gs.vy, segment: exitSeg });
 
-  const handover = incoming ? gateHandover(originX + wallThick, y(h0), gs) : undefined;
+  const handover = incoming ? gateHandover(originX + wallThick, y(from), gs) : undefined;
 
   return {
     unitPx, originX, groundY,

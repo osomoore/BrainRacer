@@ -102,6 +102,11 @@ export interface Panel {
   theme: ThemeId;
   /** Seed for cosmetic variation inside the panel. */
   seed: number;
+  /**
+   * Independent problems: the previous panel's landing height when it differs from this panel's start. The entry flat
+   * then carries a short ramp from this height to `problem.eq.start`, before the trick.
+   */
+  entryFrom?: number;
 }
 
 export interface Track {
@@ -114,6 +119,8 @@ export interface Track {
   maxHeight: number;
   theme: ThemeId;
   panels: readonly Panel[];
+  /** Independent problems (each panel's start is chosen freely). Absent = continuous problems. */
+  independent?: boolean;
 }
 
 // ------------------------------------------------------------------ geometry
@@ -251,6 +258,8 @@ export interface CompletedTrack {
   seed: number;
   tricks: number;
   answers: Answer[];
+  /** The track was generated with independent problems. */
+  independent?: boolean;
 }
 
 /** Save v2 (v1 saves are wiped: early beta). */

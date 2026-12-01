@@ -74,7 +74,7 @@ export function selectVehicle(save: StuntPlayerSave, bodyId: string): StuntPlaye
   return { ...save, vehicle: bodyId };
 }
 
-export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number }
+export interface FinishInfo { level: LevelId; seed: number; tricks: number; answers: Answer[]; stars: number; independent?: boolean }
 export interface FinishResult { save: StuntPlayerSave; unlockedPart: string | null; unlockedVehicle: string | null }
 
 /**
@@ -93,7 +93,7 @@ export function finishTrack(save: StuntPlayerSave, info: FinishInfo): FinishResu
     completed: { ...save.completed, [info.level]: (save.completed[info.level] ?? 0) + 1 },
     unlocked: part ? [...save.unlocked, part] : save.unlocked,
     vehicles: newVehicle ? VEHICLE_ORDER.filter((b) => b === newVehicle || save.vehicles.includes(b)) : save.vehicles,
-    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })) },
+    lastTrack: { level: info.level, seed: info.seed, tricks: info.tricks, answers: info.answers.map((a) => ({ ...a })), ...(info.independent ? { independent: true } : {}) },
   };
   // Unlock only: a new part or vehicle is not put on the car (the finish card says to pick it in the Garage).
   return { save: next, unlockedPart: part, unlockedVehicle: newVehicle };
@@ -154,7 +154,7 @@ function sanitizeLast(v: unknown): CompletedTrack | null {
   const answers = sanitizeAnswers(o.answers);
   if (!LEVEL_IDS.includes(o.level as LevelId) || typeof o.seed !== 'number' || !Number.isFinite(o.seed) || !answers) return null;
   const tricks = nonNegInt(o.tricks, 3);
-  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers };
+  return { level: o.level as LevelId, seed: o.seed, tricks: tricks > 0 ? tricks : 3, answers, ...(o.independent === true ? { independent: true } : {}) };
 }
 
 /** Anything that is not a clean v2 save is the fresh default; fields inside are repaired. */

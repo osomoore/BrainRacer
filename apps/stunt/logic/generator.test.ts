@@ -10,11 +10,11 @@ import * as runLogic from './run';
 
 const SEEDS = 200;
 const generated = new Map<string, Track>();
-function seededTrack(seed: number, level: LevelId, tricks = STUNT_LEVELS[level].tricks): Track {
-  const key = `${seed}:${level}:${tricks}`;
+function seededTrack(seed: number, level: LevelId, tricks = STUNT_LEVELS[level].tricks, independent = false): Track {
+  const key = `${seed}:${level}:${tricks}:${independent}`;
   let track = generated.get(key);
   if (!track) {
-    track = generateTrack(seed, level, { tricks });
+    track = generateTrack(seed, level, { tricks, independent });
     generated.set(key, track);
   }
   return track;
@@ -70,6 +70,7 @@ describe('generateTrack', () => {
             }
             expect(spec.ops).toContain(eq.op);
             if (i > 0) expect(eq.start).toBe(t.panels[i - 1].problem.eq.result);
+            if (i > 0) expect(p.entryFrom).toBeUndefined();
             if (spec.band) {
               const [lo, hi] = spec.band;
               const inB = (v: number): boolean => v >= lo && v <= hi;
@@ -112,7 +113,7 @@ describe('generateTrack', () => {
       }, 45_000);
     }
 
-    it(`${level}: both walls and the planned course fit a split pane for every answer over ${SEEDS} seeds`, () => {
+    for (const independent of [false, true]) it(`${level}${independent ? ' (independent)' : ''}: both walls and the planned course fit a split pane for every answer over ${SEEDS} seeds`, () => {
       const spec = STUNT_LEVELS[level];
       expect(spec.tricks).toBe(1);
       expect(spec.tricksNarrow).toBe(1);
@@ -120,7 +121,7 @@ describe('generateTrack', () => {
       const tricksSeen = new Set<FeatureId>();
       for (let seed = 1; seed <= SEEDS; seed++) {
         let originX = 0;
-        for (const panel of seededTrack(seed, level, spec.tricksNarrow).panels) {
+        for (const panel of seededTrack(seed, level, spec.tricksNarrow, independent).panels) {
           tricksSeen.add(panel.features[0]);
           const problem = panel.problem;
           const at = { originX, groundY: STUNT.paneWorldOffset, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
@@ -201,6 +202,79 @@ describe('generateTrack', () => {
       expect(runs / total).toBeLessThan(0.05);
       expect(same / total).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('small changes', () => {
+  for (const independent of [false, true]) for (const level of LEVEL_IDS) {
+    it(`${level}${independent ? ' (independent)' : ''}: at most one panel changes by 1 or 2 over ${SEEDS} seeds`, () => {
+      let withSmall = 0;
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const t = seededTrack(seed, level, undefined, independent);
+        expect(t.panels.length).toBe(STUNT_LEVELS[level].panels);
+        const small = t.panels.filter((p) => Math.abs(p.problem.eq.result - p.problem.eq.start) <= STUNT_GEN.smallChangeMax).length;
+        expect(small, `seed ${seed}`).toBeLessThanOrEqual(1);
+        withSmall += small;
+      }
+      expect(withSmall).toBeGreaterThan(0); // the rule limits small changes, it does not remove them
+    }, 45_000);
+  }
+});
+
+describe('independent problems', () => {
+  it('is off by default and the flag is stored on the track', () => {
+    expect(generateTrack(5, 'mid').independent).toBeUndefined();
+    expect(generateTrack(5, 'mid', { independent: false })).toEqual(generateTrack(5, 'mid'));
+    expect(generateTrack(5, 'mid', { independent: true }).independent).toBe(true);
+    expect(generateTrack(5, 'mid', { independent: true })).toEqual(generateTrack(5, 'mid', { independent: true }));
+  });
+
+  for (const level of LEVEL_IDS) {
+    it(`${level}: free starts, entry ramps from the previous result, valid equations over ${SEEDS} seeds`, () => {
+      const spec = STUNT_LEVELS[level];
+      let breaks = 0, allSame = 0;
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const t = seededTrack(seed, level, undefined, true);
+        t.panels.forEach((p, i) => {
+          const { eq } = p.problem;
+          expect(eq.result).toBe(eq.op === '+' ? eq.start + eq.operand : eq.start - eq.operand);
+          for (const v of [eq.start, eq.result]) {
+            expect(v).toBeGreaterThanOrEqual(spec.minHeight);
+            expect(v).toBeLessThanOrEqual(spec.maxHeight);
+          }
+          if (i === 0) {
+            expect(p.entryFrom).toBeUndefined();
+            return;
+          }
+          const prev = t.panels[i - 1].problem.eq.result;
+          if (prev === eq.start) expect(p.entryFrom).toBeUndefined();
+          else { expect(p.entryFrom).toBe(prev); breaks++; }
+        });
+        if (new Set(t.panels.map((p) => p.problem.eq.op)).size === 1) allSame++;
+      }
+      expect(breaks).toBeGreaterThan(SEEDS); // starts are not chained
+      expect(allSame).toBeGreaterThan(0); // all additions or all subtractions can happen
+    }, 45_000);
+  }
+
+  it('the entry flat carries a ramp piece from the previous landing to the start height', () => {
+    const t = seededTrack(3, 'mid', 1, true);
+    const spec = STUNT_LEVELS.mid;
+    let found = 0;
+    for (const p of t.panels) {
+      const at = { originX: 0, groundY: STUNT.paneWorldOffset, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
+      const geom = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, at);
+      const entry = geom.segments[0];
+      expect(entry.kind).toBe('entry');
+      expect(entry.h1).toBe(p.problem.eq.start);
+      expect(entry.h0).toBe(p.entryFrom ?? p.problem.eq.start);
+      if (p.entryFrom !== undefined) found++;
+      // Ground never leaves the track's height range.
+      for (const { y } of geom.ground.top) {
+        expect(y).toBeLessThanOrEqual(at.groundY - (spec.minHeight - 1) * STUNT.unitPx + 1e-6 + 2 * STUNT.unitPx);
+      }
+    }
+    expect(found).toBeGreaterThan(0);
   });
 });
 
