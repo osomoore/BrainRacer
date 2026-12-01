@@ -9,6 +9,8 @@
  * the car included, is drawn there so only the pane's HUD camera sees it. Left/right applies at once (live preview).
  */
 import Phaser from 'phaser';
+import type { DeviceAction, DeviceId } from '../../../shared/input/deviceInput';
+import { actionBadge } from '../hud/badges';
 import { Button } from '../../workshop/ui/Button';
 import { circleTexture, COLORS, makeText } from '../../workshop/ui/style';
 import { createStuntCar } from '../art/car';
@@ -27,6 +29,8 @@ export interface GarageOptions {
   onChange(save: StuntPlayerSave): void;
   /** Done / back. */
   onClose(): void;
+  /** Device in use, for prompt badges (none = no badges). */
+  device?: DeviceId;
   /** Optional click / select sound hook. */
   sfx?(name: 'click' | 'select'): void;
   /** Depth of the panel background (default 100); everything else sits above it. */
@@ -117,6 +121,8 @@ export class GarageView {
     this.apply(garageStep(this.save, this.st, a), a === 'confirm' || a === 'back' ? 'click' : 'select');
   }
 
+  private badge(a: DeviceAction): string | null { return this.o.device ? actionBadge(this.o.device, a) : null; }
+
   private pick(row: GarageRow, index: number): void { this.apply(garagePick(this.save, this.st, row, index), 'click'); }
 
   private apply(r: { save: StuntPlayerSave; state: GarageState; close: boolean }, sound: 'click' | 'select'): void {
@@ -175,13 +181,13 @@ export class GarageView {
       const ay = y + h * G.aspectY;
       const aspect = aspects[this.st.aspect];
       const arrowW = 120;
-      keep(new Button(this.scene, { x: cx - 210 - arrowW / 2 - gap, y: ay, w: arrowW, h: G.tileH, label: '<', fontSize: 72, onClick: () => this.pick('aspect', this.st.aspect - 1) }).setDepth(d).setEnabled(this.st.aspect > 0));
+      keep(new Button(this.scene, { x: cx - 210 - arrowW / 2 - gap, y: ay, w: arrowW, h: G.tileH, label: '<', fontSize: 72, badge: this.badge('left'), onClick: () => this.pick('aspect', this.st.aspect - 1) }).setDepth(d).setEnabled(this.st.aspect > 0));
       keep(new Button(this.scene, { x: cx, y: ay, w: 420, h: G.tileH, label: ASPECT_LABEL[aspect] ?? aspect, fontSize: 56, color: 0xfff1a8, onClick: () => this.pick('aspect', (this.st.aspect + 1) % aspects.length) }).setDepth(d).setFocused(this.st.row === 'aspect'));
-      keep(new Button(this.scene, { x: cx + 210 + arrowW / 2 + gap, y: ay, w: arrowW, h: G.tileH, label: '>', fontSize: 72, onClick: () => this.pick('aspect', this.st.aspect + 1) }).setDepth(d).setEnabled(this.st.aspect < aspects.length - 1));
+      keep(new Button(this.scene, { x: cx + 210 + arrowW / 2 + gap, y: ay, w: arrowW, h: G.tileH, label: '>', fontSize: 72, badge: this.badge('right'), onClick: () => this.pick('aspect', this.st.aspect + 1) }).setDepth(d).setEnabled(this.st.aspect < aspects.length - 1));
       this.renderItems(aspect, y + h * G.itemY, d, keep);
     }
     keep(this.caption(cx, y + h * G.captionY, w, d));
-    keep(new Button(this.scene, { x: cx, y: y + h * G.doneY, w: 320, h: G.tileH, label: 'Done', fontSize: 56, color: 0x5bd16a, onClick: () => { this.o.sfx?.('click'); this.o.onClose(); } }).setDepth(d));
+    keep(new Button(this.scene, { x: cx, y: y + h * G.doneY, w: 320, h: G.tileH, label: 'Done', fontSize: 56, color: 0x5bd16a, badge: this.badge('confirm'), onClick: () => { this.o.sfx?.('click'); this.o.onClose(); } }).setDepth(d));
   }
 
   private lockIcon(tileW: number): Phaser.GameObjects.Image {

@@ -46,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
       this.showJoined();
     }
     new Button(this, { x: 245, y: h - 90, w: 390, h: 82, label: 'Back to games', fontSize: 42,
-      badge: this.mobile ? undefined : 'B', onClick: () => this.leave() });
+      badge: this.mobile ? undefined : 'B / Q / Bksp', onClick: () => this.leave() });
   }
 
   /** Static sky, hills, a toy stunt ramp and a few clouds. Drawn once; nothing redraws per frame. */

@@ -6,6 +6,8 @@ import { listProfiles, type PlayerProfile } from '../../../shared/profiles';
 import { familySync } from '../../../shared/sync/runtime';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
 import { Button } from '../../workshop/ui/Button';
+import { setButtonBadge } from '../hud/badgeAttach';
+import { actionBadge } from '../hud/badges';
 import { STUNT } from '../config';
 import type { StuntSelection } from '../core/runtime';
 import type { StuntSceneData } from './StuntScene';
@@ -37,12 +39,17 @@ export class ProfileScene extends Phaser.Scene {
     this.add.rectangle(width / 2, height - 60, width, 120, 0x4fbf5a);
     this.heading = bigText(this, width / 2, 130, '', 76, MENU.yellow, { font: FONT_HEAD, stroke: 12 });
     new Button(this, { x: 200, y: height - 90, w: 270, h: 82, label: 'Back', fontSize: 42,
-      badge: this.mobile ? undefined : 'B', onClick: () => this.goBack() });
+      badge: this.badge('back'), onClick: () => this.goBack() });
     this.workshop = new Button(this, { x: width / 2, y: height - 90, w: 760, h: 82,
       label: `Make a profile in ${workshopName}`, fontSize: 44, color: 0xffc35d, onClick: () => this.openWorkshop() });
     this.refreshProfiles();
     const unsubscribe = familySync.subscribeProfiles(() => this.refreshProfiles());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
+  }
+
+  private badge(a: DeviceAction): string | null {
+    const device = this.joined[this.players.length];
+    return this.mobile || !device ? null : actionBadge(device, a);
   }
 
   private refreshProfiles(): void {
@@ -62,6 +69,7 @@ export class ProfileScene extends Phaser.Scene {
     const center = STUNT.width / 2;
     this.heading.setText(`Player ${this.players.length + 1}, pick your profile`);
     this.workshop.setFocused(!this.mobile && this.cursor === this.profiles.length);
+    setButtonBadge(this, this.workshop, this.cursor === this.profiles.length ? this.badge('confirm') : null);
     if (this.profiles.length === 0) {
       this.cards.push(bigText(this, center, 465, `Make a profile in ${workshopName} to play.`, 54, MENU.white, { stroke: 8 }));
     }
@@ -70,14 +78,15 @@ export class ProfileScene extends Phaser.Scene {
       const rowLength = Math.min(COLUMNS, shown.length - row * COLUMNS);
       const x = center + (i % COLUMNS - (rowLength - 1) / 2) * 390;
       this.cards.push(new Button(this, { x, y: 365 + row * 205, w: 340, h: 150, label: profile.name,
+        badge: this.cursor === start + i ? this.badge('confirm') : null,
         onClick: () => this.choose(start + i) }).setFocused(!this.mobile && this.cursor === start + i));
     });
     const pageCount = Math.ceil(this.profiles.length / PAGE_SIZE);
     if (pageCount > 1) {
       this.cards.push(bigText(this, center, 785, `Page ${page + 1} of ${pageCount}`, 44));
-      this.cards.push(new Button(this, { x: center - 330, y: 785, w: 270, h: 74, label: 'Previous', fontSize: 42,
+      this.cards.push(new Button(this, { x: center - 330, y: 785, w: 270, h: 74, label: 'Previous', fontSize: 42, badge: this.badge('menu'),
         onClick: () => this.setCursor(start - PAGE_SIZE) }).setEnabled(page > 0));
-      this.cards.push(new Button(this, { x: center + 330, y: 785, w: 270, h: 74, label: 'Next', fontSize: 42,
+      this.cards.push(new Button(this, { x: center + 330, y: 785, w: 270, h: 74, label: 'Next', fontSize: 42, badge: this.badge('topFace'),
         onClick: () => this.setCursor(start + PAGE_SIZE) }).setEnabled(page + 1 < pageCount));
     }
   }
@@ -131,6 +140,8 @@ export class ProfileScene extends Phaser.Scene {
       case 'down': this.setCursor(this.cursor + COLUMNS); break;
       case 'confirm': this.choose(this.cursor); break;
       case 'back': this.goBack(); break;
+      case 'topFace': this.setCursor(Math.min(this.cursor + PAGE_SIZE, this.profiles.length - 1)); break;
+      case 'menu': this.setCursor(this.cursor - PAGE_SIZE); break;
     }
   }
 

@@ -12,6 +12,7 @@ import Phaser from 'phaser';
 import type { DeviceId } from '../../../shared/input/deviceInput';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
+import { actionBadge } from './badges';
 import { STUNT_HUD } from '../config';
 import type { Answer, EntryAction, NumberEntry, Op, Panel } from '../core/types';
 import { equationParts } from '../play/flow';
@@ -34,11 +35,7 @@ interface Column { up: Button; down: Button }
 const MINUS = '−';
 
 /** Badge text for the confirm button on this device (null on touch). */
-export function goBadge(device: DeviceId): string | null {
-  if (device.kind === 'pad') return 'A';
-  if (device.kind === 'kb') return device.layout === 1 ? 'Space' : 'Enter';
-  return null;
-}
+export function goBadge(device: DeviceId): string | null { return actionBadge(device, 'confirm'); }
 
 export class AnswerHud {
   private readonly root: Phaser.GameObjects.Container;
@@ -64,7 +61,7 @@ export class AnswerHud {
 
   /** `x0,y0` = top-left of this HUD's region in world space; `w,h` = pane size. */
   constructor(private readonly scene: Phaser.Scene, x0: number, y0: number, private readonly w: number, h: number,
-    device: DeviceId, private readonly handlers: AnswerHudHandlers) {
+    private readonly device: DeviceId, private readonly handlers: AnswerHudHandlers) {
     this.L = w < STUNT_HUD.compactBelow ? STUNT_HUD.compact : STUNT_HUD.full;
     this.root = scene.add.container(x0, y0);
     this.h = h;
@@ -78,7 +75,7 @@ export class AnswerHud {
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
       color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
     this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
-      color: STUNT_HUD.runAllColor, badge: device.kind === 'pad' ? 'Y' : device.kind === 'kb' ? (device.layout === 1 ? '1' : '0') : null,
+      color: STUNT_HUD.runAllColor, badge: actionBadge(device, 'topFace'),
       onClick: () => handlers.onRunAll() }).setVisible(false);
     const { inset, left, gap } = STUNT_HUD.launchRow;
     const bottomY = h - this.L.goH / 2 - inset;
@@ -137,16 +134,16 @@ export class AnswerHud {
     if (panel.problem.ask === 'operator') {
       (['+', '-'] as Op[]).forEach((op, i) => {
         const button = add(new Button(this.scene, { x: i * (L.btnW + L.gap) + L.btnW / 2, y: 0, w: L.btnW, h: L.btnH * 2 + L.gap,
-          label: op === '+' ? '+' : MINUS, fontSize: 96, onClick: () => this.handlers.onOperator(op) }));
+          label: op === '+' ? '+' : MINUS, fontSize: 96, badge: actionBadge(this.device, op === '+' ? 'left' : 'right'), onClick: () => this.handlers.onOperator(op) }));
         this.ops.push({ op, button });
       });
       this.groupW = 2 * L.btnW + L.gap;
     } else {
       const x = L.btnW / 2;
       const up = add(new Button(this.scene, { x, y: -(L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
-        label: '+1', fontSize: L.btnFont, color: STUNT_HUD.plusColor, onClick: () => this.handlers.onStep('up') }));
+        label: '+1', fontSize: L.btnFont, color: STUNT_HUD.plusColor, badge: actionBadge(this.device, 'up'), onClick: () => this.handlers.onStep('up') }));
       const down = add(new Button(this.scene, { x, y: (L.btnH + L.gap) / 2, w: L.btnW, h: L.btnH,
-        label: `${MINUS}1`, fontSize: L.btnFont, color: STUNT_HUD.minusColor, onClick: () => this.handlers.onStep('down') }));
+        label: `${MINUS}1`, fontSize: L.btnFont, color: STUNT_HUD.minusColor, badge: actionBadge(this.device, 'down'), onClick: () => this.handlers.onStep('down') }));
       // Holding a button repeats: remember which one is pressed until the pointer lets go.
       up.on('pointerdown', () => { this.touchDir = 'up'; });
       down.on('pointerdown', () => { this.touchDir = 'down'; });

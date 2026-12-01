@@ -15,6 +15,8 @@ import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
+import { actionBadge } from '../hud/badges';
+import { setButtonBadge } from '../hud/badgeAttach';
 import { AnswerHud, type LabelAnchor } from '../hud/AnswerHud';
 import { DebugOverlay } from '../hud/DebugOverlay';
 import { debugEnabled, subscribeDebug, toggleDebug } from '../hud/debugInfo';
@@ -118,6 +120,7 @@ export class Pane {
     if (this.mode === 'pick') { this.pickAction(a); return; }
     if (this.mode === 'done') {
       if (a === 'confirm') { if (this.flow?.phase === 'finish' && this.save.lastTrack && this.isReplayDone) this.startReplay(); else this.nextTrack(); }
+      else if (a === 'topFace') { if (this.flow?.phase === 'finish' && this.save.lastTrack && !this.isReplayDone) this.startReplay(); }
       else if (a === 'back' || a === 'menu') this.openPick();
       return;
     }
@@ -125,6 +128,7 @@ export class Pane {
     if (this.mode !== 'aim' || !this.flow) return;
     if (a === 'confirm') { this.go('panel'); return; }
     if (a === 'topFace') { this.go('all'); return; }
+    if ((a === 'left' || a === 'right') && !this.flow.entry && currentPanel(this.flow).problem.ask === 'operator') { this.operator(a === 'left' ? '+' : '-'); return; }
     if (a === 'up' || a === 'down') { this.applyAdjust(a); this.holdDir = a; this.repeat.reset(); }
   }
 
@@ -208,7 +212,10 @@ export class Pane {
     this.focusPick();
   }
 
-  private focusPick(): void { this.hubItems.forEach((it, i) => it.button.setFocused(i === this.pickCursor)); }
+  private focusPick(): void {
+    const badge = actionBadge(this.o.device, 'confirm');
+    this.hubItems.forEach((it, i) => { it.button.setFocused(i === this.pickCursor); setButtonBadge(this.scene, it.button, i === this.pickCursor ? badge : null); });
+  }
 
   private pickAction(a: DeviceAction): void {
     if (this.garage) { if (a !== 'menu' && a !== 'topFace') this.garage.action(a); return; }
@@ -241,6 +248,7 @@ export class Pane {
     this.garage = new GarageView(this.scene, { x: this.hudX, y: this.hudY, w, h }, this.save, {
       onChange: (save) => { this.save = save; saveStuntSave(this.o.profileId, save); this.car.setModel(carModel(save)); },
       onClose: () => { this.garage?.destroy(); this.garage = null; this.openPick(); },
+      device: this.o.device,
       sfx: (name) => this.o.audio.sfx(name),
     });
   }
@@ -649,8 +657,8 @@ export class Pane {
       add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 420, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
       add(makeText(this.scene, cx, cy - 110, 'What a replay!', { size: 72, color: 0xffd43b, stroke: 8 }));
       add(new Button(this.scene, { x: cx - 190, y: cy + 70, w: 340, h: 130, label: 'Again', fontSize: 52, color: 0x5bd16a,
-        badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.startReplay() }));
-      add(new Button(this.scene, { x: cx + 190, y: cy + 70, w: 340, h: 130, label: 'Tracks', fontSize: 52, onClick: () => this.openPick() }));
+        badge: actionBadge(this.o.device, 'confirm'), onClick: () => this.startReplay() }));
+      add(new Button(this.scene, { x: cx + 190, y: cy + 70, w: 340, h: 130, label: 'Tracks', fontSize: 52, badge: actionBadge(this.o.device, 'back'), onClick: () => this.openPick() }));
     });
   }
 
@@ -688,10 +696,10 @@ export class Pane {
     if (news) add(makeText(this.scene, cx, cy + 20, news, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
     const bw = 260, gap = 275, by = cy + 170;
     add(new Button(this.scene, { x: cx - gap, y: by, w: bw, h: 130, label: 'Replay All', fontSize: 44, color: 0xe6c8ff,
-      onClick: () => this.startReplay() }));
+      badge: actionBadge(this.o.device, 'topFace'), onClick: () => this.startReplay() }));
     add(new Button(this.scene, { x: cx, y: by, w: bw, h: 130, label: 'Next track', fontSize: 44, color: 0x5bd16a,
-      badge: this.o.device.kind === 'pad' ? 'A' : null, onClick: () => this.nextTrack() }));
-    add(new Button(this.scene, { x: cx + gap, y: by, w: bw, h: 130, label: 'Tracks', fontSize: 44, onClick: () => this.openPick() }));
+      badge: actionBadge(this.o.device, 'confirm'), onClick: () => this.nextTrack() }));
+    add(new Button(this.scene, { x: cx + gap, y: by, w: bw, h: 130, label: 'Tracks', fontSize: 44, badge: actionBadge(this.o.device, 'back'), onClick: () => this.openPick() }));
   }
 
   private wait(sec: number): Promise<void> {
