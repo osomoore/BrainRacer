@@ -5,6 +5,20 @@ import { gateGround, gateShape, solveJump, STYLE_GEOM } from './styles';
 const U = STUNT.unitPx, GY = 2000;
 const yOf = (h: number) => GY - h * U;
 
+describe('math transitions are always a jumped gap', () => {
+  it('every generator style leaves a gap in the transition and the cannon fires over the chasm', () => {
+    for (const [style, d] of [['jump', -4], ['jump', 0], ['jump', 2], ['booster', 3], ['bouncer', 5], ['cannon', 6], ['cannon', 12]] as const) {
+      const h0 = d < 0 ? 12 : 1;
+      const g = STYLE_GEOM[style].ground(0, h0, h0 + d, U, GY);
+      expect(g.gaps.length, `${style} ${d}`).toBeGreaterThan(0);
+      for (const [a, b] of g.gaps) expect(b - a).toBeGreaterThan(60);
+    }
+    const c = STYLE_GEOM.cannon.ground(0, 1, 13, U, GY);
+    expect(c.pad).toBeDefined();
+    expect(c.pad!.x1).toBeLessThan(c.gaps[0][0]);
+  });
+});
+
 describe('ramp styles', () => {
   for (let d = -9; d <= 9; d++) {
     it(`curve ${d}: smooth from start to arrival`, () => {

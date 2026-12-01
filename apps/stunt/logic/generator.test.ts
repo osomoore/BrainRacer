@@ -97,11 +97,10 @@ describe('generateTrack', () => {
             if (i > 0) expect(p.features).not.toEqual(t.panels[i - 1].features);
             expect(p.mathAt).toBeGreaterThanOrEqual(tricks === 1 ? 0 : 1);
             expect(p.mathAt).toBeLessThanOrEqual(tricks === 1 ? 1 : tricks - 1);
-            // style rule
+            // style rule: every math transition is a jumped gap (cannon for big climbs)
             const d = eq.result - eq.start;
-            if (Math.abs(d) <= STUNT_GEN.curveMaxDelta) expect(p.style).toBe('curve');
-            else if (d < 0) expect(p.style).toBe('jump');
-            else expect(['jump', 'booster', 'bouncer']).toContain(p.style);
+            if (d <= STUNT_GEN.curveMaxDelta) expect(p.style).toBe('jump');
+            else expect(['cannon', 'booster', 'bouncer', 'jump']).toContain(p.style);
             ops.push(eq.op);
           });
           // no same op three times in a row (always avoidable here when both ops reachable: tolerate none)
@@ -159,7 +158,8 @@ describe('generateTrack', () => {
           originX = exitWall!;
         }
       }
-      expect(tricksSeen).toEqual(new Set(spec.featurePool));
+      // Bumps is the longest trick and a gap jump leaves it no room on a small change (R2 drops it from the pool).
+      for (const f of spec.featurePool) if (f !== 'bumps') expect(tricksSeen.has(f), f).toBe(true);
     }, 45_000);
   }
 

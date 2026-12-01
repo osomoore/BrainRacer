@@ -77,7 +77,7 @@ export type EntryAction = 'left' | 'right' | 'up' | 'down';
  * and catch ramp); `booster` = speed strip + steep ramp up; `bouncer` = bounce pad up onto a ledge.
  * `gatejump`, `stairs`, `ramp` are legacy (dev scenes only). The end-gate jump is NOT a style: every panel has one.
  */
-export type StyleId = 'curve' | 'jump' | 'booster' | 'bouncer' | 'gatejump' | 'stairs' | 'ramp';
+export type StyleId = 'curve' | 'jump' | 'booster' | 'bouncer' | 'cannon' | 'gatejump' | 'stairs' | 'ramp';
 
 /** Math-neutral stunt feature registry key (logic/features.ts). */
 export type FeatureId = 'loop' | 'snow' | 'water' | 'hoops' | 'mud' | 'hill' | 'dip' | 'gap' | 'bounce' | 'bumps' | 'kicker';
