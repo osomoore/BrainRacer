@@ -150,7 +150,7 @@ export const STUNT_GEOM = {
   simHz: 240,
   sampleHz: 60,
   /** Pass: px the car keeps driving after the exit wall. */
-  passRunOn: 420,
+  passRunOn: 2000,
   /** Camera follow look-ahead (fraction of the visible width). */
   followLead: 0.12,
 } as const;
@@ -203,7 +203,9 @@ export const STUNT_ART = {
   /** Ground. */
   groundDepth: 420,
   groundOvershootLeft: 1200,
-  groundOvershootRight: 1200,
+  groundOvershootRight: 2600,
+  /** Finish banner (after the last gate): on-screen size and the distance past the exit wall (px). */
+  finish: { w: 480, h: 240, past: 520 },
   groundChunkW: 512,
   /** Local dirt under the strip, including the shadow and rotated ramp arrows. */
   groundBandBelow: 96,
@@ -345,6 +347,8 @@ export const STUNT_PLAY = {
   hudOrigin: { x: -200_000, y: -200_000 },
   /** Finish screen: seconds before the results card. */
   finishHold: 1.4,
+  /** Panels left of the window stay built while any part is within this many px of the view. */
+  keepMargin: 80,
   /** Crash debris under a gate jump falls this far below the pit's rims (px). */
   pitFloor: 160,
 } as const;

@@ -9,6 +9,7 @@
  */
 import type { ThemeId } from '../core/types';
 import { drawCone, drawFlag, drawFlipPole, drawFlipSign, drawWirePost, drawWireSpan, drawHoopBack, drawHoopFront, drawLoopBack, drawLoopFront, drawBunting, drawMudBody, drawPadArrow, drawPadBase, drawPadMat, drawSign, drawSnowBack, drawSnowFront, drawWaterBody, drawWaterWave, HOOP_TEX, LOOP_TEX } from './paint/drawFeatures';
+import { drawFinishBanner } from './paint/drawFinish';
 import * as P from './paint/drawPanel';
 import { FAR_SIZE, PROP_NAMES, PROP_SIZE, SKY_SIZE, SKY_TILED, THEME_IDS, drawFar, drawProps, drawSky } from './paint/drawThemes';
 import type { DrawFn } from './paint/kit';
@@ -117,6 +118,7 @@ const deco = {
   bunting: add('deco', 'bunting', 'shape', 128, 56, 'one section of party bunting: a sagging string with three colorful triangle flags', drawBunting),
   flag: add('deco', 'flag', 'shape', 64, 128, 'red and yellow pennant flag on a white pole with a small round base', drawFlag),
   cone: add('deco', 'cone', 'shape', 64, 64, 'orange traffic cone with a white band', drawCone),
+  finish: add('deco', 'finish', 'shape', 768, 384, 'checkered flag finish arch over a toy race track: two red and white striped posts and a black and white checkered banner reading FINISH', drawFinishBanner),
   sign: add('deco', 'sign', 'shape', 96, 128, 'blue road sign on a post with a big white arrow pointing right', drawSign),
 };
 
