@@ -1,13 +1,14 @@
 /**
+ * (Every math transition is a jumped gap: `curve`/`stairs`/`ramp` remain only as the live-ramp fallback and legacy looks.)
  * Ramp styles for the MATH segment (start height -> arrival height). Pure ground shapes; the run sim (logic/run.ts)
  * drives the car over them. `curve` = smooth S-ramp; `jump` = curved kicker, a gap, and the exit platform at the
  * arrival height, with the kicker setting the exact speed that lands the car on that platform.
- * `booster` = speed strip + launch onto a steep ramp; `bouncer` = bounce pad onto a ledge (down or flat deltas fall back
- * to `jump`). `stairs` / `ramp` / `gatejump` are legacy looks kept for dev scenes (`gatejump` = `curve`).
+ * `booster` = speed strip + launch off a steep ramp over a gap; `bouncer` = bounce pad onto a ledge (down or flat deltas fall back
+ * to `jump`); `cannon` = the car rolls into a cannon and is fired in a high arc across a chasm (big climbs). `stairs` / `ramp` / `gatejump` are legacy looks kept for dev scenes (`gatejump` = `curve`).
  */
 import { STUNT, STUNT_GEOM } from '../config';
 import type { Pt, StyleId } from '../core/types';
-import { approachPts, launchSpeed } from './features';
+import { launchSpeed } from './features';
 
 export interface MathSpan { x0: number; x1: number; h0: number; h1: number; unitPx: number; groundY: number }
 
@@ -155,9 +156,9 @@ function planBooster(x0: number, h0: number, h1: number, unitPx: number, groundY
     const vx = speed * Math.cos(theta), vy = -speed * Math.sin(theta);
     const land: Pt[] = [];
     for (let i = 0; i <= 16; i++) { const u = i / 16; land.push({ x: tx + G.boostLandLen * u, y: ty + landH * (2 * u - u * u) }); }
-    const top: Pt[] = [{ x: x0, y: y0 }, { x: xk, y: y0 }, ...ramp, ...approachPts(kx, ky, vx, vy, tx), ...land];
+    const top: Pt[] = [{ x: x0, y: y0 }, { x: xk, y: y0 }, ...ramp, ...land];
     return {
-      end: tx + G.boostLandLen, top, gaps: [],
+      end: tx + G.boostLandLen, top, gaps: [[kx, tx]],
       kick: { x0: kx - 40, x1: kx, speed, vx, vy },
       boosts: [{ x0: xs, x1: xk, speed: Math.max(speed, G.cruise * G.boostSpeedFactor) }],
     };
@@ -166,12 +167,16 @@ function planBooster(x0: number, h0: number, h1: number, unitPx: number, groundY
 
 interface BouncerPlan { padX0: number; padX1: number; vy: number; vx: number; tx: number; ty: number; ramp: Pt[]; end: number }
 
-function planBouncer(x0: number, h0: number, h1: number, unitPx: number, groundY: number): BouncerPlan {
+interface PadParams { lead: number; len: number; vx: number; landUnits: number; apexUnits: number }
+const BOUNCER: PadParams = { lead: G.bouncerLead, len: G.padLen, vx: G.bouncerVx, landUnits: G.bouncerLandUnits, apexUnits: G.bouncerApexUnits };
+const CANNON: PadParams = { lead: G.cannonLead, len: G.cannonLen, vx: G.cannonVx, landUnits: G.cannonLandUnits, apexUnits: G.cannonApexUnits };
+
+function planBouncer(x0: number, h0: number, h1: number, unitPx: number, groundY: number, pp: PadParams = BOUNCER): BouncerPlan {
   const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
   const g = G.gravity;
-  const padX0 = x0 + G.bouncerLead, padX1 = padX0 + G.padLen;
-  const vx = G.cruise * G.bouncerVx;
-  const landH = G.bouncerLandUnits * unitPx, apex = G.bouncerApexUnits * unitPx;
+  const padX0 = x0 + pp.lead, padX1 = padX0 + pp.len;
+  const vx = G.cruise * pp.vx;
+  const landH = pp.landUnits * unitPx, apex = pp.apexUnits * unitPx;
   const ty = y1 - landH;
   const vy = Math.sqrt(2 * g * ((y0 - ty) + apex));
   const t = vy / g + Math.sqrt((2 * apex) / g);
@@ -190,6 +195,21 @@ const bouncer: StyleGeom = {
     if (h1 <= h0) return jump.ground(x0, h0, h1, unitPx, groundY, fixed);
     const len = fixed ?? bouncer.length(h1 - h0);
     const p = planBouncer(x0, h0, h1, unitPx, groundY);
+    const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
+    const pitX = p.padX1 + 40;
+    const top: Pt[] = [{ x: x0, y: y0 }, { x: pitX, y: y0 }, ...p.ramp];
+    if (x0 + len > p.end) top.push({ x: x0 + len, y: y1 });
+    return { top, gaps: [[pitX, p.tx]], pad: { x0: p.padX0, x1: p.padX1, y: y0, vy: p.vy, vx: p.vx } };
+  },
+};
+
+/** Cannon (up, big climbs): the car rolls into the cannon on the low side and is fired in a high arc across the chasm. */
+const cannon: StyleGeom = {
+  length: (d) => d > 0 ? Math.ceil(planBouncer(0, 0, d, STUNT.unitPx, 0, CANNON).end + 60) : jump.length(d),
+  ground(x0, h0, h1, unitPx, groundY, fixed) {
+    if (h1 <= h0) return jump.ground(x0, h0, h1, unitPx, groundY, fixed);
+    const len = fixed ?? cannon.length(h1 - h0);
+    const p = planBouncer(x0, h0, h1, unitPx, groundY, CANNON);
     const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
     const pitX = p.padX1 + 40;
     const top: Pt[] = [{ x: x0, y: y0 }, { x: pitX, y: y0 }, ...p.ramp];
@@ -296,4 +316,4 @@ const ramp: StyleGeom = {
   },
 };
 
-export const STYLE_GEOM: Record<StyleId, StyleGeom> = { curve, jump, booster, bouncer, gatejump, stairs, ramp };
+export const STYLE_GEOM: Record<StyleId, StyleGeom> = { curve, jump, booster, bouncer, cannon, gatejump, stairs, ramp };

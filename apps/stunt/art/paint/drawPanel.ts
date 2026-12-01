@@ -200,3 +200,18 @@ export const drawHazard: DrawFn = (g, w, h) => {
   g.fillStyle = 'rgba(27,27,58,0.85)';
   for (let x = -h; x < w + h; x += w / 2) { poly(g, [[x, h], [x + w / 4, h], [x + w / 4 + h, 0], [x + h, 0]]); g.fill(); }
 };
+
+/** Cannon barrel pointing right (the muzzle flares at the right edge); rotated to the launch angle in the scene. */
+export const drawCannonBarrel: DrawFn = (g, w, h) => {
+  poly(g, [[6, h * 0.2], [w * 0.8, h * 0.12], [w - 6, h * 0.02], [w - 6, h * 0.98], [w * 0.8, h * 0.88], [6, h * 0.8]]);
+  fillOl(g, vGrad(g, 0, h, [[0, '#8a93b8'], [0.5, '#4b5378'], [1, '#2c3150']]), 6);
+  for (const x of [0.3, 0.55]) { rrPath(g, w * x, h * 0.1, 16, h * 0.8, 6); fillOl(g, '#ffd43b', 4); }
+  rrPath(g, w - 22, 2, 18, h - 4, 8); fillOl(g, '#ffb300', 5);
+  gloss(g, w * 0.4, h * 0.26, w * 0.2, h * 0.06, 0.55);
+};
+/** Cannon carriage: a red wooden cradle on a big wheel. */
+export const drawCannonBase: DrawFn = (g, w, h) => {
+  poly(g, [[8, h - 8], [w * 0.3, h * 0.3], [w * 0.7, h * 0.3], [w - 8, h - 8]]); fillOl(g, vGrad(g, 0, h, [[0, '#ef4444'], [1, '#b91c1c']]), 6);
+  circle(g, w / 2, h * 0.62, h * 0.34); fillOl(g, vGrad(g, 0, h, [[0, '#fde68a'], [1, '#f59e0b']]), 6);
+  circle(g, w / 2, h * 0.62, h * 0.1); fillOl(g, '#4b5378', 4);
+};

@@ -36,7 +36,7 @@ export function transitionEndX(geom: PanelGeometry): number | undefined {
   return hit ? Math.min(hit.x, m.x1) : m.x1;
 }
 
-interface Pad { x0: number; x1: number; y: number; mat: Img; base: Img; arrows: Img[]; age: number; fired: boolean }
+interface Pad { x0: number; x1: number; y: number; mat: Img; base: Img; arrows: Img[]; age: number; fired: boolean; cannon?: { ang: number; mx: number; my: number } }
 
 export class TransitionArt {
   private objs: Phaser.GameObjects.GameObject[] = [];
@@ -116,6 +116,7 @@ export class TransitionArt {
 
     // bounce pad (trampoline sunk into the track) + arrows along the launch direction
     for (const p of geom.stunts.pads.filter((q) => q.segment === mi)) {
+      if (geom.style === 'cannon') { this.addCannon(p); arc((p.x0 + p.x1) / 2, p.y - 0.9 * u, p.vx ?? STUNT_GEOM.cruise * STUNT_GEOM.cannonVx, -p.vy); continue; }
       const w = p.x1 - p.x0 + 40, xm = (p.x0 + p.x1) / 2, dome = A.padDomePx;
       const base = s.add.image(xm, p.y, stuntTexture(s, K.feat.padBase)).setOrigin(0.5, 0).setDepth(BACK_DEPTH).setDisplaySize(w, 80 * (w / 192));
       const mat = s.add.image(xm, p.y, stuntTexture(s, K.feat.padMat)).setOrigin(0.5, 1).setDepth(BACK_DEPTH + 1).setDisplaySize(w - 6, dome);
@@ -127,6 +128,17 @@ export class TransitionArt {
     }
   }
 
+  /** Cannon on the low side: the car rolls in at the pad start; the barrel points along the launch and recoils with a puff. */
+  private addCannon(p: { x0: number; x1: number; y: number; vy: number; vx?: number }): void {
+    const s = this.scene, xm = (p.x0 + p.x1) / 2;
+    const ang = -Math.atan2(p.vy, p.vx ?? STUNT_GEOM.cruise * STUNT_GEOM.cannonVx);
+    const base = s.add.image(xm, p.y + 6, stuntTexture(s, K.trans.cannonBase)).setOrigin(0.5, 1).setDepth(BACK_DEPTH + 1);
+    const barrel = s.add.image(xm, p.y - 62, stuntTexture(s, K.trans.cannonBarrel)).setOrigin(0.3, 0.5).setRotation(ang).setDepth(BACK_DEPTH + 2);
+    const mx = xm + Math.cos(ang) * 150, my = p.y - 62 + Math.sin(ang) * 150;
+    this.imgs.push(base, barrel);
+    this.pads.push({ x0: p.x0, x1: p.x1, y: p.y, mat: barrel, base, arrows: [], age: 9, fired: false, cannon: { ang, mx, my } });
+  }
+
   /** Every run sample: the bounce pad boings when the car reaches it. */
   carAt(s: PathSample): void {
     if (s.t < this.lastT - 1e-6) for (const p of this.pads) p.fired = false;
@@ -134,6 +146,11 @@ export class TransitionArt {
     for (const p of this.pads) {
       if (!p.fired && s.x >= p.x0 && s.x <= p.x1 + 200) {
         p.fired = true; p.age = 0;
+        if (p.cannon) {
+          const { mx, my } = p.cannon;
+          this.fx.burst('dust', mx, my, 14); this.fx.burst('sparkle', mx, my, 16);
+          continue;
+        }
         this.fx.burst('sparkle', (p.x0 + p.x1) / 2, p.y - STUNT_ART.padDomePx, 12); this.fx.burst('dust', (p.x0 + p.x1) / 2, p.y - 4, 6);
       }
     }
@@ -144,6 +161,11 @@ export class TransitionArt {
     flutterFlags(this.flags, performance.now() / 1000);
     for (const p of this.pads) {
       p.age += dt;
+      if (p.cannon) {
+        const k = p.age < 0.4 ? 1 + 0.18 * Math.exp(-9 * p.age) * Math.cos(26 * p.age) : 1;
+        p.mat.setScale(k, 1 / Math.sqrt(k));
+        continue;
+      }
       const t = p.age, w = p.x1 - p.x0 + 40, dome = STUNT_ART.padDomePx;
       const sy = t < STUNT_ART.padSquashSec ? (t < 0.07 ? 1 - 0.7 * (t / 0.07) : 1 - 0.3 * Math.exp(-6 * (t - 0.07)) * Math.cos(20 * (t - 0.07))) : 1;
       p.mat.setScale((w - 6) / p.mat.width * (1 + (1 - sy) * 0.12), (dome / p.mat.height) * sy);

@@ -78,6 +78,8 @@ const badge = {
 const trans = {
   chevron: add('trans', 'chevron', 'shape', 96, 64, 'big yellow speed chevron arrow pointing right, glossy', P.drawTransChevron),
   boostMat: add('trans', 'boostMat', 'shape', 192, 40, 'bright lime green speed booster strip lying on a toy race track with dark chevrons', P.drawBoostMat),
+  cannonBarrel: add('trans', 'cannonBarrel', 'shape', 200, 90, 'toy circus cannon barrel pointing right, steel blue with yellow bands and an orange muzzle ring', P.drawCannonBarrel),
+  cannonBase: add('trans', 'cannonBase', 'shape', 130, 90, 'red wooden cannon carriage with one big yellow wheel, side view', P.drawCannonBase),
   hazard: add('trans', 'hazard', 'tile', 64, 32, 'yellow and black diagonal hazard stripes', P.drawHazard),
 };
 const fx = {

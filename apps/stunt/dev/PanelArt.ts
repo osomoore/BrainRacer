@@ -17,7 +17,7 @@ import { frameAim, frameFollow, paneZoom } from '../logic/camera';
 import { panelGeometry } from '../logic/geometry';
 import { planRun } from '../logic/run';
 
-const STYLES: StyleId[] = ['curve', 'jump', 'booster', 'bouncer'];
+const STYLES: StyleId[] = ['jump', 'booster', 'bouncer', 'cannon'];
 const THEMES: ThemeId[] = ['toyroom', 'desert', 'snowpeak', 'beach', 'night'];
 const ALL: FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
 /** Presets cycled with F (any comma list also works in the URL: feature=water,mud,bumps,kicker). */

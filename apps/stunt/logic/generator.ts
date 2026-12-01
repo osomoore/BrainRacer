@@ -57,16 +57,12 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-/** Transition style from the height change. */
+/** Transition style from the height change: every math transition is a jumped gap (cannon for the big climbs). */
 export function pickStyle(d: number, rng: Rng): StyleId {
   const g = STUNT_GEN;
-  if (Math.abs(d) <= g.curveMaxDelta) return 'curve';
-  if (d < 0) return 'jump';
-  const w = d >= g.favourDelta ? g.upWeightsBig : g.upWeights;
-  const ids: StyleId[] = ['jump', 'booster'];
-  const ws: number[] = [w.jump, w.booster];
-  if (d <= g.bouncerMaxDelta) { ids.push('bouncer'); ws.push(w.bouncer); }
-  return rng.weighted(ids, ws);
+  if (d <= g.curveMaxDelta) return 'jump';
+  if (d >= g.cannonMinDelta) return rng.weighted<StyleId>(['cannon'], [1]);
+  return rng.weighted<StyleId>(['booster', 'bouncer'], [g.upWeights.booster, g.upWeights.bouncer]);
 }
 
 /** Keep a seeded panel if it fits. Try compact alternatives using the same landing planner as play. */
@@ -87,9 +83,9 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
     const problem = result === eq.result ? panel.problem
       : PROBLEM_KINDS[panel.problem.ask].make({ start: eq.start, op, operand, result }, spec, new Rng(panel.seed));
     const style = result === eq.result ? panel.style : pickStyle(d, new Rng(panel.seed));
-    // The bouncer's planned landing uses less horizontal room on a big climb.
+    // Compact gap-jump alternatives on a climb (the cannon and the bouncer plan the shortest landings).
     const styles: StyleId[] = d > STUNT_GEN.curveMaxDelta
-      ? (result === eq.result ? [style, 'bouncer', 'jump', 'booster'] : ['bouncer', style, 'jump', 'booster'])
+      ? [style, 'cannon', 'bouncer', 'jump', 'booster']
       : [style];
     return [...new Set(styles)].map((s) => ({ ...panel, problem, style: s }));
   });

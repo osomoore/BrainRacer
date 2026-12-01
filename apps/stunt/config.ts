@@ -89,8 +89,8 @@ export const STUNT_GEOM = {
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
-  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
-  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
+  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0, booster: 0, bouncer: 0, cannon: 0 } as Readonly<Record<StyleId, number>>,
+  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0, booster: 0, bouncer: 0, cannon: 0 } as Readonly<Record<StyleId, number>>,
   rampEase: 0.12,
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
   jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
@@ -115,6 +115,9 @@ export const STUNT_GEOM = {
   boostLandSlope: 0.5, boostFly: 140, boostLandLen: 130, boostSpeedFactor: 1.35,
   /** Bouncer: lead flat, apex above the landing point (units), pad launch vx as a fraction of cruise, landing ramp rise (units). */
   bouncerLead: 50, bouncerApexUnits: 1.3, bouncerVx: 0.7, bouncerLandUnits: 0.4,
+  /** Cannon (big climbs): lead flat before the cannon, apex above the landing point (units), muzzle vx as a fraction of cruise,
+   *  landing ramp rise (units), cannon length (px, the car rolls in over it). */
+  cannonLead: 60, cannonApexUnits: 2.0, cannonVx: 0.72, cannonLandUnits: 0.4, cannonLen: 150,
   /** Ground under a non-pit flight follows the arc this far (px) below it for the last `approachLen` px before touchdown. */
   approachLen: 70, approachRise: 14, approachDrop: 8,
   /** Car wheel offset (fraction of half length) used for contact; pitch levelling before landing (s). */
@@ -342,14 +345,11 @@ export const STUNT_DEBUG = {
 
 /** Track generator (logic/generator.ts): transition-style choice from the height change d = result - start. */
 export const STUNT_GEN = {
-  /** |d| at or below this: gentle 'curve' ramp. */
+  /** |d| at or below this (and every drop): a plain gap 'jump'. */
   curveMaxDelta: 2,
-  /** Going up (d > curveMaxDelta): 'bouncer' only for d <= bouncerMaxDelta; from favourDelta up favour jump/booster. */
-  bouncerMaxDelta: 8,
-  favourDelta: 6,
-  /** Weights going up: small d (< favourDelta) and large d (>= favourDelta). Bouncer weight is ignored above bouncerMaxDelta. */
-  upWeights: { jump: 3, booster: 3, bouncer: 3 },
-  upWeightsBig: { jump: 4, booster: 4, bouncer: 1 },
+  /** Going up past curveMaxDelta: medium climbs use a bounce pad or a booster strip; from cannonMinDelta up the cannon fires the car. */
+  cannonMinDelta: 6,
+  upWeights: { booster: 1, bouncer: 1 },
 } as const;
 
 // --- S3 garage ---------------------------------------------------------------------------------

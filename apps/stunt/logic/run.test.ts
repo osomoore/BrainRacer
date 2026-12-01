@@ -82,7 +82,7 @@ describe('run sim: one leg', () => {
   });
 
   it('wrong openings on either side of the answer still cause a wall hit', () => {
-    for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+    for (const style of ['curve', 'jump', 'booster', 'bouncer', 'cannon'] as StyleId[]) {
       const p = mkPanel(1, 6, 9, style, ['kicker', 'snow']);
       const geom = panelGeometry(p, 3, { ...at });
       for (const opening of [4, 15]) {
@@ -118,7 +118,7 @@ describe('run sim: one leg', () => {
   });
 
   it('wrong operands: the car rides the player\'s ramp and still reaches the wall at its arrival height', () => {
-    for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+    for (const style of ['curve', 'jump', 'booster', 'bouncer', 'cannon'] as StyleId[]) {
       const p = mkPanel(1, 8, 12, style, ['kicker', 'snow'], 1, 'operand');
       for (const d of [-7, -1, 1, 4, 8, 12]) {
         const geom = panelGeometry(p, d, at);
@@ -134,7 +134,7 @@ describe('run sim: one leg', () => {
 });
 
 describe('big drops and climbs: no ground penetration (−9..+9)', () => {
-  for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
+  for (const style of ['curve', 'jump', 'booster', 'bouncer', 'cannon'] as StyleId[]) {
     it(`${style}: every sample stays on or above the ground, wheels never dug in on landing`, () => {
       for (let d = -9; d <= 9; d++) {
         const s = d >= 0 ? 4 : 14;
