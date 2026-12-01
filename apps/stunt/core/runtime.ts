@@ -43,6 +43,8 @@ export interface PanelView {
   labelAnchors?(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number } };
   /** Every run sample (landing confetti/dust, speed streaks in the air). Optional. */
   carAt?(sample: PathSample): void;
+  /** Only the active panel shows its numbers (gate values, operation arrow); the others fade out. Default: active. Optional. */
+  setActive?(active: boolean): void;
   update(dt: number): void;
   destroy(): void;
 }

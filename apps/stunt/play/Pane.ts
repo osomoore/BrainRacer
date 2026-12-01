@@ -359,6 +359,7 @@ export class Pane {
     const view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
     this.views[i] = view;
     if (i === panels.length - 1) this.banner = buildFinishBanner(this.scene, this.bannerX(geom), geom.groundY - geom.segments[geom.segments.length - 1].h1 * geom.unitPx);
+    view.setActive?.(false);
     this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
       ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment, panel.theme) }] : []));
     const p = panel.problem, ans = answerFor(flow, i);
@@ -478,6 +479,7 @@ export class Pane {
     if (!flow || !view || !this.geom) return;
     const k = flow.index;
     const panel = currentPanel(flow);
+    this.syncActive(k);
     if (panel.problem.ask !== 'result') {
       this.geoms[k] = panelGeometry(panel, liveRampDelta(flow), this.placement(this.geom.originX));
       view.setGeometry(this.geoms[k]);
@@ -540,6 +542,11 @@ export class Pane {
     this.stopEngine = this.o.audio.loop('engine', { volume: 0.5 });
   }
 
+  /** Only the panel being played shows its numbers and arrow; every other panel's numbers fade out. */
+  private syncActive(k: number): void {
+    this.views.forEach((v, i) => v?.setActive?.(i === k));
+  }
+
   /** Destroy a panel view and its feature views. */
   private dropView(view: PanelView | undefined): void {
     if (!view) return;
@@ -581,6 +588,7 @@ export class Pane {
     if (li !== this.legI) {
       this.legI = li; this.lastFed = -1; this.lastLand = -1;
       this.keepPanels(leg.index);
+      this.syncActive(leg.index);
       if (this.replaying) this.showReplayEquation(leg.index);
     }
     const plan = leg.plan;
