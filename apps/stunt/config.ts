@@ -67,15 +67,15 @@ export const STUNT_GEOM = {
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 360, snow: 305, water: 640, mud: 640, dip: 235, bounce: 760, wire: 760 },
+  featureLen: { loop: 460, snow: 305, water: 640, mud: 640, dip: 235, bounce: 760, wire: 600 },
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
-  loopRadius: 150,
+  loopRadius: 200,
   loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
   hillUnits: 0.75,
   dipUnits: 0.27,
   /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
-  hillKick: 110, launchLead: 20, launchTail: 100,
+  hillKick: 110, launchLead: 20, launchTail: 60,
   /** Mogul height (units), ramp length, launch speed and space between the two hops. */
   bumpUnits: 0.7, bumpKick: 120, bumpSpeed: 1170, bumpGap: 20, bumpLandFrac: 0.6,
   kickLen: 140, kickUnits: 0.75,
@@ -84,15 +84,15 @@ export const STUNT_GEOM = {
   /** Gap jump: kicker (px long, units high) and exact lip speed (px/s). */
   gapKicker: 155, gapKickerUnits: 0.75, gapSpeed: 1430,
   /** Flip ramp: curved kicker length (px) and height (units), exact lip speed (px/s), extra launch angle (rad). One backflip. */
-  flipKick: 190, flipUnits: 0.75, flipSpeed: 1600, flipPop: 0.3,
+  flipKick: 130, flipUnits: 0.75, flipSpeed: 1750, flipPop: 0.24,
   /** Wire: flat lead to the posts (px), dip depth and post height (units). */
-  wireLead: 60, wireDepthUnits: 0.7, wirePostUnits: 1.3,
+  wireLead: 40, wireDepthUnits: 0.7, wirePostUnits: 1.3,
   /** Loop: speed at the top as a fraction of the entry speed (the car slows going up, speeds up coming down). */
   loopTopFrac: 0.5,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
-  padAt: 0.12, padLen: 140, padVy: 1250, padVx: 0.62, trickPadVx: 710,
+  padAt: 0.12, padLen: 140, padVy: 1650, padVx: 0.62, trickPadVx: 760, bounceLead: 50, padLandUnits: 0.6,
   /** Hoops: ramp and flight through the hoops at a fixed lip speed. */
-  hoopKicker: 125, hoopKickerUnits: 0.75, hoopSpeed: 1500,
+  hoopKicker: 125, hoopKickerUnits: 0.75, hoopSpeed: 1750, hoopPop: 0.22,
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
@@ -113,7 +113,7 @@ export const STUNT_GEOM = {
   /** Minimum visible flight for a launching trick, measured from its takeoff (px and seconds). */
   trickMinAirPx: 65, trickMinAirSec: 0.35,
   /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
-  hillPop: 0.22, hillSpeed: 1330, kickPop: 0.18, kickSpeed: 1510,
+  hillPop: 0.22, hillSpeed: 1750, kickPop: 0.18, kickSpeed: 1510,
   /** Live (operator/operand) ramps: bigger |delta| than this falls back to a steep curve in the fixed length. */
   liveDeltaCap: 9,
   /** Booster: lead flat, boost strip, ramp length (fixed part + per unit, px), crest this far below the ledge (units), extra launch

@@ -195,13 +195,33 @@ function loop(): FeatureGeom {
   };
 }
 
+/**
+ * Bounce pad: the pad springs the car up at (trickPadVx, -padVy) from its first x; the ground after the pad is shaped
+ * from that flight exactly like a planned launch (approach under the arc, then a touchdown ramp easing to flat), so a
+ * big bounce lands tangent, not as a hard slam.
+ */
 function bounce(): FeatureGeom {
-  const length = G.featureLen.bounce;
+  const lead = G.bounceLead, tail = G.launchTail;
+  const plan = (p0: number, baseY: number, unitPx: number) => {
+    const vx = G.trickPadVx, vy = -G.padVy, landH = G.padLandUnits * unitPx;
+    const tL = (-vy + Math.sqrt(vy * vy - 2 * G.gravity * landH)) / G.gravity; // arc back down to landH above the base
+    const landX = p0 + vx * tL, landY = baseY - landH;
+    const slope = (vy + G.gravity * tL) / vx;
+    const Lr = (2 * landH) / Math.max(0.2, slope);
+    const ramp: Pt[] = [];
+    for (let i = 0; i <= 16; i++) { const u = i / 16; ramp.push({ x: landX + Lr * u, y: landY + landH * (2 * u - u * u) }); }
+    return { pts: [...approachPts(p0, baseY, vx, vy, landX), ...ramp], endX: landX + Lr };
+  };
+  const length = Math.ceil(lead + (plan(0, 0, STUNT.unitPx).endX) + tail);
   return {
     length,
-    shape(x0, baseY) {
-      const p0 = x0 + length * G.padAt;
-      return { pts: flatPts(x0, length, baseY), gaps: [], pad: { x0: p0, x1: p0 + G.padLen, vy: G.padVy, vx: G.trickPadVx } };
+    shape(x0, baseY, unitPx = STUNT.unitPx) {
+      const p0 = x0 + lead;
+      const { pts } = plan(p0, baseY, unitPx);
+      return {
+        pts: [{ x: x0, y: baseY }, { x: p0, y: baseY }, ...pts, { x: x0 + length, y: baseY }], gaps: [],
+        pad: { x0: p0, x1: p0 + G.padLen * 0.3, vy: G.padVy, vx: G.trickPadVx },
+      };
     },
   };
 }
@@ -228,7 +248,7 @@ function wire(): FeatureGeom {
 
 export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   loop: loop(),
-  hoops: launchFeature(G.hoopKicker, G.hoopKickerUnits, G.hoopSpeed, 0.8, false, 0, (l, _baseY, unitPx) => {
+  hoops: launchFeature(G.hoopKicker, G.hoopKickerUnits, G.hoopSpeed, 0.8, false, G.hoopPop, (l, _baseY, unitPx) => {
     // Hoops on the exact flight, a car-height above the wheel line.
     const vx = l.speed * Math.cos(l.theta), vy = -l.speed * Math.sin(l.theta);
     return { hoops: [0.3, 0.62].map((f) => {

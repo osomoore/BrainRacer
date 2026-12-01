@@ -78,7 +78,8 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
 
   // A track never repeats a trick (unless the pool is used up).
   const fresh = featureOrder.filter((feature) => !used.has(feature));
-  const tricks = fresh.length > 0 ? fresh : featureOrder;
+  // Tricks that fit are searched fresh ones first; a repeat is the last resort when nothing unused fits the pane.
+  const tricks = [...fresh, ...featureOrder.filter((feature) => used.has(feature))];
 
   const layouts = alternatives.flatMap(({ op, operand, result }) => {
     const d = result - eq.start;
@@ -103,10 +104,26 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
   return { ...panel, features: [shortest] };
 }
 
+/**
+ * Deterministic for (seed, level, tricks). A live-ramp panel with a long fixed jump can leave room for only the shortest
+ * tricks, so a walk where no unused trick fits is re-drawn with the next derived stream (the first clean walk wins).
+ */
 export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: number }): Track {
+  let track = buildTrack(seed, level, opts, 0);
+  for (let attempt = 1; attempt < 24 && hasRepeat(track); attempt++) track = buildTrack(seed, level, opts, attempt);
+  return track;
+}
+
+function hasRepeat(track: Track): boolean {
+  if (track.tricks !== 1) return false;
+  const tricks = track.panels.map((p) => p.features[0]);
+  return new Set(tricks).size < tricks.length;
+}
+
+function buildTrack(seed: number, level: LevelId, opts: { tricks?: number } | undefined, attempt: number): Track {
   const spec = STUNT_LEVELS[level];
   const tricks = Math.max(1, Math.min(opts?.tricks ?? spec.tricks, spec.featurePool.length));
-  const rng = new Rng(((seed >>> 0) ^ Math.imul(LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1) ^ Math.imul(tricks, 0x85ebca6b)) >>> 0);
+  const rng = new Rng(((seed >>> 0) ^ Math.imul(LEVEL_IDS.indexOf(level) + 1, 0x9e3779b1) ^ Math.imul(tricks, 0x85ebca6b) ^ Math.imul(attempt, 0xc2b2ae35)) >>> 0);
   const can = feasibility(spec, spec.panels);
   const starts: number[] = [];
   for (let h = spec.minHeight; h <= spec.maxHeight; h++) if (can[spec.panels][h]) starts.push(h);
