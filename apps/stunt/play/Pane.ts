@@ -29,7 +29,9 @@ import { SillyPlayback } from './silly';
 import { SillyDriver } from '../logic/silly';
 
 export interface PaneRect { x: number; y: number; w: number; h: number }
-export interface PaneOptions { index: number; rect: PaneRect; device: DeviceId; profileId: string; name: string; level?: LevelId; seed?: number; audio: WorkshopAudio }
+export interface PaneOptions { index: number; rect: PaneRect; device: DeviceId; profileId: string; name: string; level?: LevelId; seed?: number; audio: WorkshopAudio;
+  /** The hub's Players button: back to the 1/2-player join screen. */
+  onPlayers?: () => void }
 
 type Mode = 'pick' | 'aim' | 'run' | 'busy' | 'done';
 
@@ -237,10 +239,14 @@ export class Pane {
     const debug = add(new Button(this.scene, { x: this.hudX + inset + dw / 2, y: this.hudY + h - inset - dh / 2,
       w: dw, h: dh, label: debugLabel(), fontSize: font, onClick: runDebug }));
     items.push({ button: debug, row: row + 1, col: 0, run: runDebug });
+    const runPlayers = (): void => this.o.onPlayers?.();
+    const players = add(new Button(this.scene, { x: cx, y: this.hudY + h - inset - dh / 2,
+      w: dw, h: dh, label: 'Players', fontSize: font, onClick: runPlayers }));
+    items.push({ button: players, row: row + 1, col: 1, run: runPlayers });
     const runSettings = (): void => this.openSettings();
     const settingsBtn = add(new Button(this.scene, { x: this.hudX + w - inset - dw / 2, y: this.hudY + h - inset - dh / 2,
       w: dw, h: dh, label: 'Settings', fontSize: font, onClick: runSettings }));
-    items.push({ button: settingsBtn, row: row + 1, col: 1, run: runSettings });
+    items.push({ button: settingsBtn, row: row + 1, col: 2, run: runSettings });
     this.unsubscribeDebugButton = subscribeDebug(() => debug.setLabel(debugLabel()));
     this.hubItems = items;
     this.pickCursor = Math.max(0, ALL_LEVEL_IDS.indexOf(this.save.level));

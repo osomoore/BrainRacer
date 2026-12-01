@@ -42,6 +42,7 @@ export class StuntScene extends Phaser.Scene {
       this.panes.push(new Pane(this, {
         index, rect: { x: index * w, y: 0, w, h: STUNT.height }, device: p.device,
         profileId: p.profile.id, name: p.profile.name, level: data?.level, seed: data?.seed, audio: audio!,
+        onPlayers: () => this.toTitle(),
       }));
     });
     if (n === 2) {
