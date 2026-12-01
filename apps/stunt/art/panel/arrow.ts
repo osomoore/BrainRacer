@@ -91,12 +91,17 @@ export class ArrowArt {
     if (!shown) return;
     const sgn = this.dir === '+' ? -1 : 1, raw = Math.abs(this.yTo - this.yFrom);
     // The body keeps room for the numeral even for one unit; larger operands keep length = operand.
+    // The label is as big as the gate-bar values, so the body grows to contain it (width and minimum length).
+    const pad = A.arrow.labelPad;
+    const textW = this.text.width * this.textScale + 2 * pad, textH = this.text.height * this.textScale + 2 * pad;
+    const shaftW = Math.max(A.arrow.shaftW, textW), shaftMin = Math.max(A.arrow.shaftMin, textH);
     const headFull = Math.min(A.arrow.headH, Math.max(A.arrow.headMin, raw * 0.45));
-    const total = Math.max(raw, A.arrow.shaftMin + headFull), len = total * this.p, headH = Math.min(headFull, len);
-    const headW = headH * A.arrow.headW / A.arrow.headH, shaftLen = Math.max(0, len - headH);
+    const total = Math.max(raw, shaftMin + headFull), len = total * this.p, headH = Math.min(headFull, len);
+    const headW = Math.max(headH * A.arrow.headW / A.arrow.headH, shaftW * A.arrow.headW / A.arrow.shaftW);
+    const shaftLen = Math.max(0, len - headH);
     this.head.setDisplaySize(headW, headH).setPosition(this.x, this.yFrom + sgn * len);
-    this.shaft.setVisible(shown && shaftLen > 1).setSize(A.arrow.shaftW, Math.max(2, shaftLen));
-    this.text.setScale(this.textScale).setPosition(this.x, this.yFrom + sgn * (shaftLen > A.arrow.shaftMin * 0.7 ? shaftLen / 2 : len / 2)).setVisible(shown && this.p > 0.5);
+    this.shaft.setVisible(shown && shaftLen > 1).setSize(shaftW, Math.max(2, shaftLen));
+    this.text.setScale(this.textScale).setPosition(this.x, this.yFrom + sgn * (shaftLen > shaftMin * 0.7 ? shaftLen / 2 : len / 2)).setVisible(shown && this.p > 0.5);
   }
 
   destroy(): void { this.shaft.destroy(); this.head.destroy(); this.text.destroy(); }

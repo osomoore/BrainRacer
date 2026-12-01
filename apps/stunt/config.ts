@@ -231,7 +231,7 @@ export const STUNT_ART = {
   /** Extra wall height above maxHeight + opening (units). */
   wallTopPadUnits: 3.1,
   /** Operation arrow (Q2): shaft width, head size (px) and colours (plus / minus). */
-  arrow: { shaftW: 250, headW: 400, headH: 230, shaftMin: 140, headMin: 100, plus: '#40c057', minus: '#ff8a3d' },
+  arrow: { shaftW: 250, headW: 400, headH: 230, shaftMin: 140, headMin: 100, labelPad: 24, plus: '#40c057', minus: '#ff8a3d' },
   /** Fade (s) of the numbers of panels that are not the active one. */
   numberFadeSec: 0.25,
   /** Wall wobble when hit. */
