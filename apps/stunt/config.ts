@@ -186,7 +186,7 @@ export const STUNT_ART = {
   /** Enlarge the glyphs without increasing the text texture resolution or scaling the plate padding. */
   labelTextScale: 2,
   /** Plate padding, pointer height and gaps in px. Car clearance is measured from the wheel path in height units. */
-  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, carClearUnits: 1.55, pulseScale: 0.07, endLiftUnits: 2.5, blinkSec: 0.5, blinkHz: 6 },
+  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, barUnits: 2, carClearUnits: 1.55, pulseScale: 0.07, blinkSec: 0.5, blinkHz: 6 },
   /** Faint height lines (one per integer height): thickness (px), alpha, every N-th one stronger. */
   heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
   /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
@@ -219,7 +219,11 @@ export const STUNT_ART = {
   /** Gate frame bars (world px thick), thin: the gap between them is exactly the opening. */
   gateBarPx: 12,
   /** Extra wall height above maxHeight + opening (units). */
-  wallTopPadUnits: 0.9,
+  wallTopPadUnits: 3.1,
+  /** Operation arrow (Q2): shaft width, head size (px) and colours (plus / minus). */
+  arrow: { shaftW: 250, headW: 400, headH: 230, plus: '#40c057', minus: '#ff8a3d' },
+  /** Fade (s) of the numbers of panels that are not the active one. */
+  numberFadeSec: 0.25,
   /** Wall wobble when hit. */
   wobbleSec: 0.55,
   wobbleAmpPx: 16,
