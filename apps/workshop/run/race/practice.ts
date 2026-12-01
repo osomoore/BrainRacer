@@ -9,6 +9,7 @@ import type { PracticeBeat } from '../common/practicePlan';
 import { P } from '../common/props';
 import { Cable, SideStage, type SideOpts } from '../common/side';
 import { slopeProfile } from '../common/terrain';
+import playRaceFunRun from './funRun';
 
 const T = WS_RUN.practice;
 const START = 330;
@@ -285,4 +286,7 @@ const extra = scene(async (s, { part, passed }) => {
 
 export const racePracticeScenes = { wheels, engine, gears, springs, bumpers, paint, body, shape, size, extra };
 
-export default racePlayer('practice', (ctx) => playPractice(ctx, racePracticeScenes));
+export default racePlayer('practice', (ctx) =>
+  ctx.stage.requirements.some((requirement) => requirement.facet === 'practice.funRun')
+    ? playRaceFunRun(ctx)
+    : playPractice(ctx, racePracticeScenes));

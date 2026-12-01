@@ -4,6 +4,7 @@ import { circ, ell, fl, line, ol, prop, rr, spec } from '../common/draw';
 import { playPractice } from '../common/practice';
 import type { PracticeBeat } from '../common/practicePlan';
 import { P } from '../common/props';
+import playFunRun from './funRun';
 import { Act, Bird, Critter, Friend, backdrop, fernKey, fruitKey, grassKey } from './kit';
 import type { PalName } from './kit';
 import type { ScenarioPlayer, StageContext } from '../types';
@@ -367,5 +368,7 @@ export const dinoPracticeScenes = { color, head, teeth, claws, legs, move, tail,
 export default {
   workshop: 'dino',
   scenario: 'practice',
-  play: (ctx) => playPractice(ctx, dinoPracticeScenes),
+  play: (ctx) => ctx.stage.requirements.some((r) => r.facet === 'practice.funRun')
+    ? playFunRun(ctx)
+    : playPractice(ctx, dinoPracticeScenes),
 } satisfies ScenarioPlayer;
