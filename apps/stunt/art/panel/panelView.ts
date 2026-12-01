@@ -361,9 +361,8 @@ class PanelViewImpl implements PanelView {
   }
 
   /** Board positions of the start and end numbers (world coords) for the result copies; also starts the blink. */
-  labelAnchors(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number } } {
-    this.blinkT = A.plate.blinkSec;
-    return { start: this.startPlate.anchor(), end: this.endPlate.anchor() };
+  labelAnchors(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number }; op?: { x: number; y: number; px: number } } {
+    return { start: this.startPlate.anchor(), end: this.endPlate.anchor(), op: this.arrow?.anchor() ?? undefined };
   }
 
   hitWall(x: number, y: number): void {

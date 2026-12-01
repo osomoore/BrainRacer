@@ -3,7 +3,7 @@
  *  - top: stars + panel progress (left), menu (right);
  *  - bottom: the full equation strip ("6 + 11 = ?", the unknown in a yellow box that shows the live answer), always
  *    visible; after a run it turns green (pulse) or red (shake) in place (`result`), plain again on `intro`;
- *  - above the strip, bottom-left: GO and Run All;
+ *  - bottom-left: GO and Run All (low, drawn over the strip);
  *  - under the gate: one big +1 / −1 pair (or + / − for operator panels), kept aligned below the exit wall
  *    as the camera pans (`placeUnderGate`). Holding +1 / −1 repeats (touch here, keys/pads in the pane).
  * Every control works by tap and by pad/keys (up/down changes the number, A/Space = GO).
@@ -17,6 +17,11 @@ import { actionBadge } from './badges';
 import { STUNT_HUD } from '../config';
 import type { Answer, EntryAction, NumberEntry, Op, Panel } from '../core/types';
 import { equationParts } from '../play/flow';
+
+/** Where an on-course value is now, in pane-local screen px (`px` = its glyph size on screen). */
+export interface ResultPoint { x: number; y: number; px: number }
+/** The on-course values at the moment a run is tested (start in the entry bar, operation arrow, end in the exit bar). */
+export interface ResultFrom { start?: ResultPoint; op?: ResultPoint; end?: ResultPoint }
 
 export interface AnswerHudHandlers {
   /** +1 / −1 tapped (one step; holding repeats through `touchHeld`). */
@@ -44,6 +49,10 @@ export class AnswerHud {
   /** The bottom equation strip: backing + tokens (+ the pass/fail mark). */
   private readonly eqC: Phaser.GameObjects.Container;
   private readonly mark: Phaser.GameObjects.Text;
+  private readonly cross: Phaser.GameObjects.Image;
+  private copies: Phaser.GameObjects.Text[] = [];
+  private resultTweens: Phaser.Tweens.Tween[] = [];
+  private unknownW: number = STUNT_HUD.eqBoxW;
   private columns: Column[] = [];
   private ops: { op: Op; button: Button }[] = [];
   private readonly go: Button;
@@ -75,22 +84,24 @@ export class AnswerHud {
     this.eqC = scene.add.container(w / 2, h - S.h / 2);
     this.unknownBox = scene.add.image(0, 0, boxTexture(scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
     this.eqC.add(this.unknownBox);
+    this.cross = scene.add.image(0, 0, crossTexture(scene, STUNT_HUD.eqBoxW + 40, STUNT_HUD.eqBoxH + 24)).setVisible(false);
     for (let i = 0; i < 5; i++) {
       const t = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont, color: 0xffffff, stroke: 10 });
       this.eq.push(t);
       this.eqC.add(t);
     }
     this.mark = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont * 1.2, color: 0xffffff, stroke: 12 }).setVisible(false);
+    this.eqC.add(this.cross);
     this.eqC.add(this.mark);
     this.root.add([back, this.eqC, this.stars, this.progress, menu]);
-    this.gate = scene.add.container(0, h - STUNT_HUD.strip.h - this.L.bandH / 2);
+    this.gate = scene.add.container(0, h - this.L.bandH / 2);
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
       color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
     this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
       color: STUNT_HUD.runAllColor, badge: actionBadge(device, 'topFace'),
       onClick: () => handlers.onRunAll() }).setVisible(false);
     const { inset, left, gap } = STUNT_HUD.launchRow;
-    const bottomY = h - STUNT_HUD.strip.h - this.L.goH / 2 - inset;
+    const bottomY = h - this.L.goH / 2 - inset;
     this.go.setPosition(left + this.L.goW / 2, bottomY);
     this.runAll.setPosition(this.go.x + this.L.goW + gap, bottomY);
     this.root.add([this.gate, this.go, this.runAll]);
@@ -188,7 +199,7 @@ export class AnswerHud {
     let x = -total / 2;
     this.eq.forEach((t, i) => {
       t.setPosition(x + widths[i] / 2, 0).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff');
-      if (i === unknownAt) this.unknownBox.setPosition(x + widths[i] / 2, 0);
+      if (i === unknownAt) { this.unknownBox.setPosition(x + widths[i] / 2, 0); this.cross.setPosition(x + widths[i] / 2, 0); this.unknownW = widths[i]; }
       x += widths[i] + gap;
     });
     this.mark.setPosition(total / 2 + 70, 0);
@@ -203,11 +214,18 @@ export class AnswerHud {
 
   private eqWidth = 600;
 
-  /** The strip's resting look: no tint, no mark, in place. */
+  /** The strip's resting look: no mark, no cross, all tokens in place. */
   private rest(): void {
+    this.busyUntil = 0;
     this.scene.tweens.killTweensOf(this.eqC);
+    for (const t of this.resultTweens) t.remove();
+    this.resultTweens = [];
+    this.copies.forEach((c) => c.destroy());
+    this.copies = [];
+    this.eq.forEach((t) => t.setAlpha(1));
     this.mark.setVisible(false);
-    this.unknownBox.setTint(0xffffff);
+    this.cross.setVisible(false);
+    this.unknownBox.setTexture(boxTexture(this.scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
     this.eqC.setX(this.w / 2).setAlpha(1).setScale(Math.min(1, (this.w - 40) / Math.max(1, this.eqWidth)));
   }
 
@@ -218,14 +236,81 @@ export class AnswerHud {
     this.scene.tweens.add({ targets: this.eqC, alpha: 1, duration: 260 });
   }
 
-  /** Run ended: the strip turns green with a check (pulse) or red with a cross (shake), in place. */
-  result(pass: boolean): void {
+  /**
+   * Run ended. With `from` (the on-course values): they shake, then copies fly down into the equation, then the strip
+   * turns green (pulse) or red (shake) and a wrong answer is crossed out (the unknown value; a pass marks nothing).
+   */
+  result(pass: boolean, from?: ResultFrom): void {
     this.rest();
-    this.mark.setText(pass ? '✓' : '✗').setColor(pass ? '#5bd16a' : '#ff5a5f').setVisible(true);
-    this.unknownBox.setTint(pass ? STUNT_HUD.passTint : STUNT_HUD.failTint);
+    const R = STUNT_HUD.result, src = from ? this.makeCopies(from) : [];
+    this.busyUntil = this.scene.time.now + (R.shakeSec + R.flySec + 4 * R.staggerSec + 0.5) * 1000;
+    if (!src.length) { this.settle(pass); return; }
+    const hidden = src.map((c) => c.slot);
+    hidden.forEach((i) => this.eq[i].setAlpha(0));
+    const end = (): void => { this.copies.forEach((c) => c.destroy()); this.copies = []; hidden.forEach((i) => this.eq[i].setAlpha(1)); this.settle(pass); };
+    const track = (t: Phaser.Tweens.Tween): Phaser.Tweens.Tween => { this.resultTweens.push(t); return t; };
+    const shake = track(this.scene.tweens.addCounter({ from: 0, to: 1, duration: R.shakeSec * 1000,
+      onUpdate: (tw) => { const k = 1 - tw.getValue()!; src.forEach((c, i) => c.t.setPosition(c.x0 + Math.sin(tw.getValue()! * R.shakeHz * Math.PI * 2 + i) * R.shakeAmpPx * k, c.y0)); },
+      onComplete: () => {
+        let left = src.length;
+        src.forEach((c, i) => {
+          const to = this.slotPos(c.slot);
+          track(this.scene.tweens.add({ targets: c.t, x: to.x, y: to.y, scale: to.scale, delay: i * R.staggerSec * 1000, duration: R.flySec * 1000, ease: 'Cubic.easeInOut',
+            onComplete: () => { c.t.destroy(); this.eq[c.slot].setAlpha(1); if (--left === 0) end(); } }));
+        });
+      } }));
+    void shake;
+  }
+
+  /** True while the last result animation (shake, fly, mark) is still playing. */
+  resultBusy(): boolean { return this.scene.time.now < this.busyUntil; }
+  private busyUntil = 0;
+
+  /** Strip look after the values arrived. */
+  private settle(pass: boolean): void {
+    this.unknownBox.setTexture(boxTexture(this.scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, pass ? STUNT_HUD.passTint : STUNT_HUD.failTint));
     const s0 = this.eqC.scale;
-    if (pass) this.scene.tweens.add({ targets: this.eqC, scale: s0 * 1.12, duration: 160, yoyo: true, repeat: 1 });
-    else this.scene.tweens.add({ targets: this.eqC, x: this.w / 2 + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
+    if (pass) {
+      this.mark.setText('✓').setColor('#5bd16a').setVisible(true);
+      this.scene.tweens.add({ targets: this.eqC, scale: s0 * 1.12, duration: 160, yoyo: true, repeat: 1 });
+      return;
+    }
+    // The wrong value (sum / difference, operand, or operator) gets a thick see-through X; the digits stay readable.
+    const w = this.unknownW + 40;
+    this.cross.setTexture(crossTexture(this.scene, w, STUNT_HUD.eqBoxH + 24)).setVisible(true).setScale(1.5).setAlpha(0);
+    this.scene.tweens.add({ targets: this.cross, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: this.eqC, x: this.w / 2 + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
+  }
+
+  /** Pane-local centre and scale of equation token `i` (for the flying copies). */
+  private slotPos(i: number): { x: number; y: number; scale: number } {
+    const k = this.eqC.scale;
+    return { x: this.eqC.x + this.eq[i].x * k, y: this.eqC.y + this.eq[i].y * k, scale: k };
+  }
+
+  /** Text copies of the on-course values, in the same size and font, at their course positions. */
+  private makeCopies(from: ResultFrom): { t: Phaser.GameObjects.Text; slot: number; x0: number; y0: number }[] {
+    const out: { t: Phaser.GameObjects.Text; slot: number; x0: number; y0: number }[] = [];
+    const base = STUNT_HUD.eqFont;
+    const clampP = (p: ResultPoint): ResultPoint => ({ ...p, x: Phaser.Math.Clamp(p.x, 40, this.w - 40), y: Phaser.Math.Clamp(p.y, 40, this.h - 40) });
+    const make = (slot: number, x: number, y: number, k: number): void => {
+      const t = makeText(this.scene, x, y, this.eq[slot].text, { size: base, color: 0xffffff, stroke: 10 }).setScale(k);
+      this.root.add(t); this.copies.push(t);
+      out.push({ t, slot, x0: x, y0: y });
+    };
+    const st = from.start && clampP(from.start), en = from.end && clampP(from.end);
+    if (st) make(0, st.x, st.y, st.px / base);
+    if (en) make(4, en.x, en.y, en.px / base);
+    const op = from.op ? clampP(from.op) : st && en ? { x: (st.x + en.x) / 2, y: (st.y + en.y) / 2, px: st.px } : undefined;
+    if (op) {
+      const k = op.px / base;
+      make(1, 0, op.y, k); make(2, 0, op.y, k);
+      const a = out[out.length - 2], b = out[out.length - 1];
+      const wa = a.t.width * k, wb = b.t.width * k, total = wa + op.px * 0.3 + wb;
+      a.x0 = op.x - total / 2 + wa / 2; b.x0 = op.x + total / 2 - wb / 2;
+      a.t.setX(a.x0); b.t.setX(b.x0);
+    }
+    return out;
   }
 
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }
@@ -255,11 +340,29 @@ export class AnswerHud {
 }
 
 function boxTexture(scene: Phaser.Scene, w: number, h: number, fill: number): string {
-  const key = `stunt_hudbox_${w}x${h}_${fill.toString(16)}`;
+  const key = `stunt_hudbox2_${w}x${h}_${fill.toString(16)}`;
   if (scene.textures.exists(key)) return key;
   const g = scene.make.graphics({}, false);
-  g.fillStyle(0x1b1b3a, 1).fillRoundedRect(0, 0, w, h, 22);
-  g.fillStyle(fill, 1).fillRoundedRect(6, 6, w - 12, h - 12, 18);
+  // White rim, dark border, light fill: the border always contrasts with the fill and with the dark strip behind.
+  g.fillStyle(0xffffff, 1).fillRoundedRect(0, 0, w, h, 24);
+  g.fillStyle(STUNT_HUD.boxBorder, 1).fillRoundedRect(4, 4, w - 8, h - 8, 20);
+  g.fillStyle(fill, 1).fillRoundedRect(11, 11, w - 22, h - 22, 14);
+  g.generateTexture(key, w, h);
+  g.destroy();
+  return key;
+}
+
+/** A thick, see-through red X (dark under-stroke) for a wrong value; baked once per size. */
+function crossTexture(scene: Phaser.Scene, w: number, h: number): string {
+  const key = `stunt_hudx_${w}x${h}`;
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({}, false), m = 16;
+  const strokes = (width: number, color: number, alpha: number): void => {
+    g.lineStyle(width, color, alpha);
+    g.lineBetween(m, m, w - m, h - m); g.lineBetween(w - m, m, m, h - m);
+  };
+  strokes(26, 0x1b1b3a, 0.25);
+  strokes(16, 0xe03131, 0.5);
   g.generateTexture(key, w, h);
   g.destroy();
   return key;

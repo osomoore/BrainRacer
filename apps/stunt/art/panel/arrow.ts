@@ -4,8 +4,7 @@
  * Shaft and head are baked once per scene (shared textures); only the sizes change per frame, plus one counter-scaled text.
  */
 import Phaser from 'phaser';
-import { STUNT_ART } from '../../config';
-import { DEPTH } from '../../core/runtime';
+import { STUNT, STUNT_ART } from '../../config';
 import { labelScale } from './labels';
 import { mathText } from './plate';
 
@@ -14,7 +13,7 @@ type Dir = '+' | '-';
 const SHAFT_KEY: Record<Dir, string> = { '+': 'stunt:arrow:shaft+', '-': 'stunt:arrow:shaft-' };
 const HEAD_KEY: Record<Dir, string> = { '+': 'stunt:arrow:head+', '-': 'stunt:arrow:head-' };
 /** Always in front of the course (feature fx included), below the HUD (separate camera). */
-const ARROW_DEPTH = DEPTH.fx + 5;
+const ARROW_DEPTH = A.arrowDepth;
 const CAP = 20;                                       // shaft nine-slice end caps (px of texture)
 
 /** Bake the shared shaft / head textures for one colour (once per scene). */
@@ -49,7 +48,7 @@ export class ArrowArt {
   private text: Phaser.GameObjects.Text;
   private p = 0;
   private alpha = 1;
-  private textScale = 1;
+  private textScale: number = A.labelTextScale;
   private readonly dir: Dir;
 
   /**
@@ -69,6 +68,11 @@ export class ArrowArt {
     this.apply();
   }
 
+  /** Label centre (world), its glyph size in world px and its text, or null while hidden. */
+  anchor(): { x: number; y: number; px: number } | null {
+    return this.text.visible ? { x: this.text.x, y: this.text.y, px: A.labelFontPx * this.textScale } : null;
+  }
+
   /** 0..1: how much of the arrow exists (0 = hidden). */
   setProgress(p: number): void { const v = Phaser.Math.Clamp(p, 0, 1); if (v !== this.p) { this.p = v; this.apply(); } }
   get progress(): number { return this.p; }
@@ -76,7 +80,8 @@ export class ArrowArt {
 
   /** Re-size the text for the camera zoom (keeps it readable on screen). */
   setZoom(zoom: number): void {
-    const s = labelScale(zoom, A.labelFontPx, 40, 1.6);
+    // Same size as the start / end values in the gate bars (plate scale x text scale).
+    const s = labelScale(zoom, A.labelFontPx, STUNT.minTextPx, A.maxLabelScale) * A.labelTextScale;
     if (s !== this.textScale) { this.textScale = s; this.apply(); }
   }
 
