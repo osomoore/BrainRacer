@@ -15,6 +15,7 @@ import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_SILLY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { startGateOf } from '../logic/geometry';
 import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
@@ -524,6 +525,9 @@ export class Pane {
   private startOf(i: number): { x: number; y: number } {
     const g = this.geoms[i];
     const seg = g.segments[0];
+    // Independent panels start right after their start-number gate, not before the entry ramp.
+    const sg = startGateOf(g);
+    if (sg) return { x: sg.x1 + carHalfLen(g) * 0.5, y: g.groundY - sg.h * g.unitPx };
     return { x: seg.x0 + Math.min(carHalfLen(g), seg.x1 - seg.x0), y: g.groundY - seg.h0 * g.unitPx };
   }
 

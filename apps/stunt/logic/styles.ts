@@ -224,6 +224,19 @@ const cannon: StyleGeom = {
   },
 };
 
+/** Entry cannon (independent panels, big rises from the previous landing): the cannon shape with a compact, lower arc to fit the pane. */
+const ENTRY_CANNON: PadParams = { lead: G.entryCannonLead, len: G.cannonLen, vx: G.entryCannonVx, landUnits: G.cannonLandUnits, apexUnits: G.entryCannonApexUnits };
+export const entryCannon = {
+  length: (d: number): number => Math.ceil(planBouncer(0, 0, d, STUNT.unitPx, 0, ENTRY_CANNON).end + 40),
+  ground(x0: number, h0: number, h1: number, unitPx: number, groundY: number, len: number): ReturnType<StyleGeom['ground']> {
+    const p = planBouncer(x0, h0, h1, unitPx, groundY, ENTRY_CANNON);
+    const y0 = yOf(groundY, unitPx, h0), y1 = yOf(groundY, unitPx, h1);
+    const top: Pt[] = [{ x: x0, y: y0 }, { x: p.padX1 + 40, y: y0 }, ...p.ramp];
+    if (x0 + len > p.end) top.push({ x: x0 + len, y: y1 });
+    return { top, gaps: [[p.padX1 + 40, p.tx]], pad: { x0: p.padX0, x1: p.padX1, y: y0, vy: p.vy, vx: p.vx } };
+  },
+};
+
 // ---------------------------------------------------------------- the gate jump (end of every panel)
 
 export interface GateShape {

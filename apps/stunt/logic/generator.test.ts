@@ -278,6 +278,35 @@ describe('independent problems', () => {
   });
 });
 
+describe('independent entry cannon', () => {
+  it('rises of 6+ units use a cannon in the entry segment, smaller changes keep the short ramp; the start gate follows it', () => {
+    let cannons = 0, ramps = 0;
+    for (let seed = 1; seed <= 60; seed++) for (const level of ['mid', 'advanced'] as const) {
+      const spec = STUNT_LEVELS[level];
+      for (const p of seededTrack(seed, level, 1, true).panels) {
+        if (p.entryFrom === undefined) continue;
+        const at = { originX: 0, groundY: STUNT.paneWorldOffset, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
+        const g = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, at);
+        const pads = g.stunts.pads.filter((q) => q.segment === 0);
+        const rise = p.problem.eq.start - p.entryFrom;
+        if (rise >= STUNT_GEN.entryCannonMaxUnits + 1) continue;
+        if (rise >= STUNT_GEOM.entryCannonFrom) {
+          cannons++;
+          // From the previous gate, a passing run rolls through the entry cannon, the start gate and the panel without a crash.
+          const eq = p.problem.eq;
+          const plan = runLogic.simulate(g, { pass: true, arrival: eq.result, opening: eq.result, rampDelta: eq.result - eq.start });
+          expect(plan.impact).toBeUndefined();
+          expect(plan.exit).toBeDefined();
+          expect(pads.length).toBe(1);
+          expect(startGateOf(g)!.x0).toBeGreaterThan(pads[0].x1);
+        } else { ramps++; expect(pads.length).toBe(0); }
+      }
+    }
+    expect(cannons).toBeGreaterThan(0);
+    expect(ramps).toBeGreaterThan(0);
+  }, 60_000);
+});
+
 describe('trick pool', () => {
   it('a one-trick track never repeats a trick', () => {
     for (const level of LEVEL_IDS) for (let seed = 1; seed <= 100; seed++) {

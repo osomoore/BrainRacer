@@ -113,6 +113,10 @@ export const STUNT_GEOM = {
   gjSettle: 96,
   /** Independent problems: entry ramp length per height unit and minimum (px), and the flat after it before the trick. */
   entryRampPerUnit: 80, entryRampMin: 140, entryRampSettle: 80,
+  /** Independent problems: a rise of at least this many units from the previous landing to the start uses a cannon, with this flat after it. */
+  entryCannonFrom: 6, entryCannonSettle: 100,
+  /** Entry cannon arc: lead flat (px), muzzle vx as a fraction of cruise, apex above the landing point (units). */
+  entryCannonLead: 30, entryCannonVx: 0.5, entryCannonApexUnits: 1.2,
   /** Independent panels: the start-number gate (thin wall, px) sits this far before the end of the entry ramp's settle flat. */
   startGateThick: 36, startGateBack: 20,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
@@ -444,6 +448,8 @@ export const STUNT_GEN = {
   smallChangeMax: 2,
   /** Independent problems: largest height difference between the previous landing and the next start (keeps the entry ramp short). */
   entryRampMaxUnits: 5,
+  /** Independent problems: largest rise (units) the entry cannon is asked to lift (non-Freestyle). */
+  entryCannonMaxUnits: 12,
   /** Going up past curveMaxDelta: medium climbs use a bounce pad or a booster strip; from cannonMinDelta up the cannon fires the car. */
   cannonMinDelta: 6,
   /** Freestyle, one operator, continuous: the first start lies in this far share of the range (sub: top, add: bottom). */

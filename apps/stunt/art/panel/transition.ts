@@ -58,6 +58,15 @@ export class TransitionArt {
     this.clear();
     const s = this.scene, A = STUNT_ART, u = geom.unitPx, top = geom.ground.top;
     const mi = geom.segments.findIndex((m) => m.kind === 'math');
+    // Independent panels: a cannon in the entry segment lifts the car up to the start gate.
+    for (const p of geom.stunts.pads.filter((q) => q.segment === 0)) {
+      this.addCannon(p);
+      const at0 = (x: number): number => yOnPolyline(top, x);
+      const g0 = STUNT_GEOM.gravity, dot0 = stuntTexture(s, K.fx.flake);
+      for (const d of arcDots((p.x0 + p.x1) / 2, p.y - 0.9 * u, p.vx ?? STUNT_GEOM.cruise * STUNT_GEOM.cannonVx, -p.vy, at0, g0)) {
+        this.imgs.push(s.add.image(d.x, d.y, dot0).setScale(1.15).setAlpha(0.95).setDepth(BACK_DEPTH + 2));
+      }
+    }
     if (mi < 0) return;
     const m = geom.segments[mi];
     const at = (x: number): number => yOnPolyline(top, x);

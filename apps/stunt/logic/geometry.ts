@@ -14,7 +14,7 @@ import { PROBLEM_KINDS } from './problems';
 import landingJson from './landingTable.json';
 import { simulate } from './run';
 import { FEATURE_GEOM } from './features';
-import { gateGround, gateLanding, gateShape, STYLE_GEOM, type GateShape } from './styles';
+import { entryCannon, gateGround, gateLanding, gateShape, STYLE_GEOM, type GateShape } from './styles';
 
 export interface PanelPlacement {
   originX: number; groundY: number; maxHeight: number; unitPx?: number;
@@ -169,8 +169,10 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   const entryLen = incoming ? G.gjSettle + (layout.entryExtra ?? 0) : G.runIn;
   // Independent problems: the car lands at the previous result and a short ramp leads to this panel's start height.
   const from = incoming && panel.entryFrom !== undefined ? clamp(panel.entryFrom, 0, maxHeight) : h0;
-  const rampLen = from === h0 ? 0 : Math.max(G.entryRampMin, G.entryRampPerUnit * Math.abs(h0 - from));
-  const rampTail = rampLen > 0 ? rampLen + G.entryRampSettle : 0;
+  // Big rises use a cannon (the math cannon shape); small rises and drops keep the short S-curve ramp.
+  const cannonUp = h0 - from >= G.entryCannonFrom;
+  const rampLen = from === h0 ? 0 : cannonUp ? entryCannon.length(h0 - from) : Math.max(G.entryRampMin, G.entryRampPerUnit * Math.abs(h0 - from));
+  const rampTail = rampLen > 0 ? rampLen + (cannonUp ? G.entryCannonSettle : G.entryRampSettle) : 0;
   segments.push({ kind: 'entry', x0: x, x1: x + entryLen + rampTail, h0: from, h1: h0 });
   if (incoming) {
     gateLanding(x, y(from), gs).forEach(push);
@@ -180,7 +182,14 @@ export function buildGeometry(panel: Panel, rampDelta: number, at: PanelPlacemen
   push({ x: x + entryLen, y: y(from) });
   x += entryLen;
   if (rampLen > 0) {
-    STYLE_GEOM.curve.ground(x, from, h0, unitPx, groundY, rampLen).top.forEach(push);
+    if (cannonUp) {
+      const cg = entryCannon.ground(x, from, h0, unitPx, groundY, rampLen);
+      cg.top.forEach(push);
+      gaps.push(...cg.gaps);
+      if (cg.pad) stunts.pads.push({ ...cg.pad, segment: 0 });
+    } else {
+      STYLE_GEOM.curve.ground(x, from, h0, unitPx, groundY, rampLen).top.forEach(push);
+    }
     push({ x: x + rampLen, y: y(h0) });
     push({ x: x + rampTail, y: y(h0) });
     x += rampTail;
