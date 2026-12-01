@@ -124,6 +124,8 @@ export const STUNT_GEOM = {
   /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
   cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
   gravity: 3800,
+  /** Ignore tiny clearances from crossing a ground-polyline joint within a simulation step. */
+  crestClearance: 1.75,
   /** Landing: normal speed above which the car bounces, and how bouncy. */
   bounceVn: 1000, restitution: 0.22,
   /** Slow zones (fraction of cruise). */
@@ -132,6 +134,8 @@ export const STUNT_GEOM = {
   loopMinSpeed: 1150, loopSettle: 320,
   /** Layout: px the car must roll on its wheels before the next piece / the gate (landing runs are planned for it). */
   recoverPx: 100,
+  /** Feature entry speeds include carry-over from the tallest math drops. The margin covers touchdown step variation. */
+  probeFeatureEntrySpeed: 3500, probeSpeedSteps: 8, probeLandingMargin: 12, probeRunOut: 500,
   /** Airborne nose follows the velocity with this time constant (s). */
   airTurnTau: 0.16,
   /** Sim and sample rates (Hz). */

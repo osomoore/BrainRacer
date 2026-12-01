@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { STUNT, STUNT_CAMERA, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../config';
 import { LEVEL_IDS, type Answer, type LevelId, type Track } from '../core/types';
 import { frameAim } from './camera';
 import { generateTrack } from './generator';
 import { panelGeometry } from './geometry';
 import { PROBLEM_KINDS } from './problems';
-import { simulate } from './run';
+import * as runLogic from './run';
 
 const SEEDS = 200;
 const generated = new Map<string, Track>();
@@ -20,6 +20,23 @@ function seededTrack(seed: number, level: LevelId, tricks = STUNT_LEVELS[level].
 }
 
 describe('generateTrack', () => {
+  it('does not simulate fit candidates once the piece table is warm', () => {
+    const simulate = vi.spyOn(runLogic, 'simulate');
+    try {
+      const seeds = [1, 7, 42, 87, 200];
+      for (const level of LEVEL_IDS) for (const seed of seeds) generateTrack(seed, level);
+      expect(simulate).toHaveBeenCalled();
+      simulate.mockClear();
+      // Each generation constructs fresh panels. The reverse order reuses the same piece entries.
+      for (const level of [...LEVEL_IDS].reverse()) {
+        for (const seed of [...seeds].reverse()) generateTrack(seed, level);
+      }
+      expect(simulate).not.toHaveBeenCalled();
+    } finally {
+      simulate.mockRestore();
+    }
+  });
+
   it('is deterministic and seed-sensitive', () => {
     for (const level of LEVEL_IDS) {
       expect(generateTrack(42, level)).toEqual(generateTrack(42, level));
@@ -125,12 +142,15 @@ describe('generateTrack', () => {
 
             // Result asks share one ramp; the existing run tests cover their wall hits.
             if (problem.ask === 'result' && !out.pass) continue;
-            const run = simulate(geom, out);
+            const run = runLogic.simulate(geom, out);
             const gate = geom.stunts.kicks[geom.stunts.kicks.length - 1];
-            const boundaries = [...geom.segments.slice(2, -1).map((segment) => segment.x0), gate.x0];
-            const stillAirborne = run.samples.some((sample) => sample.airborne
-              && boundaries.some((x) => sample.x > x - STUNT_GEOM.recoverPx + 5 && sample.x < x));
-            if (stillAirborne) throw new Error(`Landing run too short: ${tag}`);
+            const boundaries = [...geom.segments.slice(1, -1).map((segment) => segment.x0), gate.x0];
+            for (const [i, sample] of run.samples.entries()) {
+              if (!sample.airborne && !run.samples[i - 1]?.airborne) continue;
+              if (boundaries.some((x) => sample.x > x - STUNT_GEOM.recoverPx + 1e-6 && sample.x < x)) {
+                throw new Error(`Landing run too short: ${tag}`);
+              }
+            }
             if (out.pass ? !run.exit?.airborne : !run.impact) throw new Error(`Run did not reach the gate as planned: ${tag}`);
           }
           originX = exitWall!;

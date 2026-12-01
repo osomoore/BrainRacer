@@ -1,10 +1,10 @@
 /** Track generator: a seeded running-total walk over heights; deterministic for (seed, level, tricks). */
 import { Rng } from '../../workshop/core/rng';
-import { STUNT_GEN, STUNT_GEOM, STUNT_LEVELS, type LevelSpec } from '../config';
+import { STUNT_GEN, STUNT_LEVELS, type LevelSpec } from '../config';
 import { LEVEL_IDS, type AskKind, type Equation, type FeatureId, type LevelId, type Op, type Panel, type StyleId, type Track } from '../core/types';
 import { splitAimWidth } from './camera';
 import { FEATURE_GEOM } from './features';
-import { buildGeometry, fixedMathLen, panelGeometry } from './geometry';
+import { buildGeometry, planLayout } from './geometry';
 import { PROBLEM_KINDS } from './problems';
 
 interface Cand { op: Op; operand: number; result: number }
@@ -57,10 +57,6 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-// Live ramps can simulate every answer several times. Reuse rejected layouts across seeds and panes.
-const wideLayouts = new Set<string>();
-const MAX_WIDE_LAYOUTS = 2048;
-
 /** Transition style from the height change. */
 export function pickStyle(d: number, rng: Rng): StyleId {
   const g = STUNT_GEN;
@@ -79,19 +75,8 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
   const limit = splitAimWidth();
   const { eq } = panel.problem;
   const fits = (candidate: Panel): boolean => {
-    const { eq: { start, op, result }, ask } = candidate.problem;
-    const d = result - start;
-    const mathLen = fixedMathLen(candidate, at.maxHeight, at.minHeight);
-    // An operand choice with the same math length and style cutoff has the same ramp options and landing runs.
-    const deltas = ask === 'operand' ? `${op}:${Math.max(STUNT_GEOM.liveDeltaCap, Math.abs(d))}` : d;
-    const key = `${at.minHeight}:${at.maxHeight}:${candidate.index > 0}:${ask}:${start}:${candidate.problem.max}:${candidate.style}:${deltas}:${mathLen}:${candidate.mathAt}:${candidate.features.join()}`;
-    if (wideLayouts.has(key)) return false;
-    const placement = { ...at, mathLen };
-    if (buildGeometry(candidate, d, placement).width > limit) return false;
-    if (panelGeometry(candidate, d, at).width <= limit) return true;
-    if (wideLayouts.size === MAX_WIDE_LAYOUTS) wideLayouts.clear();
-    wideLayouts.add(key);
-    return false;
+    const { start, result } = candidate.problem.eq;
+    return buildGeometry(candidate, result - start, at, planLayout(candidate, at)).width <= limit;
   };
   if (fits(panel)) return panel;
 
