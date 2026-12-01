@@ -65,3 +65,22 @@ export function columnPlan(a: number, op: Op, b: number): ColumnPlan | null {
   for (let p = places - 1; p > 0 && steps[p].digit === 0 && r < 10 ** p; p--) steps[p].digit = null;
   return { op, a, b, r, places, steps };
 }
+
+/**
+ * One press-to-advance beat of the reveal. 'borrow': column `place` borrows from `place + 1` (its digit is reduced,
+ * 10 is added here); 'place': the column's add/subtract and its result digit; 'carry': the carry from `place` moves
+ * into `place + 1` (and writes that column's digit if it has no digits of its own, e.g. 60 + 40 = 100).
+ */
+export interface RevealBeat { kind: 'borrow' | 'place' | 'carry'; place: number }
+
+/** The ordered beats after the numbers line up; once the last one is done the result stays for one more press. */
+export function revealBeats(plan: ColumnPlan): RevealBeat[] {
+  const beats: RevealBeat[] = [];
+  plan.steps.forEach((st, p) => {
+    if (st.borrowOut) beats.push({ kind: 'borrow', place: p });
+    const carriedOnly = st.aDigit === null && st.bDigit === null;
+    if (st.digit !== null && !carriedOnly) beats.push({ kind: 'place', place: p });
+    if (st.carryOut) beats.push({ kind: 'carry', place: p });
+  });
+  return beats;
+}

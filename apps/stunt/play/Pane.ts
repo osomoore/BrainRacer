@@ -118,7 +118,7 @@ export class Pane {
       onRunAll: () => this.go('all'),
       onMenu: () => this.openPick(),
     });
-    this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h);
+    this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h, actionBadge(o.device, 'confirm'));
     this.hud.setStars(this.save.stars);
     this.car = createStuntCar(scene, { model: carModel(this.save), fitHeight: STUNT.carFitUnits * STUNT.unitPx });
     this.car.root.setVisible(false);
@@ -135,7 +135,7 @@ export class Pane {
   wantsQuit(): boolean { return this.mode === 'pick' && !this.track && !this.garage && !this.settings; }
 
   action(a: DeviceAction): void {
-    if (this.calc.active) { if (a === 'confirm') this.calc.skip(); return; }
+    if (this.calc.active) { if (a === 'confirm') this.calc.advance(); else if (a === 'back' || a === 'menu') this.calc.skip(); return; }
     if (this.mode === 'pick') { this.pickAction(a); return; }
     if (this.mode === 'done') {
       if (a === 'confirm') { if (this.flow?.phase === 'finish' && this.save.lastTrack && this.isReplayDone) this.startReplay(); else this.nextTrack(); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnPlan } from './columns';
+import { columnPlan, revealBeats } from './columns';
 
 const answer = (p: NonNullable<ReturnType<typeof columnPlan>>): number => p.steps.reduce((s, st) => s + (st.digit ?? 0) * 10 ** st.place, 0);
 
@@ -41,4 +41,14 @@ describe('columnPlan', () => {
     expect(columnPlan(3, '-', 5)).toBeNull();
     expect(columnPlan(1.5, '+', 2)).toBeNull();
   });
+});
+
+describe('revealBeats', () => {
+  const kinds = (a: number, op: '+' | '-', b: number): string[] => revealBeats(columnPlan(a, op, b)!).map((x) => `${x.kind}${x.place}`);
+  it('add with a carry', () => expect(kinds(27, '+', 15)).toEqual(['place0', 'carry0', 'place1']));
+  it('add without a carry', () => expect(kinds(23, '+', 4)).toEqual(['place0', 'place1']));
+  it('subtract with a borrow', () => expect(kinds(52, '-', 17)).toEqual(['borrow0', 'place0', 'place1']));
+  it('subtract without a borrow', () => expect(kinds(58, '-', 17)).toEqual(['place0', 'place1']));
+  it('final carry into the hundreds', () => expect(kinds(60, '+', 40)).toEqual(['place0', 'place1', 'carry1']));
+  it('borrow chain 100 - 1', () => expect(kinds(100, '-', 1)).toEqual(['borrow0', 'place0', 'borrow1', 'place1']));
 });
