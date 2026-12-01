@@ -58,6 +58,7 @@ class PanelViewImpl implements PanelView {
   private glow: Phaser.GameObjects.Image;
   private rampGlow?: Phaser.GameObjects.Image;
   private rampGlowKey = '';
+  private blinkT = 0;
   private startPlate: Plate;
   private rampPlate: Plate;
   private endPlate: Plate;
@@ -214,7 +215,8 @@ class PanelViewImpl implements PanelView {
   private layoutEnd(): void {
     const x = this.endX + this.shakeOffset();
     const ceilY = this.yOf(this.cur) - this.geom.openingPx;
-    this.endPlate.placePointer(x, Math.min(ceilY - 16, this.endClearY), 'right', this.scale());
+    const lift = A.plate.endLiftUnits * this.geom.unitPx;
+    this.endPlate.placePointer(x, Math.min(ceilY - 16, this.endClearY) - lift, 'right', this.scale());
   }
 
   private mathSpan(): { x0: number; x1: number; topY: number } {
@@ -314,6 +316,12 @@ class PanelViewImpl implements PanelView {
 
   // ---------------------------------------------------------------- reactions
 
+  /** Board positions of the start and end numbers (world coords) for the result copies; also starts the blink. */
+  labelAnchors(): { start: { x: number; y: number; px: number }; end: { x: number; y: number; px: number } } {
+    this.blinkT = A.plate.blinkSec;
+    return { start: this.startPlate.anchor(), end: this.endPlate.anchor() };
+  }
+
   hitWall(x: number, y: number): void {
     this.shakeT = A.wobbleSec;
     this.fx.burst('dust', x, y, 12);
@@ -335,6 +343,11 @@ class PanelViewImpl implements PanelView {
       this.applyOpening();
     }
     this.streakCool -= dt;
+    if (this.blinkT > 0) {
+      this.blinkT = Math.max(0, this.blinkT - dt);
+      const a = this.blinkT > 0 && Math.floor(this.blinkT * A.plate.blinkHz * 2) % 2 === 0 ? 0.2 : 1;
+      this.startPlate.setAlpha(a); this.endPlate.setAlpha(a);
+    }
     this.trans.update(dt);
     flutterFlags(this.flags, performance.now() / 1000);
     this.phase += dt * A.pulseRate;

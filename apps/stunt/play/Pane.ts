@@ -15,7 +15,7 @@ import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
-import { AnswerHud } from '../hud/AnswerHud';
+import { AnswerHud, type LabelAnchor } from '../hud/AnswerHud';
 import { DebugOverlay } from '../hud/DebugOverlay';
 import { debugEnabled, subscribeDebug, toggleDebug } from '../hud/debugInfo';
 import { adjust, answerFor, currentPanel, equationParts, launch, liveOpening, liveRampDelta, rampLabel, replayFlow, runDone, setAnswer, startFlow, type FlowState, type LaunchFrom } from './flow';
@@ -533,6 +533,16 @@ export class Pane {
     }
   }
 
+  /** Plate positions of a panel in this pane's screen px (for the result equation's fly-to-bottom copies). */
+  private anchorsOf(view: PanelView | undefined): { start: LabelAnchor; end: LabelAnchor } | null {
+    const a = view?.labelAnchors?.();
+    if (!a) return null;
+    const z = this.frame.zoom;
+    const left = this.frame.centerX - this.o.rect.w / (2 * z), top = this.frame.centerY - this.o.rect.h / (2 * z);
+    const conv = (p: { x: number; y: number; px: number }): LabelAnchor => ({ x: (p.x - left) * z, y: (p.y - top) * z, px: p.px * z });
+    return { start: conv(a.start), end: conv(a.end) };
+  }
+
   private stepRun(dt: number): void {
     this.runT = Math.min(this.runEnd, this.runT + dt);
     let li = this.legs.findIndex((l) => this.runT < l.t0 + l.plan.duration);
@@ -572,8 +582,8 @@ export class Pane {
       view.passWall();
       this.o.audio.sfx('whoosh');
       // The panel being solved: big success; the panels replayed in Run all just sparkle.
-      if (this.replaying) { this.hud.result(true); this.o.audio.sfx('cheer', { volume: 0.4 }); }
-      else if (leg.index === this.flow!.index) { this.hud.result(true); this.o.audio.sfx('cheer', { volume: 0.6 }); }
+      if (this.replaying) { this.hud.result(true, this.anchorsOf(view)); this.o.audio.sfx('cheer', { volume: 0.4 }); }
+      else if (leg.index === this.flow!.index) { this.hud.result(true, this.anchorsOf(view)); this.o.audio.sfx('cheer', { volume: 0.6 }); }
     }
     if (this.runT >= this.runEnd) void this.endRun();
   }
@@ -590,7 +600,7 @@ export class Pane {
       const hit = plan.impact ?? { x: geom.exitWallX, y: plan.samples[plan.samples.length - 1].y, vx: 500, vy: 0, t: 0 };
       view.hitWall(hit.x, hit.y);
       // The panel being solved shows its red result; the bonus crash into the next panel is just a crash.
-      if (!last.bonus) this.hud.result(false);
+      if (!last.bonus) this.hud.result(false, this.anchorsOf(view));
       this.o.audio.sfx('crash');
       this.scene.time.delayedCall(180, () => this.o.audio.sfx('boing'));
       await this.car.scatter(hit.vx, hit.vy, this.debrisFloor(last.index, hit.y));

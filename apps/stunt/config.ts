@@ -176,7 +176,7 @@ export const STUNT_ART = {
   /** Enlarge the glyphs without increasing the text texture resolution or scaling the plate padding. */
   labelTextScale: 2,
   /** Plate padding, pointer height and gaps in px. Car clearance is measured from the wheel path in height units. */
-  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, carClearUnits: 1.55, pulseScale: 0.07 },
+  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, carClearUnits: 1.55, pulseScale: 0.07, endLiftUnits: 2.5, blinkSec: 0.5, blinkHz: 6 },
   /** Faint height lines (one per integer height): thickness (px), alpha, every N-th one stronger. */
   heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
   /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
@@ -290,10 +290,6 @@ export const STUNT_CAR = {
 export const STUNT_HUD = {
   /** Floating equation row (no bar), y of its center. */
   eqY: 66,
-  eqFont: 80,
-  eqBoxW: 136,
-  eqBoxH: 108,
-  unknownColor: 0xffd43b,
   smallFont: 52,
   menuW: 96,
   goColor: 0x5bd16a,
@@ -301,10 +297,8 @@ export const STUNT_HUD = {
   plusColor: 0xbdf2c4,
   minusColor: 0xffc9c9,
   selectRing: 0xffd43b,
-  /** Equation animation: intro (center), background (giant, faint, above the track), result (front). */
-  eqAnim: { introY: 0.4, introScale: 1.8, bgY: 0.17, bgScale: 1.45, bgAlpha: 0.5, popMs: 360, introHoldMs: 1100, toBgMs: 700, toFrontMs: 380 },
-  passTint: 0x9df5a8,
-  failTint: 0xff9a9a,
+  /** After a run: the tried equation at the bottom (font px, gap, distance of its centre from the pane bottom), blink then fly (ms). */
+  result: { font: 72, gap: 22, bottomInset: 70, blinkMs: 520, flyMs: 650 },
   /** Panes narrower than this (split screen) use `compact` sizes. */
   compactBelow: 1400,
   /** Launch row margin from the pane edges and gap between its buttons (screen px). */

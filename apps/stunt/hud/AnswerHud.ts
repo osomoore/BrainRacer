@@ -1,6 +1,7 @@
 /**
  * Per-pane HUD, drawn over the full-height track (no bars):
- *  - top: floating equation (the unknown in a yellow box), stars (left), panel progress + menu (right);
+ *  - top: stars + panel progress (left), menu (right) (no equation: the numbers live on the course plates);
+ *  - bottom: after a run, the tried equation flies down from the plates and shows big (`result`), cleared on `intro`;
  *  - bottom-left: GO and Run All;
  *  - under the gate: one big +1 / −1 pair (or + / − for operator panels), kept aligned below the exit wall
  *    as the camera pans (`placeUnderGate`). Holding +1 / −1 repeats (touch here, keys/pads in the pane).
@@ -25,6 +26,9 @@ export interface AnswerHudHandlers {
   onMenu(): void;
 }
 
+/** Where a plate's number is on screen (pane-local px) and its glyph height. */
+export interface LabelAnchor { x: number; y: number; px: number }
+
 interface Column { up: Button; down: Button }
 
 const MINUS = '−';
@@ -40,12 +44,10 @@ export class AnswerHud {
   private readonly root: Phaser.GameObjects.Container;
   /** Gate-adjustment controls; their x follows the gate. */
   private readonly gate: Phaser.GameObjects.Container;
-  private readonly eq: Phaser.GameObjects.Text[] = [];
-  private readonly unknownBox: Phaser.GameObjects.Image;
-  /** The equation group: intro (big, centered) -> background (giant, faint, above the track) -> result (front). */
-  private readonly eqC: Phaser.GameObjects.Container;
-  private readonly mark: Phaser.GameObjects.Text;
-  private eqState: 'intro' | 'background' | 'result' = 'background';
+  /** Tokens of the live equation: start, op, operand, "=", result (the unknown replaced by the live answer). */
+  private tokens: string[] = [];
+  /** Bottom result equation (flies in after a run) and its tweened pieces. */
+  private resultObjs: Phaser.GameObjects.Text[] = [];
   private columns: Column[] = [];
   private ops: { op: Op; button: Button }[] = [];
   private readonly go: Button;
@@ -65,17 +67,6 @@ export class AnswerHud {
     device: DeviceId, private readonly handlers: AnswerHudHandlers) {
     this.L = w < STUNT_HUD.compactBelow ? STUNT_HUD.compact : STUNT_HUD.full;
     this.root = scene.add.container(x0, y0);
-    this.eqC = scene.add.container(w / 2, STUNT_HUD.eqY);
-    this.unknownBox = scene.add.image(0, 0, boxTexture(scene, STUNT_HUD.eqBoxW, STUNT_HUD.eqBoxH, STUNT_HUD.unknownColor));
-    this.eqC.add(this.unknownBox);
-    for (let i = 0; i < 5; i++) {
-      const t = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont, color: 0xffffff, stroke: 10 });
-      this.eq.push(t);
-      this.eqC.add(t);
-    }
-    this.mark = makeText(scene, 0, 0, '', { size: STUNT_HUD.eqFont * 1.2, color: 0xffffff, stroke: 12 }).setVisible(false);
-    this.eqC.add(this.mark);
-    this.root.add(this.eqC);
     this.h = h;
     this.stars = makeText(scene, 24, STUNT_HUD.eqY, '', { size: STUNT_HUD.smallFont, color: 0xffd43b, stroke: 8 }).setOrigin(0, 0.5);
     // Progress sits under the stars (left), away from the ruler numbers near the gate.
@@ -131,7 +122,7 @@ export class AnswerHud {
   }
 
   /** Hide the gate controls and the equation (replay start). */
-  hideEquation(): void { this.scene.tweens.killTweensOf(this.eqC); this.eqC.setAlpha(0); this.mark.setVisible(false); }
+  hideEquation(): void { this.clearResult(); }
 
   /** Rebuild the gate controls for a new panel. */
   setPanel(panel: Panel, index: number, total: number): void {
@@ -182,17 +173,7 @@ export class AnswerHud {
     const tokens = [parts.start, parts.op, parts.operand, '=', parts.result];
     const unknownAt = parts.unknown === 'op' ? 1 : parts.unknown === 'operand' ? 2 : 4;
     tokens[unknownAt] = live;
-    const gap = 22;
-    const widths = this.eq.map((t, i) => { t.setText(tokens[i]); return Math.max(t.width, i === unknownAt ? STUNT_HUD.eqBoxW : 0); });
-    const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
-    let x = -total / 2;
-    this.eq.forEach((t, i) => {
-      t.setPosition(x + widths[i] / 2, 0).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff');
-      if (i === unknownAt) this.unknownBox.setPosition(x + widths[i] / 2, 0);
-      x += widths[i] + gap;
-    });
-    this.mark.setPosition(total / 2 + 70, 0);
-    this.eqWidth = total + 140;
+    this.tokens = tokens;
     for (const c of this.columns) {
       c.up.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] < entry.max);
       c.down.setEnabled(!entry || entry.digits[1] * 10 + entry.digits[0] > entry.min);
@@ -200,57 +181,62 @@ export class AnswerHud {
     for (const o of this.ops) o.button.setFocused(answer.kind === 'operator' && answer.op === o.op);
   }
 
-  private eqWidth = 600;
-  private bgTimer?: Phaser.Time.TimerEvent;
-
-  /** Scale that keeps the equation group inside the pane width. */
-  private fit(scale: number): number { return Math.min(scale, (this.w - 60) / Math.max(1, this.eqWidth)); }
-
-  private moveEq(state: 'intro' | 'background' | 'result', ms: number, onDone?: () => void): void {
-    this.eqState = state;
-    const S = STUNT_HUD.eqAnim;
-    const target = state === 'background'
-      ? { x: this.w / 2, y: this.h * S.bgY, scale: this.fit(S.bgScale), alpha: S.bgAlpha }
-      : { x: this.w / 2, y: this.h * S.introY, scale: this.fit(S.introScale), alpha: 1 };
-    this.scene.tweens.killTweensOf(this.eqC);
-    if (ms <= 0) { this.eqC.setPosition(target.x, target.y).setScale(target.scale).setAlpha(target.alpha); onDone?.(); return; }
-    this.scene.tweens.add({ targets: this.eqC, ...target, duration: ms, ease: 'Cubic.easeInOut', onComplete: () => onDone?.() });
+  private clearResult(): void {
+    for (const t of this.resultObjs) { this.scene.tweens.killTweensOf(t); t.destroy(); }
+    this.resultObjs = [];
+    this.resultTimer?.remove(false);
   }
+  private resultTimer?: Phaser.Time.TimerEvent;
 
-  /** New panel: the problem appears big in the middle, then settles as a giant faint title above the track. */
-  intro(): void {
-    const S = STUNT_HUD.eqAnim;
-    this.mark.setVisible(false);
-    this.setEqTint(null);
-    this.moveEq('intro', 0);
-    this.eqC.setScale(this.fit(S.introScale) * 0.6).setAlpha(0);
-    this.scene.tweens.add({ targets: this.eqC, scale: this.fit(S.introScale), alpha: 1, duration: S.popMs, ease: 'Back.easeOut' });
-    this.bgTimer?.remove(false);
-    this.bgTimer = this.scene.time.delayedCall(S.popMs + S.introHoldMs, () => { if (this.eqState === 'intro') this.moveEq('background', S.toBgMs); });
-  }
+  /** New panel starts aiming: the bottom equation goes away. */
+  intro(): void { this.clearResult(); }
 
-  /** Run ended: pull the problem to the front, green ✓ or red ✗ (with a shake). */
-  result(pass: boolean): void {
-    const S = STUNT_HUD.eqAnim;
-    this.bgTimer?.remove(false);
-    this.mark.setText(pass ? '✓' : '✗').setColor(pass ? '#5bd16a' : '#ff5a5f').setVisible(true);
-    this.setEqTint(pass ? STUNT_HUD.passTint : STUNT_HUD.failTint);
-    this.moveEq('result', S.toFrontMs, () => {
-      if (pass) this.scene.tweens.add({ targets: this.eqC, scale: this.eqC.scale * 1.12, duration: 160, yoyo: true, repeat: 1 });
-      else this.scene.tweens.add({ targets: this.eqC, x: this.w / 2 + 26, duration: 60, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
+  /**
+   * Run ended: after the plates blink, copies of the start and end numbers fly from their board positions
+   * (`from`, pane-local px; glyph height in px) to the bottom, and the whole tried equation forms there:
+   * green on a pass, red on a miss. Text objects only (no live Graphics).
+   */
+  result(pass: boolean, from?: { start: LabelAnchor; end: LabelAnchor } | null): void {
+    const R = STUNT_HUD.result;
+    this.clearResult();
+    if (this.tokens.length < 5) return;
+    const color = pass ? '#5bd16a' : '#ff6b6b';
+    const mk = (text: string): Phaser.GameObjects.Text => {
+      const t = makeText(this.scene, 0, 0, text, { size: R.font, color: 0xffffff, stroke: 10 }).setColor(color).setDepth(50);
+      this.root.add(t);
+      this.resultObjs.push(t);
+      return t;
+    };
+    const objs = this.tokens.map(mk);
+    const gap = R.gap;
+    const total = objs.reduce((a, t) => a + t.width, 0) + gap * (objs.length - 1);
+    const fit = Math.min(1, (this.w - 60) / Math.max(1, total));
+    const y = this.h - R.bottomInset;
+    let x = this.w / 2 - (total * fit) / 2;
+    const dest = objs.map((t) => { const p = { x: x + (t.width * fit) / 2, y }; x += (t.width + gap) * fit; return p; });
+    objs.forEach((t, i) => {
+      t.setPosition(dest[i].x, dest[i].y).setScale(fit);
+      const origin = i === 0 ? from?.start : i === 4 ? from?.end : null;
+      if (origin) {
+        const s0 = Math.max(fit, origin.px / R.font);
+        t.setPosition(origin.x, origin.y).setScale(s0);
+        this.scene.tweens.add({ targets: t, x: dest[i].x, y: dest[i].y, scale: fit, delay: R.blinkMs, duration: R.flyMs, ease: 'Cubic.easeInOut' });
+      } else {
+        t.setAlpha(0);
+        this.scene.tweens.add({ targets: t, alpha: 1, delay: R.blinkMs + R.flyMs * 0.5, duration: R.flyMs * 0.5 });
+      }
     });
+    if (from) {
+      // The copies sit on top of the plates while those blink; they only start moving after the blink.
+      this.resultTimer = this.scene.time.delayedCall(R.blinkMs + R.flyMs, () => {
+        if (pass) this.scene.tweens.add({ targets: objs, scale: fit * 1.1, duration: 160, yoyo: true, repeat: 1 });
+        else this.scene.tweens.add({ targets: objs, x: '+=14', duration: 60, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
+      });
+    }
   }
 
-  /** Back to aiming after a crash: the faint background title again. */
-  toBackground(): void {
-    this.mark.setVisible(false);
-    this.setEqTint(null);
-    this.moveEq('background', STUNT_HUD.eqAnim.toBgMs);
-  }
-
-  private setEqTint(color: number | null): void {
-    this.unknownBox.setTint(color ?? 0xffffff);
-  }
+  /** Back to aiming after a crash: the bottom equation goes away. */
+  toBackground(): void { this.clearResult(); }
 
   setStars(n: number): void { this.stars.setText(`★ ${n}`); }
 
@@ -275,7 +261,7 @@ export class AnswerHud {
     if (action === 'down') c.down.pulse();
   }
 
-  destroy(): void { this.releaseOff(); this.root.destroy(); }
+  destroy(): void { this.clearResult(); this.releaseOff(); this.root.destroy(); }
 }
 
 function boxTexture(scene: Phaser.Scene, w: number, h: number, fill: number): string {

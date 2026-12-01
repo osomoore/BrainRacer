@@ -87,6 +87,15 @@ export class Plate {
   /** Extra pulse scale (relative to the placed scale) and glow strength 0..1. */
   pulse(scale: number, glow: number): void { this.glow.setAlpha(glow); this.root.setScale(this.base * scale); }
 
+  /** World position of the plate's centre and its glyph height in world px (for fly-to-bottom copies). */
+  anchor(): { x: number; y: number; px: number } {
+    const k = this.root.scaleX;
+    return { x: this.root.x + this.plate.x * k, y: this.root.y + this.plate.y * k, px: A.labelFontPx * A.labelTextScale * k };
+  }
+
+  /** Blink (alpha) for the plates. */
+  setAlpha(a: number): void { this.root.setAlpha(a); }
+
   setVisible(v: boolean): void { this.root.setVisible(v); }
   destroy(): void { this.root.destroy(); }
 }
