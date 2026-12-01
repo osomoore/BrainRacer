@@ -23,6 +23,10 @@ export function paintedEnabled(): boolean {
   return new URLSearchParams(location.search).get('art') !== 'shapes';
 }
 
+let skipKey: ((key: string) => boolean) | null = null;
+/** An app can keep code-drawn shapes for some keys (the Stunt car: painted bodies exist for a few paints only and are stale). */
+export function skipPaintedArt(skip: ((key: string) => boolean) | null): void { skipKey = skip; }
+
 export function paintedManifest(): PaintedManifest | null { return manifest; }
 
 /** Replace a baked shape texture's pixels with the painted image (same size only). */
@@ -37,7 +41,7 @@ function applyPainted(g: CanvasRenderingContext2D, img: HTMLImageElement, finish
 
 /** Paint a baked texture by its registered key. Return false when the baker should draw the fallback now. */
 export function paintTexture(key: string, g: CanvasRenderingContext2D, refresh: () => void, finishPaint?: FinishPaint): boolean {
-  if (!paintedEnabled()) return false;
+  if (!paintedEnabled() || skipKey?.(key)) return false;
   const im = images.get(key);
   if (im) return applyPainted(g, im, finishPaint);
   if (finished || (manifest && !Object.hasOwn(manifest.entries, key))) return false;
