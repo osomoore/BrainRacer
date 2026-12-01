@@ -47,8 +47,8 @@ interface HubItem { button: Button; row: number; col: number; run(): void }
 
 export class Pane {
   readonly device: DeviceId;
-  private readonly worldCam: Phaser.Cameras.Scene2D.Camera;
-  private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
+  readonly worldCam: Phaser.Cameras.Scene2D.Camera;
+  readonly hudCam: Phaser.Cameras.Scene2D.Camera;
   private readonly hudX: number;
   private readonly hudY: number;
   private readonly groundY: number;

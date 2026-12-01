@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { sameDevice, type DeviceInput } from '../../../shared/input/deviceInput';
 import { createWorkshopAudio, preloadWorkshopAudio } from '../../workshop/audio';
 import type { WorkshopAudio } from '../../workshop/core/runtime';
-import { STUNT } from '../config';
+import { STUNT, STUNT_PLAY } from '../config';
 import type { StuntSelection } from '../core/runtime';
 import type { LevelId } from '../core/types';
 import { Pane } from '../play/Pane';
@@ -36,6 +36,7 @@ export class StuntScene extends Phaser.Scene {
     if (!audio) { audio = createWorkshopAudio(this.game); this.game.registry.set(AUDIO_KEY, audio); }
     // Panes draw through their own cameras; the default camera shows nothing.
     this.cameras.main.setVisible(false);
+    this.routeObjects();
     const n = this.players.length;
     const w = STUNT.width / n;
     this.players.forEach((p, index) => {
@@ -54,6 +55,40 @@ export class StuntScene extends Phaser.Scene {
       for (const p of this.panes) p.destroy();
       this.panes = [];
       audio?.music(null);
+    });
+  }
+
+  /**
+   * Every camera would otherwise walk and batch every object (the other pane's world and HUD too).
+   * New top-level objects are queued as they are added and, just before rendering (positions are final
+   * by then), routed by where they sit: world space is y = pane * paneWorldOffset, HUD space is
+   * x = hudOrigin.x + pane * 4000. Each object renders only in its own pane's world or HUD camera.
+   */
+  private routeObjects(): void {
+    const queue: Phaser.GameObjects.GameObject[] = [];
+    const onAdded = (o: Phaser.GameObjects.GameObject): void => { queue.push(o); };
+    this.sys.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, onAdded);
+    const flush = (): void => {
+      if (!queue.length) return;
+      const all = this.cameras.cameras.reduce((m, c) => m | c.id, 0);
+      for (const o of queue.splice(0)) {
+        const t = o as Phaser.GameObjects.GameObject & { x: number; y: number; cameraFilter: number; parentContainer?: unknown };
+        if (t.parentContainer || t.cameraFilter || typeof t.x !== 'number') continue;
+        let cam: Phaser.Cameras.Scene2D.Camera | undefined;
+        if (t.x < STUNT_PLAY.hudOrigin.x / 2) {
+          const i = Math.floor((t.x - STUNT_PLAY.hudOrigin.x + 1000) / 4000);
+          cam = this.panes[i]?.hudCam;
+        } else {
+          const i = Math.round(t.y / STUNT.paneWorldOffset);
+          cam = this.panes[i]?.worldCam;
+        }
+        if (cam) t.cameraFilter = all & ~cam.id;
+      }
+    };
+    this.sys.events.on(Phaser.Scenes.Events.PRE_RENDER, flush);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sys.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, onAdded);
+      this.sys.events.off(Phaser.Scenes.Events.PRE_RENDER, flush);
     });
   }
 
