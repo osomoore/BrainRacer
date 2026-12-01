@@ -91,10 +91,11 @@ describe('panelGeometry', () => {
     expect(gb.entryWallX).toBe(ga.exitWallX);
     expect(gb.segments[0].x0).toBeCloseTo(ga.exitWallX + ga.wallThick + gs.landDx - gs.planeDx, 6);
     expect(gb.handover!.x).toBe(ga.exitWallX + ga.wallThick);
-    expect(gb.segments[0].x1 - gb.segments[0].x0).toBe(STUNT_GEOM.gjRoll);
+    expect(gb.segments[0].x1 - gb.segments[0].x0).toBeGreaterThanOrEqual(STUNT_GEOM.gjSettle);
     const landX = ga.gate!.lipX + gs.landDx - gs.lipDx;
-    expect(ga.ground.gaps).toContainEqual([ga.gate!.lipX, landX]);
-    // The outgoing panel owns the gate pit; the incoming panel begins its ground at touchdown.
+    expect(ga.ground.gaps.at(-1)![0]).toBe(ga.gate!.lipX);
+    expect(ga.ground.gaps.at(-1)![1]).toBeCloseTo(landX, 6);
+    // The outgoing panel owns the chasm; the incoming panel begins its ground at touchdown.
     expect(gb.ground.gaps.some(([a, b]) => a <= gb.entryWallX && b >= landX)).toBe(false);
     expect(gb.ground.top[0].x).toBeCloseTo(landX, 6);
     expect(ga.ground.top.at(-1)!.y).toBe(gb.ground.top[0].y); // tangent settle profile ends at entry ground height
@@ -102,7 +103,7 @@ describe('panelGeometry', () => {
     expect(ga.segments[0].x1 - ga.segments[0].x0).toBe(STUNT_GEOM.runIn);
   });
 
-  it('every generated gate has a pit from lip to landing across every level and many seeds', () => {
+  it('every generated chasm extends equally far from both faces of its shared gate', () => {
     const gs = gateShape(STUNT.unitPx);
     for (const level of LEVEL_IDS) for (let seed = 1; seed <= 12; seed++) {
       const track = generateTrack(seed, level);
@@ -110,7 +111,13 @@ describe('panelGeometry', () => {
       for (const p of track.panels) {
         const g = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, { ...at, originX, minHeight: track.minHeight, maxHeight: track.maxHeight });
         const landX = g.gate!.lipX + gs.landDx - gs.lipDx;
-        expect(g.ground.gaps).toContainEqual([g.gate!.lipX, landX]);
+        const [lip, bank] = g.ground.gaps.at(-1)!;
+        expect(lip).toBe(g.gate!.lipX);
+        expect(bank).toBeCloseTo(landX, 6);
+        const before = g.exitWallX - lip;
+        const after = bank - (g.exitWallX + g.wallThick);
+        expect(after).toBeCloseTo(before, 6);
+        expect(after).toBeGreaterThan(2 * g.wallThick);
         const ground = new Ground(g.ground.top, g.ground.gaps);
         for (const x of [g.exitWallX - 1, g.exitWallX + g.wallThick / 2, g.exitWallX + g.wallThick + 1]) {
           expect(ground.at(x)).toBeNull();

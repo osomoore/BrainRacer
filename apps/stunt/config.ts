@@ -95,16 +95,12 @@ export const STUNT_GEOM = {
   /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
   jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
   jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
-  /** Gate jump (levels above Starter): kicker, air distance to the gate, gap after the gate, landing bowl, run-on. */
-  gjKicker: 200, gjAirBase: 520, gjAirPerUnit: 40, gjAfter: 150, gjBowl: 420, gjBowlIn: 150, gjRunOn: 120,
-  /** Gate jump: wheels clear the gate floor by this much (units); touchdown this far below the arrival height (units). */
-  gjClear: 0.2, gjDip: 0.45,
-  /** Gate jump arc: at least this downward slope through the gate; horizontal speed cap (px/s). */
-  gjSlope: 0.35, gjVxMax: 1650,
-  /** Gate jump (every panel end): lip-to-gate-middle distance (px), flat before the kicker, roll after landing (px). */
-  gjAir: 520, gateFlat: 130, gjRoll: 140,
+  /** Gate jump: approach length and half-span (px), lip dip and wheel clearance at the gate (height units). */
+  gjKicker: 130, gjAir: 200, gjDip: 0.22, gjClear: 0.2,
+  /** Horizontal launch speed cap (px/s), flat before the kicker (px). */
+  gjVxMax: 1650, gateFlat: 130,
   /** Length of the tangent touchdown curve back to the entry flat (px). */
-  gjSettle: 36,
+  gjSettle: 96,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
   /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
@@ -201,6 +197,8 @@ export const STUNT_ART = {
   groundDeepTile: 1024,
   /** Pit floor depth under jump gaps (px below the ground line). */
   pitDepth: 230,
+  /** Gate valley bottom below the ground line, and length of the painted launch lip (px). */
+  gateChasmDepth: 300, gateLipMark: 32,
   stripThick: 34,
   /** Ground slice width (px) for the track strip and the kicker stripe period / chevron spacing (px along the track). */
   stripSlice: 8,

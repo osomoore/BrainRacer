@@ -216,28 +216,26 @@ export interface GateShape {
 const gateCache = new Map<number, GateShape>();
 
 /**
- * The gate jump is the same for every height: a small kicker on the flat at the arrival height throws the car through
- * the opening (wheels `gjClear` above its floor in the middle) and it comes down just after the wall, on the same level.
+ * Fit a parabola through the lip, the centre of the opening (allowing room for the car above its wheels),
+ * and touchdown at the arrival height. The opening bisects the flight span.
  */
 export function gateShape(unitPx: number): GateShape {
   const hit = gateCache.get(unitPx);
   if (hit) return hit;
-  const K = G.gjKicker, d1 = G.gjAir, c = G.gjClear * unitPx;
-  const D = d1 + K / 2;
+  const K = G.gjKicker, ky = G.gjDip * unitPx, clearance = G.gjClear * unitPx;
   const aMin = G.gravity / (2 * G.gjVxMax * G.gjVxMax);
-  const aSlope = (G.gjSlope + c / D) / (2 * d1 - (d1 * d1) / D);
-  const a = Math.max(aMin, aSlope);
-  const b = (-c - a * d1 * d1) / D;
-  const ky = (b * K) / 2;
+  const arc = clearance + ky / 2;
+  const d1 = Math.min(G.gjAir, Math.sqrt(arc / aMin));
+  const a = arc / (d1 * d1);
+  const b = -2 * a * d1 - ky / (2 * d1);
   const vx = Math.sqrt(G.gravity / (2 * a));
   const vy = vx * b;
   const planeD = d1 + G.wallThick / 2;
   const y = (dx: number): number => ky + b * dx + a * dx * dx;
-  const dxLand = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * ky))) / (2 * a);
   const shape: GateShape = {
     K, d1, ky, b, a, vx, vy, speed: vx * Math.sqrt(1 + b * b),
     lipDx: K, wallDx: K + d1 - G.wallThick / 2, midDx: K + d1, planeDx: K + planeD,
-    landDx: K + dxLand,
+    landDx: K + 2 * d1,
     planeY: y(planeD), planeVx: vx, planeVy: vx * (b + 2 * a * planeD),
   };
   gateCache.set(unitPx, shape);
@@ -255,11 +253,17 @@ export function gateLanding(landX: number, baseY: number, gs: GateShape): Pt[] {
   return pts;
 }
 
-/** Kicker up to the lip and a pit spanning the gate, with a tangent landing on the far side. */
+/** Roll off the crest into an upturned lip, then fly across the chasm to the far hill. */
 export function gateGround(x0: number, baseY: number, unitPx: number, landingY = baseY): { pts: Pt[]; plane: number; gap: [number, number] } {
   const gs = gateShape(unitPx);
   const pts: Pt[] = [];
-  for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push({ x: x0 + gs.K * u, y: baseY + ((gs.b * gs.K) / 2) * u * u }); }
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24;
+    // Hermite curve: flat at the crest and aligned with the launch velocity at the lip.
+    const dip = gs.ky * u * u * (3 - 2 * u);
+    const lip = gs.b * gs.K * u * u * (u - 1);
+    pts.push({ x: x0 + gs.K * u, y: baseY + dip + lip });
+  }
   const landX = x0 + gs.landDx;
   pts.push(...gateLanding(landX, landingY, gs));
   return { pts, plane: x0 + gs.planeDx, gap: [x0 + gs.lipDx, landX] };
