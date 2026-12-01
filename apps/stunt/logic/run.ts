@@ -73,7 +73,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
   const plane = geom.exitWallX + geom.wallThick;
   const handOver = outcome.pass && !opts.final;
   // The geometry includes the pit and touchdown curve. Extend the far bank for the finish roll.
-  const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: plane + 1600, y: exitY }] : []);
+  const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: plane + Math.max(1600, G.passRunOn + 400), y: exitY }] : []);
   const { loops, pads, kicks, slows } = geom.stunts;
   const flips = geom.stunts.flips ?? [];
   const boosts = geom.stunts.boosts ?? [];

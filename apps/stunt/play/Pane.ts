@@ -9,6 +9,7 @@ import { playWorkshopSfx } from '../../workshop/audio';
 import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
+import { buildFinishBanner } from '../art/panel/finishBanner';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
@@ -41,6 +42,8 @@ export class Pane {
   private readonly hudX: number;
   private readonly hudY: number;
   private readonly groundY: number;
+  /** Finish banner after the last panel's gate (built with that panel). */
+  private banner?: Phaser.GameObjects.Image;
   private readonly hud: AnswerHud;
   private readonly debug: DebugOverlay;
   private unsubscribeDebugButton?: () => void;
@@ -355,6 +358,7 @@ export class Pane {
     this.backdrops[i] = buildBackdrop(this.scene, panel.theme, geom, panel.seed);
     const view = buildPanel(this.scene, panel, geom, maxHeight, minHeight);
     this.views[i] = view;
+    if (i === panels.length - 1) this.banner = buildFinishBanner(this.scene, this.bannerX(geom), geom.groundY - geom.segments[geom.segments.length - 1].h1 * geom.unitPx);
     this.feats.set(view, geom.segments.flatMap((seg, segment) => seg.kind === 'feature' && seg.feature
       ? [{ segment, v: FEATURE_ART[seg.feature](this.scene, seg, geom, panel.seed + segment, panel.theme) }] : []));
     const p = panel.problem, ans = answerFor(flow, i);
@@ -367,6 +371,8 @@ export class Pane {
     }
     if (i < flow.index || this.replaying) view.update(STUNT_ART.openingSlideSec);
   }
+
+  private bannerX(g: PanelGeometry): number { return g.exitWallX + g.wallThick + STUNT_ART.finish.past; }
 
   /** Geometry is small and remains available for chained simulation and replay. */
   private ensureGeometry(upto: number): void {
@@ -388,17 +394,40 @@ export class Pane {
     delete this.views[i];
     this.backdrops[i]?.destroy();
     delete this.backdrops[i];
+    if (i === this.track!.panels.length - 1) { this.banner?.destroy(); this.banner = undefined; }
   }
 
-  /** Keep the active panel and its immediate neighbors resident. */
+  /** Keep the active panel and its immediate neighbors resident, plus any earlier panel still on screen. */
   private keepPanels(center: number): void {
     const first = Math.max(0, center - 1);
     const last = Math.min(center + 1, this.track!.panels.length - 1);
     for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < first || i > last)) this.dropPanelArt(i);
+      if (this.views[i] && (i < first || i > last) && !this.onScreen(i)) this.dropPanelArt(i);
     }
     this.ensureGeometry(last);
     for (let i = first; i <= last; i++) if (!this.views[i]) this.buildPanelArt(i);
+  }
+
+  /** Does panel i's x-range touch what the camera shows (now or when it settles)? */
+  private onScreen(i: number): boolean {
+    const g = this.geoms[i];
+    if (!g) return false;
+    const m = STUNT_PLAY.keepMargin;
+    for (const f of [this.frame, this.targetFrame]) {
+      if (!f) continue;
+      const half = this.o.rect.w / (2 * f.zoom);
+      if (g.exitWallX + g.wallThick > f.centerX - half - m && g.entryWallX < f.centerX + half + m) return true;
+    }
+    return false;
+  }
+
+  /** Free panels outside the resident window once they are fully off screen (checked every frame while running). */
+  private trimPanels(): void {
+    if (!this.track || this.legI < 0) return;
+    const k = this.legs[this.legI]?.index ?? this.flow!.index;
+    for (let i = 0; i < this.views.length; i++) {
+      if (this.views[i] && (i < k - 1 || i > k + 1) && !this.onScreen(i)) this.dropPanelArt(i);
+    }
   }
 
   /** The car waiting on panel i's entry flat, rolling off at the slowest speed (GO on a panel after the first). */
@@ -524,7 +553,7 @@ export class Pane {
     for (const v of this.views) v?.update(dt);
     for (const list of this.feats.values()) for (const f of list) f.v.update(dt);
     this.updateHold(dt);
-    if (this.mode === 'run' && this.legs.length) this.stepRun(dt);
+    if (this.mode === 'run' && this.legs.length) { this.stepRun(dt); this.trimPanels(); }
     else if (this.targetFrame) {
       const a = 1 - Math.exp(-dt / (STUNT_PLAY.frameSec / 3));
       this.frame = {
@@ -587,7 +616,9 @@ export class Pane {
       this.lastLand = i;
       if (s.land > 0.15) playWorkshopSfx(this.o.audio, s.land > 0.5 ? 'thud' : 'land', { volume: Math.min(1, 0.4 + s.land) });
     }
-    this.frame = frameFollow(s, geom, this.heightsFor(leg.index), this.paneSize(), this.frame, dt);
+    // After the last gate the camera lets the car roll through the finish banner and off screen.
+    const rollingOut = plan.outcome.pass && leg.index === this.track!.panels.length - 1 && s.x > this.bannerX(geom);
+    if (!rollingOut) this.frame = frameFollow(s, geom, this.heightsFor(leg.index), this.paneSize(), this.frame, dt);
     if (plan.outcome.pass && !leg.passed && s.x >= geom.exitWallX + geom.wallThick / 2) {
       leg.passed = true;
       view.passWall();
