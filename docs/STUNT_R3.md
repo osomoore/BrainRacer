@@ -62,3 +62,49 @@ Do only what your section says. One commit on your branch.
   pad action and a keyboard key, and shows its badge when that device is in use (like GO's). Known gaps: the menu
   button shows no badge; the finish card's Replay All has no controller action at all.
 - Files: the button owners only.
+
+# Round 4 (user feedback after playing round 3)
+Same rules as the header. Branches off `feature/stunt-r3`.
+
+## Q1: full equation at the bottom, camera keeps the car clear of it
+- Bring back the earlier equation strip (the boxed "6 + 11 = ?" style with the unknown box that fills with the chosen
+  value, its look as it was before R4: see `git show c5c0a9e:apps/stunt/hud/AnswerHud.ts` and the old STUNT_HUD eq*
+  keys), but pinned at the BOTTOM of each pane (1P and 2P), always visible while aiming and running.
+- Pass/fail feedback happens on that bottom strip (its old pulse/colour, in place). Remove R4's blink + fly-to-bottom
+  copies and its separate bottom equation.
+- The camera (logic/camera.ts frameAim/frameFollow) reserves the strip's band: the car, the track it is driving and the
+  hoop are never under the strip. GO / Run all (bottom-left) and the +1/-1 controls must not overlap the strip either.
+- Files: `hud/AnswerHud.ts`, `logic/camera.ts` (+ tests), `config.ts` (STUNT_HUD/STUNT_CAMERA), `play/Pane.ts` (HUD
+  calls only).
+
+## Q2: numbers on the course: values in the hoop bars, operation as a growing arrow
+- The start value is embedded in the entry gate's bar and the end value in the exit gate's bar (the striped pillar the
+  hoop rides in), two height units above the hoop; the end value moves with the hoop as +1/-1 changes it. Replace the
+  floating plates/flags.
+- The operation ("+11" / "-4") is drawn on a big arrow at the math transition, pointing up (plus) or down (minus);
+  its vertical length is the operand in height units on the course's scale (from the start height to the result
+  height). It grows behind the car while the car makes the big transfer up/down and stays there. So after the panel you
+  see: start value in the bar, the big arrow, the result in the far bar. Before the run (aiming) the arrow is not
+  shown (the bottom equation shows the problem). Replay shows it the same way.
+- While a panel is active, every number of the other panels (bars, arrows, labels) is faded out entirely.
+- Files: `art/panel/panelView.ts`, `art/panel/labels.ts`, `art/panel/plate.ts`, `art/panel/walls.ts`, a new
+  `art/panel/arrow.ts` (baked textures, no live Graphics paths), `play/Pane.ts` (run hooks to grow the arrow / fade
+  other panels only), `config.ts` (STUNT_ART label/arrow keys), tests.
+
+## Q3: wire between the edges of a pit, at ground height
+- Today the cable hangs from bars at the top of tall poles, which can't be driven onto. Instead: the ground stops at
+  the edge of a pit and continues at the far edge; the cable is anchored AT ground height at both edges (small anchor
+  posts/bolts at the lip only) and the car drives straight onto it; it sags under the car (deepest mid-span) and is
+  straight again behind it.
+- Logic (`logic/features.ts` wire shape, `stunts.wires` anchors at ground height, a pit under the cable that is not
+  a jump: the car rides the cable path) and art (`art/features/wire.ts`, ground pit look). Keep landing/fit tests green;
+  if the landing table changes, run `npm run stunt:table` and commit the JSON.
+
+## Q4: finish banner and roll-off; keep past panels longer
+- After the last panel's gate: the car rolls on and off screen through a checkered-flag FINISH banner (an arch/banner
+  across the track), camera lets it roll out, then the finish card.
+- Past panels disappear too soon (sometimes while still on screen). Keep panel art until it is fully off screen (check
+  against the camera view each frame or on leg changes) while still freeing panels that are far behind (memory: keep
+  at most ~3 built).
+- Files: `play/Pane.ts` (finish run + keepPanels only), `logic/run.ts` (final roll-out if needed), new finish banner
+  art in `art/panel/` + `art/textures.ts`, `config.ts`, tests.
