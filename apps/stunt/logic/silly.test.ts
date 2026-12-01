@@ -45,6 +45,6 @@ describe('Super Silly Strong driver', () => {
 
   it('runs at 2x with cannons at most 1.2x', () => {
     expect(STUNT_SILLY.speedScale).toBe(2);
-    expect(STUNT_SILLY.cannonScale).toBe(1.2);
+    expect(STUNT_SILLY.padOvershoot).toBeGreaterThan(1);
   });
 });

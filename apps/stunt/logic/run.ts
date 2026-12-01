@@ -76,7 +76,9 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
 export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts: RunOptions = {}): RunPlan {
   const half = opts.carHalfLen ?? carHalfLen(geom);
   const S = opts.speedScale ?? 1;
-  const SP = S > 1 ? Math.min(S, STUNT_SILLY.cannonScale) : S; // bounce pads / cannons
+  const SP = S > 1 ? STUNT_SILLY.padOvershoot : 1; // Silly: pads / cannons launch harder than planned (unscaled velocity x overshoot)
+  let padFlight = false; // airborne from a pad / cannon launch (Silly): sample times are stretched (slow motion)
+  let tShift = 0;
   const loopTol = opts.loopCatch ? STUNT_SILLY.loopCatchX : 0;
   const wheel = half * G.wheelFrac;
   const exitSeg = geom.segments[geom.segments.length - 1];
@@ -137,7 +139,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
 
   const record = (force = false): void => {
     if (!force && (opts.probeEndX !== undefined || step % sampleEvery !== 0)) return;
-    samples.push({ t, x: car.x, y: car.y - (car.air ? 0 : seatLift()), angle: car.angle, airborne: car.air, segment: segAt(car.x), ...(pendingLand > 0 ? { land: pendingLand } : {}) });
+    samples.push({ t: t + tShift, x: car.x, y: car.y - (car.air ? 0 : seatLift()), angle: car.angle, airborne: car.air, segment: segAt(car.x), ...(pendingLand > 0 ? { land: pendingLand } : {}) });
     pendingLand = 0;
   };
 
@@ -198,7 +200,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       const gw = ground.at(car.x);
       if (gw && !car.air) car.y = gw.y;
       if (samples.length) samples[samples.length - 1] = { ...samples[samples.length - 1], x: Math.min(samples[samples.length - 1].x, wallFace) };
-      impact = { x: geom.exitWallX, y: car.y, vx: car.air ? car.vx : car.speed * Math.cos(car.angle), vy: car.air ? car.vy : car.speed * Math.sin(car.angle), t };
+      impact = { x: geom.exitWallX, y: car.y, vx: car.air ? car.vx : car.speed * Math.cos(car.angle), vy: car.air ? car.vy : car.speed * Math.sin(car.angle), t: t + tShift };
       break;
     }
     if (car.x >= endX) break;
@@ -206,6 +208,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
     const prev = { ...car };
     prevCar = prev;
     const wasAir = car.air;
+    if (!car.air) padFlight = false;
 
     if (!car.air) {
       const here = ground.at(car.x);
@@ -219,6 +222,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
         // Spring from the pad's first x exactly (the landing ground is planned from that flight).
         car.x = Math.max(car.x, pads[pdI].x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
         car.air = true; car.vx = (pads[pdI].vx ?? G.cruise * G.padVx) * SP; car.vy = -pads[pdI].vy * SP;
+        padFlight = S > 1;
         record(true);
         continue;
       }
@@ -259,6 +263,7 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
     } else {
       // ------------------------------------------------ airborne
       // Exact constant-acceleration step: the planned flights (launch speed solved on paper) are hit exactly.
+      if (padFlight) tShift += dt * (1 / STUNT_SILLY.padSlowmo - 1);
       car.x += car.vx * dt;
       car.y += car.vy * dt + 0.5 * G.gravity * dt * dt;
       car.vy += G.gravity * dt;

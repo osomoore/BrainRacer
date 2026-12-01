@@ -404,8 +404,10 @@ export const STUNT_PLAY = {
 export const STUNT_SILLY = {
   /** Launch / kicker / cannon / cruise speed multiplier for the first try at each panel. */
   speedScale: 2.0,
-  /** Cannon / bounce-pad launches never use more than this scale (they overshoot mildly). */
-  cannonScale: 1.2,
+  /** Bounce pads / cannons launch with the normal planned velocity times this (the car overshoots: too high / too far). */
+  padOvershoot: 1.35,
+  /** While airborne from a pad / cannon launch, playback runs at this fraction of real time (slow motion). */
+  padSlowmo: 0.5,
   /** Loop entry in silly mode: a car this close (px) before / after the loop's start, and no higher than `loopCatchY` above its bottom, is caught into the loop. */
   loopCatchX: 140, loopCatchY: 300,
   /** After the finish the car drives on until it is this far (px) past the screen edge, at most `driveOffSec`. */
