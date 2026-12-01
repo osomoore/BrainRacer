@@ -543,7 +543,8 @@ export class Pane {
    *  otherwise free one passed panel once it is fully off screen. Never both in the same frame. */
   private pumpPanels(): void {
     if (!this.track || !this.flow) return;
-    const k = this.legs[Math.max(0, this.legI)]?.index ?? this.flow.index;
+    const aiming = this.mode === 'aim';
+    const k = aiming ? this.flow.index : this.legs[Math.max(0, this.legI)]?.index ?? this.flow.index;
     const n = this.track.panels.length;
     const want = this.partial ? this.partial.i : [k + 1, k + 2].find((i) => i < n && !this.views[i]);
     if (want !== undefined && want < n) {
@@ -551,6 +552,7 @@ export class Pane {
       this.buildStep(want);
       return;
     }
+    if (aiming) return;
     for (let i = 0; i < this.views.length; i++) {
       if (this.views[i] && (i < k - 1 || i > k + 2) && !this.onScreen(i)) { this.dropPanelArt(i); return; }
     }
@@ -708,6 +710,7 @@ export class Pane {
     if (this.silly) this.stepSilly(dt);
     else if (this.mode === 'run' && this.legs.length) { this.stepRun(dt); this.pumpPanels(); }
     else if (this.targetFrame) {
+      if (this.mode === 'aim') this.pumpPanels();
       if (this.mode === 'aim' && this.aimPans && this.geom) {
         this.aimClock += dt;
         this.targetFrame = frameAim(this.geom, this.aimHeights(), this.paneSize(), aimPan(this.aimClock));
