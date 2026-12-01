@@ -551,48 +551,23 @@ export class Pane {
     if (i === this.track!.panels.length - 1) { this.banner?.destroy(); this.banner = undefined; }
   }
 
-  /** Keep the active panel and its immediate neighbors resident, plus any earlier panel still on screen. */
+  /** Make sure the active panel and its immediate neighbors are built. Built panels stay until the track ends. */
   private keepPanels(center: number): void {
     const first = Math.max(0, center - 1);
     const last = Math.min(center + 1, this.track!.panels.length - 1);
-    // Panels prefetched ahead (up to center + STUNT_PLAY.prefetchAhead) stay resident.
-    for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < first || i > center + STUNT_PLAY.prefetchAhead) && !this.onScreen(i)) this.dropPanelArt(i);
-    }
     this.ensureGeometry(last);
     for (let i = first; i <= last; i++) if (!this.views[i]) this.buildPanelArt(i);
   }
 
-  /** Does panel i's x-range touch what the camera shows (now or when it settles)? */
-  private onScreen(i: number): boolean {
-    const g = this.geoms[i];
-    if (!g) return false;
-    const m = STUNT_PLAY.keepMargin;
-    for (const f of [this.frame, this.targetFrame]) {
-      if (!f) continue;
-      const half = this.o.rect.w / (2 * f.zoom);
-      if (g.exitWallX + g.wallThick > f.centerX - half - m && g.entryWallX < f.centerX + half + m) return true;
-    }
-    return false;
-  }
-
-  /** While aiming (car standing still), at most one step per frame: build up to STUNT_PLAY.prefetchAhead panels ahead
-   *  (backdrop / panel / features). During a run nothing is built here (the gate's ensureWindow covers a miss);
-   *  instead one passed panel is freed per frame once it is fully off screen. */
+  /** While aiming (car standing still), at most one step per frame: build every remaining panel of the track ahead
+   *  (backdrop / panel / features). During a run nothing is built here (the gate's ensureWindow covers a miss),
+   *  and nothing is freed until the track ends. */
   private pumpPanels(): void {
-    if (!this.track || !this.flow) return;
-    const aiming = this.mode === 'aim';
-    const k = aiming ? this.flow.index : this.legs[Math.max(0, this.legI)]?.index ?? this.flow.index;
+    if (!this.track || !this.flow || this.mode !== 'aim') return;
     const n = this.track.panels.length;
-    if (aiming) {
-      const ahead = Array.from({ length: STUNT_PLAY.prefetchAhead }, (_, j) => k + 1 + j);
-      const want = this.partial ? this.partial.i : ahead.find((i) => i < n && !this.views[i]);
-      if (want !== undefined && want < n) { this.ensureGeometry(want); this.buildStep(want); }
-      return;
-    }
-    for (let i = 0; i < this.views.length; i++) {
-      if (this.views[i] && (i < k - 1 || i > k + STUNT_PLAY.prefetchAhead) && !this.onScreen(i)) { this.dropPanelArt(i); return; }
-    }
+    let want = this.partial?.i;
+    if (want === undefined) for (let i = this.flow.index + 1; i < n; i++) if (!this.views[i]) { want = i; break; }
+    if (want !== undefined) { this.ensureGeometry(want); this.buildStep(want); }
   }
 
   /** At a gate: make sure the panels around the car exist (normally the look-ahead already built them). No drops here. */
