@@ -397,7 +397,13 @@ export const STUNT_PLAY = {
 /** Super Silly Strong replay: the solved track at extra-high speed; the car bounces and resets, never smashes. */
 export const STUNT_SILLY = {
   /** Launch / kicker / cannon / cruise speed multiplier for the first try at each panel. */
-  speedScale: 2.4,
+  speedScale: 2.0,
+  /** Cannon / bounce-pad launches never use more than this scale (they overshoot mildly). */
+  cannonScale: 1.2,
+  /** Loop entry in silly mode: a car this close (px) before / after the loop's start, and no higher than `loopCatchY` above its bottom, is caught into the loop. */
+  loopCatchX: 140, loopCatchY: 300,
+  /** After the finish the car drives on until it is this far (px) past the screen edge, at most `driveOffSec`. */
+  driveOffPad: 200, driveOffSec: 4,
   /** Each reset on a panel multiplies the scale by this (never below 1). */
   scaleDecay: 0.82,
   /** After this many resets on one panel the car restarts that panel from its entry at normal speed. */

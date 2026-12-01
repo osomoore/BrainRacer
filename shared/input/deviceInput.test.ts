@@ -26,6 +26,8 @@ describe('keyboard layouts', () => {
   it('gives each keyboard its own Y equivalent', () => {
     expect(keyAction('Digit1')).toEqual({ layout: 1, action: 'topFace' });
     expect(keyAction('Digit0')).toEqual({ layout: 2, action: 'topFace' });
+    expect(keyAction('Digit2')).toEqual({ layout: 1, action: 'leftFace' });
+    expect(keyAction('Digit9')).toEqual({ layout: 2, action: 'leftFace' });
   });
 });
 
@@ -57,6 +59,7 @@ describe('padDeviceActions', () => {
   it('reports Y on its own press edge', () => {
     expect(padDeviceActions(pad([3]), null).actions).toEqual([]);
     expect(padDeviceActions(pad([3]), pad()).actions).toEqual(['topFace']);
+    expect(padDeviceActions(pad([2]), pad()).actions).toEqual(['leftFace']);
     expect(padDeviceActions(pad([3]), pad([3])).actions).toEqual([]);
   });
   it('d-pad and stick give directions on edge', () => {

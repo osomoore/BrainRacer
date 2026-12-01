@@ -10,10 +10,11 @@ import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { buildFinishBanner } from '../art/panel/finishBanner';
+import { wallLayout } from '../art/panel/walls';
 import { createStuntCar } from '../art/car';
 import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY, STUNT_SILLY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
-import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
+import { ALL_LEVEL_IDS, type CarState, type EntryAction, type FreestyleSetup, type LevelId, type Op, type PanelGeometry, type PathSample, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
 import { actionBadge } from '../hud/badges';
@@ -101,8 +102,7 @@ export class Pane {
   private isReplayDone = false;
   private stopEngine: (() => void) | null = null;
   /** Super Silly Strong run in progress, and the card after it. */
-  private silly: { play: SillyPlayback; passed: Set<number>; hold: number; clock: number; banner: ReturnType<typeof makeText> } | null = null;
-  private sillyCard = false;
+  private silly: { play: SillyPlayback; passed: Set<number>; hold: number; clock: number; banner: ReturnType<typeof makeText>; off: { sample: PathSample; speed: number; t: number } | null } | null = null;
 
   constructor(private readonly scene: Phaser.Scene, private readonly o: PaneOptions) {
     this.device = o.device;
@@ -144,12 +144,11 @@ export class Pane {
   action(a: DeviceAction): void {
     if (this.calc.active) { if (a === 'confirm') this.calc.advance(); else if (a === 'back' || a === 'menu') this.calc.skip(); return; }
     if (this.silly) { if (a === 'back' || a === 'menu') this.stopSilly(); return; }
-    if (this.mode === 'done' && this.sillyCard) { if (a === 'confirm') this.startSilly(); else if (a === 'back' || a === 'menu') this.openPick(); return; }
     if (this.mode === 'pick') { this.pickAction(a); return; }
     if (this.mode === 'done') {
       if (a === 'confirm') { if (this.flow?.phase === 'finish' && this.save.lastTrack && this.isReplayDone) this.startReplay(); else this.nextTrack(); }
       else if (a === 'topFace') { if (this.flow?.phase === 'finish' && this.save.lastTrack && !this.isReplayDone) this.startReplay(); }
-      else if (a === 'right') { if (this.flow?.phase === 'finish' && this.save.lastTrack && !this.isReplayDone) this.startSilly(); }
+      else if (a === 'leftFace') { if (this.flow?.phase === 'finish' && this.save.lastTrack && !this.isReplayDone) this.startSilly(); }
       else if (a === 'back' || a === 'menu') this.openPick();
       return;
     }
@@ -259,8 +258,8 @@ export class Pane {
   }
 
   private pickAction(a: DeviceAction): void {
-    if (this.garage) { if (a !== 'menu' && a !== 'topFace') this.garage.action(a); return; }
-    if (this.settings) { if (a !== 'topFace') this.settings.action(a); return; }
+    if (this.garage) { if (a !== 'menu' && a !== 'topFace' && a !== 'leftFace') this.garage.action(a); return; }
+    if (this.settings) { if (a !== 'topFace' && a !== 'leftFace') this.settings.action(a); return; }
     const cur = this.hubItems[this.pickCursor];
     if (!cur) return;
     const enabled = (it: HubItem): boolean => !!it.button.rect().enabled;
@@ -322,7 +321,6 @@ export class Pane {
     this.garage = null;
     this.settings?.destroy();
     this.settings = null;
-    this.sillyCard = false;
     for (const g of this.overlay) g.destroy();
     this.overlay = [];
     this.hubItems = [];
@@ -851,14 +849,14 @@ export class Pane {
     this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(stars, r.unlockedPart, r.unlockedVehicle));
   }
 
-  private showFinishCard(stars: number, unlock: string | null, vehicle: string | null): void {
+  private showFinishCard(stars: number | null, unlock: string | null, vehicle: string | null): void {
     if (this.mode !== 'done') return;
     const { w, h } = this.o.rect;
     const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
     const cx = this.hudX + w / 2, cy = this.hudY + h / 2;
     add(this.scene.add.rectangle(cx, cy + 80, Math.min(w - 80, 900), 760, 0x14213d, 0.94).setStrokeStyle(8, 0xffd43b));
     add(makeText(this.scene, cx, cy - 190, 'Stunt track done!', { size: 72, color: 0xffd43b, stroke: 8 }));
-    add(makeText(this.scene, cx, cy - 80, `${'★'.repeat(Math.min(stars, 8))}  +${stars}`, { size: 72, color: 0xffd43b, stroke: 6 }));
+    if (stars !== null) add(makeText(this.scene, cx, cy - 80, `${'★'.repeat(Math.min(stars, 8))}  +${stars}`, { size: 72, color: 0xffd43b, stroke: 6 }));
     const news = [
       vehicle ? `New car: ${partLabel(vehicle)}! Pick it in the Garage` : '',
       unlock ? `New part: ${partLabel(unlock)}${unlock.startsWith('paint.') ? ' paint' : unlock.startsWith('wheels.') ? ' wheels' : ''}! Try it in the Garage` : '',
@@ -871,7 +869,7 @@ export class Pane {
       badge: actionBadge(this.o.device, 'confirm'), onClick: () => this.nextTrack() }));
     add(new Button(this.scene, { x: cx + gap, y: by, w: bw, h: 130, label: 'Tracks', fontSize: 44, badge: actionBadge(this.o.device, 'back'), onClick: () => this.openPick() }));
     add(new Button(this.scene, { x: cx, y: by + 150, w: 3 * bw + 2 * (gap - bw), h: 110, label: 'Super Silly Strong', fontSize: 48, color: 0xff9ec8,
-      badge: actionBadge(this.o.device, 'right'), onClick: () => this.startSilly() }));
+      badge: actionBadge(this.o.device, 'leftFace'), onClick: () => this.startSilly() }));
   }
 
   // ------------------------------------------------------------------ Super Silly Strong
@@ -895,7 +893,7 @@ export class Pane {
     this.ensureGeometry(track.panels.length - 1);
     this.keepPanels(0);
     const outcomes = track.panels.map((p, i) => PROBLEM_KINDS[p.problem.ask].evaluate(p.problem, answers[i]));
-    const play = new SillyPlayback(new SillyDriver({ geoms: this.geoms, outcomes, rest: (i) => this.restState(i) }));
+    const play = new SillyPlayback(new SillyDriver({ geoms: this.geoms, outcomes, rest: (i) => this.restState(i), wallTopY: (i) => wallLayout(this.geoms[i], track.maxHeight, 'exit').y }));
     const first = play.first();
     this.car.root.setVisible(true).setAlpha(1);
     this.car.park(first.x, first.y);
@@ -907,7 +905,7 @@ export class Pane {
     const { w } = this.o.rect;
     const banner = makeText(this.scene, this.hudX + w / 2, this.hudY + 130, STUNT_SILLY.banner, { size: 88, color: 0xff9ec8, stroke: 10 });
     this.overlay.push(banner);
-    this.silly = { play, passed: new Set(), hold: 0, clock: 0, banner };
+    this.silly = { play, passed: new Set(), hold: 0, clock: 0, banner, off: null };
     this.lastFed = -1; this.lastLand = -1;
     this.syncActive(0);
     this.showReplayEquation(0);
@@ -921,6 +919,16 @@ export class Pane {
     const sl = this.silly!;
     sl.clock += dt;
     sl.banner.setScale(1 + 0.06 * Math.sin(sl.clock * 6));
+    if (sl.off) {
+      // The finish line is behind the car: it drives on out of the screen (the camera stays put), then the card.
+      const o = sl.off;
+      o.t += dt;
+      o.sample = { ...o.sample, x: o.sample.x + o.speed * dt };
+      this.car.pose(o.sample);
+      const edge = this.frame.centerX + this.paneSize().w / this.frame.zoom / 2 + STUNT_SILLY.driveOffPad;
+      if (o.sample.x > edge || o.t > STUNT_SILLY.driveOffSec) this.sillyFinished();
+      return;
+    }
     if (sl.hold > 0) {
       // Just reset onto the track: the car blinks in place, then drives again.
       sl.hold -= dt;
@@ -931,7 +939,12 @@ export class Pane {
     const st = sl.play.tick(dt);
     const idx = sl.play.index;
     for (const e of st.events) {
-      if (e.kind === 'done') { this.sillyFinished(); return; }
+      if (e.kind === 'done') {
+        const s = st.attempt.samples, a = s[s.length - 1], b = s[Math.max(0, s.length - 2)];
+        const v = a.t > b.t ? (a.x - b.x) / (a.t - b.t) : 0;
+        sl.off = { sample: a, speed: Math.max(STUNT_GEOM.cruise, v), t: 0 };
+        return;
+      }
       this.lastFed = -1; this.lastLand = -1;
       if (e.kind === 'leg') { this.keepPanels(idx); this.syncActive(idx); this.showReplayEquation(idx); }
       else { this.o.audio.sfx('pop'); sl.hold = STUNT_SILLY.blinkSec; this.car.pose(sl.play.first()); this.frame = frameFollow(sl.play.first(), this.geoms[idx], this.heightsFor(idx), this.paneSize(), this.frame, 10, true); return; }
@@ -969,36 +982,24 @@ export class Pane {
     this.silly?.banner.destroy();
     this.silly = null;
     this.replaying = false;
+    this.isReplayDone = false;
+    if (this.flow) this.flow = { ...this.flow, phase: 'finish' };
     this.stopEngine?.(); this.stopEngine = null;
     this.car.root.setAlpha(1);
   }
 
   private sillyFinished(): void {
     this.endSilly();
-    this.car.celebrate();
     this.o.audio.sting('success');
     this.mode = 'done';
-    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showSillyCard('Super silly!'));
+    this.scene.time.delayedCall(STUNT_PLAY.finishHold * 1000, () => this.showFinishCard(null, null, null));
   }
 
   /** Back / B: stop the run where it is. */
   private stopSilly(): void {
     this.endSilly();
     this.mode = 'done';
-    this.showSillyCard('That was silly!');
-  }
-
-  private showSillyCard(title: string): void {
-    if (this.mode !== 'done') return;
-    this.sillyCard = true;
-    const { w, h } = this.o.rect;
-    const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => { this.overlay.push(g); return g; };
-    const cx = this.hudX + w / 2, cy = this.hudY + h / 2;
-    add(this.scene.add.rectangle(cx, cy, Math.min(w - 80, 900), 420, 0x14213d, 0.94).setStrokeStyle(8, 0xff9ec8));
-    add(makeText(this.scene, cx, cy - 110, title, { size: 72, color: 0xff9ec8, stroke: 8 }));
-    add(new Button(this.scene, { x: cx - 190, y: cy + 70, w: 340, h: 130, label: 'Again', fontSize: 52, color: 0x5bd16a,
-      badge: actionBadge(this.o.device, 'confirm'), onClick: () => this.startSilly() }));
-    add(new Button(this.scene, { x: cx + 190, y: cy + 70, w: 340, h: 130, label: 'Tracks', fontSize: 52, badge: actionBadge(this.o.device, 'back'), onClick: () => this.openPick() }));
+    this.showFinishCard(null, null, null);
   }
 
   private wait(sec: number): Promise<void> {

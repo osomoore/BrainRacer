@@ -2,11 +2,11 @@
 import type { DeviceAction, DeviceId } from '../../../shared/input/deviceInput';
 
 const PAD: Record<DeviceAction, string> = {
-  confirm: 'A', back: 'B', topFace: 'Y', menu: 'Start', up: '↑', down: '↓', left: '←', right: '→',
+  confirm: 'A', back: 'B', topFace: 'Y', leftFace: 'X', menu: 'Start', up: '↑', down: '↓', left: '←', right: '→',
 };
 const KB: Record<1 | 2, Record<DeviceAction, string>> = {
-  1: { confirm: 'Space', back: 'Q', topFace: '1', menu: 'Tab', up: 'W', down: 'S', left: 'A', right: 'D' },
-  2: { confirm: 'Enter', back: 'Bksp', topFace: '0', menu: 'RShift', up: '↑', down: '↓', left: '←', right: '→' },
+  1: { confirm: 'Space', back: 'Q', topFace: '1', leftFace: '2', menu: 'Tab', up: 'W', down: 'S', left: 'A', right: 'D' },
+  2: { confirm: 'Enter', back: 'Bksp', topFace: '0', leftFace: '9', menu: 'RShift', up: '↑', down: '↓', left: '←', right: '→' },
 };
 
 export function actionBadge(device: DeviceId, action: DeviceAction): string | null {
