@@ -168,7 +168,16 @@ function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, 
     for (let h = spec.minHeight; h <= spec.maxHeight; h++) if (can[rem][u][h]) out.push(h);
     return out;
   };
-  const starts = startsFor(spec.panels, 0);
+  const freestyle = level === 'freestyle';
+  const singleOp = spec.ops.length === 1;
+  // Freestyle, one operator, one running chain: begin at the far end so the 5 panels can use the range instead of draining at once.
+  const spread = freestyle && singleOp && !independent;
+  let starts = startsFor(spec.panels, 0);
+  if (spread) {
+    const span = spec.maxHeight - spec.minHeight;
+    const far = starts.filter((v) => spec.ops[0] === '-' ? v >= spec.minHeight + span * STUNT_GEN.spreadStartShare : v <= spec.maxHeight - span * STUNT_GEN.spreadStartShare);
+    if (far.length > 0) starts = far;
+  }
   let h = starts.length > 0 ? rng.pick(starts) : spec.minHeight;
   let smallUsed: 0 | 1 = 0;
   let prevResult: number | null = null;
@@ -187,7 +196,8 @@ function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, 
       // Independent problems: a free start with at least one allowed candidate (its remaining walk is a single panel at a time).
       // The ramp length is capped so the panel still fits its pane; the pick is otherwise uniform.
       const free = startsFor(1, smallUsed);
-      const near = free.filter((v) => Math.abs(v - (prevResult ?? v)) <= STUNT_GEN.entryRampMaxUnits);
+      // Freestyle has no ramp cap: starts are uniform over the whole range.
+      const near = freestyle ? free : free.filter((v) => Math.abs(v - (prevResult ?? v)) <= STUNT_GEN.entryRampMaxUnits);
       if (free.length > 0) h = rng.pick(near.length > 0 ? near : free);
     }
     const next = (c: Cand): 0 | 1 => smallUsed === 1 || isSmall(c, h) ? 1 : 0;
@@ -196,6 +206,13 @@ function buildTrack(seed: number, level: LevelId, opts: GenOptions | undefined, 
     let pool = candidates(h, spec).filter(ok);
     if (pool.length === 0) pool = candidates(h, spec);
     if (pool.length === 0) break; // impossible level definition
+    if (spread) {
+      // Each step may use about its fair share of the room left (times a factor), so the remaining panels keep moving.
+      const room = spec.ops[0] === '-' ? h - spec.minHeight : spec.maxHeight - h;
+      const cap = Math.max(STUNT_GEN.smallChangeMax + 1, Math.ceil(STUNT_GEN.spreadStepFactor * room / (rem + 1)));
+      const capped = pool.filter((c) => c.operand <= cap);
+      if (capped.length > 0) pool = capped;
+    }
     const feasible = pool;
     const last2 = ops.slice(-2);
     if (!independent && last2.length === 2 && last2[0] === last2[1]) {

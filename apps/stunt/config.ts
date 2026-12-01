@@ -415,6 +415,10 @@ export const STUNT_GEN = {
   entryRampMaxUnits: 5,
   /** Going up past curveMaxDelta: medium climbs use a bounce pad or a booster strip; from cannonMinDelta up the cannon fires the car. */
   cannonMinDelta: 6,
+  /** Freestyle, one operator, continuous: the first start lies in this far share of the range (sub: top, add: bottom). */
+  spreadStartShare: 0.6,
+  /** Freestyle spread: a step's operand is at most this times the room left divided by the panels left. */
+  spreadStepFactor: 2,
   upWeights: { booster: 1, bouncer: 1 },
 } as const;
 
