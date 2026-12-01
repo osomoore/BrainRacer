@@ -670,8 +670,7 @@ export class Pane {
     const news = [
       vehicle ? `New car: ${partLabel(vehicle)}! Pick it in the Garage` : '',
       unlock ? `New part: ${partLabel(unlock)}${unlock.startsWith('paint.') ? ' paint' : unlock.startsWith('wheels.') ? ' wheels' : ''}! Try it in the Garage` : '',
-    ].filter(Boolean).join('
-');
+    ].filter(Boolean).join('\n');
     if (news) add(makeText(this.scene, cx, cy + 20, news, { size: 44, color: 0xffffff, stroke: 6, wrap: Math.min(w - 140, 840) }));
     const bw = 260, gap = 275, by = cy + 170;
     add(new Button(this.scene, { x: cx - gap, y: by, w: bw, h: 130, label: 'Replay All', fontSize: 44, color: 0xe6c8ff,
