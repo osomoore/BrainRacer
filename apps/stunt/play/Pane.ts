@@ -276,18 +276,22 @@ export class Pane {
     const stars = this.save.stars;
     const r = rewardRows(stars);
     const bw = wide ? 640 : 880, bh = wide ? 170 : 130;
-    const bx = wide ? this.hudX + w - 30 - bw / 2 : cx, by = wide ? this.hudY + h * 0.7 : this.hudY + 300;
+    // Mobile (narrow) layout: the box sits between the level rows and the Garage/Replay buttons, clear of both.
+    const bx = wide ? this.hudX + w - 30 - bw / 2 : cx, by = wide ? this.hudY + Math.min(h * 0.7, 650) : this.hudY + 270;
     add(this.scene.add.rectangle(bx, by, bw, bh, 0x1d3160, 0.95).setStrokeStyle(6, 0xffd43b));
     const t = (x: number, y: number, str: string, size: number, color: number, originX = 0.5): void => {
       const o = makeText(this.scene, x, y, str, { size, color, stroke: 6 });
       o.setOrigin(originX, 0.5);
       add(o);
     };
-    const sp = wide ? 34 : 54, sz = wide ? 34 : 48;
-    const left = bx - bw / 2 + 24;
+    const sp = wide ? 34 : 54, sz = wide ? 34 : 48, labelGap = 14;
     const row = (y: number, slots: number, filled: number, on: number, label: string, lc: number): void => {
+      const probe = makeText(this.scene, 0, 0, label, { size: 40, stroke: 6 });
+      const labelW = probe.width;
+      probe.destroy();
+      const left = bx - (slots * sp + labelGap + labelW) / 2;
       for (let i = 0; i < slots; i++) t(left + sp / 2 + i * sp, y, i < filled ? '★' : '☆', sz, i < filled ? on : 0x8fa3c8);
-      t(left + slots * sp + 14, y, label, 40, lc, 0);
+      t(left + slots * sp + labelGap, y, label, 40, lc, 0);
     };
     row(by - 32, r.yellowSlots, r.yellow, 0xffd43b, 'New part!', 0xffffff);
     row(by + 32, r.redSlots, r.red, 0xff5a5a, 'New car!', 0x9fe8ff);

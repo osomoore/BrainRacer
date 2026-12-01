@@ -232,7 +232,7 @@ export class AnswerHud {
     const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
     let x = -total / 2;
     this.eq.forEach((t, i) => {
-      t.setPosition(x + widths[i] / 2, 0).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff');
+      t.setPosition(x + widths[i] / 2, 0).setColor(i === unknownAt ? '#1b1b3a' : '#ffffff').setStroke('#00000a', i === unknownAt ? 0 : 10);
       if (i === unknownAt) { this.unknownBox.setPosition(x + widths[i] / 2, 0); this.cross.setPosition(x + widths[i] / 2, 0); this.unknownW = widths[i]; }
       x += widths[i] + gap;
     });
