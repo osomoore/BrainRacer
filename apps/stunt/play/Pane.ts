@@ -264,7 +264,7 @@ export class Pane {
 
   // ------------------------------------------------------------------ track and panels
 
-  /** Tricks per panel: narrow (split-screen) panes get fewer so a whole panel still fits the screen. */
+  /** Use the trick count for this pane's layout. */
   private tricksFor(level: LevelId): number {
     const spec = STUNT_LEVELS[level];
     return this.o.rect.w < STUNT_HUD.compactBelow ? spec.tricksNarrow : spec.tricks;
@@ -290,8 +290,11 @@ export class Pane {
   private startReplay(): void {
     const last = this.save.lastTrack;
     if (!last) return;
-    const track = generateTrack(last.seed, last.level, { tricks: last.tricks });
-    const flow = replayFlow(track, last.answers);
+    const track = generateTrack(last.seed, last.level, { tricks: this.tricksFor(last.level) });
+    // Older multi-trick saves use the current course layout for the seed, which may have different equations.
+    const answers = last.tricks === track.tricks ? last.answers
+      : track.panels.map(({ problem }) => PROBLEM_KINDS[problem.ask].correct(problem));
+    const flow = replayFlow(track, answers);
     if (!flow) return;
     this.o.audio.sfx('click');
     this.clearOverlay();
@@ -313,7 +316,7 @@ export class Pane {
     this.o.audio.music('raceRun');
     const lines = track.panels.map((p, i) => {
       const parts = equationParts(p);
-      const a = last.answers[i];
+      const a = answers[i];
       const v = a.kind === 'number' ? String(a.value) : '';
       const op = parts.unknown === 'op' && a.kind === 'operator' ? (a.op === '+' ? '+' : '−') : parts.op;
       return `${parts.start} ${op} ${parts.unknown === 'operand' ? v : parts.operand} = ${parts.unknown === 'result' ? v : parts.result}`;

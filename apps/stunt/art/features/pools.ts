@@ -100,7 +100,7 @@ function poolFeature(kind: 'water' | 'mud'): BuildFeature {
         if (s.t < lastT - 1e-6) { inside = false; cool = 0; }
         lastT = s.t;
         const now = s.x >= pool.x0 && s.x <= pool.x1 && s.y > pool.surfaceY + 10;
-        if (now && !inside) { splash(s.x + 30, 16); ripple(s.x, 1); }
+        if (now && !inside) { splash(s.x + 30, water ? A.waterEntryDrops : 16); ripple(s.x, 1); }
         else if (!now && inside && s.x >= pool.x0) { splash(s.x - 10, 12); ripple(s.x, 1); }
         else if (now && s.land && s.land > 0.1) { splash(s.x, 12 + Math.round(s.land * 10)); ripple(s.x, 1.4); }
         inside = now;

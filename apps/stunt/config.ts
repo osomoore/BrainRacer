@@ -45,15 +45,15 @@ export interface LevelSpec {
   label: string;
 }
 
-const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
+const ALL_FUN: readonly FeatureId[] = ['hill', 'gap', 'bounce', 'loop', 'hoops', 'water', 'mud', 'bumps', 'kicker'];
 
 export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
   starting: { label: 'Starting Stunts', minHeight: 1, maxHeight: 10, ops: ['+', '-'], asks: { result: 1 }, band: null,
-    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
+    tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
   mid: { label: 'Mid Math', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { result: 1 }, band: [10, 20],
-    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
+    tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
   advanced: { label: 'Advanced Tricks', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { operand: 1 }, band: [10, 20],
-    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
+    tricks: 1, tricksNarrow: 1, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------
@@ -66,26 +66,26 @@ export const STUNT_GEOM = {
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 235, snow: 305, water: 350, mud: 350, dip: 235, bounce: 230 },
+  featureLen: { loop: 360, snow: 305, water: 510, mud: 470, dip: 235, bounce: 760 },
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
-  loopRadius: 90,
+  loopRadius: 150,
   loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
-  hillUnits: 0.7,
+  hillUnits: 0.75,
   dipUnits: 0.27,
   /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
   hillKick: 110, launchLead: 20, launchTail: 100,
-  /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
-  bumpUnits: 0.24, bumpKick: 65, bumpSpeed: 650, bumpGap: 35,
-  kickLen: 90, kickUnits: 0.55,
+  /** Mogul height (units), ramp length, launch speed and space between the two hops. */
+  bumpUnits: 0.7, bumpKick: 120, bumpSpeed: 1170, bumpGap: 20, bumpLandFrac: 0.6,
+  kickLen: 140, kickUnits: 0.75,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
-  poolUnits: 0.45, poolEdge: 100, poolExit: 145,
+  poolUnits: 0.72, poolEdge: 145, poolExit: 185,
   /** Gap jump: kicker (px long, units high) and exact lip speed (px/s). */
-  gapKicker: 100, gapKickerUnits: 0.55, gapSpeed: 750,
+  gapKicker: 155, gapKickerUnits: 0.75, gapSpeed: 1430,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
-  padAt: 0.12, padLen: 140, padVy: 590, padVx: 0.62, trickPadVx: 310,
-  /** Hoops: small kicker then flight through the hoops at a fixed lip speed. */
-  hoopKicker: 90, hoopKickerUnits: 0.55, hoopSpeed: 800,
+  padAt: 0.12, padLen: 140, padVy: 1250, padVx: 0.62, trickPadVx: 710,
+  /** Hoops: ramp and flight through the hoops at a fixed lip speed. */
+  hoopKicker: 125, hoopKickerUnits: 0.75, hoopSpeed: 1500,
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
@@ -103,8 +103,10 @@ export const STUNT_GEOM = {
   gjSettle: 96,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
+  /** Minimum visible flight for a launching trick, measured from its takeoff (px and seconds). */
+  trickMinAirPx: 65, trickMinAirSec: 0.35,
   /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
-  hillPop: 0.2, hillSpeed: 810, kickPop: 0.15, kickSpeed: 810,
+  hillPop: 0.2, hillSpeed: 1250, kickPop: 0.18, kickSpeed: 1510,
   /** Live (operator/operand) ramps: bigger |delta| than this falls back to a steep curve in the fixed length. */
   liveDeltaCap: 9,
   /** Booster: lead flat, boost strip, ramp length (fixed part + per unit, px), crest this far below the ledge (units), extra launch
@@ -227,7 +229,7 @@ export const STUNT_ART = {
   /** Whoop crest checker cell (px along the track). */
   checkerCell: 20,
   /** Water / mud pools: liquid alpha for the water body, wave scroll (px/s), surface wobble; mud bubble count. */
-  pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06 },
+  pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06, waterEntryDrops: 34 },
   /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */
   party: { buntingSagPx: 170, buntingSectionPx: 128, flutter: 7, flutterAmp: 0.14, streakEvery: 0.035, bigLand: 0.5, bobPx: 12 },
   /** Feature spray throttle (s between bursts). */

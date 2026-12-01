@@ -80,19 +80,7 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
   };
   if (fits(panel)) return panel;
 
-  const shortest = [...featureOrder].sort((a, b) => FEATURE_GEOM[a].length - FEATURE_GEOM[b].length).slice(0, panel.features.length);
-  const compact = featureOrder.filter((f) => shortest.includes(f));
-  // Try both routes through the compact set. The order matters when a landing follows the transition.
-  const compactOrders = [compact, [...compact].reverse()]
-    .flatMap((order) => order.map((_, i) => [...order.slice(i), ...order.slice(0, i)]))
-    .filter((order, i, all) => all.findIndex((other) => sameList(order, other)) === i)
-    .filter((f) => !sameList(f, previous));
-  const otherMathAt = panel.features.length - panel.mathAt;
-  const preferredOrder: FeatureId[] = shortest.filter((f) => f !== 'dip').reverse();
-  if (shortest.includes('dip')) preferredOrder.push('dip');
-  const mathBeforeLast = Math.max(0, panel.features.length - 1);
-  const swapped = [...preferredOrder.slice(0, -1).reverse(), ...preferredOrder.slice(-1)];
-  const preferredFeatures = [preferredOrder, swapped, ...compactOrders].find((f) => !sameList(f, previous)) ?? preferredOrder;
+  const tricks = featureOrder.filter((feature) => feature !== previous[0]);
 
   const layouts = alternatives.flatMap(({ op, operand, result }) => {
     const d = result - eq.start;
@@ -105,27 +93,16 @@ function fitPanel(panel: Panel, alternatives: Cand[], featureOrder: FeatureId[],
       : [style];
     return [...new Set(styles)].map((s) => ({ ...panel, problem, style: s }));
   });
-  for (const layout of layouts) {
-    const candidate = { ...layout, features: preferredFeatures, mathAt: mathBeforeLast };
-    if (!fits(candidate)) continue;
-    // Keep a seeded trick when there is still room to replace one of the compact pieces.
-    const extra = panel.features.find((f) => !preferredFeatures.includes(f));
-    if (extra && preferredFeatures.length > 1) {
-      const features = [extra, ...preferredFeatures.slice(1)];
-      const varied = { ...candidate, features };
-      if (!sameList(features, previous) && fits(varied)) return varied;
-    }
-    return candidate;
-  }
-  for (const layout of layouts) {
-    for (const mathAt of new Set([panel.mathAt, otherMathAt])) {
-      for (const features of [panel.features, ...compactOrders]) {
-        const candidate = { ...layout, features, mathAt };
+  for (const feature of tricks) {
+    for (const layout of layouts) {
+      for (const mathAt of [panel.mathAt, 1 - panel.mathAt]) {
+        const candidate = { ...layout, features: [feature], mathAt };
         if (fits(candidate)) return candidate;
       }
     }
   }
-  return { ...panel, features: preferredFeatures, mathAt: mathBeforeLast };
+  const shortest = tricks.reduce((a, b) => FEATURE_GEOM[a].length <= FEATURE_GEOM[b].length ? a : b);
+  return { ...panel, features: [shortest] };
 }
 
 export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: number }): Track {
@@ -179,11 +156,11 @@ export function generateTrack(seed: number, level: LevelId, opts?: { tricks?: nu
       features = featureOrder.slice(0, tricks);
       if (!sameList(features, prevFeatures)) break;
     }
-    const mathAt = tricks >= 2 ? rng.int(1, tricks - 1) : 0;
+    const mathAt = tricks >= 2 ? rng.int(1, tricks - 1) : rng.int(0, 1);
 
     const panel: Panel = { index: i, problem, style, features, mathAt, theme, seed: rng.int(1, 0x7fffffff) };
     const compactFirst = (a: Cand, b: Cand): number => a.operand - b.operand;
-    // Saved tracks with the old narrow trick count keep their original seed-to-equation mapping.
+    // The fit search is for the standard single-trick layout.
     const fitted = tricks === spec.tricks ? fitPanel(panel, [
       c,
       ...pool.filter((p) => p !== c && p.op === op).sort(compactFirst),

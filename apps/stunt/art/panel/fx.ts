@@ -20,8 +20,7 @@ const CONFIG: Record<FxKind, Cfg> = {
   drops: { lifespan: { min: 550, max: 950 }, speed: { min: 160, max: 420 }, angle: { min: 225, max: 315 }, gravityY: 1200, scale: { start: 1.2, end: 0.5 }, alpha: { start: 1, end: 0.2 }, tint: [0x74c0fc, 0xa5d8ff, 0xffffff] },
   mud: { lifespan: { min: 600, max: 1000 }, speed: { min: 120, max: 360 }, angle: { min: 210, max: 330 }, gravityY: 1100, scale: { start: 1.2, end: 0.6 }, rotate: { min: 0, max: 360 }, alpha: { start: 1, end: 0.3 }, tint: [0x7a4a28, 0x5a3720, 0x8d5a34] },
   confetti: { lifespan: { min: 700, max: 1200 }, speed: { min: 100, max: 300 }, angle: { min: 200, max: 340 }, gravityY: 600, scale: { start: 1.3, end: 0.5 }, rotate: { min: 0, max: 360 }, alpha: { start: 1, end: 0.2 }, tint: [0xff6b6b, 0x4dabf7, 0xffd43b, 0x51cf66, 0xc77dff] },
-  /** Pool splashes: short hops that land back in the pool before fading (the pool is only ~half a unit deep). */
-  splash: { lifespan: { min: 280, max: 460 }, speed: { min: 150, max: 330 }, angle: { min: 235, max: 305 }, gravityY: 1600, scale: { start: 1.1, end: 0.5 }, alpha: { start: 1, end: 0 }, tint: [0x74c0fc, 0xa5d8ff, 0xffffff] },
+  splash: { lifespan: { min: 420, max: 660 }, speed: { min: 280, max: 640 }, angle: { min: 215, max: 325 }, gravityY: 1600, scale: { start: 1.65, end: 0.55 }, alpha: { start: 1, end: 0 }, tint: [0x74c0fc, 0xa5d8ff, 0xffffff] },
   splat: { lifespan: { min: 300, max: 480 }, speed: { min: 140, max: 300 }, angle: { min: 235, max: 305 }, gravityY: 1600, scale: { start: 1.0, end: 0.5 }, rotate: { min: 0, max: 360 }, alpha: { start: 1, end: 0 }, tint: [0x7a4a28, 0x5a3720, 0x8d5a34] },
   streak: { lifespan: { min: 220, max: 380 }, speed: 0, angle: 0, scale: { start: 1.2, end: 0.5 }, alpha: { start: 0.75, end: 0 }, tint: 0xffffff },
   bubble: { lifespan: { min: 500, max: 800 }, speed: { min: 20, max: 80 }, angle: { min: 240, max: 300 }, scale: { start: 0.1, end: 0.3 }, alpha: { start: 0.9, end: 0 }, tint: 0xd9a273 },

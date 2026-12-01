@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT, STUNT_GEOM } from '../config';
-import type { FeatureId } from '../core/types';
+import type { FeatureId, PathSample } from '../core/types';
 import { FEATURE_GEOM } from './features';
 import { panelGeometry } from './geometry';
 import { mkPanel } from './panelFixtures';
@@ -41,7 +41,7 @@ describe('stunt features', () => {
     expect(sh.hoops?.length).toBeGreaterThan(0);
     for (const h of sh.hoops!) expect(h.y).toBeLessThan(500 - STUNT.unitPx);
   });
-  it('bumps gives two small hops with a grounded roll between them', () => {
+  it('moguls provide a grounded roll between the two jumps', () => {
     const panel = mkPanel(0, 5, 5, 'curve', ['bumps']);
     const geom = panelGeometry(panel, 0, { originX: 0, groundY: 0, maxHeight: 10 });
     const { samples } = simulate(geom, { pass: true, opening: 5, arrival: 5, rampDelta: 0 });
@@ -51,11 +51,28 @@ describe('stunt features', () => {
     const land = samples.find((s) => s.x > hops[0].x && !s.airborne)!;
     expect(hops[1].x - land.x).toBeGreaterThanOrEqual(STUNT_GEOM.recoverPx);
   });
-  it('hill and kicker still throw the car into a real hop (apex well above the 0.75-unit ground)', () => {
-    for (const id of ['hill', 'kicker'] as const) {
-      const k = FEATURE_GEOM[id].shape(0, 0, STUNT.unitPx).kick!;
-      const apex = (k.vy! * k.vy!) / (2 * STUNT_GEOM.gravity);
-      expect(apex).toBeGreaterThan(0.6 * STUNT.unitPx);
-    }
-  });
+  for (const id of ['hill', 'kicker', 'hoops', 'gap', 'bounce', 'bumps'] as const) {
+    it(`${id}: the car gets sustained air in the simulated run`, () => {
+      const panel = mkPanel(0, 5, 5, 'curve', [id]);
+      const geom = panelGeometry(panel, 0, { originX: 0, groundY: 0, maxHeight: 10 });
+      const { samples } = simulate(geom, { pass: true, opening: 5, arrival: 5, rampDelta: 0 });
+      const segment = geom.segments.find((s) => s.feature === id)!;
+      const flights: PathSample[][] = [];
+      samples.forEach((s, i) => {
+        if (!s.airborne || s.x < segment.x0 || s.x >= segment.x1) return;
+        if (!samples[i - 1]?.airborne) flights.push([]);
+        flights.at(-1)?.push(s);
+      });
+      expect(flights).toHaveLength(id === 'bumps' ? 2 : 1);
+      for (const flight of flights) {
+        expect(flight.at(-1)!.t - flight[0].t).toBeGreaterThanOrEqual(STUNT_GEOM.trickMinAirSec);
+        expect(flight[0].y - Math.min(...flight.map((s) => s.y))).toBeGreaterThanOrEqual(STUNT_GEOM.trickMinAirPx);
+      }
+      for (const hoop of geom.stunts.hoops) {
+        const crossing = flights[0].find((s) => s.x >= hoop.x)!;
+        const carCenter = crossing.y - STUNT.carFitUnits * geom.unitPx * 0.55;
+        expect(Math.abs(carCenter - hoop.y)).toBeLessThan(15);
+      }
+    });
+  }
 });

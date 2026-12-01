@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STUNT, STUNT_CAMERA, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../config';
-import { LEVEL_IDS, type Answer, type LevelId, type Track } from '../core/types';
+import { LEVEL_IDS, type Answer, type FeatureId, type LevelId, type Track } from '../core/types';
 import { frameAim } from './camera';
 import { generateTrack } from './generator';
 import { panelGeometry } from './geometry';
@@ -46,7 +46,7 @@ describe('generateTrack', () => {
   });
 
   for (const level of LEVEL_IDS) {
-    for (const tricks of [2, 3]) {
+    for (const tricks of [1, 2, 3]) {
       it(`${level} / ${tricks} tricks: invariants over ${SEEDS} seeds`, () => {
         const spec = STUNT_LEVELS[level];
         for (let seed = 1; seed <= SEEDS; seed++) {
@@ -95,8 +95,8 @@ describe('generateTrack', () => {
             expect(new Set(p.features).size).toBe(tricks);
             for (const f of p.features) expect(spec.featurePool).toContain(f);
             if (i > 0) expect(p.features).not.toEqual(t.panels[i - 1].features);
-            expect(p.mathAt).toBeGreaterThanOrEqual(1);
-            expect(p.mathAt).toBeLessThanOrEqual(tricks - 1);
+            expect(p.mathAt).toBeGreaterThanOrEqual(tricks === 1 ? 0 : 1);
+            expect(p.mathAt).toBeLessThanOrEqual(tricks === 1 ? 1 : tricks - 1);
             // style rule
             const d = eq.result - eq.start;
             if (Math.abs(d) <= STUNT_GEN.curveMaxDelta) expect(p.style).toBe('curve');
@@ -112,11 +112,14 @@ describe('generateTrack', () => {
 
     it(`${level}: both walls and the planned course fit a split pane for every answer over ${SEEDS} seeds`, () => {
       const spec = STUNT_LEVELS[level];
-      expect(spec.tricksNarrow).toBe(spec.tricks);
+      expect(spec.tricks).toBe(1);
+      expect(spec.tricksNarrow).toBe(1);
       const pane = { w: STUNT.width / 2, h: STUNT.height };
+      const tricksSeen = new Set<FeatureId>();
       for (let seed = 1; seed <= SEEDS; seed++) {
         let originX = 0;
         for (const panel of seededTrack(seed, level, spec.tricksNarrow).panels) {
+          tricksSeen.add(panel.features[0]);
           const problem = panel.problem;
           const at = { originX, groundY: STUNT.paneWorldOffset, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
           const kind = PROBLEM_KINDS[problem.ask];
@@ -156,6 +159,7 @@ describe('generateTrack', () => {
           originX = exitWall!;
         }
       }
+      expect(tricksSeen).toEqual(new Set(spec.featurePool));
     }, 45_000);
   }
 

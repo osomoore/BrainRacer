@@ -149,9 +149,9 @@ function launchFeature(K: number, Hunits: number, speed: number, landFrac: numbe
   };
 }
 
-/** Two small hops with a flat stretch between the planned landings. */
+/** Two mogul jumps with room to settle on the ground before the second launch. */
 function bumps(): FeatureGeom {
-  const hop = launchFeature(G.bumpKick, G.bumpUnits, G.bumpSpeed, 0.15, false);
+  const hop = launchFeature(G.bumpKick, G.bumpUnits, G.bumpSpeed, G.bumpLandFrac, false);
   const spacing = hop.length + G.bumpGap;
   return {
     length: spacing + hop.length,

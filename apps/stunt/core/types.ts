@@ -90,7 +90,7 @@ export interface Panel {
   problem: Problem;
   /** Style of the math transition. */
   style: StyleId;
-  /** Math-neutral tricks in driving order (3; 2 on narrow panes). Each starts and ends at the same height. */
+  /** Math-neutral tricks in driving order. Each starts and ends at the same height. */
   features: readonly FeatureId[];
   /** How many tricks come before the math transition (0..features.length): the transition sits between tricks. */
   mathAt: number;
@@ -103,7 +103,7 @@ export interface Panel {
 export interface Track {
   seed: number;
   level: LevelId;
-  /** Tricks per panel the track was generated with (3, or 2 for narrow panes). (seed, level, tricks) rebuild it. */
+  /** Tricks per panel the track was generated with. */
   tricks: number;
   /** Lowest / highest height on this track (1 and 10 or 20). Zero never appears. */
   minHeight: number;
@@ -220,7 +220,7 @@ export interface ViewFrame { zoom: number; centerX: number; centerY: number }
 
 // ------------------------------------------------------------------ save
 
-/** The last finished track (one slot): rebuilt with generateTrack(seed, level, tricks), driven with `answers`. */
+/** Last finished track. The trick count identifies replays saved under an older course layout. */
 export interface CompletedTrack {
   level: LevelId;
   seed: number;
