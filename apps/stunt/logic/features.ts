@@ -29,7 +29,7 @@ export interface FeatureShape {
   pool?: { x0: number; x1: number; surfaceY: number; floorY: number; kind: 'water' | 'mud'; entryX: number };
   /** Flip ramp: takeoff lip and touchdown x (the car does one backflip between them). */
   flip?: { lipX: number; landX: number };
-  /** Wire: posts' feet at x0 / x1, dip depth (px), post-top anchor points. */
+  /** Wire: pit edges (cable anchors, at ground height) at x0 / x1, sag depth (px), anchor points postL / postR (= the edges at baseY). */
   wire?: { x0: number; x1: number; baseY: number; depth: number; postL: Pt; postR: Pt };
 }
 
@@ -229,18 +229,17 @@ function bounce(): FeatureGeom {
 /** Wire dip profile: 0 at the posts, 1 at mid-span, smooth (zero slope at both ends). u = 0..1 along the span. */
 export const wireDip = (u: number): number => 0.5 * (1 - Math.cos(2 * Math.PI * Math.min(1, Math.max(0, u))));
 
-/** Wire: the track dips under a cable strung between two posts; the car's path IS the dip (deepest mid-span). */
+/** Wire: the ground stops at a pit edge and resumes at the far edge; a cable is anchored at ground height on both edges and the car rides it (the path IS the sagging cable, deepest mid-span, straight again behind the car). */
 function wire(): FeatureGeom {
   const length = G.featureLen.wire;
   return {
     length,
     shape(x0, baseY, unitPx = STUNT.unitPx) {
       const a = x0 + G.wireLead, b = x0 + length - G.wireLead, depth = G.wireDepthUnits * unitPx;
-      const top = baseY - G.wirePostUnits * unitPx;
       const dipPts = Array.from({ length: 41 }, (_, i) => ({ x: a + ((b - a) * i) / 40, y: baseY + depth * wireDip(i / 40) }));
       return {
         pts: [{ x: x0, y: baseY }, ...dipPts, { x: x0 + length, y: baseY }], gaps: [],
-        wire: { x0: a, x1: b, baseY, depth, postL: { x: a, y: top }, postR: { x: b, y: top } },
+        wire: { x0: a, x1: b, baseY, depth, postL: { x: a, y: baseY }, postR: { x: b, y: baseY } },
       };
     },
   };

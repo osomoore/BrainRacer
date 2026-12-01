@@ -75,7 +75,10 @@ export class GroundArt {
     const landingX = geom.ground.gaps.find(([a]) => a === geom.gate?.lipX)?.[1];
     const r = geom.exitWallX + geom.wallThick + A.groundOvershootRight;
     const top = drawnTop(geom, l, r);
-    const ranges = subtractRanges(l, r, geom.ground.gaps);
+    // Wire pits: the ground stops at the near edge and resumes at the far one, like a gap (the car rides the cable).
+    const wirePits = (geom.stunts.wires ?? []).map((w): [number, number] => [w.x0, w.x1]);
+    const allGaps: [number, number][] = [...(geom.ground.gaps as [number, number][]), ...wirePits];
+    const ranges = subtractRanges(l, r, allGaps);
     const mathSegs = geom.segments.filter((g) => g.kind === 'math');
     const stairs = geom.style === 'stairs';
     const stairSpans: [number, number][] = stairs ? mathSegs.map((m) => [m.x0 - 1, m.x1 + 1]) : [];
@@ -102,8 +105,8 @@ export class GroundArt {
 
     // One continuous walk along the whole track: slices of the strip texture and chevron / arrow spots.
     const mono = monotone(top);
-    const walk = walkPolyline(mono, A.stripSlice).filter((p) => !within(p.x, geom.ground.gaps as readonly [number, number][]) && !within(p.x, stairSpans));
-    const marks = walkPolyline(mono, A.chevronEvery).filter((p) => !within(p.x, geom.ground.gaps) && !within(p.x, stairSpans));
+    const walk = walkPolyline(mono, A.stripSlice).filter((p) => !within(p.x, allGaps) && !within(p.x, stairSpans));
+    const marks = walkPolyline(mono, A.chevronEvery).filter((p) => !within(p.x, allGaps) && !within(p.x, stairSpans));
 
     for (const [ra, rb] of ranges) {
       const firstObj = this.objs.length;
@@ -214,13 +217,14 @@ export class GroundArt {
       if (ra === landingX) this.farBank = this.objs.slice(firstObj);
     }
     // pits under gaps: dark void well below the lower lip, with a dirt floor, outlined cliffs on both sides
-    for (const [ga, gb] of geom.ground.gaps) {
+    for (const [ga, gb] of allGaps) {
+      const wp = geom.stunts.wires?.find((q) => q.x0 === ga && q.x1 === gb);
       const yA = yOnPolyline(top, ga), yB = yOnPolyline(top, gb);
       if (ga === geom.gate?.lipX) {
         this.addGateValley(ga, gb, yA, yB, geom.groundY + A.gateChasmDepth, deepY, dirt);
         continue;
       }
-      const floor = geom.groundY + A.pitDepth, voidTop = Math.max(yA, yB);
+      const floor = wp ? wp.baseY + A.wire.pitBelowPx : geom.groundY + A.pitDepth, voidTop = Math.max(yA, yB);
       this.addTiles(dirtKey, ga, floor, gb - ga, deepY - floor, DEPTH.ground);
       this.addVoid(ga, voidTop, gb - ga, floor - voidTop);
       // cliff edges: each from its own lip down to the pit floor (not past it)

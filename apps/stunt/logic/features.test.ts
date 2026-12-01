@@ -96,7 +96,8 @@ describe('round 3 tricks', () => {
   it('wire: the path dips smoothly, deepest mid-span, with post positions exposed', () => {
     const { geom, plan } = run('wire');
     const w = geom.stunts.wires![0];
-    expect(w.postL.y).toBeLessThan(w.baseY);
+    expect(w.postL.y).toBe(w.baseY);
+    expect(w.postR.y).toBe(w.baseY);
     const mid = plan.samples.reduce((a, s) => s.x >= w.x0 && s.x <= w.x1 && s.y > a.y ? s : a, plan.samples[0]);
     expect(mid.y - w.baseY).toBeGreaterThan(w.depth * 0.85);
     expect(Math.abs(mid.x - (w.x0 + w.x1) / 2)).toBeLessThan((w.x1 - w.x0) * 0.2);

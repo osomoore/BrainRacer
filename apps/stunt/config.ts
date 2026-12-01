@@ -85,8 +85,8 @@ export const STUNT_GEOM = {
   gapKicker: 155, gapKickerUnits: 0.75, gapSpeed: 1430,
   /** Flip ramp: curved kicker length (px) and height (units), exact lip speed (px/s), extra launch angle (rad). One backflip. */
   flipKick: 130, flipUnits: 0.75, flipSpeed: 1750, flipPop: 0.24,
-  /** Wire: flat lead to the posts (px), dip depth and post height (units). */
-  wireLead: 40, wireDepthUnits: 0.7, wirePostUnits: 1.3,
+  /** Wire: flat lead to the pit edges (px) and the cable's sag depth (units). */
+  wireLead: 40, wireDepthUnits: 0.7,
   /** Loop: speed at the top as a fraction of the entry speed (the car slows going up, speeds up coming down). */
   loopTopFrac: 0.5,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
@@ -243,7 +243,7 @@ export const STUNT_ART = {
   /** R3 trick art. Big splash (plume column height px, droplets, ring waves); themes that dress the Splash as mud; wire cable. */
   bigSplash: { plumePx: 330, drops: 90, rings: 4, ringGap: 0.12, mudThemes: ['desert', 'night'] as readonly string[] },
   /** Wire trick: cable thickness (px), idle sag (px), how far above the car's ground point the cable meets the wheels, valley fill depth below the dip (px). */
-  wire: { cablePx: 9, idleSagPx: 16, wheelUpPx: 20, postPx: 44, valleyBelowPx: 70, sparkEvery: 0.1 },
+  wire: { cablePx: 9, idleSagPx: 0, wheelUpPx: 6, postScale: 0.3, pitBelowPx: 200, sparkEvery: 0.1 },
   /** Flip ramp: sign / pole size (px tall) and how far before/after the lip they stand. */
   flip: { signPx: 230, polePx: 290, signBefore: 70, poleAfter: 30 },
   /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */

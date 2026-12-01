@@ -164,11 +164,10 @@ export interface StuntBits {
    */
   flips?: { lipX: number; landX: number; segment: number }[];
   /**
-   * Wire tricks: a cable strung between two posts over a dip. The ground (so the car's path) dips smoothly, deepest at
-   * mid-span: car y = baseY + depth * wireDip(u), u = (x - x0) / (x1 - x0) (logic/features.ts). The art draws the cable
-   * as two straight spans from the post tops (`postL`, `postR`, world px, the cable's anchor points) to the car's
-   * current wheels, so the sag point travels with the car; `depth` (px) is the deepest sag, `x0`/`x1` the span between
-   * the posts' feet.
+   * Wire tricks: the ground stops at the pit edge `x0` and resumes at `x1`; a cable is anchored at ground height on both
+   * edges (`postL`, `postR`, world px). The car rides the cable: car y = baseY + depth * wireDip(u), u = (x - x0) /
+   * (x1 - x0) (logic/features.ts), deepest mid-span. The art draws the pit and the cable as two straight spans from the
+   * anchors to the car's wheels, so the sag travels with the car; `depth` (px) is the deepest sag.
    */
   wires?: { x0: number; x1: number; baseY: number; depth: number; postL: Pt; postR: Pt; segment: number }[];
 }
