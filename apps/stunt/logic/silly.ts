@@ -14,6 +14,8 @@ export interface SillyHost {
   outcomes: readonly RunPlan['outcome'][];
   /** Where the car waits on panel i's entry flat. */
   rest(i: number): CarState;
+  /** World y of the top of panel i's drawn exit pillar (above it the car is not blocked). */
+  wallTopY?(i: number): number;
 }
 
 export interface SillyAttempt {
@@ -48,7 +50,7 @@ export class SillyDriver {
   attempt(): SillyAttempt {
     const g = this.host.geoms[this.i];
     const last = this.i === this.host.geoms.length - 1;
-    const plan = simulate(g, this.host.outcomes[this.i], { startState: this.state, final: last, speedScale: this.scale, gateWall: true });
+    const plan = simulate(g, this.host.outcomes[this.i], { startState: this.state, final: last, speedScale: this.scale, gateWall: true, loopCatch: true, ...(this.host.wallTopY ? { gateWallTopY: this.host.wallTopY(this.i) } : {}) });
     const floor = g.groundY + STUNT_SILLY.fallShowPx;
     let n = plan.samples.length;
     const fell = plan.samples.findIndex((p) => p.y > floor);

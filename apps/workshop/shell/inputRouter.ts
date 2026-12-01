@@ -5,7 +5,7 @@
  * Pane assignment: 1 pane = every device is accepted (a grown-up may help on the keyboard); 2 panes = strictly by the
  * device each player joined with.
  */
-import { createDeviceInput, deviceKey, sameDevice, type DeviceAction, type DeviceEvent, type DeviceId, type DeviceInput } from '../../../shared/input/deviceInput';
+import { createDeviceInput, deviceKey, sameDevice, type DeviceEvent, type DeviceId, type DeviceInput } from '../../../shared/input/deviceInput';
 import type { PaneAction } from '../core/runtime';
 import type { ShellPaneInput } from '../ui/input';
 
@@ -35,7 +35,7 @@ export class InputRouter {
       const count = this.devices.length;
       for (let i = 0; i < count; i++) {
         if (count > 1 && !sameDevice(this.devices[i], ev.device)) continue;
-        if (ev.type === 'action') this.queues[i].actions.push(ev.action);
+        if (ev.type === 'action') { if (ev.action !== 'leftFace') this.queues[i].actions.push(ev.action); }
         else this.queues[i].text.push(ev.text);
       }
     }
@@ -46,8 +46,8 @@ export class InputRouter {
   }
 
   /** All actions of the frame from any device (admin screen). */
-  rawActions(): DeviceAction[] {
-    return this.raw.flatMap((e) => (e.type === 'action' ? [e.action] : []));
+  rawActions(): PaneAction[] {
+    return this.raw.flatMap((e) => (e.type === 'action' && e.action !== 'leftFace' ? [e.action] : []));
   }
 
   paneInput(index: 0 | 1, touch: boolean): ShellPaneInput {

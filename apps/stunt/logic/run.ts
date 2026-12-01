@@ -23,6 +23,10 @@ export interface RunOptions {
   speedScale?: number;
   /** Super Silly Strong: a car that reaches the exit wall outside the opening bounces off it (no crash, the run goes on). */
   gateWall?: boolean;
+  /** Super Silly Strong: world y of the top of the drawn exit pillar; above it the car sails over (no wall there). */
+  gateWallTopY?: number;
+  /** Super Silly Strong: a car with a little air near a loop is still caught into it. */
+  loopCatch?: boolean;
 }
 
 const G = STUNT_GEOM;
@@ -72,6 +76,8 @@ export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts:
 export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts: RunOptions = {}): RunPlan {
   const half = opts.carHalfLen ?? carHalfLen(geom);
   const S = opts.speedScale ?? 1;
+  const SP = S > 1 ? Math.min(S, STUNT_SILLY.cannonScale) : S; // bounce pads / cannons
+  const loopTol = opts.loopCatch ? STUNT_SILLY.loopCatchX : 0;
   const wheel = half * G.wheelFrac;
   const exitSeg = geom.segments[geom.segments.length - 1];
   const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
@@ -205,14 +211,14 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       const here = ground.at(car.x);
       const ang = here ? here.angle : 0;
       // Loops and pads trigger from the ground.
-      const lpI = loops.findIndex((lp, i) => !loopsDone.has(i) && car.x >= lp.x && car.x < lp.x + 40);
+      const lpI = loops.findIndex((lp, i) => !loopsDone.has(i) && car.x >= lp.x && car.x < lp.x + Math.max(40, loopTol));
       if (lpI >= 0) { loopsDone.add(lpI); rideLoop(loops[lpI]); continue; }
       const pdI = pads.findIndex((pd, i) => !padsDone.has(i) && car.x + car.speed * dt >= pd.x0 && car.x <= pd.x1);
       if (pdI >= 0) {
         padsDone.add(pdI);
         // Spring from the pad's first x exactly (the landing ground is planned from that flight).
         car.x = Math.max(car.x, pads[pdI].x0); { const gp = ground.at(car.x); if (gp) car.y = gp.y; }
-        car.air = true; car.vx = (pads[pdI].vx ?? G.cruise * G.padVx) * S; car.vy = -pads[pdI].vy * S;
+        car.air = true; car.vx = (pads[pdI].vx ?? G.cruise * G.padVx) * SP; car.vy = -pads[pdI].vy * SP;
         record(true);
         continue;
       }
@@ -258,7 +264,8 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       car.vy += G.gravity * dt;
       if (opts.gateWall && car.vx > 0 && car.x >= wallFace && car.x < plane) {
         const floorY = geom.groundY - outcome.opening * geom.unitPx;
-        if (car.y > floorY + STUNT_SILLY.gateSlackPx || car.y < floorY - geom.openingPx - STUNT_SILLY.gateSlackPx) {
+        const drawn = opts.gateWallTopY === undefined || car.y > opts.gateWallTopY;
+        if (drawn && (car.y > floorY + STUNT_SILLY.gateSlackPx || car.y < floorY - geom.openingPx - STUNT_SILLY.gateSlackPx)) {
           car.x = wallFace - 0.5; car.vx = -car.vx * STUNT_SILLY.wallRestitution; car.vy *= STUNT_SILLY.wallKeepVy;
           pendingLand = 0.6;
         }
@@ -275,7 +282,19 @@ export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts:
       }
       car.angle += wrapPi(target - car.angle) * (1 - Math.exp(-dt / tau));
       // Flying over a loop (or a pad) is a stunt of its own: it no longer triggers after landing.
-      loops.forEach((lp, i) => { if (car.x >= lp.x) loopsDone.add(i); });
+      if (loopTol) {
+        // Silly mode: low enough over a loop's entry, the car is caught into the loop instead of skipping it.
+        const lpA = loops.findIndex((lp, i) => !loopsDone.has(i) && car.x >= lp.x - loopTol && car.x <= lp.x + loopTol && car.y >= lp.y - STUNT_SILLY.loopCatchY);
+        if (lpA >= 0) {
+          const lp = loops[lpA];
+          loopsDone.add(lpA);
+          car.speed = Math.max(G.minSpeed, Math.hypot(car.vx, car.vy)); car.x = lp.x; car.y = lp.y; car.angle = 0; car.air = false;
+          record(true);
+          rideLoop(lp);
+          continue;
+        }
+      }
+      loops.forEach((lp, i) => { if (car.x >= lp.x + loopTol) loopsDone.add(i); });
       pads.forEach((pd, i) => { if (car.x > pd.x1) padsDone.add(i); });
       const gr = ground.at(car.x);
       if (gr && (car.y >= gr.y || (car.vy > 0 && buried()))) {
