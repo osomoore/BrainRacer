@@ -16,10 +16,10 @@ export interface FeatureShape {
   /** Loop: bottom point x and radius; the car drives around the inside once. */
   loop?: { x: number; r: number };
   /** Bounce pad x range and launch speed up (px/s). */
-  pad?: { x0: number; x1: number; vy: number };
+  pad?: { x0: number; x1: number; vy: number; vx: number };
   /** Kicker: while on [x0, x1] the car's speed is set to `speed` (the lip is at x1). */
   kick?: { x0: number; x1: number; speed: number; vx?: number; vy?: number };
-  /** Several kickers (bumps). */
+  /** A feature with multiple kicker zones. */
   kicks?: { x0: number; x1: number; speed: number; vx?: number; vy?: number }[];
   /** Hoop centers (world px) on the flight the kick produces. */
   hoops?: Pt[];
@@ -47,7 +47,7 @@ function bump(a: number, b: number, y: number, rise: number, n = 28): Pt[] {
   return out;
 }
 
-function flat(id: FeatureId): FeatureGeom {
+function flat(id: 'snow'): FeatureGeom {
   const length = G.featureLen[id];
   return {
     length,
@@ -77,36 +77,6 @@ function pool(id: 'water' | 'mud'): FeatureGeom {
         slow: { x0: a, x1: b, factor: G.drag[id] ?? 1 },
         pool: { x0: a, x1: b, surfaceY: baseY, floorY: baseY + d, kind: id },
       };
-    },
-  };
-}
-
-/**
- * Whoops: a chain of little planned launches. Each bump is a mini kicker whose landing ramp is shaped from the hop, so
- * the car hops, touches down tangent on the downslope and rolls into the next bump (no early hit on the next one).
- */
-function bumpsAt(x0: number, baseY: number, unitPx: number): { pts: Pt[]; kicks: { x0: number; x1: number; speed: number }[]; end: number } {
-  const H = G.bumpUnits * unitPx;
-  const pts: Pt[] = [];
-  const kicks: { x0: number; x1: number; speed: number; vx: number; vy: number }[] = [];
-  let x = x0;
-  for (let k = 0; k < G.bumpCount; k++) {
-    const l = planLaunch(x, baseY, G.bumpKick, H, G.bumpSpeed, H * 0.5);
-    pts.push(...l.pts);
-    kicks.push({ x0: x, x1: l.lipX, speed: G.bumpSpeed, vx: G.bumpSpeed * Math.cos(l.theta), vy: -G.bumpSpeed * Math.sin(l.theta) });
-    x = l.endX + G.bumpGap;
-  }
-  return { pts, kicks, end: x };
-}
-
-function bumps(): FeatureGeom {
-  const lead = G.launchLead;
-  const length = Math.ceil(lead + bumpsAt(0, 0, STUNT.unitPx).end + G.launchTail);
-  return {
-    length,
-    shape(x0, baseY, unitPx = STUNT.unitPx) {
-      const b = bumpsAt(x0 + lead, baseY, unitPx);
-      return { pts: [{ x: x0, y: baseY }, ...b.pts, { x: x0 + length, y: baseY }], gaps: [], kicks: b.kicks };
     },
   };
 }
@@ -179,21 +149,26 @@ function launchFeature(K: number, Hunits: number, speed: number, landFrac: numbe
   };
 }
 
-function hillOrDip(id: 'hill' | 'dip'): FeatureGeom {
-  const length = G.featureLen[id];
+/** Two small hops with a flat stretch between the planned landings. */
+function bumps(): FeatureGeom {
+  const hop = launchFeature(G.bumpKick, G.bumpUnits, G.bumpSpeed, 0.15, false);
+  const spacing = hop.length + G.bumpGap;
+  return {
+    length: spacing + hop.length,
+    shape(x0, baseY, unitPx) {
+      const first = hop.shape(x0, baseY, unitPx);
+      const second = hop.shape(x0 + spacing, baseY, unitPx);
+      return { pts: [...first.pts, ...second.pts], gaps: [], kicks: [first.kick!, second.kick!] };
+    },
+  };
+}
+
+function dip(): FeatureGeom {
+  const length = G.featureLen.dip;
   return {
     length,
     shape(x0, baseY, unitPx = STUNT.unitPx) {
-      const rise = (id === 'hill' ? G.hillUnits : -G.dipUnits) * unitPx;
-      const lead = length * 0.05;
-      if (id === 'hill') return { pts: [{ x: x0, y: baseY }, ...bump(x0 + lead, x0 + length - lead, baseY, rise), { x: x0 + length, y: baseY }], gaps: [] };
-      // Dip: a quick plunge, then a long smooth climb out (no launch off the far rim), then a short roll-out.
-      const a = x0 + lead, m = a + (length - lead) * 0.32, b = x0 + length - G.launchTail * 0.5;
-      const pts: Pt[] = [{ x: x0, y: baseY }];
-      for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push({ x: a + (m - a) * u, y: baseY - rise * 0.5 * (1 - Math.cos(Math.PI * u)) }); }
-      for (let i = 1; i <= 16; i++) { const u = i / 16; pts.push({ x: m + (b - m) * u, y: baseY - rise * 0.5 * (1 + Math.cos(Math.PI * u)) }); }
-      pts.push({ x: x0 + length, y: baseY });
-      return { pts, gaps: [] };
+      return { pts: bump(x0, x0 + length, baseY, -G.dipUnits * unitPx), gaps: [] };
     },
   };
 }
@@ -222,7 +197,7 @@ function bounce(): FeatureGeom {
     length,
     shape(x0, baseY) {
       const p0 = x0 + length * G.padAt;
-      return { pts: flatPts(x0, length, baseY), gaps: [], pad: { x0: p0, x1: p0 + G.padLen, vy: G.padVy } };
+      return { pts: flatPts(x0, length, baseY), gaps: [], pad: { x0: p0, x1: p0 + G.padLen, vy: G.padVy, vx: G.trickPadVx } };
     },
   };
 }
@@ -243,7 +218,7 @@ export const FEATURE_GEOM: Record<FeatureId, FeatureGeom> = {
   bumps: bumps(),
   kicker: launchFeature(G.kickLen, G.kickUnits, G.kickSpeed, 0.8, false, G.kickPop),
   hill: launchFeature(G.hillKick, G.hillUnits, G.hillSpeed, 0.8, false, G.hillPop),
-  dip: hillOrDip('dip'),
-  gap: launchFeature(G.gapKicker, G.gapKickerUnits, G.cruise * 1.08, 0.8, true),
+  dip: dip(),
+  gap: launchFeature(G.gapKicker, G.gapKickerUnits, G.gapSpeed, 0.8, true),
   bounce: bounce(),
 };

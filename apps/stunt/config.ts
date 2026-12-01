@@ -49,11 +49,11 @@ const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', '
 
 export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
   starting: { label: 'Starting Stunts', minHeight: 1, maxHeight: 10, ops: ['+', '-'], asks: { result: 1 }, band: null,
-    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
+    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
   mid: { label: 'Mid Math', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { result: 1 }, band: [10, 20],
-    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
+    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
   advanced: { label: 'Advanced Tricks', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { operand: 1 }, band: [10, 20],
-    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
+    tricks: 3, tricksNarrow: 3, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
 };
 
 // --- S1 logic ----------------------------------------------------------------------------------
@@ -66,26 +66,26 @@ export const STUNT_GEOM = {
   /** Target panel width (px, walls included): the generator packs features into what is left. */
   panelWidth: 3500,
   /** Feature lengths (px). */
-  featureLen: { loop: 560, snow: 420, water: 640, hoops: 760, mud: 640, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
+  featureLen: { loop: 235, snow: 305, water: 350, mud: 350, dip: 235, bounce: 230 },
   /** Loop radius (px) and where its bottom sits in the segment (fraction). */
-  loopRadius: 170,
+  loopRadius: 90,
   loopAt: 0.5,
   /** Hill / dip height (units) as a smooth cosine bump. */
   hillUnits: 0.7,
-  dipUnits: 0.7,
+  dipUnits: 0.27,
   /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
-  hillKick: 300, launchLead: 30, launchTail: 110,
+  hillKick: 110, launchLead: 20, launchTail: 100,
   /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
-  bumpCount: 3, bumpUnits: 0.5, bumpKick: 130, bumpSpeed: 1000, bumpGap: 24,
-  kickLen: 200, kickUnits: 0.7,
+  bumpUnits: 0.24, bumpKick: 65, bumpSpeed: 650, bumpGap: 35,
+  kickLen: 90, kickUnits: 0.55,
   /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
-  poolUnits: 0.7, poolEdge: 130, poolExit: 240,
-  /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
-  gapKicker: 220, gapKickerUnits: 0.7, gapLen: 270, gapLand: 220,
+  poolUnits: 0.45, poolEdge: 100, poolExit: 145,
+  /** Gap jump: kicker (px long, units high) and exact lip speed (px/s). */
+  gapKicker: 100, gapKickerUnits: 0.55, gapSpeed: 750,
   /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
-  padAt: 0.08, padLen: 140, padVy: 980, padVx: 0.62,
+  padAt: 0.12, padLen: 140, padVy: 590, padVx: 0.62, trickPadVx: 310,
   /** Hoops: small kicker then flight through the hoops at a fixed lip speed. */
-  hoopKicker: 200, hoopKickerUnits: 0.55, hoopSpeed: 1300,
+  hoopKicker: 90, hoopKickerUnits: 0.55, hoopSpeed: 800,
   /** Curve style: smooth S-ramp length. */
   curvePerUnit: 95, curveMin: 320,
   /** Legacy styles (dev scenes). */
@@ -106,7 +106,7 @@ export const STUNT_GEOM = {
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
   /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
-  hillPop: 0.2, hillSpeed: 1250, kickPop: 0.15, kickSpeed: 1150,
+  hillPop: 0.2, hillSpeed: 810, kickPop: 0.15, kickSpeed: 810,
   /** Live (operator/operand) ramps: bigger |delta| than this falls back to a steep curve in the fixed length. */
   liveDeltaCap: 9,
   /** Booster: lead flat, boost strip, ramp length (fixed part + per unit, px), crest this far below the ledge (units), extra launch

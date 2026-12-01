@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { STUNT, STUNT_GEOM } from '../config';
 import type { FeatureId } from '../core/types';
 import { FEATURE_GEOM } from './features';
+import { panelGeometry } from './geometry';
+import { mkPanel } from './panelFixtures';
+import { simulate } from './run';
 
 const IDS = Object.keys(FEATURE_GEOM) as FeatureId[];
 
@@ -37,6 +40,16 @@ describe('stunt features', () => {
     const sh = FEATURE_GEOM.hoops.shape(0, 500, STUNT.unitPx);
     expect(sh.hoops?.length).toBeGreaterThan(0);
     for (const h of sh.hoops!) expect(h.y).toBeLessThan(500 - STUNT.unitPx);
+  });
+  it('bumps gives two small hops with a grounded roll between them', () => {
+    const panel = mkPanel(0, 5, 5, 'curve', ['bumps']);
+    const geom = panelGeometry(panel, 0, { originX: 0, groundY: 0, maxHeight: 10 });
+    const { samples } = simulate(geom, { pass: true, opening: 5, arrival: 5, rampDelta: 0 });
+    const segment = geom.segments.find((s) => s.feature === 'bumps')!;
+    const hops = samples.filter((s, i) => s.x >= segment.x0 && s.x < segment.x1 && s.airborne && !samples[i - 1]?.airborne);
+    expect(hops).toHaveLength(2);
+    const land = samples.find((s) => s.x > hops[0].x && !s.airborne)!;
+    expect(hops[1].x - land.x).toBeGreaterThanOrEqual(STUNT_GEOM.recoverPx);
   });
   it('hill and kicker still throw the car into a real hop (apex well above the 0.75-unit ground)', () => {
     for (const id of ['hill', 'kicker'] as const) {
