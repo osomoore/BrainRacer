@@ -1,0 +1,343 @@
+/**
+ * Math Stunt Racer tunables. Each package ADDS keys in its own section only (docs/STUNT.md package map).
+ */
+import type { AskKind, FeatureId, LevelId, Op, StyleId, ThemeId } from './core/types';
+// StyleId stays imported for the S1 section below.
+
+// --- orchestrator ------------------------------------------------------------------------------
+export const STUNT = {
+  /** Logical screen. */
+  width: 1920,
+  height: 1080,
+  /** World px per height unit. */
+  unitPx: 90,
+  /** Opening gap height, units (one number tall, with a little clearance). */
+  openingUnits: 1.15,
+  /** Car is scaled to this height (wheels to roof), units. Must stay < openingUnits. */
+  carFitUnits: 0.8,
+  /** Pane i builds its world at y offset i * paneWorldOffset (cameras never overlap). */
+  paneWorldOffset: 100_000,
+  /** Gameplay text minimum on screen (px). */
+  minTextPx: 40,
+  /** localStorage key for the per-profile save. */
+  saveKey: 'stunt.players.v1',
+} as const;
+
+export interface LevelSpec {
+  /** Number range for every value of every equation (start, operand, result). Zero never appears. */
+  minHeight: number;
+  maxHeight: number;
+  ops: readonly Op[];
+  /** Relative weights of what is asked. */
+  asks: Readonly<Partial<Record<AskKind, number>>>;
+  /**
+   * Mid / Advanced: at least two of the three values lie in this band, and the start or the result always does.
+   * null = no band rule.
+   */
+  band: readonly [number, number] | null;
+  /** Math-neutral tricks per panel (exactly; narrow panes ask the generator for `tricksNarrow`). */
+  tricks: number;
+  tricksNarrow: number;
+  featurePool: readonly FeatureId[];
+  panels: number;
+  themes: readonly ThemeId[];
+  /** Display name. */
+  label: string;
+}
+
+const ALL_FUN: readonly FeatureId[] = ['hill', 'dip', 'gap', 'bounce', 'loop', 'hoops', 'water', 'snow', 'mud', 'bumps', 'kicker'];
+
+export const STUNT_LEVELS: Readonly<Record<LevelId, LevelSpec>> = {
+  starting: { label: 'Starting Stunts', minHeight: 1, maxHeight: 10, ops: ['+', '-'], asks: { result: 1 }, band: null,
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['toyroom', 'beach'] },
+  mid: { label: 'Mid Math', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { result: 1 }, band: [10, 20],
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'beach'] },
+  advanced: { label: 'Advanced Tricks', minHeight: 1, maxHeight: 20, ops: ['+', '-'], asks: { operand: 1 }, band: [10, 20],
+    tricks: 3, tricksNarrow: 2, featurePool: ALL_FUN, panels: 5, themes: ['desert', 'snowpeak', 'night'] },
+};
+
+// --- S1 logic ----------------------------------------------------------------------------------
+export const STUNT_GEOM = {
+  /** Wall thickness (px). */
+  wallThick: 60,
+  /** Flat run after the entry wall / before the exit wall (px). The exit run is the landing platform. */
+  runIn: 150,
+  runOut: 420,
+  /** Target panel width (px, walls included): the generator packs features into what is left. */
+  panelWidth: 3500,
+  /** Feature lengths (px). */
+  featureLen: { loop: 560, snow: 420, water: 640, hoops: 760, mud: 640, hill: 520, dip: 640, gap: 860, bounce: 1000, bumps: 760, kicker: 480 } as Readonly<Record<FeatureId, number>>,
+  /** Loop radius (px) and where its bottom sits in the segment (fraction). */
+  loopRadius: 170,
+  loopAt: 0.5,
+  /** Hill / dip height (units) as a smooth cosine bump. */
+  hillUnits: 0.7,
+  dipUnits: 0.7,
+  /** Planned launches (hill, kicker, hoops, gap): kicker length (px) for the hill, flat lead-in and tail (px). */
+  hillKick: 300, launchLead: 30, launchTail: 110,
+  /** Bumps: whoops (count, height units); kicker: small launch ramp (length px, height units). */
+  bumpCount: 3, bumpUnits: 0.5, bumpKick: 130, bumpSpeed: 1000, bumpGap: 24,
+  kickLen: 200, kickUnits: 0.7,
+  /** Water/mud pools: depth (units) and the slope length into/out of them (px). */
+  poolUnits: 0.7, poolEdge: 130, poolExit: 240,
+  /** Gap jump: kicker (px long, units high), gap, landing slope back down. */
+  gapKicker: 220, gapKickerUnits: 0.7, gapLen: 270, gapLand: 220,
+  /** Bounce pad: fraction of the segment where the pad starts, pad length, launch speed up (px/s). */
+  padAt: 0.08, padLen: 140, padVy: 980, padVx: 0.62,
+  /** Hoops: small kicker then flight through the hoops at a fixed lip speed. */
+  hoopKicker: 200, hoopKickerUnits: 0.55, hoopSpeed: 1300,
+  /** Curve style: smooth S-ramp length. */
+  curvePerUnit: 95, curveMin: 320,
+  /** Legacy styles (dev scenes). */
+  mathPerUnit: { stairs: 110, ramp: 95, jump: 0, curve: 130, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
+  mathMin: { stairs: 220, ramp: 260, jump: 0, curve: 560, gatejump: 0, booster: 0, bouncer: 0 } as Readonly<Record<StyleId, number>>,
+  rampEase: 0.12,
+  /** Jump style: kicker length, gap, where on the exit platform it lands, launch angle limits, arc clearance. */
+  jumpKicker: 200, jumpGapBase: 420, jumpGapPerUnit: 50, jumpLandFrac: 0.3,
+  jumpMinDeg: 16, jumpMaxDeg: 72, jumpClear: 200, jumpClearPerPx: 0.28,
+  /** Gate jump (levels above Starter): kicker, air distance to the gate, gap after the gate, landing bowl, run-on. */
+  gjKicker: 200, gjAirBase: 520, gjAirPerUnit: 40, gjAfter: 150, gjBowl: 420, gjBowlIn: 150, gjRunOn: 120,
+  /** Gate jump: wheels clear the gate floor by this much (units); touchdown this far below the arrival height (units). */
+  gjClear: 0.2, gjDip: 0.45,
+  /** Gate jump arc: at least this downward slope through the gate; horizontal speed cap (px/s). */
+  gjSlope: 0.35, gjVxMax: 1650,
+  /** Gate jump (every panel end): lip-to-gate-middle distance (px), flat before the kicker, roll after landing (px). */
+  gjAir: 520, gateFlat: 130, gjRoll: 140,
+  /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
+  trickMaxUnits: 0.75,
+  /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */
+  hillPop: 0.2, hillSpeed: 1250, kickPop: 0.15, kickSpeed: 1150,
+  /** Live (operator/operand) ramps: bigger |delta| than this falls back to a steep curve in the fixed length. */
+  liveDeltaCap: 9,
+  /** Booster: lead flat, boost strip, ramp length (fixed part + per unit, px), crest this far below the ledge (units), extra launch
+   *  angle over the ramp (rad), smallest launch tan, hop landing slope, hop distance bound (px), landing ramp length, strip speed factor. */
+  boostLead: 30, boostStrip: 170, boostRamp: 200, boostPerUnit: 55, boostCrestUnits: 0.35, boostPop: 0.14, boostMinTan: 1.0,
+  boostLandSlope: 0.5, boostFly: 140, boostLandLen: 130, boostSpeedFactor: 1.35,
+  /** Bouncer: lead flat, apex above the landing point (units), pad launch vx as a fraction of cruise, landing ramp rise (units). */
+  bouncerLead: 50, bouncerApexUnits: 1.3, bouncerVx: 0.7, bouncerLandUnits: 0.4,
+  /** Ground under a non-pit flight follows the arc this far (px) below it for the last `approachLen` px before touchdown. */
+  approachLen: 70, approachRise: 14, approachDrop: 8,
+  /** Car wheel offset (fraction of half length) used for contact; pitch levelling before landing (s). */
+  maxSeatLift: 24, wheelFrac: 0.6, levelSec: 0.25, landTau: 0.03,
+  /** Car motion (world px, s): cruise speed, motor accel, minimum ground speed, how much slopes slow/speed it. */
+  cruise: 1150, accel: 2600, minSpeed: 520, slopeGain: 0.3,
+  gravity: 3800,
+  /** Landing: normal speed above which the car bounces, and how bouncy. */
+  bounceVn: 1000, restitution: 0.22,
+  /** Slow zones (fraction of cruise). */
+  drag: { snow: 0.62, water: 0.72, mud: 0.58 } as Readonly<Partial<Record<FeatureId, number>>>,
+  /** Loop: minimum speed around the ring; px before the loop where an airborne car is pulled down to land. */
+  loopMinSpeed: 1150, loopSettle: 320,
+  /** Layout: px the car must roll on its wheels before the next piece / the gate (landing runs are planned for it). */
+  recoverPx: 100,
+  /** Airborne nose follows the velocity with this time constant (s). */
+  airTurnTau: 0.16,
+  /** Sim and sample rates (Hz). */
+  simHz: 240,
+  sampleHz: 60,
+  /** Pass: px the car keeps driving after the exit wall. */
+  passRunOn: 420,
+  /** Camera follow look-ahead (fraction of the visible width). */
+  followLead: 0.12,
+} as const;
+
+export const STUNT_CAMERA = {
+  /** Height units visible from top to bottom of a pane (fixed zoom: the track reads as one stunt course). */
+  unitsPerScreen: 24,
+  /** Units of ground shown below height 0 (room for the gate controls). */
+  belowUnits: 4,
+  /** Screen bottom starts this many units below the start height (adjusted for the gate, its controls and dips). */
+  belowStart: 8,
+  /** Units of track kept under the gate opening for the gate controls (at the 1P zoom). */
+  controlBandUnits: 4.3,
+  /** Units kept clear above the highest relevant height (the floating equation row lives there). */
+  topPadUnits: 4.6,
+  /** Aim framing: the exit wall sits at this fraction of the pane width. */
+  gateFrac: 0.7,
+  /** Follow smoothing time constant (s). */
+  followTau: 0.18,
+  /** Run: the car is kept at least this fraction of the view width from either edge. */
+  followEdge: 0.22,
+  /** Aim fit: screen margin, world px framed beyond each wall for the ruler labels, smallest zoom. */
+  margin: 40,
+  labelPad: 170,
+  minZoom: 0.34,
+  maxZoom: 1.1,
+} as const;
+
+// --- S2 panel art ------------------------------------------------------------------------------
+export const STUNT_ART = {
+  /** Math label font size (px at zoom 1; counter-scaled so the on-screen size stays >= STUNT.minTextPx). */
+  labelFontPx: 64,
+  /** Math label plates: text padding, pointer height, gap to what they label (px at scale 1); start label height above the start level (units). */
+  plate: { padX: 56, padY: 26, tailPx: 30, gapPx: 26, startLiftUnits: 1.3 },
+  /** Faint height lines (one per integer height): thickness (px), alpha, every N-th one stronger. */
+  heightLines: { px: 3, pxStrong: 4, alpha: 0.2, alphaStrong: 0.34, shade: 0.1, every: 5 },
+  /** Transition set dressing: big flag posts at its ends (px tall), booster arch height (units), speed chevron width (px). */
+  trans: { flagPx: 190, archUnits: 2.2, chevronPx: 84, hazardPx: 22, chevronDrift: 60 },
+  fontFamily: 'Arial Black, Arial, sans-serif',
+  /** Text rasterization factor (crisp when counter-scaled up). */
+  textResolution: 2,
+  /** Cap on the counter-scale so labels never grow absurdly big. */
+  maxLabelScale: 2.6,
+  /** Opening slide time (s). */
+  openingSlideSec: 0.15,
+  /** Ground. */
+  groundDepth: 420,
+  groundOvershootLeft: 1200,
+  groundOvershootRight: 1200,
+  groundChunkW: 1024,
+  /** Pit floor depth under jump gaps (px below the ground line). */
+  pitDepth: 230,
+  stripThick: 34,
+  /** Ground slice width (px) for the track strip and the kicker stripe period / chevron spacing (px along the track). */
+  stripSlice: 8,
+  kickStripe: 30,
+  chevronEvery: 150,
+  /** Gate frame bars (world px thick), thin: the gap between them is exactly the opening. */
+  gateBarPx: 12,
+  /** Extra wall height above maxHeight + opening (units). */
+  wallTopPadUnits: 0.9,
+  /** Wall wobble when hit. */
+  wobbleSec: 0.55,
+  wobbleAmpPx: 16,
+  /** Focus pulse speed (rad/s). */
+  pulseRate: 7,
+  /** Backdrop extends this far beyond the panel (px) and this many units above maxHeight. */
+  backdropPadX: 3600,
+  backdropPadUnits: 10,
+  backdropBelow: 1400,
+  /** Hoops: ring centre height above the path (units) and ring height (units). */
+  hoopCenterUnits: 1.15,
+  hoopHeightUnits: 1.7,
+  /** Bounce pad: dome height above the track (px), rebound wobble. */
+  padDomePx: 40, padSquashSec: 0.7,
+  /** Decorations: flags/cones size (px tall) and props (hill/dip) scale range. */
+  flagPx: 120, conePx: 58, signPx: 150, propScale: [0.8, 1.15] as readonly [number, number],
+  /** Whoop crest checker cell (px along the track). */
+  checkerCell: 20,
+  /** Water / mud pools: liquid alpha for the water body, wave scroll (px/s), surface wobble; mud bubble count. */
+  pool: { waterAlpha: 0.92, mudAlpha: 0.96, waveSpeed: 38, waveInset: 0.55, mudBubbles: 4, rippleEvery: 0.16, splashEvery: 0.06 },
+  /** Trackside party: bunting sections hung from the wall tops, flag flutter speed (rad/s) and size (px tall), speed-line spacing (s). */
+  party: { buntingSagPx: 170, buntingSectionPx: 128, flutter: 7, flutterAmp: 0.14, streakEvery: 0.035, bigLand: 0.5, bobPx: 12 },
+  /** Feature spray throttle (s between bursts). */
+  sprayEvery: 0.045,
+  /** Palette (CSS hex). */
+  col: {
+    ink: '#1b1b3a',
+    track: '#ff9f1c', trackEdge: '#fff3b0', trackDark: '#c76a00',
+    dirtA: '#9a6a3f', dirtB: '#6f4626', dirtDeep: '#47301d',
+    stairA: '#ffd43b', stairB: '#4dabf7',
+    wallEntryA: '#3b82f6', wallEntryB: '#60a5fa',
+    wallExitA: '#ef4444', wallExitB: '#f87171',
+    labelStroke: '#14213d',
+    badge: '#ffd43b', badgeText: '#14213d', glow: '#fff176',
+  },
+} as const;
+
+// --- S3 car ------------------------------------------------------------------------------------
+export const STUNT_CAR = {
+  /**
+   * ONE world scale for every Race Shop rig (design px -> world px), so bodies keep their real proportions (a van is
+   * taller than a sports car, a pickup longer) and accessories never shrink the body. 0.34 makes the default van
+   * (size.medium, road wheels, soft springs: 212 design px) about carFitUnits * unitPx (72 px) tall. Tested in dims.test.ts.
+   */
+  worldScale: 0.34,
+  /** Debris gravity (px/s^2), matches the dev boot's arcade gravity. */
+  gravity: 1600,
+  /** Seconds a piece lives after the crash before it poofs, plus a small per-piece stagger (s). */
+  debrisLife: 1.4,
+  lifeStagger: 0.05,
+  poofMs: 260,
+  /** Hard clamp on any piece speed (px/s) and the minimum impact speed assumed (px/s). */
+  maxSpeed: 1500,
+  minImpact: 320,
+  /** Bounce restitution per piece kind. */
+  bounce: { body: 0.45, wheel: 0.5, spring: 0.6, bumper: 0.5, engine: 0.5, extra: 0.45 } as Readonly<Record<string, number>>,
+  /** Below this vertical speed a bounce stops (px/s). */
+  restSpeed: 90,
+  /** Ground drag per second: rolling wheels vs sliding/tumbling pieces. */
+  rollDrag: 0.9,
+  slideDrag: 3.2,
+  spinDrag: 2.2,
+  /** Contact radius grows back to full over time so pieces near the floor do not snap (px/s). */
+  radiusGrow: 400,
+  /** Star sparkles at the impact. */
+  sparkCount: 4,
+  sparkMs: 520,
+  /** Landing squash after a jump. */
+  landSquash: { sx: 1.14, sy: 0.82, ms: 110 },
+  /** Reassemble: puff, then a springy pop. */
+  reassembleMs: 520,
+  reassemblePuffMs: 240,
+  /** Happy bounce at the finish. */
+  celebrateMs: 1600,
+} as const;
+
+// --- orchestrator: HUD and play ----------------------------------------------------------------
+export const STUNT_HUD = {
+  /** Floating equation row (no bar), y of its center. */
+  eqY: 66,
+  eqFont: 80,
+  eqBoxW: 136,
+  eqBoxH: 108,
+  unknownColor: 0xffd43b,
+  smallFont: 52,
+  menuW: 96,
+  goColor: 0x5bd16a,
+  runAllColor: 0x8fd3ff,
+  plusColor: 0xbdf2c4,
+  minusColor: 0xffc9c9,
+  selectRing: 0xffd43b,
+  /** Equation animation: intro (center), background (giant, faint, above the track), result (front). */
+  eqAnim: { introY: 0.4, introScale: 1.8, bgY: 0.17, bgScale: 1.45, bgAlpha: 0.5, popMs: 360, introHoldMs: 1100, toBgMs: 700, toFrontMs: 380 },
+  passTint: 0x9df5a8,
+  failTint: 0xff9a9a,
+  /** Panes narrower than this (split screen) use `compact` sizes. */
+  compactBelow: 1400,
+  /** Gate controls: band height at the pane bottom (= the ground below height 0), button sizes. */
+  full: { bandH: 180, btnW: 150, btnH: 78, btnFont: 52, gap: 12, goW: 200, goH: 150, goFont: 64 },
+  /** Hold to repeat on the up/down buttons (s): first repeat after `delay`, then every `every`, `fast` after `fastAfter`. */
+  /** Replay intro card: one row per equation. */
+  replay: { rowH: 76, font: 60, introSec: 3.2 },
+  hold: { delay: 0.42, every: 0.12, fast: 0.06, fastAfter: 1.4 },
+  compact: { bandH: 180, btnW: 124, btnH: 78, btnFont: 46, gap: 10, goW: 160, goH: 140, goFont: 56 },
+} as const;
+
+export const STUNT_PLAY = {
+  /** Pause after a pass before the next panel is framed (s). */
+  passHold: 0.9,
+  /** Camera move to frame a new panel (s). */
+  frameSec: 0.7,
+  /** HUD region origin in world space (far from both panes' worlds). */
+  hudOrigin: { x: -200_000, y: -200_000 },
+  /** Finish screen: seconds before the results card. */
+  finishHold: 1.4,
+  /** Crash debris under a gate jump falls this far below the pit's rims (px). */
+  pitFloor: 160,
+} as const;
+
+/** Track generator (logic/generator.ts): transition-style choice from the height change d = result - start. */
+export const STUNT_GEN = {
+  /** |d| at or below this: gentle 'curve' ramp. */
+  curveMaxDelta: 2,
+  /** Going up (d > curveMaxDelta): 'bouncer' only for d <= bouncerMaxDelta; from favourDelta up favour jump/booster. */
+  bouncerMaxDelta: 8,
+  favourDelta: 6,
+  /** Weights going up: small d (< favourDelta) and large d (>= favourDelta). Bouncer weight is ignored above bouncerMaxDelta. */
+  upWeights: { jump: 3, booster: 3, bouncer: 3 },
+  upWeightsBig: { jump: 4, booster: 4, bouncer: 1 },
+} as const;
+
+// --- S3 garage ---------------------------------------------------------------------------------
+export const STUNT_GARAGE = {
+  /** Vertical layout, fractions of the pane height (centres). */
+  titleY: 0.07, groundY: 0.37, vehicleY: 0.50, aspectY: 0.62, itemY: 0.75, captionY: 0.855, doneY: 0.94,
+  /** Preview car: the car is drawn this many times bigger than on the track, within these pane fractions. */
+  previewMaxW: 0.62, previewMaxH: 0.27, previewMaxScale: 5,
+  tileH: 120, tileGap: 16,
+  /** Item tile width and vehicle tile width (px). */
+  itemW: 200, vehicleW: 270,
+  /** Aspect order in the garage (aspects with only one option are hidden). */
+  aspects: ['paint', 'wheels', 'extra', 'bumpers', 'engine', 'springs', 'shape'],
+} as const;

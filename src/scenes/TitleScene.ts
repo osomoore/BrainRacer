@@ -7,7 +7,6 @@ import { goToHub } from '../../shared/hub';
 import { isMobile } from '../../shared/device';
 import { ConfirmPrompt } from '../ui/menu/FaceButtonBadge';
 import { bigText, FONT_HEAD } from '../ui/menu/style';
-import { buildLabel } from '../buildInfo';
 import { SCENE } from './keys';
 
 const LOGO_COLORS = ['#ffd43b', '#ff6b6b', '#4dabf7', '#69db7c', '#ff922b'];
@@ -61,7 +60,7 @@ export class TitleScene extends Phaser.Scene {
       back.on('pointerdown', () => { if (this.leaving) return; this.leaving = true; goToHub(); });
     }
 
-    bigText(this, GAME_WIDTH - 24, 20, buildLabel(), 32, '#ffffff', { origin: [1, 0], bold: false, shadow: false, stroke: 6 }).setAlpha(0.85);
+    // Build info lives in the game chooser's "i" popup (apps/launcher).
 
     this.input.keyboard?.on('keydown', () => this.startAudio());
     this.input.on('pointerdown', (_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {

@@ -4,13 +4,16 @@ import { GAMES, gameUrl, lastGame, setLastGame } from './hub';
 import { readShared, writeShared } from './storage';
 
 describe('hub', () => {
-  it('lists the three games as separate pages', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['racer', 'workshop', 'world']);
+  it('lists the four games as separate pages', () => {
+    expect(GAMES.map((g) => g.id)).toEqual(['racer', 'workshop', 'world', 'stunt']);
     expect(new Set(GAMES.map((g) => g.page)).size).toBe(GAMES.length);
     expect(gameUrl('racer', '?race=1')).toBe('racer.html?race=1');
   });
-  it('marks the Workshop and World tiles as beta', () => {
-    expect(GAMES.filter((g) => g.beta).map((g) => g.id)).toEqual(['workshop', 'world']);
+  it('marks the Workshop, World and Stunt tiles as beta', () => {
+    expect(GAMES.filter((g) => g.beta).map((g) => g.id)).toEqual(['workshop', 'world', 'stunt']);
+  });
+  it('includes Math Stunt Racer as a ready beta tile', () => {
+    expect(GAMES.find((g) => g.id === 'stunt')).toMatchObject({ title: 'Math Stunt Racer', page: 'stunt.html', ready: true, beta: true });
   });
   it('shows the configured Workshop display name', () => {
     expect(GAMES.find((g) => g.id === 'workshop')?.title).toBe(workshopName);

@@ -1,0 +1,296 @@
+/**
+ * Run plan: a small deterministic stunt sim of the car over the panel's ground (pure, fixed step).
+ * The car drives fast, leaves the ground over crests and kicker lips, flies, bounces on hard landings, rides loops
+ * and bounce pads. Pass/fail is decided up front by the problem kind; the geometry guarantees every route ends on
+ * the flat exit platform at the arrival height, so the car meets the gate exactly there.
+ * World px, y down; angles in Phaser convention (pitching up is negative).
+ */
+import { STUNT, STUNT_GEOM } from '../config';
+import type { Answer, CarState, FeatureId, PanelGeometry, Panel, PathSample, Pt, RunPlan } from '../core/types';
+import { PROBLEM_KINDS } from './problems';
+
+export interface RunOptions {
+  carHalfLen?: number;
+  /** Ground speed at the start (a chained leg carries the previous panel's speed). */
+  startSpeed?: number;
+  /** Carry-over from the previous leg (its `exit`). Default: the geometry's `handover` (panels after the first), else a standing start. */
+  startState?: CarState;
+  /** Last panel of the track: after a pass the car lands on a flat finish run and rolls `passRunOn`. Default: a pass ends at the hand-over plane and returns `exit`. */
+  final?: boolean;
+}
+
+const G = STUNT_GEOM;
+
+/** Ground lookup over a polyline with gaps. */
+export class Ground {
+  private readonly pts: Pt[];
+  constructor(top: readonly Pt[], private readonly gaps: readonly [number, number][], extra: Pt[] = []) {
+    this.pts = [...top, ...extra].filter((p, i, a) => i === 0 || p.x > a[i - 1].x - 1e-9);
+  }
+
+  inGap(x: number): boolean { return this.gaps.some(([a, b]) => x > a + 1e-6 && x < b - 1e-6); }
+
+  /** Ground y and slope angle at x, or null over a gap or outside the track. */
+  at(x: number): { y: number; angle: number } | null {
+    const p = this.pts;
+    if (x < p[0].x || x > p[p.length - 1].x || this.inGap(x)) return null;
+    let lo = 0, hi = p.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m].x <= x) lo = m; else hi = m; }
+    const a = p[lo], b = p[hi];
+    const dx = b.x - a.x;
+    if (dx < 1e-9) return { y: Math.min(a.y, b.y), angle: 0 };
+    const u = (x - a.x) / dx;
+    return { y: a.y + (b.y - a.y) * u, angle: Math.atan2(b.y - a.y, dx) };
+  }
+}
+
+interface Car {
+  x: number; y: number; vx: number; vy: number; speed: number; angle: number;
+  air: boolean; land: number;
+}
+
+const wrapPi = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+
+export function carHalfLen(geom: PanelGeometry): number { return STUNT.carFitUnits * geom.unitPx * 1.4; }
+
+export function planRun(panel: Panel, geom: PanelGeometry, answer: Answer, opts: RunOptions = {}): RunPlan {
+  const outcome = PROBLEM_KINDS[panel.problem.ask].evaluate(panel.problem, answer);
+  return simulate(geom, outcome, opts);
+}
+
+/**
+ * Plain physics over the panel (no hidden forces). Pass: the car drives through the gate and on; crash: it stops at
+ * the wall face. The layout (logic/geometry.ts) is planned around these flights, so the car is always back on its
+ * wheels before a kicker, a loop and the gate.
+ */
+export function simulate(geom: PanelGeometry, outcome: RunPlan['outcome'], opts: RunOptions = {}): RunPlan {
+  const half = opts.carHalfLen ?? carHalfLen(geom);
+  const wheel = half * G.wheelFrac;
+  const exitSeg = geom.segments[geom.segments.length - 1];
+  const exitY = geom.groundY - exitSeg.h1 * geom.unitPx;
+  const plane = geom.exitWallX + geom.wallThick;
+  const handOver = outcome.pass && !opts.final;
+  // Past the gate the ground continues flat at the arrival height (finish run / the next panel's entry flat).
+  const ground = new Ground(geom.ground.top, geom.ground.gaps, outcome.pass ? [{ x: plane + 1600, y: exitY }] : []);
+  const { loops, pads, kicks, slows } = geom.stunts;
+  const boosts = geom.stunts.boosts ?? [];
+
+  const segAt = (x: number): number => {
+    let k = 0;
+    geom.segments.forEach((s, i) => { if (x >= s.x0) k = i; });
+    return k;
+  };
+  const start = opts.startState ?? geom.handover;
+  const startX = geom.segments[0].x0 + Math.min(half, geom.segments[0].x1 - geom.segments[0].x0);
+  const car: Car = start
+    ? { x: start.x, y: start.y, vx: start.vx, vy: start.vy, speed: start.speed, angle: start.angle, air: start.airborne, land: 0 }
+    : { x: startX, y: ground.at(startX)!.y, vx: 0, vy: 0, speed: opts.startSpeed ?? G.minSpeed, angle: 0, air: false, land: 0 };
+  if (start && !start.airborne) { const gs = ground.at(car.x); if (gs) { car.y = gs.y; car.angle = gs.angle; } }
+  const loopsDone = new Set<number>();
+  const padsDone = new Set<number>();
+
+  const dt = 1 / G.simHz;
+  const sampleEvery = Math.max(1, Math.round(G.simHz / G.sampleHz));
+  const samples: PathSample[] = [];
+  const featureTimes: { segment: number; feature: FeatureId; enter: number; leave: number }[] = [];
+  let t = 0;
+  let step = 0;
+  let pendingLand = 0;
+  const wallFace = geom.exitWallX - half;
+  const endX = outcome.pass ? (opts.final ? plane + G.passRunOn : plane) : Infinity;
+  let impact: RunPlan['impact'];
+  let exit: CarState | undefined;
+  let prevCar: Car = { ...car };
+
+  /** A rigid car over a dip (landing ramps, pool rims): lift it just enough that neither wheel is inside the ground. */
+  const seatLift = (): number => {
+    const cs = Math.cos(car.angle), sn = Math.sin(car.angle);
+    let lift = 0;
+    for (const o of [wheel, -wheel]) {
+      const g = ground.at(car.x + o * cs);
+      if (g) lift = Math.max(lift, car.y + o * sn - g.y);
+    }
+    return Math.min(lift, G.maxSeatLift);
+  };
+
+  const record = (force = false): void => {
+    if (!force && step % sampleEvery !== 0) return;
+    samples.push({ t, x: car.x, y: car.y - (car.air ? 0 : seatLift()), angle: car.angle, airborne: car.air, segment: segAt(car.x), ...(pendingLand > 0 ? { land: pendingLand } : {}) });
+    pendingLand = 0;
+  };
+
+  const cruiseAt = (x: number): number => {
+    const s = slows.find((z) => x >= z.x0 && x <= z.x1);
+    return G.cruise * (s ? s.factor : 1);
+  };
+
+  /** Drive once around a loop (scripted: the ring is not part of the ground polyline). */
+  const rideLoop = (lp: { x: number; y: number; r: number }): void => {
+    const v = Math.max(car.speed, G.loopMinSpeed);
+    const total = (2 * Math.PI * lp.r) / v;
+    for (let tau = dt; tau <= total + 1e-9; tau += dt) {
+      const phi = (tau / total) * 2 * Math.PI;
+      car.x = lp.x + lp.r * Math.sin(phi);
+      car.y = lp.y - lp.r * (1 - Math.cos(phi));
+      car.angle = -phi;
+      t += dt; step++;
+      record();
+    }
+    car.x = lp.x; car.y = lp.y; car.angle = -2 * Math.PI; car.speed = v;
+  };
+
+  /** True when the body (centre or either wheel) is inside the ground at the car's pose. */
+  const buried = (): boolean => {
+    const cs = Math.cos(car.angle), sn = Math.sin(car.angle);
+    for (const o of [0, wheel, -wheel]) {
+      const g = ground.at(car.x + o * cs);
+      if (g && car.y + o * sn >= g.y) return true;
+    }
+    return false;
+  };
+
+  /** Hand-over: stop exactly on the plane (interpolated within the step) and hand the state to the next leg. */
+  const crossPlane = (): boolean => {
+    if (!(handOver && car.x >= plane && prevCar.x < plane)) return false;
+    const f = (plane - prevCar.x) / (car.x - prevCar.x);
+    const lerp = (p: number, q: number): number => p + (q - p) * f;
+    car.x = plane; car.y = lerp(prevCar.y, car.y); car.vx = lerp(prevCar.vx, car.vx); car.vy = lerp(prevCar.vy, car.vy);
+    car.angle = lerp(prevCar.angle, car.angle); car.speed = lerp(prevCar.speed, car.speed);
+    car.air = prevCar.air;
+    t += dt * f; step++;
+    pendingLand = 0;
+    record(true);
+    exit = { x: car.x, y: car.y, vx: car.vx, vy: car.vy, angle: wrapPi(car.angle), airborne: car.air, speed: car.speed };
+    return true;
+  };
+
+  const maxSteps = G.simHz * 40;
+  record(true);
+  while (step < maxSteps) {
+    // ------------------------------------------------ crash / finish checks
+    if (!outcome.pass && car.x >= wallFace) {
+      car.x = wallFace;
+      const gw = ground.at(car.x);
+      if (gw && !car.air) car.y = gw.y;
+      if (samples.length) samples[samples.length - 1] = { ...samples[samples.length - 1], x: Math.min(samples[samples.length - 1].x, wallFace) };
+      impact = { x: geom.exitWallX, y: car.y, vx: car.air ? car.vx : car.speed * Math.cos(car.angle), vy: car.air ? car.vy : car.speed * Math.sin(car.angle), t };
+      break;
+    }
+    if (car.x >= endX) break;
+    const prev = { ...car };
+    prevCar = prev;
+    const wasAir = car.air;
+
+    if (!car.air) {
+      const here = ground.at(car.x);
+      const ang = here ? here.angle : 0;
+      // Loops and pads trigger from the ground.
+      const lpI = loops.findIndex((lp, i) => !loopsDone.has(i) && car.x >= lp.x && car.x < lp.x + 40);
+      if (lpI >= 0) { loopsDone.add(lpI); rideLoop(loops[lpI]); continue; }
+      const pdI = pads.findIndex((pd, i) => !padsDone.has(i) && car.x >= pd.x0 && car.x <= pd.x1);
+      if (pdI >= 0) {
+        padsDone.add(pdI);
+        car.air = true; car.vx = pads[pdI].vx ?? G.cruise * G.padVx; car.vy = -pads[pdI].vy;
+        record(true);
+        continue;
+      }
+      // Speed: motor toward cruise, slopes help or slow a little, kickers set the exact launch speed.
+      const kick = kicks.find((k) => car.x >= k.x0 && car.x <= k.x1);
+      const boost = boosts.find((z) => car.x >= z.x0 && car.x <= z.x1);
+      if (kick) car.speed = kick.speed;
+      else if (boost) car.speed = boost.speed;
+      else {
+        const target = cruiseAt(car.x);
+        const dv = target - car.speed;
+        car.speed += Math.sign(dv) * Math.min(Math.abs(dv), G.accel * dt);
+        // Downhill (angle > 0, y down) speeds up, uphill slows a little.
+        car.speed = Math.max(G.minSpeed, car.speed + G.gravity * G.slopeGain * Math.sin(ang) * dt);
+      }
+      const vx = car.speed * Math.cos(ang), vy = car.speed * Math.sin(ang);
+      const nx = car.x + vx * dt;
+      const ballisticY = car.y + vy * dt + 0.5 * G.gravity * dt * dt;
+      const next = ground.at(nx);
+      // Leave the ground over a gap, off a kicker lip, or where the ground falls away faster than gravity.
+      const lip = kick && nx > kick.x1;
+      if (!next || lip || ballisticY < next.y - 0.75) {
+        // Off a kicker lip the car leaves with exactly the planned velocity (the flight its landing was shaped for).
+        const exact = lip && kick.vx !== undefined && kick.vy !== undefined;
+        car.air = true; car.vx = exact ? kick.vx! : vx; car.vy = exact ? kick.vy! : vy;
+        if (exact) {
+          // Leave from the lip itself, then fly the rest of this step (so the planned flight is hit to the pixel).
+          const lipG = ground.at(kick.x1);
+          const rest = Math.max(0, (nx - kick.x1) / Math.max(1, vx));
+          car.x = kick.x1 + car.vx * rest;
+          car.y = (lipG ? lipG.y : car.y) + car.vy * rest + 0.5 * G.gravity * rest * rest;
+          car.vy += G.gravity * rest;
+        } else { car.x = nx; car.y = car.y + vy * dt; }
+        record(true);
+      } else {
+        car.x = nx; car.y = next.y; car.angle = next.angle;
+      }
+    } else {
+      // ------------------------------------------------ airborne
+      // Exact constant-acceleration step: the planned flights (launch speed solved on paper) are hit exactly.
+      car.x += car.vx * dt;
+      car.y += car.vy * dt + 0.5 * G.gravity * dt * dt;
+      car.vy += G.gravity * dt;
+      if (crossPlane()) break;
+      const velAng = Math.atan2(car.vy, car.vx);
+      // The nose follows the flight; close to the ground the car levels out to the slope it lands on (no wheel digs in).
+      let target = velAng, tau = G.airTurnTau;
+      const below = ground.at(car.x);
+      if (below && car.vy > 1) {
+        const w = Math.min(1, Math.max(0, 1 - (below.y - car.y) / car.vy / G.levelSec));
+        target = velAng + wrapPi(below.angle - velAng) * w;
+        tau = G.airTurnTau + (G.landTau - G.airTurnTau) * w;
+      }
+      car.angle += wrapPi(target - car.angle) * (1 - Math.exp(-dt / tau));
+      // Flying over a loop (or a pad) is a stunt of its own: it no longer triggers after landing.
+      loops.forEach((lp, i) => { if (car.x >= lp.x) loopsDone.add(i); });
+      pads.forEach((pd, i) => { if (car.x > pd.x1) padsDone.add(i); });
+      const gr = ground.at(car.x);
+      if (gr && (car.y >= gr.y || (car.vy > 0 && buried()))) {
+        const tx = Math.cos(gr.angle), ty = Math.sin(gr.angle);
+        const nX = ty, nY = -tx; // ground normal (up)
+        const vt = car.vx * tx + car.vy * ty;
+        const vn = car.vx * nX + car.vy * nY; // negative = into the ground
+        car.y = gr.y;
+        pendingLand = Math.min(1, Math.abs(vn) / (G.bounceVn * 3));
+        if (vn >= 0) {
+          // Ground rose into a car moving away from it: just ride it.
+          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = gr.angle; pendingLand = 0;
+        } else if (-vn > G.bounceVn) {
+          // Bounce: keep the slide, flip and damp the hit.
+          car.vx = vt * tx - vn * G.restitution * nX;
+          car.vy = vt * ty - vn * G.restitution * nY;
+          car.y = gr.y - 0.5;
+        } else {
+          car.air = false; car.speed = Math.max(G.minSpeed, vt); car.angle = gr.angle;
+        }
+      }
+      if (car.y > geom.groundY + 4000) break; // safety: never fall forever
+    }
+    if (crossPlane()) break;
+    t += dt; step++;
+    if (car.air !== wasAir) record(true); else record();
+  }
+  if (!exit) record(true);
+
+  // Feature enter/leave times from the samples.
+  geom.segments.forEach((s, i) => {
+    if (s.kind !== 'feature' || !s.feature) return;
+    const inside = samples.filter((p) => p.x >= s.x0 && p.x <= s.x1);
+    if (inside.length) featureTimes.push({ segment: i, feature: s.feature, enter: inside[0].t, leave: inside[inside.length - 1].t });
+  });
+
+  // Unwrap rotation so it stays continuous (a loop leaves the car at -2π, not 0).
+  let turn = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const raw = samples[i].angle;
+    const prev = samples[i - 1].angle - turn;
+    turn += Math.round((prev - raw) / (2 * Math.PI)) * 2 * Math.PI;
+    samples[i] = { ...samples[i], angle: raw + turn };
+  }
+
+  return { outcome, samples, duration: samples[samples.length - 1].t, impact, featureTimes, ...(exit ? { exit } : {}) };
+}
