@@ -116,7 +116,7 @@ export class SettingsView {
       if (on) dep(add(makeText(this.scene, bx, by - 2, '✓', { size: 56, color: PAPER, stroke: 6 })), 3);
     };
     checkbox('independent', 'Independent problems', s.independent, y + 220, s.independent ? 'Every problem starts fresh' : 'Continuous problems');
-    checkbox('showCalc', 'Show calculation', s.showCalc, y + 380, 'Used by Freestyle');
+    checkbox('showCalc', 'Show calculation', s.showCalc, y + 380, 'Freestyle shows how to work it out');
 
     // Freestyle block.
     const top = y + 480, hh = 400;
