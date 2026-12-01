@@ -34,7 +34,7 @@ describe('camera', () => {
         expect(g.groundY - h * g.unitPx).toBeLessThan(bottom);
       }
       // The band below the opening floor is on screen.
-      const bandPx = STUNT_CAMERA.controlBandUnits * g.unitPx * (STUNT_CAMERA.unitsPerScreen / (pane.h / f.zoom / g.unitPx));
+      const bandPx = STUNT_CAMERA.controlBandUnits * (pane.h / f.zoom / STUNT_CAMERA.unitsPerScreen);
       expect(bottom).toBeGreaterThanOrEqual(g.groundY - r * g.unitPx + bandPx - 1);
     }
   });
@@ -47,15 +47,22 @@ describe('camera', () => {
     }
     expect(fit / n).toBeGreaterThan(0.9);
   });
-  it('split pane: zoom stays at or above minZoom; a panel too wide puts the gate at gateFrac', () => {
+  it('split pane: minimum zoom keeps both walls visible even when the full label padding does not fit', () => {
     const pane = { w: 960, h: 1080 };
-    const f = frameAim(geom, [], pane);
-    expect(f.zoom).toBeGreaterThanOrEqual(STUNT_CAMERA.minZoom);
+    const width = 2700;
+    const g = { ...geom, width, exitWallX: geom.originX + width - geom.wallThick };
+    const f = frameAim(g, [], pane);
+    expect(f.zoom).toBe(STUNT_CAMERA.minZoom);
+    expect(f.centerX).toBe(g.originX + width / 2);
+  });
+  it('split pane: a course wider than the viewport puts the gate at gateFrac', () => {
+    const pane = { w: 960, h: 1080 };
+    const width = 3100;
+    const g = { ...geom, width, exitWallX: geom.originX + width - geom.wallThick };
+    const f = frameAim(g, [], pane);
     const visW = pane.w / f.zoom;
-    if (geom.width + 2 * STUNT_CAMERA.labelPad > visW) {
-      const left = f.centerX - visW / 2;
-      expect((geom.exitWallX - left) / visW).toBeCloseTo(STUNT_CAMERA.gateFrac);
-    }
+    expect(f.zoom).toBe(STUNT_CAMERA.minZoom);
+    expect((g.exitWallX - (f.centerX - visW / 2)) / visW).toBeCloseTo(STUNT_CAMERA.gateFrac);
   });
   it('follow converges on the car and rises for a high flight', () => {
     const pane = { w: 1920, h: 1080 };
@@ -90,6 +97,6 @@ describe('camera bottom edge', () => {
     const hi = frameAim(geom, [15, 15, 15], pane), lo = frameAim(geom, [15, 2, 15], pane);
     expect(bottomUnits(lo, geom)).toBeLessThan(bottomUnits(hi, geom));
     const visUnits = pane.h / lo.zoom / geom.unitPx;
-    expect(bottomUnits(lo, geom)).toBeLessThanOrEqual(2 - STUNT_CAMERA.controlBandUnits * (STUNT_CAMERA.unitsPerScreen / visUnits) + 1e-6);
+    expect(bottomUnits(lo, geom)).toBeLessThanOrEqual(2 - STUNT_CAMERA.controlBandUnits * (visUnits / STUNT_CAMERA.unitsPerScreen) + 1e-6);
   });
 });

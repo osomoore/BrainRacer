@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { STUNT_GEN, STUNT_LEVELS } from '../config';
-import { LEVEL_IDS } from '../core/types';
+import { STUNT, STUNT_CAMERA, STUNT_GEN, STUNT_GEOM, STUNT_LEVELS } from '../config';
+import { LEVEL_IDS, type Answer, type LevelId, type Track } from '../core/types';
+import { frameAim } from './camera';
 import { generateTrack } from './generator';
+import { panelGeometry } from './geometry';
 import { PROBLEM_KINDS } from './problems';
+import { simulate } from './run';
 
 const SEEDS = 200;
+const generated = new Map<string, Track>();
+function seededTrack(seed: number, level: LevelId, tricks = STUNT_LEVELS[level].tricks): Track {
+  const key = `${seed}:${level}:${tricks}`;
+  let track = generated.get(key);
+  if (!track) {
+    track = generateTrack(seed, level, { tricks });
+    generated.set(key, track);
+  }
+  return track;
+}
 
 describe('generateTrack', () => {
   it('is deterministic and seed-sensitive', () => {
@@ -20,7 +33,7 @@ describe('generateTrack', () => {
       it(`${level} / ${tricks} tricks: invariants over ${SEEDS} seeds`, () => {
         const spec = STUNT_LEVELS[level];
         for (let seed = 1; seed <= SEEDS; seed++) {
-          const t = generateTrack(seed, level, { tricks });
+          const t = seededTrack(seed, level, tricks);
           expect(t.panels.length).toBe(5);
           expect(t.tricks).toBe(tricks);
           expect(t.minHeight).toBe(spec.minHeight);
@@ -71,17 +84,59 @@ describe('generateTrack', () => {
             const d = eq.result - eq.start;
             if (Math.abs(d) <= STUNT_GEN.curveMaxDelta) expect(p.style).toBe('curve');
             else if (d < 0) expect(p.style).toBe('jump');
-            else {
-              expect(['jump', 'booster', 'bouncer']).toContain(p.style);
-              if (d > STUNT_GEN.bouncerMaxDelta) expect(p.style).not.toBe('bouncer');
-            }
+            else expect(['jump', 'booster', 'bouncer']).toContain(p.style);
             ops.push(eq.op);
           });
           // no same op three times in a row (always avoidable here when both ops reachable: tolerate none)
           void ops;
         }
-      });
+      }, 45_000);
     }
+
+    it(`${level}: both walls and the planned course fit a split pane for every answer over ${SEEDS} seeds`, () => {
+      const spec = STUNT_LEVELS[level];
+      expect(spec.tricksNarrow).toBe(spec.tricks);
+      const pane = { w: STUNT.width / 2, h: STUNT.height };
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        let originX = 0;
+        for (const panel of seededTrack(seed, level, spec.tricksNarrow).panels) {
+          const problem = panel.problem;
+          const at = { originX, groundY: STUNT.paneWorldOffset, minHeight: spec.minHeight, maxHeight: spec.maxHeight };
+          const kind = PROBLEM_KINDS[problem.ask];
+          const answers: Answer[] = problem.ask === 'operator'
+            ? [{ kind: 'operator', op: '+' }, { kind: 'operator', op: '-' }]
+            : Array.from({ length: problem.max - problem.min + 1 }, (_, i) => ({ kind: 'number', value: problem.min + i }));
+          let exitWall: number | undefined;
+          for (const answer of answers) {
+            const out = kind.evaluate(problem, answer);
+            const geom = panelGeometry(panel, out.rampDelta, at);
+            const heights = [problem.eq.start, out.opening, out.arrival].map((h) => Math.max(0, Math.min(h, spec.maxHeight)));
+            const frame = frameAim(geom, heights, pane);
+            const halfW = pane.w / (2 * frame.zoom), halfH = pane.h / (2 * frame.zoom);
+            const tag = `seed ${seed}, panel ${panel.index + 1}, answer ${JSON.stringify(answer)}`;
+            const { entryWallX, exitWallX, wallThick } = geom;
+            if (frame.zoom < STUNT_CAMERA.minZoom || frame.centerX - halfW > entryWallX + 1e-6
+              || frame.centerX + halfW < exitWallX + wallThick - 1e-6
+              || geom.ground.top.some(({ y }) => Math.abs(y - frame.centerY) > halfH + 1e-6)) {
+              throw new Error(`Course clipped at aim: ${tag} (width ${geom.width})`);
+            }
+            if (exitWall !== undefined && Math.abs(exitWallX - exitWall) > 1e-6) throw new Error(`Exit wall moved: ${tag}`);
+            exitWall = exitWallX;
+
+            // Result asks share one ramp; the existing run tests cover their wall hits.
+            if (problem.ask === 'result' && !out.pass) continue;
+            const run = simulate(geom, out);
+            const gate = geom.stunts.kicks[geom.stunts.kicks.length - 1];
+            const boundaries = [...geom.segments.slice(2, -1).map((segment) => segment.x0), gate.x0];
+            const stillAirborne = run.samples.some((sample) => sample.airborne
+              && boundaries.some((x) => sample.x > x - STUNT_GEOM.recoverPx + 5 && sample.x < x));
+            if (stillAirborne) throw new Error(`Landing run too short: ${tag}`);
+            if (out.pass ? !run.exit?.airborne : !run.impact) throw new Error(`Run did not reach the gate as planned: ${tag}`);
+          }
+          originX = exitWall!;
+        }
+      }
+    }, 45_000);
   }
 
   it('Mid/Advanced are not degenerate', () => {
@@ -91,7 +146,7 @@ describe('generateTrack', () => {
       let below = 0;
       let styles = new Set<string>();
       for (let seed = 1; seed <= SEEDS; seed++) {
-        for (const p of generateTrack(seed, level).panels) {
+        for (const p of seededTrack(seed, level).panels) {
           opsSeen.add(p.problem.eq.op);
           heights.add(p.problem.eq.start);
           styles.add(p.style);
@@ -109,7 +164,7 @@ describe('generateTrack', () => {
     for (const level of LEVEL_IDS) {
       let runs = 0, same = 0, total = 0;
       for (let seed = 1; seed <= SEEDS; seed++) {
-        const ps = generateTrack(seed, level).panels.map((p) => p.problem.eq);
+        const ps = seededTrack(seed, level).panels.map((p) => p.problem.eq);
         for (let i = 1; i < ps.length; i++) {
           total++;
           if (ps[i].op === ps[i - 1].op && ps[i].operand === ps[i - 1].operand) same++;

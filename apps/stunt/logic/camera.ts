@@ -3,10 +3,15 @@
  * top to bottom (the track reads as one stunt course; heights 0..19 always fit, with room below for the gate
  * controls). The camera pans along the track and only rises when the car flies above the view.
  */
-import { STUNT_CAMERA } from '../config';
+import { STUNT, STUNT_CAMERA } from '../config';
 import type { PanelGeometry, PathSample, ViewFrame } from '../core/types';
 
 export interface Pane { w: number; h: number }
+
+/** World width available for the course in a split pane at the minimum aim zoom. */
+export function splitAimWidth(): number {
+  return STUNT.width / 2 / STUNT_CAMERA.minZoom;
+}
 
 export function paneZoom(pane: Pane, unitPx: number): number {
   return pane.h / (STUNT_CAMERA.unitsPerScreen * unitPx);
@@ -38,26 +43,27 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
   const visUnits = visH / u;
   const start = heights[0] ?? 0;
   const lowGround = (geom.groundY - Math.max(...geom.ground.top.map((p) => p.y))) / u; // lowest track point (units)
-  const bandUnits = STUNT_CAMERA.controlBandUnits * (STUNT_CAMERA.unitsPerScreen / visUnits);
-  let bottom = Math.min(start - STUNT_CAMERA.belowStart, ...heights.slice(1).map((h) => h - bandUnits), lowGround - 0.6);
+  const bandUnits = STUNT_CAMERA.controlBandUnits * (visUnits / STUNT_CAMERA.unitsPerScreen);
+  const belowCourse = Math.min(...heights.slice(1), lowGround) - bandUnits;
+  let bottom = Math.min(start - STUNT_CAMERA.belowStart, belowCourse);
   const top = Math.max(...heights) + STUNT_CAMERA.topPadUnits;
   if (bottom + visUnits < top) bottom = top - visUnits;
-  bottom = Math.max(bottom, -STUNT_CAMERA.belowUnits);
+  bottom = Math.max(bottom, Math.min(-STUNT_CAMERA.belowUnits, belowCourse));
   return geom.groundY - (bottom + visUnits / 2) * u;
 }
 
 /**
  * Aim (whole panel): from the entry gate to the exit gate (+ ruler labels), both baselines and the gate control band
  * under the exit gate. Zoom out (never in past `unitsPerScreen`) until the whole panel, car to gate plus the ruler labels, fits the
- * pane; the zoom never drops below `minZoom` (narrow split-screen panes then put the gate at `gateFrac` instead and
- * the intro pan shows the route). High tracks raise the view.
+ * pane. At minimum zoom, use the space reserved for margins and labels to keep both walls in view.
+ * Oversized courses use the exit gate as the focal point. High tracks raise the view.
  */
 export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane): ViewFrame {
   const pad = STUNT_CAMERA.labelPad;
   const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (geom.width + 2 * pad);
   const zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
   const visW = pane.w / zoom;
-  const fits = geom.width + 2 * pad <= visW;
+  const fits = geom.width <= visW + 1e-6;
   const centerX = fits ? geom.originX + geom.width / 2 : geom.exitWallX - (STUNT_CAMERA.gateFrac - 0.5) * visW;
   return { zoom, centerX, centerY: centerYFor(geom, heights, pane.h / zoom) };
 }
