@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnPlan, revealBeats } from './columns';
+import { columnPlan, revealBeats, type SubProblem } from './columns';
 
 const answer = (p: NonNullable<ReturnType<typeof columnPlan>>): number => p.steps.reduce((s, st) => s + (st.digit ?? 0) * 10 ** st.place, 0);
 
@@ -50,5 +50,20 @@ describe('revealBeats', () => {
   it('subtract with a borrow', () => expect(kinds(52, '-', 17)).toEqual(['borrow0', 'place0', 'place1']));
   it('subtract without a borrow', () => expect(kinds(58, '-', 17)).toEqual(['place0', 'place1']));
   it('final carry into the hundreds', () => expect(kinds(60, '+', 40)).toEqual(['place0', 'place1', 'carry1']));
-  it('borrow chain 100 - 1', () => expect(kinds(100, '-', 1)).toEqual(['borrow0', 'place0', 'borrow1', 'place1']));
+  it('borrow chain 100 - 1', () => expect(kinds(100, '-', 1)).toEqual(['borrow0', 'place0', 'borrow1', 'place1', 'place2']));
+  const subs = (a: number, op: '+' | '-', b: number): string[] => revealBeats(columnPlan(a, op, b)!).filter((x) => x.sub).map((x) => {
+    const u = x.sub as SubProblem;
+    return `${u.terms.join(op)}=${u.result}${u.fade ? 'f' : ''}`;
+  });
+  it('sub-problems 85 - 13', () => expect(subs(85, '-', 13)).toEqual(['5-3=2', '8-1=7']));
+  it('sub-problems 52 - 17 (borrow worked in)', () => expect(subs(52, '-', 17)).toEqual(['12-7=5', '4-1=3']));
+  it('sub-problems 27 + 15 (carry is a term)', () => {
+    expect(subs(27, '+', 15)).toEqual(['7+5=12', '2+1+1=4']);
+    expect(revealBeats(columnPlan(27, '+', 15)!)[2].sub?.carryTerm).toBe(true);
+  });
+  it('44 - 41: the tens zero is shown, then fades', () => {
+    expect(subs(44, '-', 41)).toEqual(['4-1=3', '4-4=0f']);
+  });
+  it('60 + 40: the hundreds digit comes from the carry', () => expect(subs(60, '+', 40)).toEqual(['0+0=0', '6+4=10']));
+  it('100 - 1', () => expect(subs(100, '-', 1)).toEqual(['10-1=9', '9-0=9', '0-0=0f']));
 });

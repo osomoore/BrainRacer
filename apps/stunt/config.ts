@@ -354,7 +354,7 @@ export const STUNT_HUD = {
   /** Bottom equation strip: height (px, pane bottom up), gap between tokens, pass pulse / fail shake. */
   strip: { h: 156, gap: 22, backAlpha: 0.88 },
   /** Place-value reveal (Freestyle, Show calculation): sizes (px), column width, intro timings (s), hint font. */
-  calc: { font: 112, smallFont: 60, colW: 130, rowH: 128, flySec: 0.6, introSec: 0.3, hintFont: 44, back: 0x14213d, hi: 0xffd43b, carry: 0xff9f43, good: 0x8df2a0 },
+  calc: { font: 112, smallFont: 60, colW: 130, rowH: 128, flySec: 0.6, introSec: 0.3, hintFont: 44, subFont: 60, subW: 380, stepSec: 0.32, moveSec: 0.5, holdSec: 0.4, back: 0x14213d, hi: 0xffd43b, carry: 0xff9f43, good: 0x8df2a0 },
   smallFont: 52,
   menuW: 96,
   goColor: 0x5bd16a,
