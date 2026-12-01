@@ -776,14 +776,12 @@ export class Pane {
   /** Freestyle with "Show calculation" on: after the result feedback, the place-value column working of the panel's equation. */
   private async revealCalc(i: number): Promise<void> {
     const t = this.track;
-    if (!t || !(this.devCalc() || ((t.level as string) === 'freestyle' && this.save.settings.showCalc))) return;
+    if (!t || !(t.level === 'freestyle' && this.save.settings.showCalc)) return;
     while (this.hud.resultBusy() && this.alive()) await this.wait(0.1);
     if (!this.alive()) return;
     await this.calc.play(t.panels[i].problem.eq);
   }
 
-  /** Dev builds only: `?calc=1` turns the reveal on for every level (temporary until Freestyle lands). */
-  private devCalc(): boolean { return import.meta.env.DEV && new URLSearchParams(location.search).get('calc') === '1'; }
 
   /** Replay: the equation of the panel the car is driving, solved, as the faint title (✓ when it passes the gate). */
   private showReplayEquation(i: number): void {
