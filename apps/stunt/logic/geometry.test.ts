@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { STUNT, STUNT_GEOM } from '../config';
-import type { Panel, PanelGeometry } from '../core/types';
+import { LEVEL_IDS, type Panel, type PanelGeometry } from '../core/types';
 import { FEATURE_GEOM } from './features';
+import { generateTrack } from './generator';
 import { fixedMathLen, panelGeometry } from './geometry';
+import { Ground } from './run';
 import { gateShape } from './styles';
 import { mkPanel, panelCases, STYLES } from './panelFixtures';
 
@@ -11,7 +13,8 @@ const at = { originX: 1000, groundY: 3000, maxHeight: 20 };
 function check(panel: Panel, g: PanelGeometry): void {
   const s = g.segments;
   expect(s[0].kind).toBe('entry');
-  expect(s[0].x0).toBe(g.entryWallX + g.wallThick);
+  const gs = gateShape(g.unitPx);
+  expect(s[0].x0).toBeCloseTo(g.entryWallX + (panel.index > 0 ? gs.landDx - gs.wallDx : g.wallThick), 6);
   expect(s.filter((x) => x.kind === 'math').length).toBe(1);
   expect(s[s.length - 1].kind).toBe('exit');
   const mi = s.findIndex((x) => x.kind === 'math');
@@ -36,7 +39,7 @@ function check(panel: Panel, g: PanelGeometry): void {
   expect(!!g.handover).toBe(panel.index > 0);
   for (let i = 1; i < g.ground.top.length; i++) expect(g.ground.top[i].x).toBeGreaterThanOrEqual(g.ground.top[i - 1].x);
   expect(g.ground.top[0].x).toBe(s[0].x0);
-  expect(g.ground.top[g.ground.top.length - 1].x).toBeCloseTo(g.exitWallX + g.wallThick, 6);
+  expect(g.ground.top[g.ground.top.length - 1].x).toBeCloseTo(g.gate!.lipX + gs.landDx - gs.lipDx + STUNT_GEOM.gjSettle, 6);
 }
 
 describe('panelGeometry', () => {
@@ -79,19 +82,45 @@ describe('panelGeometry', () => {
     }
   });
 
-  it('gates are shared: the next panel starts at the exit wall and its entry flat is long enough for the landing', () => {
+  it('gates are shared: the next panel catches the flight after a pit and preserves the hand-over plane', () => {
     const gs = gateShape(STUNT.unitPx);
     const a = mkPanel(0, 6, 9, 'jump', ['hill', 'loop', 'kicker']);
     const ga = panelGeometry(a, 3, at);
     const b = mkPanel(1, 9, 4, 'curve', ['kicker', 'snow', 'bumps']);
     const gb = panelGeometry(b, -5, { ...at, originX: ga.nextOriginX });
     expect(gb.entryWallX).toBe(ga.exitWallX);
-    expect(gb.segments[0].x0).toBe(ga.exitWallX + ga.wallThick);
+    expect(gb.segments[0].x0).toBeCloseTo(ga.exitWallX + ga.wallThick + gs.landDx - gs.planeDx, 6);
     expect(gb.handover!.x).toBe(ga.exitWallX + ga.wallThick);
-    expect(gb.segments[0].x1 - gb.segments[0].x0).toBeGreaterThanOrEqual(gs.landDx - gs.planeDx + STUNT_GEOM.recoverPx);
-    expect(ga.ground.top[ga.ground.top.length - 1].y).toBe(gb.ground.top[0].y); // same height on both sides of the gate
+    expect(gb.segments[0].x1 - gb.segments[0].x0).toBe(STUNT_GEOM.gjRoll);
+    const landX = ga.gate!.lipX + gs.landDx - gs.lipDx;
+    expect(ga.ground.gaps).toContainEqual([ga.gate!.lipX, landX]);
+    // The outgoing panel owns the gate pit; the incoming panel begins its ground at touchdown.
+    expect(gb.ground.gaps.some(([a, b]) => a <= gb.entryWallX && b >= landX)).toBe(false);
+    expect(gb.ground.top[0].x).toBeCloseTo(landX, 6);
+    expect(ga.ground.top.at(-1)!.y).toBe(gb.ground.top[0].y); // tangent settle profile ends at entry ground height
     // Panel 0 has no incoming jump: a short run-in.
     expect(ga.segments[0].x1 - ga.segments[0].x0).toBe(STUNT_GEOM.runIn);
+  });
+
+  it('every generated gate has a pit from lip to landing across every level and many seeds', () => {
+    const gs = gateShape(STUNT.unitPx);
+    for (const level of LEVEL_IDS) for (let seed = 1; seed <= 12; seed++) {
+      const track = generateTrack(seed, level);
+      let originX = 0;
+      for (const p of track.panels) {
+        const g = panelGeometry(p, p.problem.eq.result - p.problem.eq.start, { ...at, originX, minHeight: track.minHeight, maxHeight: track.maxHeight });
+        const landX = g.gate!.lipX + gs.landDx - gs.lipDx;
+        expect(g.ground.gaps).toContainEqual([g.gate!.lipX, landX]);
+        const ground = new Ground(g.ground.top, g.ground.gaps);
+        for (const x of [g.exitWallX - 1, g.exitWallX + g.wallThick / 2, g.exitWallX + g.wallThick + 1]) {
+          expect(ground.at(x)).toBeNull();
+        }
+        const end = g.ground.top.at(-1)!;
+        expect(end.x).toBeCloseTo(landX + STUNT_GEOM.gjSettle, 5);
+        expect(end.y).toBeCloseTo(at.groundY - p.problem.eq.result * g.unitPx, 5);
+        originX = g.nextOriginX;
+      }
+    }
   });
 
   it('panels are exactly as long as their pieces (no packing to a fixed width)', () => {
@@ -108,7 +137,7 @@ describe('panelGeometry', () => {
   });
 });
 
-describe('live-ramp (operand) panels keep their layout', () => {
+describe('live-ramp panels keep their layout', () => {
   for (const style of STYLES) for (const [s, r] of [[6, 9], [14, 8], [3, 4], [18, 20]] as [number, number][]) {
     it(`${style} ${s}->${r}: exit wall, next origin and every trick after the transition stay put for every operand`, () => {
       const p = mkPanel(1, s, r, style, ['kicker', 'hill', 'bumps'], 1, 'operand');
@@ -117,7 +146,10 @@ describe('live-ramp (operand) panels keep their layout', () => {
       for (let n = 1; n <= 20; n++) { const h = s + op * n; if (h >= 1 && h <= 20) deltas.push(op * n); }
       const sig = deltas.map((d) => {
         const g = panelGeometry(p, d, at);
-        return JSON.stringify([g.exitWallX, g.nextOriginX, g.width, g.segments.filter((x) => x.kind === 'feature' || x.kind === 'exit').map((x) => [x.x0, x.x1])]);
+        return JSON.stringify([
+          g.exitWallX, g.nextOriginX, g.width, g.ground.gaps.at(-1), g.ground.top.at(-1),
+          g.segments.filter((x) => x.kind === 'feature' || x.kind === 'exit').map((x) => [x.x0, x.x1]),
+        ]);
       });
       expect(new Set(sig).size).toBe(1);
       // ...and the math segment's end height follows the player's operand.
@@ -125,6 +157,17 @@ describe('live-ramp (operand) panels keep their layout', () => {
       expect(g.segments.find((x) => x.kind === 'math')!.h1).toBe(s + deltas[deltas.length - 1]);
     });
   }
+  it('changing the operator moves the approach without moving the gate or far bank', () => {
+    const p = mkPanel(1, 6, 9, 'jump', ['snow']);
+    p.problem.ask = 'operator';
+    p.problem.initial = { kind: 'operator', op: '-' };
+    const plus = panelGeometry(p, 3, at);
+    const minus = panelGeometry(p, -3, at);
+    expect(plus.exitWallX).toBe(minus.exitWallX);
+    expect(plus.ground.gaps.at(-1)).toEqual(minus.ground.gaps.at(-1));
+    expect(plus.ground.top.at(-1)).toEqual(minus.ground.top.at(-1));
+    expect(plus.gate!.lipY).toBeLessThan(minus.gate!.lipY);
+  });
   it('fixedMathLen is undefined for result panels and covers every choice otherwise', () => {
     expect(fixedMathLen(mkPanel(0, 5, 8, 'jump', ['snow']))).toBeUndefined();
     const p = mkPanel(0, 5, 8, 'jump', ['snow'], 1, 'operand');

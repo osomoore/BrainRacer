@@ -103,6 +103,8 @@ export const STUNT_GEOM = {
   gjSlope: 0.35, gjVxMax: 1650,
   /** Gate jump (every panel end): lip-to-gate-middle distance (px), flat before the kicker, roll after landing (px). */
   gjAir: 520, gateFlat: 130, gjRoll: 140,
+  /** Length of the tangent touchdown curve back to the entry flat (px). */
+  gjSettle: 36,
   /** Trick ground stays within this many units of its baseline (pits under gaps excluded). */
   trickMaxUnits: 0.75,
   /** Hill / kicker pop: extra launch angle (rad) above the ramp slope, speeds (px/s), kicker length of the hill. */

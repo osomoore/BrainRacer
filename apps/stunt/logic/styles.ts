@@ -207,7 +207,7 @@ export interface GateShape {
   ky: number; b: number; a: number; vx: number; vy: number; speed: number;
   /** dx (from the kicker start) of the lip, the wall's left face, the gate middle and the wall's far face (hand-over plane). */
   lipDx: number; wallDx: number; midDx: number; planeDx: number;
-  /** dx (from the kicker start) where the flight touches down on the next panel's flat. */
+  /** dx (from the kicker start) where the flight touches down at the next panel's entry height. */
   landDx: number;
   /** State at the hand-over plane: y relative to the arrival ground (y-down), velocity (px/s). */
   planeY: number; planeVx: number; planeVy: number;
@@ -244,14 +244,25 @@ export function gateShape(unitPx: number): GateShape {
   return shape;
 }
 
-/** Kicker ground from the flat (x0, baseY) up to the lip, then the straight chord down to the hand-over plane at the arrival height. */
-export function gateGround(x0: number, baseY: number, unitPx: number): { pts: Pt[]; plane: number } {
+/** Touchdown at the entry height, tangent to the flight, then a smooth return to the flat. */
+export function gateLanding(landX: number, baseY: number, gs: GateShape): Pt[] {
+  const slope = gs.b + 2 * gs.a * (gs.landDx - gs.lipDx);
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, dx = G.gjSettle * u;
+    pts.push({ x: landX + dx, y: baseY + slope * dx * (1 - u) ** 2 });
+  }
+  return pts;
+}
+
+/** Kicker up to the lip and a pit spanning the gate, with a tangent landing on the far side. */
+export function gateGround(x0: number, baseY: number, unitPx: number, landingY = baseY): { pts: Pt[]; plane: number; gap: [number, number] } {
   const gs = gateShape(unitPx);
   const pts: Pt[] = [];
   for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push({ x: x0 + gs.K * u, y: baseY + ((gs.b * gs.K) / 2) * u * u }); }
-  const plane = x0 + gs.planeDx;
-  pts.push({ x: plane, y: baseY });
-  return { pts, plane };
+  const landX = x0 + gs.landDx;
+  pts.push(...gateLanding(landX, landingY, gs));
+  return { pts, plane: x0 + gs.planeDx, gap: [x0 + gs.lipDx, landX] };
 }
 
 /** Legacy alias: the old gate-jump bowl style is now the curve (the end gate jump is part of every panel). */

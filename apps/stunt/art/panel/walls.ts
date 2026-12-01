@@ -28,7 +28,11 @@ export function wallLayout(geom: PanelGeometry, maxHeight: number, side: Side): 
   const A = STUNT_ART, t = geom.wallThick;
   const topUnits = maxHeight + STUNT.openingUnits + A.wallTopPadUnits;
   const y = geom.groundY - topUnits * geom.unitPx - 44;
-  const h = geom.groundY + A.groundDepth - y;
+  // Exit walls stand over the gate pit. Stop the lower pillar at its floor so
+  // the opening remains visibly unsupported across the full lip-to-landing gap.
+  // The start wall has no pit beneath it and keeps the normal deep wall body.
+  const bottomY = geom.groundY + (side === 'exit' ? A.pitDepth : A.groundDepth);
+  const h = bottomY - y;
   if (side === 'entry') {
     // Entry wall body sits right of entryWallX (logic/geometry.ts): [entryWallX, entryWallX + wallThick].
     const bodyX0 = geom.entryWallX, bodyX1 = bodyX0 + t;

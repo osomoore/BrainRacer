@@ -4,7 +4,7 @@ import type { Panel, PanelGeometry, RunPlan, StyleId } from '../core/types';
 import { gateShape } from './styles';
 import { mkPanel, panelCases } from './panelFixtures';
 import { panelGeometry } from './geometry';
-import { carHalfLen, Ground, simulate } from './run';
+import { carHalfLen, Ground, planRun, simulate } from './run';
 
 const at = { originX: 0, groundY: 0, maxHeight: 20 };
 const passOut = (p: Panel) => ({ pass: true, arrival: p.problem.eq.result, opening: p.problem.eq.result, rampDelta: p.problem.eq.result - p.problem.eq.start });
@@ -81,17 +81,40 @@ describe('run sim: one leg', () => {
     }
   });
 
-  it('wrong answers: the car flies into the exit wall at the height it actually arrived', () => {
+  it('wrong openings on either side of the answer still cause a wall hit', () => {
     for (const style of ['curve', 'jump', 'booster', 'bouncer'] as StyleId[]) {
       const p = mkPanel(1, 6, 9, style, ['kicker', 'snow']);
       const geom = panelGeometry(p, 3, { ...at });
-      const plan = simulate(geom, { pass: false, arrival: 9, opening: 4, rampDelta: 3 });
-      expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
-      expect(plan.exit).toBeUndefined();
-      const hit = plan.samples[plan.samples.length - 1];
-      expect(hit.y).toBeLessThan(-9 * geom.unitPx + 1); // at or above the arrival floor
-      expect(hit.y).toBeGreaterThan(-9 * geom.unitPx - 1.5 * geom.unitPx);
+      for (const opening of [4, 15]) {
+        const plan = planRun(p, geom, { kind: 'number', value: opening });
+        expect(plan.impact!.x).toBeCloseTo(geom.exitWallX, 0);
+        expect(plan.exit).toBeUndefined();
+        const hit = plan.samples[plan.samples.length - 1];
+        expect(hit.y).toBeLessThan(-9 * geom.unitPx + 1); // at or above the arrival floor
+        expect(hit.y).toBeGreaterThan(-9 * geom.unitPx - 1.5 * geom.unitPx);
+      }
     }
+  });
+
+  it('a correct shared-gate flight lands on the next panel after the gap', () => {
+    const first = mkPanel(0, 6, 9, 'jump', ['snow']);
+    const a = panelGeometry(first, 3, at);
+    const passed = planRun(first, a, { kind: 'number', value: 9 });
+    expect(passed.exit).toBeDefined();
+    const next = mkPanel(1, 9, 7, 'curve', ['snow']);
+    const b = panelGeometry(next, -2, { ...at, originX: a.nextOriginX });
+    const plan = simulate(b, passOut(next), { startState: passed.exit });
+    const landingX = b.segments[0].x0;
+    const landing = plan.samples.find((q) => !q.airborne && q.x >= landingX - 1e-6);
+    expect(landing).toBeDefined();
+    expect(landing!.x).toBeGreaterThanOrEqual(landingX - 1e-6);
+    expect(landing!.x).toBeLessThanOrEqual(b.segments[0].x1);
+    expect(new Ground(b.ground.top, b.ground.gaps).at(landingX)!.y).toBeCloseTo(-9 * b.unitPx, 6);
+    expect(landing!.land ?? 0).toBeLessThan(0.1);
+    const settled = plan.samples.find((q) => !q.airborne && q.x >= landingX + STUNT_GEOM.gjSettle);
+    expect(settled).toBeDefined();
+    expect(settled!.y).toBeCloseTo(-9 * b.unitPx, 0);
+    expect(plan.samples.filter((q) => q.x >= landing!.x && q.x <= settled!.x).every((q) => !q.airborne)).toBe(true);
   });
 
   it('wrong operands: the car rides the player\'s ramp and still reaches the wall at its arrival height', () => {

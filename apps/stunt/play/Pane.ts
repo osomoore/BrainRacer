@@ -10,7 +10,7 @@ import { Button } from '../../workshop/ui/Button';
 import { makeText } from '../../workshop/ui/style';
 import { buildBackdrop, buildPanel, FEATURE_ART } from '../art';
 import { createStuntCar } from '../art/car';
-import { STUNT, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
+import { STUNT, STUNT_ART, STUNT_DEBUG, STUNT_GEOM, STUNT_HUD, STUNT_LEVELS, STUNT_PLAY } from '../config';
 import type { FeatureView, StuntCar, PanelView } from '../core/runtime';
 import { LEVEL_IDS, type CarState, type EntryAction, type LevelId, type Op, type PanelGeometry, type RunPlan, type StuntPlayerSave, type Track, type ViewFrame } from '../core/types';
 import { carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack } from '../logic';
@@ -608,12 +608,10 @@ export class Pane {
     });
   }
 
-  /** Where crash debris lands: the ground in front of the gate (under the gate jump's flight). */
+  /** Crash debris falls to the pit floor beneath the gate instead of stopping at the old ground line. */
   private debrisFloor(i: number, impactY: number): number {
     const g = this.geoms[i];
-    const ys = g.ground.top.filter((p) => p.x >= g.exitWallX - 400 && p.x <= g.exitWallX).map((p) => p.y);
-    const below = ys.length ? Math.max(...ys) : impactY;
-    return Math.max(impactY, Math.min(below, impactY + 3 * g.unitPx));
+    return Math.max(impactY, g.groundY + STUNT_ART.pitDepth);
   }
 
   private finish(): void {
