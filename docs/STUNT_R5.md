@@ -55,3 +55,40 @@ Budget is tight: work directly, no sub-sub-agents, no long screenshot loops. One
   All controls work with touch, pad and keyboard; text >= 40 px.
 - Files: `play/Pane.ts` (hub, settings, track start, feature rebuild), new `play/SettingsView.ts`, `logic/save.ts`
   (settings), `logic/camera.ts` (playback lead), `config.ts`, tests.
+
+# Phase B: Freestyle
+
+## B1: Freestyle mode (values up to 100, 1 height unit per number)
+- New track type "Freestyle" on the hub (next to the three levels; sub-label from the settings, e.g. "Up to 40, +").
+  It reads the player's settings (A3: `save.settings.freestyleMax` 10..100 in 10s, `freestyleOps` add/sub/both,
+  `independent`). Every value (start, operand, result) stays within 0/1..max; the max sum/operand is 100.
+  Ask: the result (like Mid). The small-change rule, no-repeat tricks and Independent problems all apply.
+- Heights are 1 unit per number, so tracks can be up to ~100 units tall. Make everything work at that size:
+  - Generation/geometry: big climbs use the cannon (re-tune it so it can fire any climb up to 100 units with a real
+    arc and a tangent landing), big drops use the gap jump; the landing table covers the new deltas (regenerate
+    `logic/landingTable.json` with `npm run stunt:table`; keep it reasonably small, e.g. key large deltas by bucket,
+    and keep generation fast: report median/worst).
+  - Art: gate bars/walls, height lines and any per-panel canvases must not exceed GPU texture limits (tile or
+    repeat instead of one tall canvas: max ~2048 px per texture on the TV box); memory stays low (Debug readout).
+  - Camera: zoom out moderately (not to a tiny view), and pan a lot: aiming shows the start, the climb/drop and the
+    target opening (pan between them if they don't fit); the follow camera keeps up with big cannon arcs. Keep the
+    bottom equation band clear.
+- Files: `config.ts` (level spec, cannon/camera keys), `core/types.ts` (LevelId 'freestyle', settings use),
+  `logic/generator.ts`, `logic/geometry.ts`, `logic/styles.ts`, `logic/camera.ts`, `logic/landingTable.json`,
+  `art/panel/walls.ts`, `art/panel/lines.ts`, `art/panel/*` as needed for tall panels, `play/Pane.ts` (hub button +
+  passing settings to generation only), tests.
+
+## B2: place-value calculation reveal (Freestyle, "Show calculation" on)
+- After each try on a Freestyle panel (pass or miss), when `save.settings.showCalc` is on: the first value and the
+  second value move to the centre of the pane and line up in columns (tens over tens, ones over ones, the operator
+  to the left, a line under them), like written column addition/subtraction. Then the ones column resolves
+  (with a visible carry "1" moved over the tens on addition, or a borrow: tens digit reduced by one and "10" added to
+  the ones on subtraction), then the tens column resolves, revealing the correct answer under the line.
+- The answer in the bottom equation is NOT changed by the reveal. After a miss the player must enter the revealed
+  correct answer themselves (normal retry). After a pass, play continues after the reveal.
+- Large numbers (up to 100, three digits for 100): handle hundreds the same way if needed. Text >= 40 px, kid-friendly,
+  bright, about 3-5 s total, skippable with confirm/tap.
+- Phase B1 adds LevelId 'freestyle' in parallel: detect Freestyle with `(track.level as string) === 'freestyle'` until
+  it merges. Pure column logic (digits, carries, borrows per step) in a Phaser-free module with Vitest tests.
+- Files: new `hud/ColumnCalc.ts` (view) + `logic/columns.ts` (pure, tests), `play/Pane.ts` (result hook only),
+  `config.ts` (STUNT_HUD.calc keys).
