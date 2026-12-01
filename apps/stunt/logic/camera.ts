@@ -62,12 +62,19 @@ function centerYFor(geom: PanelGeometry, given: number[], visH: number): number 
  * Oversized courses use the exit gate as the focal point. High tracks raise the view.
  */
 export function frameAim(geom: PanelGeometry, heights: number[], pane: Pane, pan = 1): ViewFrame {
-  const pad = STUNT_CAMERA.labelPad;
   // Independent panels start at their start-number gate: the view's left edge lines up with it.
   const gate = startGateOf(geom);
-  const left = gate ? gate.x0 - STUNT_CAMERA.gateLeftPad : geom.originX, width = geom.originX + geom.width - left;
-  const fitW = (pane.w - 2 * STUNT_CAMERA.margin) / (width + 2 * pad);
-  let zoom = Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), fitW));
+  // Number plates keep their on-screen size (counter-scaled), so the world room framed for them grows as the view zooms out.
+  const fitAt = (z: number) => {
+    const pad = Math.max(STUNT_CAMERA.labelPad, STUNT_CAMERA.labelPadPx / z);
+    const left = gate ? gate.x0 - Math.max(STUNT_CAMERA.gateLeftPad, STUNT_CAMERA.labelPadPx / z) : geom.originX;
+    const width = geom.originX + geom.width - left;
+    return { left, width, zoom: Math.max(STUNT_CAMERA.minZoom, Math.min(paneZoom(pane, geom.unitPx), (pane.w - 2 * STUNT_CAMERA.margin) / (width + 2 * pad))) };
+  };
+  let fitted = fitAt(paneZoom(pane, geom.unitPx));
+  for (let i = 0; i < 3; i++) fitted = fitAt(fitted.zoom);
+  const { left, width } = fitted;
+  let zoom = fitted.zoom;
   // Tall courses: zoom out until the highest point and the opening both fit between the top pad and the strip band.
   const hs = framedHeights(geom, heights);
   const needUnits = aimNeedUnits(geom, hs);

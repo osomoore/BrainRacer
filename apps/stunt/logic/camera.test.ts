@@ -176,7 +176,7 @@ describe('independent start gate', () => {
     const sg = startGateOf(g)!, f = frameAim(g, [], pane);
     const left = f.centerX - pane.w / f.zoom / 2;
     expect(left).toBeLessThanOrEqual(sg.x0);
-    expect(left).toBeGreaterThan(sg.x0 - STUNT_CAMERA.gateLeftPad - 1);
+    expect(left).toBeGreaterThan(sg.x0 - Math.max(STUNT_CAMERA.gateLeftPad, STUNT_CAMERA.labelPadPx / f.zoom) - 1);
     expect(left).toBeGreaterThan(g.entryWallX);
   });
 });

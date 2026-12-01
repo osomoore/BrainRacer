@@ -196,6 +196,8 @@ export const STUNT_CAMERA = {
   labelPad: 170,
   /** Independent panels: world px left of the start gate that the aim view still shows (room for its number plate). */
   gateLeftPad: 170,
+  /** Screen px kept beyond each wall / left of the start gate for the counter-scaled number plates (2P zooms out further). */
+  labelPadPx: 120,
   minZoom: 0.34,
   /** Courses taller than the view (Freestyle): aim pan (rest on the start, glide to the opening, hold, glide back; s), where the start sits (fraction of the view). */
   panStartHold: 1.2, panMoveSec: 1.4, panOpenHold: 3.5, panStartFrac: 0.38,
