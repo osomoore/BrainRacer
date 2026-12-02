@@ -43,7 +43,8 @@ const profileScreen: ScreenFactory = (): Screen => {
     if (id === ctx.otherProfileId()) return;
     ctx.setProfile(id);
     familySync.chooseProfile(id);
-    ctx.go(shell.store.hasPlayer(id) ? 'pickWorkshop' : 'reading');
+    const save = shell.store.player(id);
+    ctx.go(!save ? 'reading' : save.welcomeSeen ? 'pickWorkshop' : 'welcome');
   };
 
   const buildPage = (page: number) => {

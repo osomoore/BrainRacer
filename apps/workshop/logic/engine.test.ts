@@ -381,8 +381,8 @@ describe('shop and currency', () => {
     expect(solveAffordable(C, combined, { ...p, wallet: 4 })).toBeNull();
   });
 
-  it('resets purchased progress and wallet while preserving reading', () => {
-    const save = eng.newPlayerSave(3);
+  it('resets purchased progress and wallet while preserving reading and first-login state', () => {
+    const save = { ...eng.newPlayerSave(3), welcomeSeen: true };
     const p = fresh();
     const v = variant(early[0]);
     const purchase = eng.purchase('race', p, v.aspect, early[0]);
@@ -390,6 +390,7 @@ describe('shop and currency', () => {
     const reset = eng.resetPlayer(populated);
     expect(reset.reading).toBe(3);
     expect(reset.workshops).toEqual({});
+    expect(reset.welcomeSeen).toBe(true);
   });
 });
 
@@ -691,6 +692,11 @@ describe('saves', () => {
     const model = { ...eng.defaultModel('race'), wheels: 'wheels.mud' };
     const p = win(buyBuild(start, model), 'st-mud', model, 3);
     const save = { ...eng.newPlayerSave(3), workshops: { race: p }, lastWorkshop: 'race' as const };
+    expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
+  });
+
+  it('preserves the profile welcome marker through save normalization', () => {
+    const save = { ...eng.newPlayerSave(2), welcomeSeen: true };
     expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 });

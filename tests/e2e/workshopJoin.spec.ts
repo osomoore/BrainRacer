@@ -35,6 +35,8 @@ test('keyboard: letter grid reaches DONE with arrows, Space on DONE goes on and 
   await key(page, 'Space');
   await page.waitForTimeout(300);
   await key(page, 'Space'); // reading level (preselected)
+  await screens(page).toBe('welcome');
+  await key(page, 'Space');
   await screens(page).toBe('pickWorkshop');
   await key(page, 'Space');
   await screens(page).toBe('room');
@@ -73,6 +75,8 @@ test('gamepad: create a profile with the letter grid and reach the workshop pick
   await tapPad(page, 0, 0);
   await page.waitForTimeout(300);
   await tapPad(page, 0, 0); // reading level
+  await screens(page).toBe('welcome');
+  await tapPad(page, 0, 0);
   await screens(page).toBe('pickWorkshop');
   await tapPad(page, 0, 0);
   await screens(page).toBe('room');
@@ -137,6 +141,8 @@ test('join, touch: one tap, one player, no key prompts', async ({ browser }) => 
     await expect.poll(() => profileTexts(page)).toContain('A, how well do you read?');
     await expect.poll(() => profileTexts(page)).toEqual(expect.arrayContaining(['New Reader', 'Learning More', 'Confident Reader']));
     await tapAt(400, 560); // New Reader
+    await screens(page).toBe('welcome');
+    await tapAt(960, 886);
     await expect.poll(() => page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe(1);
     await screens(page).toBe('pickWorkshop');
   } finally { await ctx.close(); }
@@ -154,6 +160,8 @@ test('profile chooser lists profiles from the shared store, and a Brain Racer pr
   await key(page, 'KeyA'); // Learning More -> New Reader
   await key(page, 'Space');
   expect(await page.evaluate(() => (window as any).__ws.contexts()[0].reading())).toBe(1);
+  await screens(page).toBe('welcome');
+  await key(page, 'Space');
   await screens(page).toBe('pickWorkshop');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hub.profiles')!).map((p: { id: string; name: string }) => `${p.id}:${p.name}`));
   expect(stored).toEqual(['p1:Robin', 'p2:Sam']);
@@ -170,9 +178,15 @@ test('second keyboard enters a name without sending name keys to Player 1', asyn
   await key(page, 'ArrowUp'); await key(page, 'ArrowRight'); await key(page, 'ArrowRight');
   await key(page, 'Enter'); // Done
   await key(page, 'Enter'); // Learning More
+  await screens(page).toBe('welcome,pickWorkshop');
+  await key(page, 'Enter');
   await screens(page).toBe('profile,pickWorkshop');
   await key(page, 'Space');
   await screens(page).toBe('reading,pickWorkshop');
+  await key(page, 'Space');
+  await screens(page).toBe('welcome,pickWorkshop');
+  await key(page, 'Space');
+  await screens(page).toBe('pickWorkshop,pickWorkshop');
   const names = await page.evaluate(() => JSON.parse(localStorage.getItem('hub.profiles')!).map((p: { name: string }) => p.name));
   expect(names).toEqual(['Robin', 'B']);
 });

@@ -207,6 +207,7 @@ export function normalizeSave(catalogs: Readonly<Record<WorkshopId, WorkshopCata
   if (!isObj(raw) || raw.version !== 2) return null;
   const reading = savedReadingLevel(raw.reading) ?? 2;
   const save = newPlayerSave(reading, isNum(raw.buddySeed) ? raw.buddySeed : undefined);
+  if (raw.welcomeSeen === true) save.welcomeSeen = true;
   if (isObj(raw.workshops)) {
     for (const id of WORKSHOP_IDS) {
       const p = normalizeProgress(catalogs[id], raw.workshops[id], reading);

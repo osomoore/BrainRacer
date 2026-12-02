@@ -48,7 +48,7 @@ export function createEngine(catalogs: Readonly<Record<WorkshopId, WorkshopCatal
     adminSandbox: (id, p, seed, count) => adminSandbox(c(id), p, seed, count),
     grantCurrency: (id, p) => grantCurrency(c(id), p),
     newPlayerSave,
-    resetPlayer: (save) => newPlayerSave(save.reading, save.buddySeed),
+    resetPlayer: (save) => ({ ...newPlayerSave(save.reading, save.buddySeed), ...(save.welcomeSeen ? { welcomeSeen: true } : {}) }),
     normalizeSave: (raw) => normalizeSave(catalogs, raw),
     progressOf: (save, id) => progressOf(c(id), save),
   };

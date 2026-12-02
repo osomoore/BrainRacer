@@ -376,6 +376,8 @@ export interface PlayerSave {
   version: 2;
   reading: ReadingLevel;
   workshops: Partial<Record<WorkshopId, WorkshopProgress>>;
+  /** True after this profile has dismissed the first-login welcome. Travels with Family sync. */
+  welcomeSeen?: boolean;
   /** Workshop picked last (pre-selected on the picker). */
   lastWorkshop?: WorkshopId;
   /** Seed (from the profile id) that picks the starting buddy of a new workshop. Absent on older saves: the dino. */

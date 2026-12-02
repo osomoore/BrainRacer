@@ -28,7 +28,7 @@ const readingScreen: ScreenFactory = (): Screen => {
           const save = shell.store.player(id) ?? engine.newPlayerSave(level);
           shell.store.setPlayer(id, { ...save, reading: level });
         }
-        ctx.go('pickWorkshop');
+        ctx.go('welcome');
       });
       const back = addBackButton(ctx, backToProfiles);
       objs.push(...buttons, back);

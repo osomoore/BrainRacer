@@ -157,7 +157,8 @@ function mergeWorkshop(older: PlayerSave | null, newer: PlayerSave | null): Play
     const b = newer.workshops[id];
     if (a && b) workshops[id] = mergeProgress(a, b, id);
   }
-  return capRecentTries({ ...newer, workshops });
+  const welcomeSeen = older.welcomeSeen === true || newer.welcomeSeen === true;
+  return capRecentTries({ ...newer, ...(welcomeSeen ? { welcomeSeen: true } : {}), workshops });
 }
 
 function mergeRacer(older: ProfileSnapshot['racer'], newer: ProfileSnapshot['racer']): ProfileSnapshot['racer'] {

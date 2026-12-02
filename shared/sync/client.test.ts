@@ -436,6 +436,16 @@ describe('family sync', () => {
 });
 
 describe('mergeProfile', () => {
+  it('keeps a completed first-login welcome when duplicate profiles merge', () => {
+    const a = { ...baseProfile(), schema: 1 as const, updatedAt: 100 };
+    const b = { ...baseProfile(), schema: 1 as const, updatedAt: 101 };
+    a.workshop!.welcomeSeen = true;
+    const merged = mergeProfile({ deleted: false, data: a }, { deleted: false, data: b });
+    expect(merged.deleted).toBe(false);
+    if (merged.deleted) throw new Error('Expected a live profile');
+    expect(merged.data.workshop!.welcomeSeen).toBe(true);
+  });
+
   it('preserves the largest visible roster and the original price classes', () => {
     const a = { ...baseProfile(), schema: 1 as const, updatedAt: 100 };
     const b = { ...baseProfile(), schema: 1 as const, updatedAt: 101 };
