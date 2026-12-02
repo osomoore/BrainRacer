@@ -6,6 +6,7 @@ import { savedReadingLevel } from '../../apps/workshop/logic/save';
 import { validProfileName } from '../profiles';
 import { object, profileId, stamp } from './protocol';
 import { migrateWorkshopSnapshot, parseRacerSnapshot, type ProfileSnapshot } from './storage';
+import { packGardenRecord, unpackGardenRecord, validGardenRecord } from '../../apps/garden/storage';
 
 export interface ProfileRecord extends ProfileSnapshot { schema: 1; updatedAt: number; identityUpdatedAt?: number }
 export interface Revision { id: string; rev: number; value: ProfileValue }
@@ -95,14 +96,18 @@ export function readRevision(value: unknown): Revision | undefined {
   }
   if (!object(data) || data.schema !== 1 || !stamp(data.updatedAt) || !object(data.profile)
     || (data.identityUpdatedAt !== undefined && !stamp(data.identityUpdatedAt))
+    || (data.gardenUpdatedAt !== undefined && !stamp(data.gardenUpdatedAt))
+    || (data.garden !== undefined && (!validGardenRecord(data.garden) || data.gardenUpdatedAt === undefined))
     || data.profile.id !== id || !stamp(data.profile.createdAt) || !workshopSave(data.workshop)) return undefined;
   const name = validProfileName(data.profile.name);
   const racer = parseRacerSnapshot(data.racer);
   if (!name || name !== data.profile.name || !racer) return undefined;
   const workshop = migrateWorkshopSnapshot(data.workshop);
+  const garden = data.garden === undefined ? undefined : unpackGardenRecord(data.garden);
   return { id, rev, value: { deleted: false, data: {
     schema: 1, profile: { id, name, createdAt: data.profile.createdAt }, racer,
     workshop: workshop && capRecentTries(workshop), updatedAt: data.updatedAt, identityUpdatedAt: data.identityUpdatedAt,
+    ...(garden ? { garden, gardenUpdatedAt: data.gardenUpdatedAt } : {}),
   } } };
 }
 
@@ -185,21 +190,25 @@ export function mergeProfile(local: ProfileValue, remote: ProfileValue): Profile
   }
   const [older, newer] = local.data.updatedAt > remote.data.updatedAt ? [remote.data, local.data] : [local.data, remote.data];
   const identity = identityTimeOf(local.data) > identityTimeOf(remote.data) ? local.data : remote.data;
+  const gardenSource = (local.data.gardenUpdatedAt ?? -1) > (remote.data.gardenUpdatedAt ?? -1) ? local.data : remote.data;
   return { deleted: false, data: {
     ...newer, profile: identity.profile,
     identityUpdatedAt: identity.identityUpdatedAt ?? (identity.updatedAt !== newer.updatedAt ? identity.updatedAt : undefined),
     racer: mergeRacer(older.racer, newer.racer),
     workshop: mergeWorkshop(older.workshop, newer.workshop),
+    ...(gardenSource.garden ? { garden: gardenSource.garden, gardenUpdatedAt: gardenSource.gardenUpdatedAt } : {}),
   } };
 }
 
 /** Stable across object insertion order and excludes sync metadata. */
 export function snapshotHash(snapshot: ProfileSnapshot): string {
-  return dataHash({ profile: snapshot.profile, racer: snapshot.racer, workshop: snapshot.workshop });
+  return dataHash({ profile: snapshot.profile, racer: snapshot.racer, workshop: snapshot.workshop,
+    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}) });
 }
 
 export function gameSaveHash(snapshot: ProfileSnapshot): string {
-  return dataHash({ racer: snapshot.racer, workshop: snapshot.workshop });
+  return dataHash({ racer: snapshot.racer, workshop: snapshot.workshop,
+    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}) });
 }
 
 function dataHash(value: object): string {

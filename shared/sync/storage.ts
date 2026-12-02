@@ -12,6 +12,8 @@ import { readShared, writeShared } from '../storage';
 import { migrateLegacyRacers } from '../../src/core/legacyRacers';
 import { COLLECTIBLES, UNLOCK_GUIDE_IDS, UNLOCK_VEHICLE_IDS } from '../../src/config/collectibles';
 import { RACE_MAPS } from '../../src/core/progression';
+import { GARDEN_PLAYERS_KEY, packGardenRecord, readGardenEditTime, unpackGardenRecord, validGardenRecord } from '../../apps/garden/storage';
+import type { GardenState } from '../../apps/garden/rules';
 
 export interface RacerSnapshot {
   progress?: RacerProgress;
@@ -24,6 +26,8 @@ export interface ProfileSnapshot {
   profile: PlayerProfile;
   racer: RacerSnapshot;
   workshop: PlayerSave | null;
+  garden?: GardenState;
+  gardenUpdatedAt?: number;
 }
 
 /** Upgrade legacy Workshop saves before using them in family sync. */
@@ -160,7 +164,16 @@ export function profileSnapshot(profile: PlayerProfile, read: (key: string) => u
     if (parsedLoadout?.loadout) racer.loadout = parsedLoadout.loadout;
   }
   const saves = record(read(WORKSHOP_PLAYERS_KEY));
-  return { profile, racer, workshop: migrateWorkshopSnapshot((saves?.[id] as PlayerSave | undefined) ?? null) };
+  const gardenSave = gardenRecordFrom(read(GARDEN_PLAYERS_KEY), id);
+  const garden = gardenSave && unpackGardenRecord(gardenSave.state);
+  return { profile, racer, workshop: migrateWorkshopSnapshot((saves?.[id] as PlayerSave | undefined) ?? null),
+    ...(garden ? { garden, gardenUpdatedAt: gardenSave!.updatedAt } : {}) };
+}
+
+function gardenRecordFrom(value: unknown, id: string): { updatedAt: number; state: unknown } | undefined {
+  const map = record(value), entry = record(map?.[id]);
+  if (!entry || !Number.isSafeInteger(entry.updatedAt) || (entry.updatedAt as number) < 0 || !validGardenRecord(entry.state)) return undefined;
+  return { updatedAt: entry.updatedAt as number, state: entry.state };
 }
 
 /** Applies one valid snapshot, preserving all other local profiles and device-wide settings. */
@@ -179,6 +192,13 @@ export function applyLocalProfile(snapshot: ProfileSnapshot): void {
     if (racer.loadout) writeJson(LOADOUTS_KEY, { ...(record(readJson(LOADOUTS_KEY)) ?? {}), [p.id]: racer.loadout });
   }
   if (snapshot.workshop) writeJson(WORKSHOP_PLAYERS_KEY, { ...(record(readJson(WORKSHOP_PLAYERS_KEY)) ?? {}), [p.id]: snapshot.workshop });
+  if (snapshot.garden && Number.isSafeInteger(snapshot.gardenUpdatedAt)) {
+    const current = readGardenEditTime(p.id) ?? -1;
+    if ((snapshot.gardenUpdatedAt ?? 0) >= current) {
+      const map = record(readJson(GARDEN_PLAYERS_KEY)) ?? {};
+      writeJson(GARDEN_PLAYERS_KEY, { ...map, [p.id]: { updatedAt: snapshot.gardenUpdatedAt, state: packGardenRecord(snapshot.garden) } });
+    }
+  }
   const profiles = listProfiles();
   writeShared('profiles', profiles.some(x => x.id === p.id)
     ? profiles.map(x => x.id === p.id ? p : x)
@@ -213,7 +233,7 @@ export function rekeyLocalProfile(oldId: string, newId: string): boolean {
     copied.push(key);
     return true;
   };
-  for (const key of [PROGRESS_KEY, JBQ_PROGRESS_KEY, WORKSHOP_PLAYERS_KEY, LOADOUTS_KEY]) {
+  for (const key of [PROGRESS_KEY, JBQ_PROGRESS_KEY, WORKSHOP_PLAYERS_KEY, LOADOUTS_KEY, GARDEN_PLAYERS_KEY]) {
     if (!copy(key)) return false;
   }
   const settings = record(readJson(SETTINGS_KEY));

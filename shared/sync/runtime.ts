@@ -64,7 +64,7 @@ export const familySync = {
   joinFamily: (code: string) => client.joinFamily(code),
   leaveFamily: () => client.leaveFamily(),
   deleteFamily: () => client.deleteFamily(),
-  syncNow: () => client.syncNow(),
+  syncNow: (first?: string) => client.syncNow(first),
   chooseProfile(id: string) { if (enabled && online()) void client.syncNow(id); },
   start() {
     if (!enabled || started) return;

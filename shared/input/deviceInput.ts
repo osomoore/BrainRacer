@@ -115,7 +115,7 @@ export interface DeviceInput {
   dispose(): void;
 }
 
-export function createDeviceInput(target: Window = window): DeviceInput {
+export function createDeviceInput(target: Window = window, { keyboard = true }: { keyboard?: boolean } = {}): DeviceInput {
   const queued: DeviceEvent[] = [];
   const prev = new Map<number, MenuPadSnapshot>();
   let live: number[] = [];
@@ -138,7 +138,7 @@ export function createDeviceInput(target: Window = window): DeviceInput {
       if (code === 'Enter' || code === 'NumpadEnter') queued.push({ type: 'text', device: { kind: 'kb', layout: 2 }, text: '\n' });
     }
   };
-  target.addEventListener('keydown', onKey);
+  if (keyboard) target.addEventListener('keydown', onKey);
 
   return {
     poll() {

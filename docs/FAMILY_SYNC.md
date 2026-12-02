@@ -43,7 +43,9 @@ All family routes take header `Authorization: Family <code>`.
   Families unused for 400 days may be purged (documented, not automatic yet).
 
 ## Profile record (the opaque `data`)
-`{ schema: 1, profile: PlayerProfile, racer: {...per-profile Brain Racer data}, workshop: PlayerSave, updatedAt, identityUpdatedAt? }`
+`{ schema: 1, profile: PlayerProfile, racer: {...per-profile Brain Racer data}, workshop: PlayerSave, garden?, gardenUpdatedAt?, updatedAt, identityUpdatedAt? }`
+
+Garden changes have their own edit time. When two devices edit the same garden, sync keeps the newer garden snapshot. When two distinct profiles are merged, the destination keeps its garden if it has one. Otherwise the source garden moves to the destination. The retired source save remains on the device for recovery. A garden's seed, plants and landscaping travel together.
 `updatedAt` dates the game saves. `identityUpdatedAt` dates the profile identity and name. Older records use
 `updatedAt` for both. The Worker continues to store this JSON as opaque data.
 
@@ -117,6 +119,10 @@ Open tabs on the same origin receive profile changes even with Family sync disab
 | `hub.profileIdentityTimes.v1` | localStorage | Last identity edit keyed by profile, including name and creation date | Device-local metadata | Maps to `identityUpdatedAt` |
 | `hub.profileReplacements.v1` | localStorage | Retired profile ID → replacement ID or deletion, used by screens with a cached selection | Device-local metadata | Merge tombstones carry the replacement ID |
 | `hub.lastGame` | localStorage | Last launcher game | Device-only preference | Never uploaded |
+| `hub.jbqGarden.lastProfile` | localStorage | Last selected Garden profile | Device-only preference | Never uploaded |
+| `jbqGarden.resumeProfile` | sessionStorage | Garden profile to reopen after an incoming update | Device-only navigation | Never uploaded |
+| `hub.jbqGarden.v1` | localStorage | Original browser-wide Garden save | Migration source | Claimed once by a selected profile without a garden |
+| `jbq.garden.players.v1` | localStorage | Compact Garden saves by shared profile ID | Per-profile | `garden` and `gardenUpdatedAt` |
 | `hub.familySync.v1` | localStorage | Family code and per-profile revision/dirty/hash/device sync state | Device-local sync metadata | Never uploaded |
 | `hub.familySyncFake.v1` | localStorage | Credentials and revisions for fake sync | Development-only sync metadata | Kept separate from real family credentials |
 | `hub.familySyncFakeServer.v1` | sessionStorage | Fake backend family data | Development-only session data | Never uploaded |
