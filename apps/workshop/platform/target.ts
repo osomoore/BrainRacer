@@ -1,5 +1,7 @@
 /** Compile-time product target and the tiny set of host lifecycle hooks Workshop needs. */
-export const isStore = import.meta.env.MODE === 'store';
+import { isQuizCruisers } from '../../../src/config/quizCruisers';
+
+export const isStore = import.meta.env?.MODE === 'store' || isQuizCruisers;
 export type PlatformName = 'web' | 'android' | 'ios' | 'desktop';
 
 export interface Platform {

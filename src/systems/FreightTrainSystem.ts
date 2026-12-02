@@ -1,3 +1,4 @@
+import { isQuizCruisers } from '../config/quizCruisers';
 import Phaser from 'phaser';
 import { CAT, DEPTH, FREIGHT, MAX_PLAYERS } from '../config/gameConfig';
 import { TEX } from '../core/assetKeys';
@@ -118,7 +119,7 @@ export class FreightTrainSystem implements GameSystem {
     const { scene } = this.ctx;
     bakeCrate(scene);
     this.devNear = new URLSearchParams(location.search).get('train') === 'near'; // dev hook
-    if (this.devNear) (window as unknown as { __trainNear?: () => void }).__trainNear = () => { this.devPlaced = false; }; // re-aim after moving the player
+    if (!isQuizCruisers && this.devNear) (window as unknown as { __trainNear?: () => void }).__trainNear = () => { this.devPlaced = false; }; // re-aim after moving the player
     this.signals = circuit.crossings.map((crossing, i) => {
       const { center, width, dx, dy } = crossing;
       const image = scene.add.image(center.x, center.y, TEX.industrial.crossing[0])

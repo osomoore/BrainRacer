@@ -4,6 +4,7 @@ import { bus } from '../core/events';
 import type { AnswerSlot, ControllerFamily, InputDevice, PlayerId, PlayerInput, TouchLayout } from '../core/types';
 import { ZERO_INPUT, type IInput } from '../core/services';
 import { HANDLED_CODES, mapKeyboard, type KeyLayout } from './keyboardMap';
+import { isQuizCruisers, useFireTvRemote } from '../config/quizCruisers';
 import { getTuning } from '../config/deviceTuning';
 import { gasThrottle, mapGamepad, mergeInputs, newRepeatState, type PadSnapshot, type RepeatState } from './mapping';
 import { TouchOverlay } from './touch/TouchOverlay';
@@ -54,7 +55,7 @@ class InputManager implements IInput {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
-    if (e.code === 'F2' && !e.repeat) this.overlay.toggle();
+    if (!isQuizCruisers && e.code === 'F2' && !e.repeat) this.overlay.toggle();
     if (HANDLED_CODES.has(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
     this.held.add(e.code);
     this.tapped.add(e.code);
@@ -202,6 +203,9 @@ class InputManager implements IInput {
     if (d && isMobile() && player === 0 && d.type !== 'keyboard') d = this.mobileDevice(d);
     if (!d || !this.isConnected(d)) return ZERO_INPUT;
     const res = this.results.get(devKey(d)) ?? ZERO_INPUT;
+    if (useFireTvRemote && d.type === 'keyboard' && d.layout === 'right') {
+      return { ...res, throttle: res.brake ? 0 : 1, transfer: res.confirm || res.transfer };
+    }
     // Gas mode applies to gamepads only, and only here (races); any() stays raw so the settings combo and menus work.
     const mode = getTuning().gas[player];
     const snap = d.type === 'gamepad' ? this.pads.get(d.index) : undefined;

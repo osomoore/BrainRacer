@@ -14,7 +14,7 @@ const FAKE_SERVER_KEY = 'hub.familySyncFakeServer.v1';
 const params = new URLSearchParams(globalThis.location?.search);
 const devFake = !isStore && (import.meta.env.DEV || import.meta.env.VITE_SYNC_TEST_FAKE === '1') && params.get('syncfake') === '1';
 const syncUrl = import.meta.env.VITE_SYNC_URL?.trim();
-const enabled = (!isStore || import.meta.env.VITE_STORE_SYNC === '1') && (!!syncUrl || devFake);
+const enabled = import.meta.env.MODE !== 'quiz-cruisers' && (!isStore || import.meta.env.VITE_STORE_SYNC === '1') && (!!syncUrl || devFake);
 const storage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
 
 function api(): FamilyApi | undefined {

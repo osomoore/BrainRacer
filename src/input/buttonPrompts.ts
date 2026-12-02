@@ -1,3 +1,4 @@
+import { useFireTvRemote } from '../config/quizCruisers';
 import type { AnswerSlot, ControllerFamily } from '../core/types';
 import { KEY_TABLES, type KeyLayout } from './keyboardMap';
 export { ANSWER_POSITIONS, faceButton, xboxFaceLetter, type FacePosition } from '../../shared/ui/menu/promptMapping';
@@ -15,12 +16,14 @@ export function identifyController(id: string): ControllerFamily {
 }
 
 export function keyboardAnswerLabel(layout: KeyLayout, slot: AnswerSlot): string {
+  if (useFireTvRemote && layout === 'right') return ['?', '?', '?', '?'][slot];
   const code = KEY_TABLES[layout].answers[slot];
   return KEY_SYMBOLS[code] ?? code.replace(/^(?:Digit|Key)/, '');
 }
 
 /** Key-cap label of the vehicle-switch / ride-the-boss key (same action as pad B and the touch action button). */
 export function keyboardTransferLabel(layout: KeyLayout): string {
+  if (useFireTvRemote && layout === 'right') return 'OK';
   const code = KEY_TABLES[layout].transfer;
   return KEY_SYMBOLS[code] ?? code.replace(/^(?:Digit|Key)/, '');
 }

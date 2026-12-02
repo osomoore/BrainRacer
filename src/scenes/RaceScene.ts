@@ -1,3 +1,4 @@
+import { isQuizCruisers, useFireTvRemote } from '../config/quizCruisers';
 import { questionsOffAllowed, resolveRaceQuestions } from '../config/questionsPolicy';
 import Phaser from 'phaser';
 import { CameraRig } from '../camera/CameraRig';
@@ -194,7 +195,7 @@ export class RaceScene extends Phaser.Scene {
     }
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
-    (window as unknown as { __race?: RaceContext }).__race = this.ctx;
+    if (!isQuizCruisers) (window as unknown as { __race?: RaceContext }).__race = this.ctx;
   }
 
   update(_time: number, deltaMs: number) {
@@ -203,7 +204,10 @@ export class RaceScene extends Phaser.Scene {
     services.input.poll();
 
     // Pause toggle (HUD hosts the overlay and emits game:resume; a second pause press also resumes).
-    const pausedBy = this.players.findIndex((p) => services.input.get(p.player).pause);
+    const pausedBy = this.players.findIndex(({ player }) => {
+      const input = services.input.get(player);
+      return input.pause || (this.usesRemote(player) && input.back);
+    });
     if (pausedBy >= 0 && this.started && !this.ended) {
       if (!this.ctx.paused) { this.setPaused(true); bus.emit('game:pause', { by: pausedBy as PlayerId }); }
       else bus.emit('game:resume', {});
@@ -280,6 +284,11 @@ export class RaceScene extends Phaser.Scene {
       for (const car of this.players) car.setControlEnabled(true);
       bus.emit('round:start', { lengthSec: this.ctx.roundLengthSec });
     }
+  }
+
+  private usesRemote(player: PlayerId): boolean {
+    const device = this.ctx.settings.players[player]?.device;
+    return useFireTvRemote && device?.type === 'keyboard' && device.layout === 'right';
   }
 
   private setPaused(on: boolean) {

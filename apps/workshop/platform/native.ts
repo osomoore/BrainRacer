@@ -1,3 +1,4 @@
+import { isQuizCruisers } from '../../../src/config/quizCruisers';
 import { installSaveMirror, type PreferencesLike } from './saveMirror';
 import type { Platform } from './target';
 
@@ -31,7 +32,13 @@ export async function initNativePlatform(isStore: boolean) {
   if (name === 'android') {
     App.addListener('backButton', () => {
       // Arrows, Enter and Backspace belong to the same device in the existing router.
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace' }));
+      if (!isQuizCruisers) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace' }));
+        return;
+      }
+      const key = { key: 'Backspace', code: 'Backspace', bubbles: true, cancelable: true };
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', key));
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keyup', key));
     });
   }
   const subscribe = (listeners: Set<() => void>, callback: () => void) => {

@@ -14,7 +14,7 @@ const MODES: ChallengeSetting[] = ['words', 'math', 'mixed', 'off'];
 const isMode = (v: unknown): v is ChallengeSetting => MODES.includes(v as ChallengeSetting);
 
 export function questionsOffAllowed(): boolean {
-  return import.meta.env.VITE_ALLOW_QUESTIONS_OFF === '1';
+  return import.meta.env.MODE !== 'quiz-cruisers' && import.meta.env.VITE_ALLOW_QUESTIONS_OFF === '1';
 }
 
 export function questionTypesForMode(mode?: ChallengeSetting): QuestionTypes {
