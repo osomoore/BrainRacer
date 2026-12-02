@@ -6,6 +6,7 @@ import { ensureProfiles } from '../../shared/profiles';
 import { familySync } from '../../shared/sync/runtime';
 import { createMenuInput } from '../../shared/input/menuInput';
 import { moveFocus, shouldForward, type LauncherFocus } from './logic';
+import { gardenCover } from '../garden/art';
 
 ensureProfiles();
 
@@ -77,7 +78,8 @@ const STUNT_ART = `
   </g>
 </svg>`;
 
-const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART };
+const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART,
+  garden: '<canvas width="144" height="172" aria-hidden="true"></canvas>' };
 
 const CSS = `
 *{box-sizing:border-box}
@@ -89,6 +91,7 @@ h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140
   overflow:hidden;cursor:pointer;transform:scale(.94);opacity:.82;transition:transform .15s,opacity .15s}
 .tile.sel{transform:scale(1.06);opacity:1;border-color:#ffd43b;box-shadow:0 0 0 12px rgba(255,212,59,.45),0 24px 0 rgba(0,0,0,.35)}
 .tile svg{display:block;width:100%;height:400px}
+.tile canvas{display:block;width:100%;height:400px;object-fit:cover;image-rendering:pixelated}
 .tile .name{position:absolute;bottom:0;left:0;right:0;height:140px;display:flex;align-items:center;justify-content:center;
   font:900 48px/1.05 "Arial Black",Arial,sans-serif;background:#14213d;text-align:center;padding:0 16px}
 .ribbon.beta{background:#ffd23f;color:#14213d}
@@ -132,6 +135,8 @@ function start(): void {
     el.style.width = `${tileW}px`;
     el.innerHTML = `${ART[g.id]}<div class="name">${g.title}</div>${g.ready ? '' : '<div class="ribbon">Coming soon</div>'}${g.beta ? '<div class="ribbon beta">BETA</div>' : ''}`;
     el.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    const cover = el.querySelector('canvas');
+    if (cover) gardenCover(cover);
     el.addEventListener('click', () => { focus = { ...focus, zone: 'tiles', tile: i }; render(); goToGame(g.id); });
     stage.appendChild(el);
     return el;

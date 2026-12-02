@@ -2,8 +2,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { jbqGardenRegion } from '../src/data/jbqGardenTopics';
 
-export interface JbqRow { id: number; points: 10 | 20 | 30; type: string; q: string; a: string; ref?: string; verse?: string }
+export interface JbqRow { id: number; points: 10 | 20 | 30; region: string; type: string; q: string; a: string; ref?: string; verse?: string; sections?: string[] }
 
 /** Minimal RFC-4180 CSV parser (quotes, doubled quotes, CRLF). */
 export function parseCsv(text: string): string[][] {
@@ -37,12 +38,37 @@ export function splitRef(answer: string): { ref: string; verse: string } | null 
 
 export function pointsFor(id: number): 10 | 20 | 30 { return id <= 288 ? 10 : id <= 480 ? 20 : 30; }
 
+/** Split long verse text at sentence boundaries, then strong clause boundaries.
+ * Joining the returned trimmed sections with spaces preserves the verse wording. */
+export function splitVerseSections(verse: string): string[] | undefined {
+  if (verse.length <= 160) return undefined;
+  const sentenceParts = verse.split(/(?<=[.!?])\s+(?=[A-Z“"(])/u).map((part) => part.trim()).filter(Boolean);
+  const sections: string[] = [];
+  for (const sentence of sentenceParts) {
+    if (sentence.length <= 155) { sections.push(sentence); continue; }
+    const clauses = sentence.split(/(?<=;|:)\s+|(?<=,)\s+(?=(?:and|but|for|nor|or|so|yet|who|which|that|when|where|while|because|if|though|although|lest|unless)\b)/iu);
+    let current = '';
+    for (const clause of clauses) {
+      if (!current) current = clause.trim();
+      else if (current.length + 1 + clause.trim().length <= 155) current += ` ${clause.trim()}`;
+      else { sections.push(current); current = clause.trim(); }
+    }
+    if (current) sections.push(current);
+  }
+  const clean = sections.filter(Boolean);
+  // Avoid bad splits that strand a tiny fragment or fail to retain the source.
+  if (clean.length < 2 || clean.some((part) => part.length < 16) || clean.join(' ') !== verse.replace(/\s+/g, ' ').trim()) return undefined;
+  return clean;
+}
+
 export function buildRows(csv: string): JbqRow[] {
   return parseCsv(csv).slice(1).filter((r) => r.length >= 5 && r[0].trim() !== '').map((r) => {
     const id = Number(r[0]);
     const split = splitRef(r[4]);
-    const base: JbqRow = { id, points: pointsFor(id), type: r[2].trim(), q: r[3].trim(), a: r[4].trim() };
-    return split ? { ...base, ref: split.ref, verse: split.verse } : base;
+    const base: JbqRow = { id, points: pointsFor(id), region: jbqGardenRegion(id), type: r[2].trim(), q: r[3].trim(), a: r[4].trim() };
+    if (!split) return base;
+    const sections = splitVerseSections(split.verse);
+    return { ...base, ref: split.ref, verse: split.verse, ...(sections ? { sections } : {}) };
   });
 }
 

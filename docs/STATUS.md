@@ -4,6 +4,16 @@
 
 Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [docs/PLAN.md](PLAN.md), which this file supersedes where they differ.
 
+## JBQ Garden
+
+Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. Click or tap a hex, or use **Nearby plants** to select a destination. Gold flags mark the most recent week's new study material. On review and meet weeks they mark the previous week's new material. The competition territories remain open to exploration.
+
+On a phone, drag to pan, pinch to zoom and tap a reachable plant to open its actions. **Tools** opens study categories and garden controls. On a controller, the D-pad or left stick selects a hex, **A** confirms, **B** backs out or opens tools, **X** lists nearby plants, **Y** locates study hexes and **Start** opens tools.
+
+Correct answers let you cultivate, water, restore or replant. Turn off flowers (10 points), bushes (20 points), or trees (30 points) to use maintenance-free plants as walking space. Tending progress is retained if you turn a category back on. The garden saves in the current browser and advances on local calendar days or with **Next day**. Maintenance defaults and tunables are in `src/config/gardenConfig.ts`.
+
+Water mature plants on two separate garden days to collect reusable seeds. Complete a region's enabled questions with healthy plants to unlock its landscaping spaces and decoration type. Use **Edit paths** to add or remove paths along edges in completed areas. The garden uses the original competition calendar and the shared question data. For a different calendar date in a test, open `/garden.html?jbqDate=2027-02-14`.
+
 ## New worlds
 
 | World | Quick-launch map | Boss | Race features | Music |
