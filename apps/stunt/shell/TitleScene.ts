@@ -1,28 +1,35 @@
 import Phaser from 'phaser';
 import { goToHub } from '../../../shared/hub';
-import { reduceJoin, emptyJoin, goButtonLabel, type JoinState } from '../../workshop/shell/joinLogic';
-import { Button } from '../../workshop/ui/Button';
-import type { DeviceId, DeviceInput } from '../../../shared/input/deviceInput';
+import { sameDevice, type DeviceId, type DeviceInput } from '../../../shared/input/deviceInput';
+import { listProfiles, resolveProfileId, type PlayerProfile } from '../../../shared/profiles';
+import { familySync } from '../../../shared/sync/runtime';
+import { ConfirmPrompt } from '../../../shared/ui/menu/FaceButtonBadge';
+import { JoinCard } from '../../../shared/ui/menu/JoinCard';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
+import { goButtonLabel } from '../../workshop/shell/joinLogic';
+import { carIconTexture } from '../../workshop/ui/icons';
+import { ProfileMenuButton } from '../../workshop/ui/ProfileMenuButton';
+import { menuBackground, playerMenuColor } from '../../workshop/ui/profileMenu';
 import { getStuntMusic, preloadStuntMusic } from '../audio/music';
 import { STUNT, STUNT_MUSIC } from '../config';
+import type { StuntSelection } from '../core/runtime';
+import { SetupPlayerPanel } from './SetupPlayerPanel';
 import { quickStartPlayers, type QuickStart } from './quickStart';
+import type { StuntSceneData } from './StuntScene';
 
-const SKY = 0x8fd3ff;
-const GROUND = 0x4fbf5a;
-const RAMP = 0xff8a3d;
-const CARD_P1 = 0xff7a33;
-const CARD_P2 = 0x3dbf6a;
+const CENTER = STUNT.width / 2;
+const SIDE_OFFSET = 425;
 
-/** Device join screen (same rules as Adventure World). Dev quick start skips it once. */
+/** A single lobby for joining, choosing or creating profiles, and starting the game. */
 export class TitleScene extends Phaser.Scene {
-  private join: JoinState = emptyJoin;
+  private players: SetupPlayerPanel[] = [];
+  private joinCards: { card: JoinCard; tap: Phaser.GameObjects.Zone }[] = [];
+  private play!: ProfileMenuButton;
   private leaving = false;
-  private statusText?: Phaser.GameObjects.Text;
-  private cards: Phaser.GameObjects.Text[] = [];
 
-  /** `quick`: dev-only `?play=` start; used once, then the normal title shows again. */
-  constructor(private readonly devices: DeviceInput, private readonly mobile: boolean, private quick: QuickStart | null = null) { super('Title'); }
+  constructor(private readonly devices: DeviceInput, private readonly mobile: boolean, private quick: QuickStart | null = null) {
+    super('Title');
+  }
 
   preload(): void { preloadStuntMusic(this); }
 
@@ -30,50 +37,119 @@ export class TitleScene extends Phaser.Scene {
     if (this.quick) {
       const quick = this.quick;
       this.quick = null;
-      this.leaving = true;
-      this.scene.start('Stunt', { players: quickStartPlayers(quick), level: quick.level ?? undefined, seed: quick.seed ?? undefined });
+      this.start({ players: quickStartPlayers(quick), level: quick.level ?? undefined, seed: quick.seed ?? undefined });
       return;
     }
-    getStuntMusic(this.game).play(STUNT_MUSIC.menu);
-    this.join = emptyJoin;
     this.leaving = false;
-    this.cards = [];
-    const { width: w, height: h } = STUNT;
-    this.paintBackground();
-    bigText(this, w / 2, 150, 'MATH STUNT RACER', 104, MENU.yellow, { font: FONT_HEAD, stroke: 12 });
-    if (this.mobile) {
-      new Button(this, { x: w / 2 - 200, y: 580, w: 620, h: 160, label: 'Tap to play', color: 0xffc35d,
-        onClick: () => this.begin([{ kind: 'touch' }]) });
-    } else {
-      this.cards = [this.card(w / 2 - 430, CARD_P1), this.card(w / 2 + 430, CARD_P2)];
-      this.statusText = bigText(this, w / 2, 805, '', 48, MENU.white, { stroke: 8 });
-      this.showJoined();
+    this.players = [];
+    this.joinCards = [];
+    getStuntMusic(this.game).play(STUNT_MUSIC.menu);
+    familySync.start();
+    menuBackground(this, STUNT.width, STUNT.height);
+    bigText(this, CENTER, 114, 'MATH STUNT RACER', 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 });
+
+    this.buildJoinCard(0);
+    if (!this.mobile) this.buildJoinCard(1);
+    this.play = new ProfileMenuButton(this, CENTER, 1013, 600, 94, 'PLAY', 0x39b86c, 56, () => this.begin());
+    new ProfileMenuButton(this, 205, 1013, 334, 88, 'Back to games', playerMenuColor(0), 44, () => this.leave());
+    this.refresh();
+
+    const unsubscribe = familySync.subscribeProfiles(() => this.refresh());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'hub.profiles' || event.key === null) this.refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribe();
+      window.removeEventListener('storage', onStorage);
+    });
+  }
+
+  private buildJoinCard(slot: number): void {
+    const visual = this.add.container(0, 0, [this.add.image(0, 0, carIconTexture(this)).setScale(0.65)]);
+    const card = new JoinCard(this, CENTER, 531, slot, `#${playerMenuColor(slot).toString(16)}`, {
+      visual,
+      keyboardHint: this.mobile ? 'Tap to join' : slot === 0 ? 'Press a button or tap to join' : 'Space / Enter or tap',
+      showConfirmPrompt: slot === 1,
+      confirmPrompt: slot === 1 ? new ConfirmPrompt(this, 0, 0, 'to join', 44) : undefined,
+    });
+    const tap = this.add.zone(CENTER, card.y, card.cardW, card.cardH).setInteractive({ useHandCursor: true });
+    tap.on('pointerdown', () => this.join({ kind: 'touch' }));
+    this.joinCards.push({ card, tap });
+  }
+
+  private join(device: DeviceId): void {
+    if (this.leaving || this.players.length >= this.joinCards.length || this.playerFor(device)) return;
+    const panel = new SetupPlayerPanel(this, this.players.length, device, {
+      choose: (profile) => this.choose(panel, profile),
+      change: () => { panel.setProfile(undefined); this.refresh(); },
+      leave: () => { this.players = this.players.filter(player => player !== panel); panel.destroy(); this.refresh(); },
+    });
+    this.players.push(panel);
+    this.refresh();
+  }
+
+  private playerFor(device: DeviceId): SetupPlayerPanel | undefined {
+    return this.players.find(player => sameDevice(player.device, device));
+  }
+
+  private choose(panel: SetupPlayerPanel, profile: PlayerProfile): void {
+    if (this.leaving || this.players.some(other => other !== panel && other.profile?.id === profile.id)) return;
+    const current = listProfiles().find(candidate => candidate.id === profile.id);
+    if (!current) { this.refresh(); return; }
+    panel.setProfile(current);
+    this.refresh();
+    familySync.chooseProfile(current.id);
+  }
+
+  private refresh(): void {
+    if (this.leaving) return;
+    const profiles = listProfiles();
+    const picked = new Set<string>();
+    this.players.forEach(player => {
+      if (!player.profile) return;
+      const id = resolveProfileId(player.profile.id);
+      const profile = profiles.find(candidate => candidate.id === id);
+      const current = profile && !picked.has(profile.id) ? profile : undefined;
+      player.setProfile(current);
+      if (current) picked.add(current.id);
+    });
+    const solo = this.mobile || !this.players.length;
+    const x = (slot: number) => CENTER + (solo ? 0 : slot === 0 ? -SIDE_OFFSET : SIDE_OFFSET);
+    this.players.forEach((player, slot) => {
+      player.setSlot(slot);
+      player.setX(x(slot));
+      const taken = new Set(picked);
+      if (player.profile) taken.delete(player.profile.id);
+      player.setProfiles(profiles, taken);
+    });
+    this.joinCards.forEach(({ card, tap }, slot) => {
+      const visible = !this.players[slot] && (!solo || slot === 0);
+      card.setX(x(slot)).setVisible(visible);
+      tap.setX(x(slot));
+      tap.input!.enabled = visible && !this.playerFor({ kind: 'touch' });
+    });
+    const leader = this.players[0]?.device;
+    const ready = !!leader && this.players.every(player => player.profile);
+    const label = leader?.kind === 'touch' ? 'PLAY' : `Press ${goButtonLabel(leader)} to play`;
+    this.play.setLabel(label);
+    this.play.setVisible(ready).setEnabled(ready);
+  }
+
+  private begin(): void {
+    if (this.leaving || !this.players.length) return;
+    this.refresh();
+    const players: StuntSelection[] = [];
+    for (const { device, profile } of this.players) {
+      if (!profile) return;
+      players.push({ device, profile });
     }
-    new Button(this, { x: 245, y: h - 90, w: 390, h: 82, label: 'Back to games', fontSize: 42,
-      badge: this.mobile ? undefined : 'B / Q / Bksp', onClick: () => this.leave() });
+    this.start({ players });
   }
 
-  /** Static sky, hills, a toy stunt ramp and a few clouds. Drawn once; nothing redraws per frame. */
-  private paintBackground(): void {
-    const { width: w, height: h } = STUNT;
-    this.add.rectangle(w / 2, h / 2, w, h, SKY);
-    this.add.ellipse(260, 170, 300, 110, 0xffffff).setAlpha(0.9);
-    this.add.ellipse(1640, 250, 360, 120, 0xffffff).setAlpha(0.9);
-    this.add.ellipse(300, 1000, 900, 260, GROUND).setAlpha(0.6);
-    this.add.rectangle(w / 2, h - 40, w, 80, GROUND);
-
-    const ramp = this.add.graphics();
-    ramp.fillStyle(RAMP, 1).fillTriangle(1120, h - 80, 1800, h - 80, 1800, 700);
-    ramp.fillStyle(0xd9662a, 1).fillRect(1690, 668, 140, 36); // launch lip
-    ramp.fillStyle(0x2d3a5c, 1).fillRect(1180, h - 80, 620, 14); // ground line under the ramp
-    ramp.fillStyle(0x2d3a5c, 1).fillCircle(1330, h - 80, 26).fillCircle(1620, h - 80, 26);
-    ramp.fillStyle(0xffd43b, 1).fillRect(1080, 880, 36, 110); // a bonus flag post
-    ramp.fillStyle(0xe63946, 1).fillTriangle(1116, 880, 1116, 920, 1160, 900);
-  }
-
-  private card(x: number, color: number): Phaser.GameObjects.Text {
-    this.add.rectangle(x, 500, 660, 245, color).setStrokeStyle(8, 0xfff0b0);
-    return bigText(this, x, 500, '', 48, MENU.white, { font: FONT_HEAD, stroke: 5, wrap: 570 });
+  private start(data: StuntSceneData): void {
+    this.leaving = true;
+    this.scene.start('Stunt', data);
   }
 
   private leave(): void {
@@ -82,30 +158,28 @@ export class TitleScene extends Phaser.Scene {
     goToHub();
   }
 
-  private begin(devices: readonly DeviceId[]): void {
-    if (this.leaving || !devices.length) return;
-    this.leaving = true;
-    this.scene.start('Profiles', { devices });
-  }
-
-  update(): void {
+  override update(): void {
     const events = this.devices.poll();
-    if (this.mobile || this.leaving) return;
+    if (this.leaving) return;
+    // Tap events on the letter grid report Done during the next update.
+    this.players.forEach(player => player.updateName());
     for (const event of events) {
-      if (event.type !== 'action') continue;
-      const reduced = reduceJoin(this.join, event.device, event.action, 2);
-      this.join = reduced.state;
-      if (reduced.result === 'hub') { this.leave(); return; }
-      if (reduced.result === 'start') { this.begin(this.join.slots); return; }
-      if (reduced.result !== 'none') this.showJoined();
+      if (event.type === 'admin') continue;
+      const player = this.playerFor(event.device);
+      if (event.type === 'text') {
+        // Physical letter keys are shared. When both layouts are editing, each uses its own letter grid.
+        const editors = this.players.filter(candidate => candidate.acceptsTyping);
+        if (editors.length === 1) editors[0].typeText(event.text);
+        continue;
+      }
+      if (player) {
+        if (player.action(event.action) === 'start' && player === this.players[0]) this.begin();
+      } else if (event.action === 'back') {
+        if (!this.players.length) this.leave();
+      } else if (!this.players.length || event.action === 'confirm' || event.action === 'menu') {
+        this.join(event.device);
+      }
+      if (this.leaving) return;
     }
-  }
-
-  private showJoined(): void {
-    const [first, second] = this.join.slots;
-    const deviceName = (d: DeviceId) => d.kind === 'pad' ? `Controller ${d.index + 1}` : d.kind === 'kb' ? `Keyboard ${d.layout}` : 'Touch';
-    this.cards[0].setText(`Player 1\n${first ? deviceName(first) : 'Press A, Space or Enter to join'}`);
-    this.cards[1].setText(`Player 2\n${second ? deviceName(second) : 'Press A, Space or Enter to join'}`);
-    this.statusText?.setText(first ? `Player 1, press ${goButtonLabel(first)} to pick profiles` : '');
   }
 }
