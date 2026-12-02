@@ -18,6 +18,7 @@ export interface Plant {
 export interface SeedPacket { points: Points; kind: PlantKind; count: number }
 export interface QuestionProgress { cooldownUntilMs: number; otherQuestionVisits: number[]; lastActionDay?: number; quoteIndex: number }
 export interface GardenState {
+  edition?: 'phaser';
   seed: number;
   day: number;
   realDate: string;
@@ -217,6 +218,7 @@ export function loadGarden(value: unknown, questions: readonly GardenQuestion[])
     || typeof raw.realDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.realDate)) return undefined;
   if (!Array.isArray(raw.enabled) || !raw.enabled.every(pointsOkay) || !raw.plants || typeof raw.plants !== 'object') return undefined;
   const out = createGarden(raw.seed!, raw.realDate, raw.enabled, questions);
+  if (raw.edition === 'phaser') out.edition = raw.edition;
   out.day = raw.day!;
   for (const q of questions) {
     const p = raw.plants[q.id];

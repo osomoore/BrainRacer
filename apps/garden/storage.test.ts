@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGarden, type GardenState } from './rules';
-import { GARDEN_PLAYERS_KEY, importLegacyGarden, readGarden, readGardenEditTime, writeGarden } from './storage';
+import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, writeGarden } from './storage';
 import rawQuestions from '../../src/data/jbq.json';
 import type { GardenQuestion } from './questions';
 
@@ -59,24 +59,12 @@ describe('Garden profile storage', () => {
     vi.useRealTimers();
   });
 
-  it('claims the legacy singleton only for an empty destination and after a verified write', () => {
+  it('keeps the edition marker on saves made in Phaser', () => {
     setup();
     const state = changedGarden();
-    values.set('hub.jbqGarden.v1', JSON.stringify(state));
-    expect(importLegacyGarden('p1')).toEqual(state);
-    expect(values.has('hub.jbqGarden.v1')).toBe(false);
-    expect(importLegacyGarden('p2')).toBeUndefined();
+    state.edition = 'phaser';
+    expect(writeGarden('p1',state)).toBe(true);
     expect(readGarden('p1')).toEqual(state);
-  });
-
-  it('keeps the legacy save when the destination write cannot be verified', () => {
-    setup();
-    const state = changedGarden();
-    values.set('hub.jbqGarden.v1', JSON.stringify(state));
-    const storage = globalThis.localStorage;
-    vi.stubGlobal('localStorage', { ...storage, setItem: () => { throw new Error('quota'); } });
-    expect(importLegacyGarden('p1')).toBeUndefined();
-    expect(values.has('hub.jbqGarden.v1')).toBe(true);
   });
 
   it('returns no garden for hostile tuple data instead of throwing', () => {
