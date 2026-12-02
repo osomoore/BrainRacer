@@ -240,7 +240,9 @@ export const P = {
   }, 70, 224),
   hat: () => spec('hat', 70, 50, (g) => { ol(g, '#333', rr(4, 34, 62, 10, 4), 3); ol(g, '#333', rr(14, 6, 42, 34, 4), 3); fl(g, C.red, (c) => c.rect(14, 28, 42, 8)); }, 35, 44),
   /** Person (farmer, marshal, shopkeeper, kid...). */
-  person: (shirt: string, hat: string | null = null, arm: 'down' | 'up' | 'wave' = 'down') => spec(`person:${shirt}:${hat}:${arm}`, 100, 190, (g) => {
+  person: (shirt: string, hat: string | null = null, arm: 'down' | 'up' | 'wave' = 'down') => spec(`person:${shirt}:${hat}:${arm}`, 100, 200, (g) => {
+    g.save();
+    g.translate(0, 10);
     line(g, 40, 130, 38, 182, 10); line(g, 62, 130, 64, 182, 10);
     ol(g, shirt, rr(26, 64, 50, 74, 14)); ol(g, '#ffd1a1', circ(51, 40, 24));
     if (arm === 'down') { line(g, 28, 74, 18, 120, 9, shirt); line(g, 74, 74, 84, 120, 9, shirt); }
@@ -248,7 +250,8 @@ export const P = {
     else { line(g, 28, 74, 18, 120, 9, shirt); line(g, 74, 74, 92, 36, 9, shirt); }
     eyes(g, 51, 38, 4, 8); line(g, 44, 50, 58, 50, 3);
     if (hat) { ol(g, hat, rr(22, 8, 58, 16, 6), 4); ol(g, hat, rr(32, -4, 38, 20, 6), 4); }
-  }, 50, 182),
+    g.restore();
+  }, 50, 192),
   grandpa: () => spec('grandpa', 100, 110, (g) => { ol(g, '#ffd1a1', circ(50, 62, 30)); ol(g, '#a0c4ff', poly([[18, 50], [50, 4], [82, 50], [60, 40], [40, 40]]), 4); fl(g, '#fff', circ(70, 14, 8)); eyes(g, 50, 60, 4, 10); ol(g, '#fff', ell(50, 88, 18, 12), 3); }, 50, 100),
   marshalCard: (color: string) => spec(`card:${color}`, 70, 90, (g) => { ol(g, color === 'rainbow' ? '#fff' : color, rr(4, 4, 62, 76, 8), 4); if (color === 'rainbow') ['#e8434a', '#ff9a3c', '#ffd23f', '#2fb84f', '#2b8cff', '#a35cff'].forEach((c, i) => fl(g, c, (x) => x.rect(8 + i * 9, 8, 9, 68))); }, 35, 84),
   balloon: (color: string) => spec(`balloon:${color}`, 70, 150, (g) => {
