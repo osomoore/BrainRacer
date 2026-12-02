@@ -8,6 +8,7 @@ import { SHARED_PREFIX } from './storage';
 import { notifyProfileChanged, notifyProfileDeleted, notifyProfileRenamed, profileEditTime, profileIdentityTime,
   PROFILE_IDENTITY_TIMES, publishProfileReplacement, useSyncProfileIds } from './sync/changes';
 import { MAX_PROFILE_DATA_BYTES, object, profileId, type JsonObject } from './sync/protocol';
+import { GARDEN_PLAYERS_KEY, packGardenRecord } from '../apps/garden/storage';
 import { mergeProfile, readRevision, type ProfileRecord } from './sync/record';
 import {
   LOADOUTS_KEY, SECOND_PLAYER_KEY, SETTINGS_KEY, WORKSHOP_PLAYERS_KEY,
@@ -50,7 +51,9 @@ export function listManagedProfiles() {
 export function combineProfileRecords(source: ProfileRecord, target: ProfileRecord): ProfileRecord {
   const merged = mergeProfile({ deleted: false, data: source }, { deleted: false, data: target });
   if (merged.deleted) throw new Error(UNREADABLE_SAVE);
-  return { ...merged.data, profile: target.profile, identityUpdatedAt: target.identityUpdatedAt };
+  const gardenOwner = target.garden ? target : source;
+  return { ...merged.data, profile: target.profile, identityUpdatedAt: target.identityUpdatedAt,
+    ...(gardenOwner.garden ? { garden: gardenOwner.garden, gardenUpdatedAt: gardenOwner.gardenUpdatedAt } : { garden: undefined, gardenUpdatedAt: undefined }) };
 }
 
 /** Keeps slot positions and controllers, changing only the profile and its personal loadout. */
@@ -254,13 +257,18 @@ export function mergeManagedProfiles(sourceId: string, targetId: string): void {
     if (!source) return;
     combined = combineProfileRecords(readProfileRecord(source, read), readProfileRecord(target, read));
     const outgoing = { ...combined, updatedAt: Math.max(combined.updatedAt + 1, Date.now()) };
-    if (useSyncProfileIds() && new TextEncoder().encode(JSON.stringify(outgoing)).length > MAX_PROFILE_DATA_BYTES) {
+    const syncSize = { ...outgoing, ...(outgoing.garden ? { garden: packGardenRecord(outgoing.garden) } : {}) };
+    if (useSyncProfileIds() && new TextEncoder().encode(JSON.stringify(syncSize)).length > MAX_PROFILE_DATA_BYTES) {
       throw new Error('The combined profile is too large for Family sync.');
     }
     // The source still owns all of its saves until the combined entries and identity are durable.
     for (const [key, save] of saveEntries(combined)) {
       const map = readMap(read(key));
       if (save !== undefined) write(key, { ...map, [targetId]: save });
+    }
+    if (combined.garden) {
+      const gardens = readMap(read(GARDEN_PLAYERS_KEY));
+      write(GARDEN_PLAYERS_KEY, { ...gardens, [targetId]: { updatedAt: combined.gardenUpdatedAt ?? Date.now(), state: packGardenRecord(combined.garden) } });
     }
     if (combined.racer.settings) {
       const settings = readMap(read(SETTINGS_KEY));
@@ -281,6 +289,8 @@ export function mergeManagedProfiles(sourceId: string, targetId: string): void {
         delete next[sourceId];
         write(key, next);
       }
+      // Retain the source Garden under its retired ID for manual recovery; only the
+      // destination Garden participates in sync after the visible identity is merged.
     });
   } catch { /* The combined profile is already visible; leftover source entries are recoverable. */ }
   notifyProfileChanged(targetId);

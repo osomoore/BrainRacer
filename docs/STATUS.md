@@ -10,6 +10,8 @@ Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. Click 
 
 On a phone, drag to pan, pinch to zoom and tap a reachable plant to open its actions. **Tools** opens study categories and garden controls. On a controller, the D-pad or left stick selects a hex, **A** confirms, **B** backs out or opens tools, **X** lists nearby plants, **Y** locates study hexes and **Start** opens tools.
 
+Choose an existing family profile or create one before playing. Each profile has its own garden. Select the profile name or use **Switch profile** in **Tools** to choose another. The original browser-wide garden goes to the first selected profile without a garden after any available Family sync check. If Family sync is set up, the selected profile's garden travels with it.
+
 Correct answers let you cultivate, water, restore or replant. Turn off flowers (10 points), bushes (20 points), or trees (30 points) to use maintenance-free plants as walking space. Tending progress is retained if you turn a category back on. The garden saves in the current browser and advances on local calendar days or with **Next day**. Maintenance defaults and tunables are in `src/config/gardenConfig.ts`.
 
 Water mature plants on two separate garden days to collect reusable seeds. Complete a region's enabled questions with healthy plants to unlock its landscaping spaces and decoration type. Use **Edit paths** to add or remove paths along edges in completed areas. The garden uses the original competition calendar and the shared question data. For a different calendar date in a test, open `/garden.html?jbqDate=2027-02-14`.
@@ -332,7 +334,7 @@ see the saved titles in the Progress report. See [Starter challenge cards](WORKS
 
 On a build configured with `VITE_SYNC_URL`, open **Family sync** from either game's grown-up settings menu. On the first device, choose **Make a family**, then **Show code**. On another device, choose **Join a family** and enter that code, or scan the QR and confirm the join in the grown-up panel. Links with `?join=<code>` work from the launcher and either game. Keep the code and QR private. Anyone with either can access the family's profiles and saved progress.
 
-Profiles, Brain Racer unlocks and personal settings, and Adventure Workshop saves travel together. Controls, audio, device tuning, and Workshop Admin Mode stay on the device. No names beyond the existing profile display names, accounts, or email addresses are needed. The Worker stores the shared profile data and a hash of the family code.
+Profiles, Brain Racer unlocks and personal settings, Adventure Workshop saves, and JBQ gardens travel together. Controls, audio, device tuning, and Workshop Admin Mode stay on the device. No names beyond the existing profile display names, accounts, or email addresses are needed. The Worker stores the shared profile data and a hash of the family code.
 
 Play saves locally, including offline. The games check for changes when opened, when the device reconnects, and when a profile is chosen. Saves queue a background upload. For a device handoff, use **Sync now** on the second device before choosing a profile. The profile picker dot is gray when unlinked, green when connected, amber when offline, and red when sync needs attention. The grown-up panel shows pending changes, the last sync time, and any error.
 

@@ -44,7 +44,7 @@ export function consumeFamilyJoinCode(): string | undefined {
 
 function siteRoot(): string {
   if (isStore) return new URL('./', location.href).pathname;
-  const path = location.pathname.replace(/(?:racer|workshop)\.html$/i, '');
+  const path = location.pathname.replace(/(?:racer|workshop|garden)\.html$/i, '');
   return path.endsWith('/') ? path : `${path}/`;
 }
 
