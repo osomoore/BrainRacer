@@ -5,7 +5,6 @@ import { notifyProfileChanged } from '../../shared/sync/changes';
 
 /** Per-profile Garden saves. Values are sparse against generated defaults. */
 export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v1';
-const LEGACY_KEY = 'jbqGarden.v1'; // readShared('jbqGarden.v1') => hub.jbqGarden.v1
 const MAX_GARDEN_BYTES = 128 * 1024;
 const questions = rawQuestions as GardenQuestion[];
 type Saved = { updatedAt: number; state: unknown };
@@ -41,7 +40,7 @@ function sparse(state: GardenState): unknown {
     }
   }
   const seeds = state.seeds.map(s => [s.points, kindId(s.kind), s.count]);
-  return { v: 2, seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
+  return { v: 2, ...(state.edition ? { edition: state.edition } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
     position: state.position, kinds, plants, seeds, unlocked: state.unlocked,
     decorations: state.decorations, paths: state.paths, progress };
 }
@@ -140,21 +139,6 @@ export function writeGarden(profileId: string, state: GardenState): boolean {
     notifyProfileChanged(profileId);
     return true;
   } catch { return false; }
-}
-
-/** Claim the old singleton only after an explicit profile choice; cloud data always wins. */
-export function importLegacyGarden(profileId: string): GardenState | undefined {
-  if (!/^[A-Za-z0-9_-]+$/.test(profileId) || readMap()[profileId] !== undefined) return undefined;
-  const raw = safeGet(`hub.${LEGACY_KEY}`);
-  if (!raw) return undefined;
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { return undefined; }
-  const state = loadGarden(parsed, questions);
-  if (!state || !writeGarden(profileId, state)) return undefined;
-  // Confirm destination is readable and durable before removing the singleton.
-  if (!readGarden(profileId)) return undefined;
-  try { globalThis.localStorage?.removeItem(`hub.${LEGACY_KEY}`); } catch { /* retained for recovery */ }
-  return state;
 }
 
 export function unpackGardenRecord(value: unknown): GardenState | undefined { return expand(value); }

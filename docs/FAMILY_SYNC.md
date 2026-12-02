@@ -120,8 +120,8 @@ Open tabs on the same origin receive profile changes even with Family sync disab
 | `hub.profileReplacements.v1` | localStorage | Retired profile ID → replacement ID or deletion, used by screens with a cached selection | Device-local metadata | Merge tombstones carry the replacement ID |
 | `hub.lastGame` | localStorage | Last launcher game | Device-only preference | Never uploaded |
 | `hub.jbqGarden.lastProfile` | localStorage | Last selected Garden profile | Device-only preference | Never uploaded |
-| `jbqGarden.resumeProfile` | sessionStorage | Garden profile to reopen after an incoming update | Device-only navigation | Never uploaded |
-| `hub.jbqGarden.v1` | localStorage | Original browser-wide Garden save | Migration source | Claimed once by a selected profile without a garden |
+| `hub.jbqGarden.soundOn` | localStorage | Garden sound toggle | Device-only preference | Never uploaded |
+| `hub.jbqGarden.v1` | localStorage | Original browser-wide Garden save | Legacy | The Phaser edition starts fresh |
 | `jbq.garden.players.v1` | localStorage | Compact Garden saves by shared profile ID | Per-profile | `garden` and `gardenUpdatedAt` |
 | `hub.familySync.v1` | localStorage | Family code and per-profile revision/dirty/hash/device sync state | Device-local sync metadata | Never uploaded |
 | `hub.familySyncFake.v1` | localStorage | Credentials and revisions for fake sync | Development-only sync metadata | Kept separate from real family credentials |
