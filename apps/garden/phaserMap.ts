@@ -223,12 +223,13 @@ export class PhaserGardenMap {
     const flag=this.flags.get(id);
     if (!this.opts.isCurrent(tile)) { if (flag) {flag.destroy();this.flags.delete(id);} return; }
     if (flag) return;
-    const marker=bake(this.scene,'garden-study',14,14,3,10,ctx=>{
-      ctx.fillStyle='#6b5538';ctx.fillRect(0,-8,2,9);
-      ctx.fillStyle='#d9c184';ctx.fillRect(2,-8,7,4);
-      ctx.fillStyle='#ecdca0';ctx.fillRect(2,-8,6,1);
+    // A soft glint, not a post+flag: at dozens of current-week hexes a recognisable signage shape
+    // reads as litter across the whole map, so this stays a tiny diamond of light instead.
+    const marker=bake(this.scene,'garden-study',8,8,4,4,ctx=>{
+      ctx.fillStyle='#f6d47b55';ctx.fillRect(1,3,6,2);ctx.fillRect(3,1,2,6);
+      ctx.fillStyle='#fff3c4';ctx.fillRect(3,3,2,2);
     });
-    this.flags.set(id,this.scene.add.image(p.x+15,p.y-9,marker).setOrigin(3/14,10/14).setAlpha(.88).setDepth(1100+p.y));
+    this.flags.set(id,this.scene.add.image(p.x+13,p.y-10,marker).setOrigin(.5).setAlpha(.8).setDepth(1100+p.y));
   }
 
   refresh() {
