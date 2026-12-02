@@ -5,6 +5,7 @@ import { readShared, writeShared } from '../../shared/storage';
 import { isAdminPanelOpen, openFamilySyncPanel } from '../../shared/sync/panel';
 import { familySync } from '../../shared/sync/runtime';
 import { jbqToday, localDateString } from '../../src/challenge/jbqScope';
+import { GARDEN } from '../../src/config/gardenConfig';
 import { Rng } from '../../src/core/rng';
 import rawQuestions from '../../src/data/jbq.json';
 import { JBQ_GARDEN_TOPICS } from '../../src/data/jbqGardenTopics';
@@ -226,7 +227,9 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!tile.question) return undefined;
     const plant=effectivePlantFor(this.state,tile.question);
     if (!plant) return undefined;
-    return {state:plant.state,...(this.state.enabled.includes(tile.question.points)?plant.kind:this.native(tile))};
+    const kind=this.state.enabled.includes(tile.question.points)?plant.kind:this.native(tile);
+    const seedReady=plant.state==='mature' && plant.matureCareCount>=GARDEN.matureWateringsForSeed-1;
+    return {state:plant.state,wiltedFrom:plant.wiltedFrom,seedReady,...kind};
   }
   private native(tile:GardenTile) {return {variety:tile.plant?.variety ?? 'wildflower',color:tile.plant?.color ?? 0};}
   private plaza(tile:GardenTile) {

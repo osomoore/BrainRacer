@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gardener, ground, hash, house, plant } from './art';
+import { paletteForRegion } from './palette';
 
 /** Bake the title's miniature landscape at pixel-art resolution for the Phaser scene. */
 export function gardenVista(scene:Phaser.Scene,portrait:boolean) {
@@ -31,7 +32,7 @@ export function gardenVista(scene:Phaser.Scene,portrait:boolean) {
   for (const tile of cells) {
     if (tile.x<-32||tile.x>w+32||tile.y>h+22) continue;
     if (tile.r<-(hash(String(tile.q))%2)) continue;
-    pixel(tile.x,tile.y,.625,()=>ground(ctx,hash(tile.id),Math.abs(tile.q)%5,true,false,false,false));
+    pixel(tile.x,tile.y,.625,()=>ground(ctx,hash(tile.id)%14,paletteForRegion(`vista-${Math.floor(tile.q/6)}`),true,true));
   }
   const brook=(x:number,y:number)=>ctx.lineTo(x,y);
   for (const [color,line] of [['#5c7e62',16],['#578f93',11],['#86b4a7',7]] as const) {
@@ -48,7 +49,8 @@ export function gardenVista(scene:Phaser.Scene,portrait:boolean) {
     const variant=hash(tile.id);
     if (variant%4!==0 || Math.hypot(tile.x-cottageX,tile.y-cottageY)<42) continue;
     const points=[10,20,30][variant%3];
-    props.push({x:tile.x,y:tile.y,draw:()=>plant(ctx,points,'mature',`vista-${tile.q%7}`,variant%8,variant)});
+    const palette=paletteForRegion(`vista-${Math.floor(tile.q/6)}`);
+    props.push({x:tile.x,y:tile.y,draw:()=>plant(ctx,points,'mature',`vista-${tile.q%7}`,variant%8,palette,variant)});
   }
   props.push({x:w*.25,y:floor+41,draw:()=>gardener(ctx,0,true,'water')});
   props.sort((a,b)=>a.y-b.y).forEach(prop=>pixel(prop.x,prop.y,prop.scale ?? .83,prop.draw));
