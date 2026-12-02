@@ -1,5 +1,5 @@
 /** Board and progression: refill, wins, fails, hints, regenerate, overrides. All functions return new objects. */
-import { CHALLENGE_RULES_VERSION, WS_PRICES, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
   AspectId, Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
@@ -67,6 +67,11 @@ export function newestVariant(p: WorkshopProgress, avail: ReadonlySet<VariantId>
 
 type BoardBudget = ReturnType<typeof affordability>;
 
+/** New Reader saves start with the fewest stations; their generated cards stay short. */
+function maxStages(p: WorkshopProgress): number | undefined {
+  return p.startingAspects.length <= WS_START_ASPECTS[1] ? WS_RULES.starterMaxStages : undefined;
+}
+
 function categoryOf(challenge: Challenge, budget: BoardBudget, wallet: number): BoardCategory {
   return boardCategory(budget.solve(flatChecks(challenge))?.cost ?? Infinity, wallet);
 }
@@ -126,7 +131,7 @@ function welcomeCandidate(cat: WorkshopCatalog, p: WorkshopProgress, aspect: Asp
   const noFree = withoutFree;
   const id = `${cat.id}-g${p.genSeq}`;
   const opts = {
-    tier: tierOf(p.firstWins), avail: withFree, current: p.model, lastWin: p.lastWin,
+    tier: tierOf(p.firstWins), maxStages: maxStages(p), avail: withFree, current: p.model, lastWin: p.lastWin,
     minChanged: WS_RULES.minChangedAspects, newest: newestVariant(p, available(cat, p)), usedKeys,
     avoidScenarios: new Set(p.active.map(key => p.challenges[key].stages[0].scenario)),
     attempts: WS_RULES.genAttempts, strictCurrent: true,
@@ -275,7 +280,7 @@ function fillBoard(cat: WorkshopCatalog, p: WorkshopProgress, budget: BoardBudge
     const tier = tierOf(p.firstWins);
     const avoidScenarios = new Set(p.active.map((key) => p.challenges[key].stages[0].scenario));
     const opts = {
-      tier, avail: category === 'ready' ? budget.owned : category === 'affordable' ? budget.pool : budget.futurePool,
+      tier, maxStages: maxStages(p), avail: category === 'ready' ? budget.owned : category === 'affordable' ? budget.pool : budget.futurePool,
       current: p.model, lastWin: p.lastWin, minChanged: WS_RULES.minChangedAspects,
       newest: newestVariant(p, budget.owned), usedKeys: generatedKeys, avoidScenarios,
       attempts: WS_RULES.genAttempts, strictCurrent: true, facetOk,

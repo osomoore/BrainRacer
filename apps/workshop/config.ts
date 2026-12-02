@@ -42,6 +42,8 @@ export const WS_RULES = {
   /** Generator: first-time wins per tier step (tier = min(maxTier, floor(firstWins / winsPerTier))). */
   winsPerTier: 3,
   maxTier: 6,
+  /** New Reader (reading level 1) boards: generated challenges have at most this many stages. */
+  starterMaxStages: 2,
   /** Random generator attempts before searching fallback candidates. */
   genAttempts: 200,
   genVersion: 3,

@@ -9,6 +9,8 @@ import { clamp, flatChecks } from './util';
 
 export interface GenParams {
   tier: number;
+  /** Cap on stages per challenge (default: the tier table's range). */
+  maxStages?: number;
   avail: ReadonlySet<VariantId>;
   current: Model;
   lastWin: Model | null;
@@ -70,9 +72,10 @@ export function tierRow(tier: number): { stages: readonly [number, number]; reqs
   return WS_RULES.tierTable[Math.min(tier, WS_RULES.tierTable.length - 1)];
 }
 
-function buildSpec(rng: Rng, cat: WorkshopCatalog, tier: number, levelOk: (f: FacetDef, level: number) => boolean = () => true): StarterSpec | null {
+function buildSpec(rng: Rng, cat: WorkshopCatalog, tier: number, levelOk: (f: FacetDef, level: number) => boolean = () => true,
+  maxStages = Infinity): StarterSpec | null {
   const row = tierRow(tier);
-  const nStages = rng.int(row.stages[0], row.stages[1]);
+  const nStages = Math.min(rng.int(row.stages[0], row.stages[1]), maxStages);
   const okFacet = (f: FacetDef): boolean => f.minTier <= tier && f.levels.some((level) => levelOk(f, level));
   const eligible = cat.scenarios.filter((s) => s.minTier <= tier && s.facets.some(okFacet));
   if (!eligible.length) return null;
@@ -112,7 +115,7 @@ function* fallbackSpecs(cat: WorkshopCatalog, rng: Rng, levelOk: (f: FacetDef, l
 }
 
 function* sampledSpecs(cat: WorkshopCatalog, rng: Rng, p: GenParams): Iterable<StarterSpec | null> {
-  for (let i = 0; i < p.attempts; i++) yield buildSpec(rng, cat, p.tier, p.facetOk);
+  for (let i = 0; i < p.attempts; i++) yield buildSpec(rng, cat, p.tier, p.facetOk, p.maxStages);
 }
 
 export function generateChallenge(cat: WorkshopCatalog, id: ChallengeId, source: Challenge['source'], seed: number, p: GenParams): GenResult | null {
