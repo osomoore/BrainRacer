@@ -189,9 +189,11 @@ function islandPlots(topics,groups,home,water,random) {
     const region=new Set(ids), depths=islandDepth(region);
     const [x,y]=ids.map(islandPoint).reduce(([u,v],[a,b])=>[u+a/ids.length,v+b/ids.length],[0,0]);
     const homeDistance=id=>{const [a,b]=islandPoint(id);return Math.hypot(a-hx,b-hy);};
-    const rim=ids.filter(id=>depths.get(id)===0)
-      .sort((a,b)=>homeDistance(a)-homeDistance(b)||a-b);
-    const plaza=rim.find(id=>islandConnected(new Set(ids.filter(n=>n!==id))));
+    // Plaza sits as close to the middle of its own region as the shape allows, preferring
+    // tiles further in from the border, and never one that would split the region in two.
+    const middle=id=>{const [a,b]=islandPoint(id);return Math.hypot(a-x,b-y);};
+    const inward=ids.slice().sort((a,b)=>depths.get(b)-depths.get(a)||middle(a)-middle(b)||homeDistance(a)-homeDistance(b)||a-b);
+    const plaza=inward.find(id=>islandConnected(new Set(ids.filter(n=>n!==id))));
     if (plaza===undefined) throw new Error('Could not place a plaza without dividing a topic.');
     records.push({...hexAt(plaza),type:'plaza',region:topic.id});
     const centerDistance=id=>{const [a,b]=islandPoint(id);return (x-a)**2+(y-b)**2;};
