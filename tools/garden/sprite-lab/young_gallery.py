@@ -1,0 +1,94 @@
+"""Write offline progress and review pages for young garden sprites."""
+import html
+import json
+import os
+import tempfile
+from pathlib import Path
+
+SOIL = {"meadow": "#8a5a34", "wetland": "#4a5244", "hills": "#b9822f", "woodland": "#3a2c1f", "rocky": "#7f8690", "sandy": "#c9915a", "fall": "#b9822f", "natural": "#8a5a34", "snow": "#7f8690"}
+
+
+def _atomic(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _img(src, width):
+    return '<img src="{}" width="{}" height="{}" alt="" loading="lazy">'.format(html.escape(src, quote=True), width, width)
+
+
+def _hex(src, size, soil):
+    art_size = {38: 30, 103: 82}[size]
+    return '<span class="hex" style="--soil:{};--hex-width:{}px;--hex-height:{}px">{}</span>'.format(soil, size, round(size * 2 / 3), _img(src, art_size))
+
+
+def write_gallery(out, groups, failures, elapsed, final=False):
+    """Atomically write live progress and, when final, the pickable index.
+
+    Candidate and mature paths are relative to out. Each group has axis,
+    species, mature and candidates[{variant,file,occupancy,seed}].
+    """
+    out = Path(out)
+    cards = []
+    for group in groups if final else []:
+        candidates = group["candidates"]
+        soil = SOIL.get(group["axis"], "#8a5a34")
+        group_key = group["axis"] + "/" + group["species"]
+        cards.append('<article data-group="{}"><h2>{} · {}</h2><div class="mature"><div class="panel">{}</div><div class="tiles">{} {}</div><b>Shipped mature</b></div><div class="choices">{}</div></article>'.format(
+            html.escape(group_key, quote=True), html.escape(group["axis"]), html.escape(group["species"]), _img(group["mature"], 128), _hex(group["mature"], 38, soil), _hex(group["mature"], 103, soil),
+            "".join('<label class="choice"><input type="checkbox" data-group="{}" value="{}"><span>v{}</span><div class="panel">{}</div><div class="tiles">{} {}</div><small>{:.3f} · seed {}</small></label>'.format(
+                html.escape(group_key, quote=True), c["variant"], c["variant"], _img(c["file"], 128), _hex(c["file"], 38, soil), _hex(c["file"], 103, soil), c["occupancy"], c["seed"]
+            ) for c in candidates)))
+    fail_html = "".join("<li>{}</li>".format(html.escape(str(x))) for x in failures)
+    progress_cards = []
+    for group in reversed(groups):
+        soil = SOIL.get(group["axis"], "#8a5a34")
+        options = "".join('<div class="candidate">{}{}<b>v{}</b><small>occupancy {:.3f} · seed {}</small></div>'.format(
+            _img(c["file"], 128), _hex(c["file"], 103, soil), c["variant"], c["occupancy"], c["seed"]) for c in group["candidates"])
+        progress_cards.append('<article><h2>{} · {}</h2><div class="pair">{}{}<span>shipped</span></div><div class="candidates">{}</div></article>'.format(
+            html.escape(group["axis"]), html.escape(group["species"]), _img(group["mature"], 128), _hex(group["mature"], 103, soil), options))
+    image_count = sum(len(group["candidates"]) for group in groups)
+    complete = len(groups) == 148 and not failures
+    status = '<a href="index.html">Open the young plant picker</a>' if complete else "Refreshes every minute."
+    refresh = "" if complete else "setTimeout(() => location.reload(), 60000);"
+    progress = '''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Young sprite progress</title>
+<style>body{font:16px system-ui;background:#f3f5ed;color:#26352b;margin:20px}header{position:sticky;top:0;background:#f3f5edee;padding:12px;z-index:2}article{background:white;border-radius:12px;padding:14px;margin:14px 0;display:flex;align-items:center;gap:20px;flex-wrap:wrap}h2{width:180px;font-size:18px}img{object-fit:contain;border:0;image-rendering:pixelated}.pair,.candidate{display:flex;flex-direction:column;align-items:center;gap:5px}.candidates{display:flex;gap:10px;flex-wrap:wrap}small{color:#536156}.hex{position:relative;display:inline-flex;width:var(--hex-width);height:var(--hex-width);justify-content:center;align-items:flex-end}.hex::before{content:"";position:absolute;bottom:0;width:100%;height:var(--hex-height);background:var(--soil);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex img{position:relative;bottom:calc(var(--hex-height) / 2 - 3px)}.panel img{background:transparent}</style>
+<header><b>Young sprites: __G__/148 groups · __I__/1184 candidates</b><div id="meta"></div><div>__STATUS__</div></header><ul>__FAIL__</ul><main>__PROGRESS__</main><script>
+const elapsed=__ELAPSED__,completed=__COMPLETED__,failures=__FAILURES__;const rate=elapsed/Math.max(completed,1);document.getElementById('meta').textContent='Elapsed '+Math.floor(elapsed/60)+'m · ETA '+Math.ceil(rate*(148-completed)/60)+'m · failures '+failures;__REFRESH__
+</script>'''.replace("__G__", str(len(groups))).replace("__I__", str(image_count)).replace("__FAIL__", fail_html).replace("__PROGRESS__", "".join(progress_cards)).replace("__ELAPSED__", str(float(elapsed))).replace("__COMPLETED__", str(len(groups))).replace("__FAILURES__", str(len(failures))).replace("__STATUS__", status).replace("__REFRESH__", refresh)
+    _atomic(out / "progress.html", progress)
+    if not final:
+        return
+    picker_groups = [
+        {"axis": group["axis"], "species": group["species"],
+         "candidates": [{key: candidate[key] for key in ("variant", "file", "occupancy", "seed")}
+                        for candidate in group["candidates"]]}
+        for group in groups
+    ]
+    payload = json.dumps(picker_groups, ensure_ascii=False).replace("</", "<\\/")
+    picker_script = '''const groups=__DATA__;const key='garden-young-picks-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+function groupKey(g){return g.axis+'/'+g.species}
+function inputs(k,checked){return document.querySelectorAll('input[data-group="'+k+'"]'+(checked?':checked':''))}
+function apply(){groups.forEach(g=>inputs(groupKey(g),false).forEach(x=>x.checked=(saved[groupKey(g)]||[]).includes(+x.value)))}
+function collect(){saved={};groups.forEach(g=>saved[groupKey(g)]=Array.from(inputs(groupKey(g),true)).map(x=>+x.value));try{localStorage.setItem(key,JSON.stringify(saved))}catch{}update()}
+function update(){let ready=0,bad=0;groups.forEach(g=>{let n=(saved[groupKey(g)]||[]).length;if(n===4)ready++;else if(n)bad++});document.getElementById('status').textContent=ready+'/'+groups.length+' complete · '+bad+' need exactly four'}
+document.addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]')){if(inputs(e.target.dataset.group,true).length>4)e.target.checked=false;collect()}})
+document.getElementById('download').onclick=()=>{let picks=[];for(let i=0;i<groups.length;i++){let g=groups[i],chosen=saved[groupKey(g)]||[];if(chosen.length!==4){document.querySelector('[data-group="'+groupKey(g)+'"]').scrollIntoView();alert('Every group needs exactly four picks.');return}picks.push({axis:g.axis,species:g.species,candidates:chosen.map(v=>{const c=g.candidates.find(x=>+x.variant===v);return {variant:v,file:c.file,occupancy:c.occupancy,seed:c.seed}})})}let blob=new Blob([JSON.stringify({schema:'garden-young-picks/v1',picks},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='young-picks.json';a.click();URL.revokeObjectURL(a.href)}
+document.getElementById('clear').onclick=()=>{if(!confirm('Clear all picks in this browser?'))return;saved={};try{localStorage.removeItem(key)}catch{}document.querySelectorAll('input').forEach(x=>x.checked=false);update()};
+const themes=Array.from(new Set(groups.map(g=>g.axis))).sort();themes.forEach(t=>document.getElementById('themeFilter').add(new Option(t,t)));
+function filter(){const t=document.getElementById('themeFilter').value,s=document.getElementById('speciesFilter').value.toLowerCase();document.querySelectorAll('article[data-group]').forEach(el=>{const g=groups.find(x=>groupKey(x)===el.dataset.group);el.hidden=!!((t&&g.axis!==t)||(s&&!g.species.toLowerCase().includes(s)))})}
+document.getElementById('themeFilter').onchange=filter;document.getElementById('speciesFilter').oninput=filter;apply();update();'''
+    picker_script = picker_script.replace("__DATA__", payload)
+    final_html = '''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Young sprite picker</title><style>
+body{font:15px system-ui;background:#f4f4ed;color:#27352b;margin:18px}header{position:sticky;top:0;background:#f4f4edee;padding:12px;z-index:3;box-shadow:0 2px 5px #888}button{font:inherit;padding:8px 14px;margin-right:8px}#status{font-weight:bold}article{background:white;padding:14px;margin:14px 0;border-radius:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}h2{width:150px}img{object-fit:contain;border:0;image-rendering:pixelated}.mature,.choice{display:flex;flex-direction:column;align-items:center;gap:5px}.choices{display:flex;gap:8px;flex-wrap:wrap}.choice{border:2px solid transparent;padding:5px;cursor:pointer}.choice:has(input:checked){border-color:#20854b;background:#e4f4e8}.choice input{accent-color:#20854b}.tiles{display:flex;gap:2px;align-items:flex-end;height:116px;padding-bottom:12px}.choice{min-width:146px}.mature{margin-right:12px}article[hidden]{display:none}article{scroll-margin-top:140px}.hex{position:relative;display:inline-flex;width:var(--hex-width);height:var(--hex-width);justify-content:center;align-items:flex-end}.hex::before{content:"";position:absolute;bottom:0;width:100%;height:var(--hex-height);background:var(--soil);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex img{position:relative;bottom:calc(var(--hex-height) / 2 - 3px)}.panel img{background:transparent}small{color:#59665c}
+</style></head><body><header><a href="audit.html">Open art audit</a> · <button id="download">Download picks.json</button><button id="clear">Clear picks</button><span id="status"></span><p>Pick four young plants per group. The large preview is 128 px. The soil hexes show phone and 1080p map sizes.</p><label>Theme <select id="themeFilter"><option value="">All</option></select></label> <label>Species <input id="speciesFilter" placeholder="filter species"></label></header><main>__CARDS__</main><script>__SCRIPT__</script></body></html>'''.replace("__CARDS__", "".join(cards)).replace("__SCRIPT__", picker_script)
+    _atomic(out / "index.html", final_html)

@@ -25,10 +25,50 @@ def tree_season(slug: str, theme: str) -> str:
     return "natural"
 
 
+def read_young_picks(path: Path) -> None:
+    source_root = HERE / "theme-render-young"
+    picks = json.loads(path.read_text(encoding="utf-8"))
+    if picks.get("schema") != "garden-young-picks/v1" or not isinstance(picks.get("picks"), list):
+        raise ValueError("Expected a garden-young-picks/v1 picker export")
+
+    manifest = json.loads((source_root / "manifest.json").read_text(encoding="utf-8"))
+    groups = {(group["axis"], group["species"]): group for group in manifest["groups"]}
+    resolved = {}
+    for group in picks["picks"]:
+        key = group["axis"], group["species"]
+        if key not in groups or key in resolved:
+            raise ValueError(f"Unknown or duplicate young group: {key}")
+        available = {candidate["variant"]: candidate for candidate in groups[key]["candidates"]}
+        candidates = group["candidates"]
+        variants = {candidate["variant"] for candidate in candidates}
+        if len(candidates) != 4 or len(variants) != 4:
+            raise ValueError(f"Choose four distinct candidates for {key}")
+        entries = []
+        for candidate in candidates:
+            variant = candidate["variant"]
+            file = f"{key[0]}/{key[1]}/v{variant}.png"
+            if (type(variant) is not int or variant not in range(1, 9)
+                or available.get(variant, {}).get("file") != file or candidate["file"] != file
+                or not (source_root / file).is_file()):
+                raise ValueError(f"Invalid young candidate: {file}")
+            entries.append(available[variant])
+        resolved[key] = {"axis": key[0], "species": key[1], "candidates": entries}
+    if resolved.keys() != groups.keys():
+        raise ValueError(f"Expected picks for all {len(groups)} rendered groups, got {len(resolved)}")
+    target = source_root / "selected_manifest.json"
+    target.write_text(json.dumps({"schema": picks["schema"], "groups": list(resolved.values())}, indent=2) + "\n",
+                      encoding="utf-8")
+    print(f"Validated {len(resolved)} young groups. Selection manifest: {target}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", type=int, default=1, choices=(1, 2, 3, 4))
+    parser.add_argument("--young-picks", type=Path, help="validate a young picker export")
     args = parser.parse_args()
+    if args.young_picks:
+        read_young_picks(args.young_picks)
+        return
     selected = ROOT / "selected"
     selections = []
     copied = 0
