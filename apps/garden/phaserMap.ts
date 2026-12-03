@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, gardener, ground, hash, HEX, house, landmark, plant, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
-import { plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
+import { plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -222,11 +222,11 @@ export class PhaserGardenMap {
     const palette=paletteForRegion(tile.region);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
-    // Generated artwork replaces mature specimens. Keep the hand-drawn growth stages
-    // as a fallback and paint the existing wilt wash over mature generated art.
-    if (stage==='mature' && (appearance.state==='mature' || (!illustration && appearance.state==='wilting'))) {
+    // Use generated young and mature specimens when available, keeping procedural
+    // drawing as a fallback and the existing wilt wash for mature art.
+    if ((stage==='mature' || stage==='young') && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'))) {
       const variant=plantVariantForQuestion(tile.question!.id);
-      const resolvedKey=resolvePlantArtKey('mature','map',theme,appearance.variety,variant,key=>this.scene.textures.exists(key));
+      const resolvedKey=resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme),appearance.variety,variant,key=>this.scene.textures.exists(key));
       if (resolvedKey) {
         if (!illustration && appearance.state==='wilting') {
           const wiltedKey=`${resolvedKey}/wilted`;

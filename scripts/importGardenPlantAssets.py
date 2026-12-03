@@ -1,72 +1,75 @@
 #!/usr/bin/env python3
-"""Import approved transparent garden plant art into variant-addressed map tiers.
+"""Import selected garden plant PNGs from sprite-lab selection manifests.
 
-Manifest JSON schema::
-
-    {
-      "selections": [
-        {"category": "flower", "species": "daisy", "themes": ["meadow", "hills"]}
-      ]
-    }
-
-Flower and shrub sources are INPUT_ROOT/<plural-category>/<theme>/<species>/vN.png.
-Tree sources are INPUT_ROOT/trees/<species>/natural/vN.png. Outputs are 64x64
-masters at garden/plants/mature/map/<axis>/<species>/vN.png; panel art is scaled
-from these masters at runtime.
+Run with the young and mature selected manifests, their respective render roots,
+and the repository root. Each stage's map tree is replaced atomically after all
+selected files have passed validation; other tiers are left untouched.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
-from pathlib import Path
+import tempfile
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-THEMES = {"meadow", "wetland", "hills", "woodland", "rocky", "sandy"}
-INPUT_CATEGORIES = {"flower": "flowers", "shrub": "bushes", "tree": "trees"}
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SCHEMAS = {"garden-young-picks/v1": "young", "garden-mature-picks/v1": "mature"}
 
 
-def parse_manifest(path: Path) -> list[tuple[str, str, str, str]]:
+def load_manifest(path: Path) -> tuple[str, list[tuple[str, str, int, Path]]]:
     try:
         data: Any = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read manifest {path}: {exc}") from exc
-    if not isinstance(data, dict) or not isinstance(data.get("selections"), list):
-        raise ValueError("manifest must be an object with a 'selections' array")
-    rows: list[tuple[str, str, str, str]] = []
-    seen: set[tuple[str, str, str, str]] = set()
-    for index, item in enumerate(data["selections"]):
-        if not isinstance(item, dict):
-            raise ValueError(f"selections[{index}] must be an object")
-        category, species, themes = item.get("category"), item.get("species"), item.get("themes")
-        if not isinstance(category, str) or not category.strip():
-            raise ValueError(f"selections[{index}].category must be a non-empty string")
-        if category.strip() not in INPUT_CATEGORIES:
-            raise ValueError(f"selections[{index}].category must be one of the singular directory names: {', '.join(sorted(INPUT_CATEGORIES))}")
-        if not isinstance(species, str) or not species.strip():
-            raise ValueError(f"selections[{index}].species must be a non-empty string")
-        if not SLUG.fullmatch(category.strip()) or not SLUG.fullmatch(species.strip()):
-            raise ValueError(f"selections[{index}] category and species must be lowercase slugs (letters, digits, and single hyphens)")
-        if not isinstance(themes, list) or not themes:
-            raise ValueError(f"selections[{index}].themes must be a non-empty array")
-        for theme in themes:
-            axis = "natural" if category == "tree" and species not in {"cherry-blossom", "magnolia"} else theme
-            if axis not in THEMES and axis != "natural":
-                raise ValueError(f"selections[{index}] has invalid theme {axis!r}")
-            row = (axis, category.strip(), species.strip(), str(theme))
-            if row not in seen:
-                seen.add(row)
-                rows.append(row)
-    if not rows:
-        raise ValueError("manifest contains no plant assets")
-    return rows
+    if not isinstance(data, dict) or data.get("schema") not in SCHEMAS or not isinstance(data.get("groups"), list):
+        raise ValueError("manifest must have a supported garden pick schema and a groups array")
+    stage = SCHEMAS[data["schema"]]
+    selected: list[tuple[str, str, int, Path]] = []
+    seen: set[tuple[str, str, int]] = set()
+    for gi, group in enumerate(data["groups"]):
+        if not isinstance(group, dict):
+            raise ValueError(f"groups[{gi}] must be an object")
+        axis, species, candidates = group.get("axis"), group.get("species"), group.get("candidates")
+        if not isinstance(axis, str) or not SLUG.fullmatch(axis) or not isinstance(species, str) or not SLUG.fullmatch(species):
+            raise ValueError(f"groups[{gi}] has an invalid axis or species slug")
+        if not isinstance(candidates, list) or len(candidates) != 4:
+            raise ValueError(f"groups[{gi}] must contain exactly four selected candidates")
+        for output_variant, candidate in enumerate(candidates, 1):
+            if not isinstance(candidate, dict) or type(candidate.get("variant")) is not int or candidate["variant"] < 1:
+                raise ValueError(f"groups[{gi}] has an invalid candidate variant")
+            rel = candidate.get("file")
+            if not isinstance(rel, str):
+                raise ValueError(f"groups[{gi}] candidate file must be a relative POSIX path")
+            p = PurePosixPath(rel)
+            parts = p.parts
+            expected_parts = 3 if data["schema"] == "garden-young-picks/v1" else 4
+            ornamental_tree = expected_parts == 4 and parts[0] == "trees" and species in {"cherry-blossom", "magnolia"}
+            species_part = parts[-2] if expected_parts == 3 or ornamental_tree or parts[0] != "trees" else parts[-3]
+            if p.is_absolute() or ".." in parts or len(parts) != expected_parts or parts[-1] != f"v{candidate['variant']}.png" or species_part != species:
+                raise ValueError(f"groups[{gi}] candidate file has an invalid path: {rel}")
+            prefix, file_axis = ("", parts[0]) if expected_parts == 3 else (parts[0], parts[1] if ornamental_tree or parts[0] != "trees" else parts[2])
+            if prefix and prefix not in {"flowers", "bushes", "trees"}:
+                raise ValueError(f"groups[{gi}] candidate has invalid category path: {rel}")
+            target_axis = axis
+            if file_axis != axis:
+                raise ValueError(f"candidate path axis disagrees with group axis: {rel}")
+            key = (target_axis, species, output_variant)
+            if key in seen:
+                raise ValueError(f"duplicate selected asset: {key}")
+            seen.add(key)
+            selected.append((target_axis, species, output_variant, Path(*parts)))
+    if not selected:
+        raise ValueError("manifest contains no selected plant assets")
+    return stage, selected
 
 
-def validate_source(path: Path) -> None:
+def validate_png(path: Path) -> None:
     try:
         from PIL import Image
     except ImportError as exc:
@@ -75,53 +78,60 @@ def validate_source(path: Path) -> None:
         raise ValueError(f"missing source asset: {path}")
     try:
         with Image.open(path) as image:
-            if image.format != "PNG":
-                raise ValueError(f"source must be PNG (lossless): {path}")
-            if image.size != (64, 64):
-                raise ValueError(f"source must be 64x64 pixels, got {image.width}x{image.height}: {path}")
-            if image.mode != "RGBA":
-                raise ValueError(f"source must be RGBA with transparency: {path} (mode is {image.mode})")
+            if image.format != "PNG" or image.size != (64, 64) or image.mode != "RGBA":
+                raise ValueError(f"source must be a 64x64 RGBA PNG: {path} (got {image.format}, {image.size}, {image.mode})")
             image.load()
+            alpha = image.getchannel("A").tobytes()
+            if any(value not in (0, 255) for value in alpha):
+                raise ValueError(f"source PNG alpha must be binary (0 or 255): {path}")
     except (OSError, SyntaxError) as exc:
         raise ValueError(f"invalid PNG source {path}: {exc}") from exc
 
 
-def import_assets(rows: list[tuple[str, str, str, str]], input_root: Path, output_root: Path) -> int:
+def import_manifest(manifest: Path, input_root: Path, output_root: Path) -> tuple[str, int]:
+    stage, selected = load_manifest(manifest)
+    # Build the complete replacement alongside the destination, validating all
+    # sources before the existing map tree is moved.
+    stage_root = output_root / "public" / "garden" / "plants" / stage
+    stage_root.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=".map-import-", dir=stage_root))
+    replacement = temp / "map"
     try:
-        from PIL import Image
-        from PIL.Image import Resampling
-    except ImportError as exc:
-        raise RuntimeError("Pillow is required; install it with: python -m pip install Pillow") from exc
-    for axis, category, species, source_axis in rows:
-        if category == "tree" and species not in {"cherry-blossom", "magnolia"}:
-            tree_root = input_root / "trees" / species
-            axes = sorted(path.name for path in tree_root.iterdir() if path.is_dir())
-            sources = [(tree_root / tree_axis, tree_axis) for tree_axis in axes]
-        else:
-            sources = [(input_root / INPUT_CATEGORIES[category] / source_axis / species, axis)]
-        for source_folder, output_axis in sources:
-            for variant in range(1, 5):
-                source = source_folder / f"v{variant}.png"
-                validate_source(source)
-                map_path = output_root / "garden" / "plants" / "mature" / "map" / output_axis / species / f"v{variant}.png"
-                map_path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, map_path)
-    return len(rows)
+        for axis, species, variant, rel in selected:
+            source = input_root / rel
+            validate_png(source)
+            dest = replacement / axis / species / f"v{variant}.png"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, dest)
+        target = stage_root / "map"
+        backup = temp / "previous-map"
+        had_target = target.exists()
+        try:
+            if had_target:
+                os.replace(target, backup)
+            os.replace(replacement, target)
+        except Exception:
+            if had_target and backup.exists() and not target.exists():
+                os.replace(backup, target)
+            raise
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
+    return stage, len(selected)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", type=Path, help="JSON selection manifest")
-    parser.add_argument("input_root", type=Path, help="root containing theme/category/species PNGs")
-    parser.add_argument("output_root", type=Path, help="public directory receiving garden/plants paths")
+    parser.add_argument("manifest", nargs="+", type=Path, help="one or more selected manifest JSON files")
+    parser.add_argument("--input-root", required=True, type=Path, help="sprite-lab theme-render root")
+    parser.add_argument("--output-root", required=True, type=Path, help="repository root receiving public/garden/plants")
     args = parser.parse_args()
     try:
-        rows = parse_manifest(args.manifest)
-        count = import_assets(rows, args.input_root, args.output_root)
-    except (ValueError, RuntimeError) as exc:
+        for manifest in args.manifest:
+            stage, count = import_manifest(manifest, args.input_root, args.output_root)
+            print(f"Imported {count} selected {stage} plant PNGs into public/garden/plants/{stage}/map.")
+    except (ValueError, RuntimeError, OSError) as exc:
         print(f"garden plant asset import failed: {exc}", file=sys.stderr)
         return 1
-    print(f"Imported {count} plant asset selections as four mature map variants each.")
     return 0
 
 

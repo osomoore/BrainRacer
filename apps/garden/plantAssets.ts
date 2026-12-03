@@ -62,3 +62,10 @@ const naturalTreeAssets = GARDEN_PLANT_SPECIES.tree.filter(species => !FLOWERING
   key: maturePlantArtKey('map', 'meadow', species, variant), url: maturePlantArtUrl('map', 'meadow', species, variant),
 })));
 export const MATURE_PLANT_ART = [...floweringAssets, ...naturalTreeAssets];
+
+/** Young map specimens use the same species axes and variants as mature art. */
+export const YOUNG_PLANT_ART = MATURE_PLANT_ART.map(art => ({
+  ...art,
+  key: plantArtKey('young', 'map', plantArtAxis(art.species, art.theme), art.species, art.variant),
+  url: plantArtUrl('young', 'map', plantArtAxis(art.species, art.theme), art.species, art.variant),
+}));
