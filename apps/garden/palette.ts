@@ -82,8 +82,39 @@ export const YARD_PALETTE: Palette = {
   fruit: '#d6534a', feature: 'tuft',
 };
 
-/** Pin a region to a theme by name here; anything absent falls back to the deterministic hash. */
-const THEME_OVERRIDES: Readonly<Record<string, Theme>> = {};
+/** Curated for the approved 30-region JBQ Garden: adjacent topics use different terrain. */
+const THEME_OVERRIDES: Readonly<Record<string, Theme>> = {
+  the_bible_and_its_authority: 'woodland',
+  books_of_the_old_testament: 'rocky',
+  gospels_acts_and_the_letters: 'wetland',
+  beginnings: 'rocky',
+  abraham_and_isaac: 'sandy',
+  jacob_and_joseph: 'hills',
+  exodus: 'wetland',
+  the_ten_commandments_and_israel_s_worship: 'rocky',
+  wilderness_to_the_promised_land: 'sandy',
+  the_judges_saul_and_david: 'wetland',
+  solomon_and_the_divided_kingdom: 'hills',
+  exile_return_and_the_prophets: 'rocky',
+  the_promised_messiah_and_jesus_early_life: 'meadow',
+  john_the_baptist_and_the_disciples: 'wetland',
+  jesus_parables_and_teachings: 'meadow',
+  jesus_miracles_healing_and_trust: 'meadow',
+  the_last_supper_cross_and_resurrection: 'sandy',
+  who_god_is_and_who_jesus_is: 'woodland',
+  sin_and_repentance: 'rocky',
+  grace_and_salvation: 'meadow',
+  following_jesus_and_loving_others: 'woodland',
+  prayer_praise_and_worship: 'hills',
+  faith_and_wisdom: 'hills',
+  temptation_and_the_armor_of_god: 'sandy',
+  pentecost_and_the_spirit_s_work: 'wetland',
+  the_early_church_in_acts: 'rocky',
+  paul_s_mission_and_the_church_s_witness: 'woodland',
+  baptism_communion_and_giving: 'meadow',
+  jesus_return_and_the_last_things: 'hills',
+  death_resurrection_and_eternity: 'rocky',
+};
 
 /** Same region always resolves to the same theme (hashed), unless pinned in THEME_OVERRIDES. */
 export function themeForRegion(region: string | undefined): Theme {

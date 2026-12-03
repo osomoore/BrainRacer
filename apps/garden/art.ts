@@ -67,29 +67,94 @@ function terrainFeature(ctx: Paint, palette: Palette, detail: number) {
  * A hex of ground. Cultivated hexes fill with plain region-soil (no green edging) so neighbouring
  * cultivated hexes read as one continuous garden; wild hexes keep natural terrain texture.
  */
-export function ground(ctx: Paint, detail: number, palette: Palette, cultivated: boolean, border: boolean) {
-  const top = cultivated ? palette.soil : (detail % 3 === 0 ? palette.wildShade : palette.wild);
+export function ground(ctx: Paint, detail: number, palette: Palette, cultivated: boolean, border: boolean, wilting = false) {
+  // Cultivated plots share one quiet fill so a whole region reads as a connected bed.
+  // Wild ground keeps only an occasional shade shift, avoiding a checkerboard.
+  const top = cultivated ? palette.soil : (detail % 7 === 0 ? palette.wildShade : palette.wild);
   const upperFace = cultivated ? palette.soilLight : palette.wild;
   const riser = cultivated ? palette.soilShade : palette.wildShade;
-  polygon(ctx,riser,[[24,6],[24,12],[0,20],[-24,12],[-24,6],[0,14]]);
-  polygon(ctx,riser,[[-24,7],[0,15],[0,20],[-24,12]]);
+  polygon(ctx,riser,[[24,6],[24,10],[0,18],[-24,10],[-24,6],[0,14]]);
+  polygon(ctx,riser,[[-24,7],[0,15],[0,18],[-24,10]]);
   polygon(ctx,top,HEX);
   polygon(ctx,upperFace,[[0,-16],[24,-8],[1,0],[-24,-8]]);
-  polygon(ctx,`${cultivated ? palette.soilLight : palette.wild}70`,[[-24,-8],[0,-16],[24,-8],[0,-14]]);
+  polygon(ctx,`${cultivated ? palette.soilLight : palette.wild}40`,[[-24,-8],[0,-16],[24,-8],[0,-14]]);
   if (cultivated) {
-    box(ctx,`${palette.soilShade}50`,-18 + (detail % 8),2,4,1);
-    box(ctx,`${palette.soilLight}60`,9 - (detail % 7),-5,4,1);
-    box(ctx,`${palette.soilLight}70`,-3,10,4,1);
+    // A rare pair of faint soil marks adds texture without breaking the solid bed.
+    if (detail % 11 === 0) {
+      box(ctx,`${palette.soilShade}30`,-15 + (detail % 7),3,3,1);
+      box(ctx,`${palette.soilLight}35`,7 - (detail % 5),-4,3,1);
+    }
   } else {
     terrainFeature(ctx, palette, detail);
   }
+  if (wilting) polygon(ctx,'#bf313d88',HEX);
   if (border) {
     ctx.beginPath();
     HEX.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
     ctx.closePath();
-    ctx.strokeStyle = '#4f74413b';
+    ctx.strokeStyle = cultivated ? `${palette.soilShade}46` : '#4f74413b';
     ctx.lineWidth = 1;
     ctx.stroke();
+  }
+}
+
+/** A larger, theme-specific natural landmark for occasional empty land tiles. */
+export function landmark(ctx: Paint, palette: Palette, detail: number) {
+  const [a,b,c] = palette.wildAccents;
+  const shift = detail % 3 - 1;
+  shadow(ctx,14);
+  switch (palette.feature) {
+    case 'reed':
+      box(ctx,palette.foliage,-10+shift,-5,3,10);
+      box(ctx,palette.foliageLight,-9+shift,-19,2,14);
+      box(ctx,a,-10+shift,-21,4,3);
+      box(ctx,palette.foliage,-3,-3,3,8);
+      box(ctx,palette.foliageLight,-2,-16,2,13);
+      box(ctx,b,-3,-18,4,3);
+      box(ctx,palette.foliage,5,-4,3,9);
+      box(ctx,palette.foliageLight,6,-14,2,10);
+      box(ctx,c,5,-16,4,3);
+      polygon(ctx,palette.wildShade,[[-14,4],[-7,1],[1,4],[9,1],[15,4],[7,7],[-8,7]]);
+      break;
+    case 'rock':
+      polygon(ctx,palette.wildShade,[[-16,4],[-14,-5],[-8,-10],[-1,-8],[4,-15],[11,-12],[16,-3],[14,5],[0,8]]);
+      polygon(ctx,a,[[-12,-4],[-8,-9],[-2,-7],[2,-12],[7,-10],[1,-4],[-3,0]]);
+      polygon(ctx,b,[[2,-3],[8,-9],[12,-5],[13,0],[5,3]]);
+      box(ctx,c,-10,1,5,2);
+      break;
+    case 'shrub':
+      polygon(ctx,palette.wildShade,[[-15,5],[-14,-3],[-9,-5],[-7,-12],[-1,-13],[2,-9],[8,-11],[13,-6],[15,2],[9,7],[-10,7]]);
+      polygon(ctx,palette.foliageLight,[[-11,-4],[-8,-10],[-3,-11],[0,-6],[-2,-2],[-8,-1]]);
+      polygon(ctx,palette.foliage,[[-3,-4],[1,-10],[7,-9],[11,-5],[8,-1],[1,0]]);
+      box(ctx,a,-5,-5,3,2);
+      box(ctx,b,5,-4,3,2);
+      if (detail % 2 === 0) box(ctx,c,0,1,3,2);
+      break;
+    case 'cactus':
+      box(ctx,palette.wildShade,-3,1,9,4);
+      box(ctx,palette.foliage,-2,-18,5,20);
+      box(ctx,palette.foliageLight,-2,-18,2,4);
+      box(ctx,palette.foliage,3,-10,8,3);
+      box(ctx,palette.foliage,8,-15,3,8);
+      box(ctx,palette.foliage,-8,-9,7,3);
+      box(ctx,palette.foliage,-8,-14,3,8);
+      box(ctx,a,-1,-21,3,3);
+      box(ctx,b,10,-12,2,2);
+      break;
+    default: // A small flowering tuft for meadow and hill country.
+      polygon(ctx,palette.wildShade,[[-14,4],[-7,1],[0,4],[8,1],[14,4],[7,7],[-7,7]]);
+      box(ctx,palette.foliage,-8,-7,2,10);
+      box(ctx,palette.foliageLight,-9,-11,4,4);
+      box(ctx,palette.foliage,-1,-10,2,13);
+      box(ctx,palette.foliageLight,-2,-15,4,5);
+      box(ctx,palette.foliage,6,-7,2,10);
+      box(ctx,palette.foliageLight,5,-12,4,5);
+      box(ctx,a,-10,-13,5,4);
+      box(ctx,b,-3,-18,5,4);
+      box(ctx,c,4,-15,5,4);
+      box(ctx,palette.soilLight,-8,-12,2,2);
+      box(ctx,palette.soilLight,-1,-17,2,2);
+      box(ctx,palette.soilLight,6,-14,2,2);
   }
 }
 
@@ -98,17 +163,16 @@ export function shadow(ctx: Paint, width: number) {
 }
 
 export type PlantStage = 'wild' | 'seedling' | 'young' | 'mature';
-export interface PlantStatus { wilting?: boolean; seedReady?: boolean }
+export interface PlantStatus { seedReady?: boolean }
 
 /**
  * A plant on a question hex: flowers (10 pts), bushes (20 pts) and trees (30 pts) have distinct
  * silhouettes that grow from seedling to young to mature. Wilting and seed-readiness are drawn as
- * modifiers independent of species/stage: a translucent red wash across the hex (plant kept at its
- * retained healthy stage), and a tiny seed-packet glyph.
+ * modifiers independent of species and stage: a red ground tint and a small seed-packet glyph.
  */
 export function plant(
   ctx: Paint, points: number, stage: PlantStage, variety: string, color: number,
-  palette: Palette, detail: number, status: PlantStatus = {},
+  palette: Palette, detail: number, status: PlantStatus = {}, size = 1,
 ) {
   if (stage === 'wild') {
     terrainFeature(ctx, palette, detail);
@@ -119,23 +183,16 @@ export function plant(
   const young = stage === 'young';
   const c = palette.foliage;
   const hi = palette.foliageLight;
-  const bloom = palette.flowers[Math.abs(color) % palette.flowers.length];
+  const bloom = color > 7 ? `#${color.toString(16).padStart(6,'0')}` : palette.flowers[Math.abs(color) % palette.flowers.length];
+  ctx.save();
+  ctx.scale(size,size);
   shadow(ctx, points === 30 && stage === 'mature' ? 15 : 9);
-  if (status.wilting) {
-    ctx.save();
-    ctx.fillStyle = '#c23b3b55';
-    ctx.beginPath();
-    HEX.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
   let fruitTop = -18;
   if (stage === 'seedling') {
     box(ctx,'#725d43',-5,-1,10,3);
-    box(ctx,c,0,-7,2,7);
-    box(ctx,hi,-4,-7,4,2);
-    box(ctx,palette.flowers[(Math.abs(color)+1) % palette.flowers.length],2,-10,4,3);
+    box(ctx,c,0,-9,2,9);
+    box(ctx,hi,-5,-8,5,3);
+    box(ctx,bloom,2,-11,5,3);
   } else if (points === 10) {
     const stalks = young ? [[0,-12],[-5,-8]] : [[0,-15],[-6,-10],[6,-12]];
     for (const [x,y] of stalks) {
@@ -147,7 +204,8 @@ export function plant(
     }
     fruitTop = -15;
   } else if (points === 20 || young) {
-    const h = young ? 4 : 1;
+    const h = young ? 5 : 1;
+    if (young) ctx.scale(.82,.9);
     polygon(ctx,c,[[-12,-2],[-11,-8+h],[-7,-12+h],[-4,-12+h],[-2,-17+h],[5,-17+h],[9,-12+h],[13,-10+h],[13,-4],[9,0],[-9,0]]);
     polygon(ctx,hi,[[-9,-6],[-6,-11+h],[-2,-11+h],[0,-15+h],[5,-15+h],[9,-11+h],[9,-7],[5,-7],[3,-5],[-5,-5]]);
     for (const [x,y] of [[-7,-8],[2,-12],[8,-8],[-1,-5]]) box(ctx,bloom,x,y+h,3,3);
@@ -158,7 +216,7 @@ export function plant(
     const height = 23 + v % 8;
     polygon(ctx,c,[[-14,-13],[-13,-20],[-9,-24],[-5,-height],[5,-height],[8,-24],[13,-21],[15,-16],[12,-11],[-9,-9]]);
     polygon(ctx,hi,[[-11,-16],[-9,-22],[-5,-height+2],[5,-height+2],[10,-22],[12,-17],[7,-17],[5,-14],[-6,-13]]);
-    for (const [x,y] of [[-8,-20],[0,-25],[8,-19],[-2,-17]]) box(ctx,palette.fruit,x,y,3,2);
+    for (const [x,y] of [[-8,-20],[0,-25],[8,-19],[-2,-17]]) box(ctx,color > 7 ? bloom : palette.fruit,x,y,3,2);
     box(ctx,hi,-5,-height+4,5,2);
     fruitTop = -height-3;
   }
@@ -168,6 +226,7 @@ export function plant(
     polygon(ctx,'#f6d87a',[[sx-3,sy+5],[sx,sy+2],[sx+3,sy+5],[sx,sy+6]]);
     box(ctx,'#fff3c4',sx-1,sy+3,2,2);
   }
+  ctx.restore();
 }
 
 export function house(ctx: Paint) {

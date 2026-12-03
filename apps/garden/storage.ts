@@ -1,3 +1,4 @@
+import { GARDEN } from '../../src/config/gardenConfig';
 import rawQuestions from '../../src/data/jbq.json';
 import { createGarden, loadGarden, type GardenState } from './rules';
 import type { GardenQuestion } from './questions';
@@ -5,6 +6,8 @@ import { notifyProfileChanged } from '../../shared/sync/changes';
 
 /** Per-profile Garden saves. Values are sparse against generated defaults. */
 export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v1';
+// Reserved value in the v2 mature-care slot. Former builds reset the count as soon as seeds ripened.
+const SEEDS_READY = 100_000_000;
 const MAX_GARDEN_BYTES = 128 * 1024;
 const questions = rawQuestions as GardenQuestion[];
 type Saved = { updatedAt: number; state: unknown };
@@ -30,19 +33,20 @@ function sparse(state: GardenState): unknown {
   for (const [id, plant] of Object.entries(state.plants)) {
     if (JSON.stringify(plant) !== JSON.stringify(base.plants[Number(id)])) {
       plants.push([Number(id), states.indexOf(plant.state), kindId(plant.kind), plant.plantedDay, plant.lastCareDay,
-        plant.matureCareCount, plant.youngCareCount, plant.wiltedFrom ? states.indexOf(plant.wiltedFrom) : -1]);
+        plant.seedReady ? SEEDS_READY : plant.matureCareCount, plant.youngCareCount, plant.wiltedFrom ? states.indexOf(plant.wiltedFrom) : -1]);
     }
   }
   const progress: unknown[][] = [];
   for (const [id, p] of Object.entries(state.progress)) {
     if (JSON.stringify(p) !== JSON.stringify(base.progress[Number(id)])) {
-      progress.push([Number(id), p.cooldownUntilMs, p.otherQuestionVisits, p.lastActionDay ?? -1, p.quoteIndex]);
+      progress.push([Number(id), p.retryAttempts ? 1 : 0, p.retryAttempts ?? [], p.lastActionDay ?? -1, p.quoteIndex]);
     }
   }
   const seeds = state.seeds.map(s => [s.points, kindId(s.kind), s.count]);
-  return { v: 2, ...(state.edition ? { edition: state.edition } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
+  return { v: 2, ...(state.edition ? { edition: state.edition } : {}),
+    ...(state.worldLayout ? { worldLayout: state.worldLayout } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
     position: state.position, kinds, plants, seeds, unlocked: state.unlocked,
-    decorations: state.decorations, paths: state.paths, progress };
+    decorations: state.decorations, paths: state.paths, ...(state.closedPaths?.length ? { closedPaths: state.closedPaths } : {}), progress };
 }
 
 function expand(value: unknown): GardenState | undefined {
@@ -56,9 +60,11 @@ function expand(value: unknown): GardenState | undefined {
       || typeof value.position !== 'string' || value.position.length > 64
       || !Array.isArray(value.unlocked) || value.unlocked.length > 100 || !value.unlocked.every(x => typeof x === 'string' && x.length <= 80)
       || !Array.isArray(value.paths) || value.paths.length > 10_000 || !value.paths.every(x => typeof x === 'string' && x.length <= 128)
+      || (value.closedPaths !== undefined && (!Array.isArray(value.closedPaths) || value.closedPaths.length > 10_000
+        || !value.closedPaths.every(x => typeof x === 'string' && x.length <= 128)))
       || !object(value.decorations) || Object.keys(value.decorations).length > 1000
       || Object.entries(value.decorations).some(([k, v]) => k.length > 128 || typeof v !== 'string' || v.length > 80)
-      || !Array.isArray(value.kinds) || value.kinds.length > 256 || !Array.isArray(value.plants)
+      || !Array.isArray(value.kinds) || value.kinds.length > questions.length * 3 || !Array.isArray(value.plants)
       || value.plants.length > questions.length || !Array.isArray(value.progress) || value.progress.length > questions.length
       || !Array.isArray(value.seeds) || value.seeds.length > questions.length * 2) return undefined;
     const kinds = value.kinds as unknown[];
@@ -74,14 +80,16 @@ function expand(value: unknown): GardenState | undefined {
         || !Number.isInteger(row[7]) || ![-1, 1, 2, 4].includes(row[7] as number)) return undefined;
       const states = ['wild', 'seedling', 'young', 'wilting', 'mature'] as const;
       base.plants[row[0] as number] = { state: states[row[1] as number], kind: kind(row[2])!, plantedDay: row[3] as number,
-        lastCareDay: row[4] as number, matureCareCount: row[5] as number, youngCareCount: row[6] as number,
+        lastCareDay: row[4] as number, matureCareCount: row[5] === SEEDS_READY ? GARDEN.matureWateringsForSeed : row[5] as number, youngCareCount: row[6] as number,
+        ...(row[5] === SEEDS_READY ? { seedReady: true } : {}),
         ...((row[7] as number) >= 0 ? { wiltedFrom: states[row[7] as number] as 'seedling' | 'young' | 'mature' } : {}) };
     }
     for (const row of value.progress) {
+      // In v2, 1 marks an attempt-based retry. Older timestamps tracked visits instead.
       if (!Array.isArray(row) || row.length !== 5 || !validId(row[0]) || !Number.isSafeInteger(row[1]) || (row[1] as number) < 0
         || !Array.isArray(row[2]) || row[2].length > 20 || !row[2].every(validId)
         || !Number.isInteger(row[3]) || (row[3] as number) < -1 || !Number.isSafeInteger(row[4]) || (row[4] as number) < 0) return undefined;
-      base.progress[row[0] as number] = { cooldownUntilMs: row[1] as number, otherQuestionVisits: [...new Set(row[2] as number[])],
+      base.progress[row[0] as number] = { ...((row[1] === 1) ? { retryAttempts: row[2] as number[] } : {}),
         ...((row[3] as number) >= 0 ? { lastActionDay: row[3] as number } : {}), quoteIndex: row[4] as number };
     }
     const seeds: unknown[] = [];

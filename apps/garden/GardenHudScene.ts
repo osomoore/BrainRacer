@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
+import type { GardenAction } from './rules';
 
 export interface GardenChoice {
   id: string;
   label: string;
   action?: () => void;
   tone?: 'good' | 'bad' | 'accent';
+  swatch?: number;
 }
 export interface GardenPanel {
   id: string;
@@ -15,6 +17,9 @@ export interface GardenPanel {
   body?: string;
   quote?: string;
   choices: GardenChoice[];
+  illustration?: string;
+  effect?: GardenAction;
+  onBack?: () => void;
 }
 export interface GardenHudInfo {
   name: string;
@@ -31,6 +36,9 @@ const SHADOW = 0x10261f;
 const GOLD = 0xe9b965;
 const BODY = 'Trebuchet MS, Arial, sans-serif';
 const HEAD = 'Georgia, serif';
+const EFFECT_LABEL: Record<GardenAction, string> = {
+  cultivate: 'Planted', replant: 'Planted', water: 'Watered', harvest: 'Seeds collected',
+};
 
 export class GardenHudScene extends Phaser.Scene {
   private play!: GardenPlayScene;
@@ -63,7 +71,8 @@ export class GardenHudScene extends Phaser.Scene {
     this.play.readyHud(this);
   }
 
-  get modal() { return !!this.panel; }
+  get modal() { return !!this.panel && this.panel.id !== 'tend'; }
+  get tending() { return this.panel?.id === 'tend'; }
 
   setInfo(info: GardenHudInfo) {
     this.info = info;
@@ -89,7 +98,11 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   handle(action: DeviceAction) {
-    if (action === 'back' || action === 'menu') { this.close(); return; }
+    if (action === 'back' || action === 'menu') {
+      if (this.panel?.onBack) this.panel.onBack();
+      else this.close();
+      return;
+    }
     if (action === 'confirm') { this.selectedChoice()?.action?.(); return; }
     if (!this.panel) return;
     const count = this.enabledChoices().length;
@@ -97,7 +110,7 @@ export class GardenHudScene extends Phaser.Scene {
     const step = action==='up' ? -this.columns : action==='down' ? this.columns : action==='left' ? -1 : action==='right' ? 1 : 0;
     if (step) {
       this.focus = Phaser.Math.Clamp(this.focus + step, 0, count - 1);
-      this.draw();
+      this.draw(false);
     }
   }
 
@@ -145,7 +158,12 @@ export class GardenHudScene extends Phaser.Scene {
     const border=choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
     const face=this.plate(x,y,w,h,fill,border);
     face.setName(choice.id);
-    this.label(x,y,choice.label,size,{fontStyle:'bold',align:'center',wordWrap:{width:w-22,useAdvancedWrap:true}});
+    const labelX=choice.swatch===undefined?x:x+10;
+    if (choice.swatch!==undefined) {
+      const swatch=this.add.rectangle(x-w/2+20,y,15,15,choice.swatch).setStrokeStyle(1,0xffedc0,.85);
+      this.layout.add(swatch);
+    }
+    this.label(labelX,y,choice.label,size,{fontStyle:'bold',align:'center',wordWrap:{width:w-(choice.swatch===undefined?22:52),useAdvancedWrap:true}});
     if (choice.action) {
       face.setInteractive({useHandCursor:true});
       face.on('pointerover',()=>face.setStrokeStyle(3,0xffd481));
@@ -155,8 +173,11 @@ export class GardenHudScene extends Phaser.Scene {
     return face;
   }
 
-  private draw() {
+  private draw(animateEffect=true) {
     if (!this.layout?.active) return;
+    this.tweens.killTweensOf(this.layout);
+    this.layout.each((child:Phaser.GameObjects.GameObject)=>this.tweens.killTweensOf(child));
+    this.layout.setAlpha(1);
     this.layout.removeAll(true);
     this.visibleChoices=[];
     this.columns=1;
@@ -167,6 +188,11 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     const panel=this.panel;
+    if (panel.id==='tend') {
+      this.drawMapHud(width,height,compact);
+      this.drawTendingPanel(panel,width,height,animateEffect);
+      return;
+    }
     const quiz=panel.id==='quiz' || panel.id==='answer';
     const wide=width>height*1.32 && width>=570;
     if (wide && (quiz || height<560 && panel.choices.length>=3 && panel.choices.length<=8)) {
@@ -225,7 +251,7 @@ export class GardenHudScene extends Phaser.Scene {
     cursor+=title.height+9;
     for (const line of sections) { line.setY(cursor+line.height/2);cursor+=line.height+9; }
     cursor+=3;
-    this.control(x+w/2-25,top+23,compact?40:46,compact?39:43,{id:'close',label:'×',action:()=>this.close()},compact?24:27);
+    this.control(x+w/2-25,top+23,compact?40:46,compact?39:43,{id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},compact?24:27);
     for (let i=this.first;i<end;i++) {
       const choice=panel.choices[i];
       const face=this.control(x,cursor+rows[i]/2,actionWidth,rows[i],choice,size,choice===enabled);
@@ -237,6 +263,139 @@ export class GardenHudScene extends Phaser.Scene {
       if (this.first>0) this.control(x-90,cursor+17,66,35,{id:'page-up',label:'↑',action:()=>this.page(-1)},23);
       if (end<rows.length) this.control(x+90,cursor+17,66,35,{id:'page-down',label:'↓',action:()=>this.page(1)},23);
     }
+  }
+
+  private drawTendingPanel(panel:GardenPanel,width:number,height:number,animateEffect:boolean) {
+    const landscape=width>height*1.12;
+    const shortLandscape=landscape && height<500;
+    const inset=landscape?18:12;
+    const top=shortLandscape?72:landscape?96:height<430?76:102;
+    const bottom=shortLandscape?72:landscape?88:height<430?68:90;
+    const panelH=Math.max(150,height-top-bottom);
+    const panelW=Math.min(landscape?520:410,Math.max(240,width*(landscape?.39:.78)));
+    const x=width-inset-panelW/2;
+    const y=top+panelH/2;
+    const compact=panelW<340 || panelH<390;
+    const pad=compact?14:22;
+    const bg=this.plate(x,y,panelW,panelH,DARK,0xb28750,.97).setInteractive();
+    bg.setDepth(1);
+    if (shortLandscape) {
+      this.drawShortLandscapeTending(panel,panelW,panelH,x,y,compact,animateEffect);
+      return;
+    }
+    const button=compact?44:52;
+    this.control(x+panelW/2-pad-button/2,y-panelH/2+pad+button/2,button,button,
+      {id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},compact?24:29);
+    const innerW=panelW-pad*2;
+    let cursor=y-panelH/2+pad+button+10;
+    if (panel.illustration && this.textures.exists(panel.illustration)) {
+      const maxImageH=Math.min(panelH*.2,compact?90:130);
+      const illustration=this.add.image(x,cursor+maxImageH/2,panel.illustration);
+      const scale=Math.min(innerW/illustration.width,maxImageH/illustration.height);
+      illustration.setScale(scale);
+      this.layout.add(illustration);
+      if (panel.effect && animateEffect) this.popIllustration(illustration,scale);
+      cursor+=maxImageH+8;
+    }
+    if (panel.caption) {
+      const caption=this.label(x,cursor+9,panel.caption,compact?14:19,
+        {color:'#f7cf84',fontStyle:'bold',align:'center',wordWrap:{width:innerW}});
+      cursor+=Math.max(24,caption.height+8);
+    }
+    const title=this.label(x,cursor+24,panel.title,compact?24:32,
+      {fontFamily:HEAD,fontStyle:'bold',align:'center',wordWrap:{width:innerW-24}});
+    cursor+=title.height+12;
+    if (panel.body) {
+      const body=this.label(x,cursor+18,panel.body,compact?16:20,
+        {align:'center',wordWrap:{width:innerW-12},lineSpacing:2});
+      cursor+=body.height+10;
+    }
+    if (panel.effect) {
+      const text=EFFECT_LABEL[panel.effect];
+      const feedback=this.label(x,cursor+19,text,compact?18:23,
+        {fontStyle:'bold',color:'#ffe19a',stroke:'#17352b',strokeThickness:4});
+      feedback.setName('tending-effect');
+      if (animateEffect && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.tweens.add({targets:feedback,scale:{from:.72,to:1},alpha:{from:.55,to:1},duration:380,ease:'Back.Out'});
+      }
+      cursor+=feedback.height+12;
+    }
+    const choices=panel.choices;
+    const gap=compact?7:10;
+    const available=Math.max(0,y+panelH/2-pad-cursor);
+    const rowH=Math.min(compact?46:54,Math.max(34,(available-gap*Math.max(0,choices.length-1))/Math.max(1,choices.length)));
+    let rowY=cursor+rowH/2;
+    for (const choice of choices) {
+      const face=this.control(x,rowY,panelW-pad*2,rowH,choice,compact?16:20,choice===this.selectedChoice());
+      this.visibleChoices.push(face);
+      rowY+=rowH+gap;
+    }
+    this.columns=1;
+  }
+
+  private drawShortLandscapeTending(panel:GardenPanel,panelW:number,panelH:number,x:number,y:number,compact:boolean,animateEffect:boolean) {
+    const pad=8;
+    const top=y-panelH/2;
+    const bottom=y+panelH/2;
+    const closeSize=34;
+    this.control(x+panelW/2-pad-closeSize/2,top+pad+closeSize/2,closeSize,closeSize,
+      {id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},20);
+    const choices=panel.choices;
+    const gap=5;
+    const rowH=Math.max(24,Math.min(40,(panelH*.52-gap*Math.max(0,choices.length-1))/Math.max(1,choices.length)));
+    const actionsH=choices.length*rowH+Math.max(0,choices.length-1)*gap;
+    const actionsTop=bottom-pad-actionsH;
+    const contentTop=top+pad+closeSize+4;
+    const contentH=Math.max(28,actionsTop-contentTop-5);
+    const innerW=panelW-pad*2;
+    const hasImage=!!panel.illustration && this.textures.exists(panel.illustration);
+    const imageW=hasImage?Math.min(100,innerW*.35):0;
+    const textX=x+(hasImage?imageW/2:0);
+    const textW=innerW-imageW-8;
+    if (hasImage) {
+      const illustration=this.add.image(x-panelW/2+pad+imageW/2,contentTop+contentH/2,panel.illustration!);
+      const scale=Math.min(imageW/illustration.width,contentH/illustration.height);
+      illustration.setScale(scale);
+      this.layout.add(illustration);
+      if (panel.effect && animateEffect) this.popIllustration(illustration,scale);
+    }
+    let textY=contentTop+2;
+    if (panel.caption) {
+      this.label(textX,textY+8,panel.caption,compact?12:14,
+        {color:'#f7cf84',fontStyle:'bold',align:'center',wordWrap:{width:textW}});
+      textY+=18;
+    }
+    const titleSize=compact?17:19;
+    const title=this.label(textX,textY,panel.title,titleSize,
+      {fontFamily:HEAD,fontStyle:'bold',align:'center',wordWrap:{width:textW}});
+    title.setY(textY+title.height/2);
+    textY+=title.height+2;
+    if (panel.body && textY<actionsTop-6) {
+      const body=this.label(textX,textY,panel.body,compact?11:13,
+        {align:'center',wordWrap:{width:textW},lineSpacing:0,maxLines:2});
+      body.setY(textY+body.height/2);
+      textY+=body.height+2;
+    }
+    if (panel.effect) {
+      const label=EFFECT_LABEL[panel.effect];
+      const feedback=this.label(textX,Math.min(actionsTop-9,textY+8),label,14,
+        {fontStyle:'bold',color:'#ffe19a',stroke:'#17352b',strokeThickness:3});
+      if (animateEffect && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.tweens.add({targets:feedback,scale:{from:.72,to:1},alpha:{from:.55,to:1},duration:380,ease:'Back.Out'});
+      }
+    }
+    choices.forEach((choice,index)=>{
+      const face=this.control(x,actionsTop+rowH/2+index*(rowH+gap),panelW-pad*2,rowH,choice,compact?12:14,
+        choice===this.selectedChoice());
+      this.visibleChoices.push(face);
+    });
+    this.columns=1;
+  }
+
+  private popIllustration(illustration:Phaser.GameObjects.Image,scale:number) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.tweens.add({targets:illustration,scaleX:{from:scale*.82,to:scale},scaleY:{from:scale*.82,to:scale},
+      alpha:{from:.65,to:1},duration:360,ease:'Back.Out'});
   }
 
   private page(direction: number) {
@@ -304,7 +463,7 @@ export class GardenHudScene extends Phaser.Scene {
       this.visibleChoices.push(this.control(right,start+row*(rowHeight+rowGap)+rowHeight/2,buttonW,rowHeight,
         choice,size,choice===this.selectedChoice()));
     }
-    this.control(x+w-27,y+24,40,39,{id:'close',label:'×',action:()=>this.close()},24);
+    this.control(x+w-27,y+24,40,39,{id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},24);
   }
 
   private drawMapHud(width:number,height:number,compact:boolean) {
@@ -325,13 +484,13 @@ export class GardenHudScene extends Phaser.Scene {
     const portrait=width<640;
     const areaY=portrait ? 83 : top;
     const maxTitleWidth=portrait?width-26:width-2*(identityW+40);
-    if (portrait || maxTitleWidth>230) this.label(width/2,areaY,area,compact?18:24,
+    if (!this.tending && (portrait || maxTitleWidth>230)) this.label(width/2,areaY,area,compact?18:24,
       {fontFamily:HEAD,fontStyle:'bold',align:'center',stroke:'#132c23',strokeThickness:5,wordWrap:{width:maxTitleWidth}});
     const y=height-(compact?31:43);
     const side=compact?95:155;
     this.control(padding+side/2,y,side,buttonH,{id:'nearby',label:'Nearby',action:()=>this.play.nearby()},small);
     this.control(width-padding-side/2,y,side,buttonH,{id:'weekly',label:'Study',action:()=>this.play.weekly()},small);
-    if (action) {
+    if (action && !this.tending) {
       const available=width-2*(padding+side+10);
       if (available>=72) this.control(width/2,y,Math.min(available,280),buttonH,{...action,tone:'accent'},small,true);
       else this.control(width/2,y-buttonH-4,Math.min(width-32,230),buttonH,{...action,tone:'accent'},small,true);

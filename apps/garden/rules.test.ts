@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden,
-  effectivePlantFor, isGardenComplete, loadGarden, recordQuestionVisited, setEnabledCategories,
+  effectivePlantFor, isGardenComplete, loadGarden, setEnabledCategories,
   type GardenQuestion,
 } from './rules';
 
@@ -10,7 +10,7 @@ const qs: GardenQuestion[] = [
   { id: 3, points: 30, region: 'south' }, { id: 4, points: 10, region: 'south' },
 ];
 const fresh = () => createGarden(12345, '2026-12-01', [10, 20, 30], qs);
-const answer = (s: ReturnType<typeof fresh>, id: number, now = 0, correct = true) => applyAnswer(s, qs.find(q => q.id === id)!, correct, now, qs);
+const answer = (s: ReturnType<typeof fresh>, id: number, correct = true) => applyAnswer(s, qs.find(q => q.id === id)!, correct, qs);
 
 describe('JBQ Garden pure rules', () => {
   it('creates reproducible native plant kinds from the garden seed', () => {
@@ -21,40 +21,52 @@ describe('JBQ Garden pure rules', () => {
   it('cultivates, then requires one seedling watering and two separate young-stage waterings', () => {
     const s = fresh();
     expect(answer(s, 1).plant?.state).toBe('seedling');
-    expect(answer(s, 1, 1).action).toBeUndefined(); // one care action per day
+    expect(answer(s, 1).action).toBeUndefined(); // one care action per day
     advanceGardenDay(s, '2026-12-02', qs);
-    expect(answer(s, 1, 2).plant?.state).toBe('young');
+    expect(answer(s, 1).plant?.state).toBe('young');
     advanceGardenDay(s, '2026-12-03', qs);
-    expect(answer(s, 1, 3).plant?.state).toBe('young');
+    expect(answer(s, 1).plant?.state).toBe('young');
     advanceGardenDay(s, '2026-12-04', qs);
-    expect(answer(s, 1, 4).plant?.state).toBe('mature');
+    expect(answer(s, 1).plant?.state).toBe('mature');
   });
 
-  it('awards a matching seed after two separate-day care actions on a mature plant', () => {
+  it('ripens seeds after two separate mature waterings and awards them only on a correct harvest', () => {
     const s = fresh();
-    answer(s, 1);
-    for (let day = 1; day <= 3; day++) { advanceGardenDay(s, `2026-12-0${day + 1}`, qs); answer(s, 1, day); }
-    expect(answer(s, 1, 4).seedAwarded).toBeUndefined(); // same day is ineligible
-    advanceGardenDay(s, '2026-12-05', qs);
-    answer(s, 1, 5); // first mature-stage watering
-    advanceGardenDay(s, '2026-12-06', qs);
-    const award = answer(s, 1, 6);
-    expect(award.seedAwarded).toBe(true);
-    expect(s.seeds).toHaveLength(1);
-    expect(s.seeds[0].kind).toEqual(s.plants[1].kind);
+    s.plants[1].state = 'mature';
+    expect(answer(s, 1).plant?.seedReady).toBeUndefined();
+    advanceGardenDay(s, '2026-12-02', qs);
+    expect(answer(s, 1).plant?.seedReady).toBe(true);
+    expect(s.seeds).toHaveLength(0);
+    expect(actionEligibility(s, qs[0]).actions).toEqual(['harvest']);
+    expect(applyAnswer(s, qs[0], false, qs, { action: 'harvest' }).quoteIndex).toBe(2);
+    expect(s.seeds).toHaveLength(0);
+    expect(s.plants[1].seedReady).toBe(true);
+    answer(s, 2);
+    answer(s, 3);
+    answer(s, 4);
+    expect(applyAnswer(s, qs[0], true, qs, { action: 'harvest' }).action).toBe('harvest');
+    expect(s.seeds).toEqual([{ points: 10, kind: s.plants[1].kind, count: 1 }]);
+    expect(s.plants[1].seedReady).toBeUndefined();
+    expect(s.progress[1].quoteIndex).toBe(3);
   });
 
-  it('requires either 30 seconds or three distinct other questions after a wrong answer', () => {
-    const s = fresh(); answer(s, 1, 100, false);
-    expect(actionEligibility(s, qs[0], 101).reason).toBe('cooldown');
-    recordQuestionVisited(s, 2, 102); recordQuestionVisited(s, 2, 103); // duplicates count once
-    recordQuestionVisited(s, 3, 104);
-    expect(actionEligibility(s, qs[0], 105).eligible).toBe(false);
-    recordQuestionVisited(s, 4, 106);
-    expect(actionEligibility(s, qs[0], 107).eligible).toBe(true);
-    answer(s, 1, 200, false);
-    expect(actionEligibility(s, qs[0], 30_199).eligible).toBe(false);
-    expect(actionEligibility(s, qs[0], 30_200).eligible).toBe(true);
+  it('requires attempted answers to three distinct other questions after a wrong answer', () => {
+    const s = fresh();
+    answer(s, 1, false);
+    expect(actionEligibility(s, qs[0]).reason).toBe('cooldown');
+    expect(actionEligibility(s, qs[1]).eligible).toBe(true);
+    expect(s.progress[1].retryAttempts).toEqual([]);
+    answer(s, 2, true);
+    advanceGardenDay(s, '2026-12-02', qs);
+    answer(s, 2, true);
+    answer(s, 3, false);
+    expect(s.progress[1].retryAttempts).toEqual([2, 3]);
+    expect(actionEligibility(s, qs[0]).eligible).toBe(false);
+    answer(s, 4, true);
+    expect(actionEligibility(s, qs[0]).eligible).toBe(true);
+    expect(s.progress[1].quoteIndex).toBe(0);
+    expect(s.progress[3].quoteIndex).toBe(0);
+    expect(answer(s, 1).quoteIndex).toBe(1);
   });
 
   it('restores the prior plant stage and disabled questions are effectively mature', () => {
@@ -72,7 +84,8 @@ describe('JBQ Garden pure rules', () => {
     const s = fresh();
     const packet = { points: 10 as const, kind: { variety: 'rose', color: 0xff0000 }, count: 1 };
     s.seeds.push(packet); s.plants[1].state = 'mature';
-    const result = applyAnswer(s, qs[0], true, 0, qs, { action: 'replant', seed: packet.kind });
+    expect(applyAnswer(s, qs[1], true, qs, { action: 'replant', seed: packet.kind }).action).toBeUndefined();
+    const result = applyAnswer(s, qs[0], true, qs, { action: 'replant', seed: packet.kind });
     expect(result.action).toBe('replant');
     expect(result.plant?.state).toBe('seedling');
     expect(result.plant?.kind).toEqual(packet.kind);
@@ -109,9 +122,12 @@ describe('JBQ Garden pure rules', () => {
   it('applies an adjustable wilt cap each day and accumulates untended plants', () => {
     const s=fresh();
     for (const q of qs) s.plants[q.id].state='mature';
+    s.plants[1].lastCareDay = -3;
+    s.plants[2].lastCareDay = -2;
+    s.plants[3].lastCareDay = -1;
     const tuning={wiltAfterDays:1,wiltChance:1,wiltChanceFloor:0,wiltPlantsPerHalving:100,maxWiltsPerDay:1};
     const summary=advanceGardenDay(s,'2026-12-04',qs,3,tuning);
-    expect(summary.wilted).toHaveLength(3);
+    expect(summary.wilted).toEqual([1, 2, 3]);
     expect(Object.values(s.plants).filter(p=>p.state==='wilting')).toHaveLength(3);
     expect(advanceGardenDay(s,'2026-12-05',qs,1,{...tuning,maxWiltsPerDay:0}).wilted).toEqual([]);
   });

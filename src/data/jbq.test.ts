@@ -34,14 +34,13 @@ describe('jbq.json', () => {
   });
 
   it('assigns every question a known stable subject region', () => {
-    const tenPointRegions = new Set(data.filter((row) => row.points === 10).map((row) => row.region));
-    expect(Object.keys(JBQ_GARDEN_TOPICS).sort()).toEqual([...tenPointRegions].sort());
+    const knownRegions = new Set(Object.keys(JBQ_GARDEN_TOPICS));
+    expect(knownRegions.size).toBe(30);
+    expect(new Set(data.map((row) => row.region))).toEqual(knownRegions);
     for (const row of data) {
       expect(Object.hasOwn(JBQ_GARDEN_TOPICS, row.region), `Q${row.id} region ${row.region}`).toBe(true);
       expect(row.region).toBe(jbqGardenRegion(row.id));
-      expect(tenPointRegions.has(row.region), `Q${row.id} has a 10-point region`).toBe(true);
     }
-    expect(tenPointRegions.size).toBe(14);
   });
 
   it('precomputes coherent sections only for longer quote answers', () => {

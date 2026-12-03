@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GARDEN } from '../../src/config/gardenConfig';
 import { createGarden, type GardenState } from './rules';
 import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, writeGarden } from './storage';
 import rawQuestions from '../../src/data/jbq.json';
@@ -59,11 +60,26 @@ describe('Garden profile storage', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the edition marker on saves made in Phaser', () => {
+  it('keeps the Phaser edition, regional layout and custom walkway closures', () => {
     setup();
     const state = changedGarden();
     state.edition = 'phaser';
+    state.worldLayout = 'regional';
+    state.closedPaths = ['0,0|1,0'];
     expect(writeGarden('p1',state)).toBe(true);
+    expect(readGarden('p1')).toEqual(state);
+  });
+
+  it('round-trips seed readiness and distinct attempts in the compact save', () => {
+    setup();
+    const state = changedGarden();
+    const plant = state.plants[1];
+    plant.state = 'wilting';
+    plant.wiltedFrom = 'mature';
+    plant.matureCareCount = GARDEN.matureWateringsForSeed;
+    plant.seedReady = true;
+    state.progress[1] = { retryAttempts: [2, 3], quoteIndex: 4 };
+    expect(writeGarden('p1', state)).toBe(true);
     expect(readGarden('p1')).toEqual(state);
   });
 
