@@ -128,7 +128,7 @@ def output_dir(job):
 def render(job, index):
     dest = output_dir(job)
     dest.mkdir(parents=True, exist_ok=True)
-    if len(list(dest.glob("v*.png"))) == BATCH_SIZE:
+    if all((dest / f"v{variant}.png").is_file() for variant in range(1, BATCH_SIZE + 1)):
         return {**job, "seed": 92000 + index * 100, "count": BATCH_SIZE, "skipped": True}
     seed = 92000 + index * 100
     graph = {

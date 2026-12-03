@@ -35,3 +35,18 @@ The alpha and silhouette audit is in `theme-render-young/audit.html`. Use
 `render_young_catalog.py --gallery-only` to regenerate both pages from the
 manifest. To resolve a downloaded selection into a manifest for the next art
 job, run `select_theme_art.py --young-picks PATH_TO_YOUNG_PICKS_JSON`.
+
+## Expanded mature candidates
+
+Run `python tools/garden/sprite-lab/expand_mature_catalog.py` to add variants
+5 through 8 to each mature group. It reads the existing captions and seeds from
+`theme-render/manifest.json`. For a group with base seed 92000, the four new
+variants use seeds 92004 through 92007. The original four PNGs are reused. The command
+validates and skips expansion files already on disk.
+
+The expanded index records all eight candidates per group. After reviewing
+them, place the ranked picks in `theme-render/terra-picks.json` using the same
+axis/species keys as the Young picks. Rebuild the picker with
+`render_young_catalog.py --gallery-only`. Each section shows Young above Mature. Download Picks saves both stages.
+Import Picks restores the rows from a saved file. To resolve a complete set of Mature picks into a
+selection manifest, run `select_theme_art.py --mature-picks PATH_TO_MATURE_PICKS_JSON`.

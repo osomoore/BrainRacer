@@ -1,4 +1,4 @@
-"""Write offline progress and review pages for young garden sprites."""
+"""Write the offline Garden sprite picker and Young render progress page."""
 import html
 import json
 import os
@@ -22,13 +22,62 @@ def _atomic(path: Path, content: str) -> None:
             os.unlink(tmp)
 
 
-def _img(src, width):
-    return '<img src="{}" width="{}" height="{}" alt="" loading="lazy">'.format(html.escape(src, quote=True), width, width)
+def _img(src, width, css_class=""):
+    class_attr = ' class="{}"'.format(html.escape(css_class, quote=True)) if css_class else ""
+    return '<img src="{}" width="{}" height="{}"{} alt="" loading="lazy">'.format(html.escape(src, quote=True), width, width, class_attr)
 
 
 def _hex(src, size, soil):
     art_size = {38: 30, 103: 82}[size]
     return '<span class="hex" style="--soil:{};--hex-width:{}px;--hex-height:{}px">{}</span>'.format(soil, size, round(size * 2 / 3), _img(src, art_size))
+
+
+def _picker_row(stage, key, group, candidates, prefix, ranks, defaults=None):
+    """Render one ranked, independently selectable row of candidates."""
+    soil = SOIL.get(group["axis"], "#8a5a34")
+    defaults = ranks if defaults is None else defaults
+    display_order = ranks or defaults
+    rank = {variant: index for index, variant in enumerate(display_order, 1)}
+    terra_rank = {variant: index for index, variant in enumerate(ranks, 1)}
+    ranked = sorted(candidates, key=lambda candidate: rank.get(candidate["variant"], len(rank) + 1))
+    choices = []
+    for candidate in ranked:
+        variant = candidate["variant"]
+        rank_label = " (Terra {})".format(terra_rank[variant]) if variant in terra_rank else ""
+        image = prefix + candidate["file"]
+        choices.append('<label class="choice"><input type="checkbox" data-stage="{}" data-group="{}" value="{}"{}><span>v{}{}</span><div class="panel">{}</div><div class="tiles">{} {}</div><small>{:.3f} - seed {}</small></label>'.format(
+            stage, html.escape(key, quote=True), variant, " checked" if variant in defaults else "", variant, rank_label,
+            _img(image, 64, "primary-preview"), _hex(image, 38, soil), _hex(image, 103, soil), candidate["occupancy"], candidate["seed"],
+        ))
+    return '<div class="options-row"><b class="row-label">{}</b><div class="choices">{}</div></div>'.format(stage.title(), "".join(choices))
+
+
+def _mature_picker(out, young_groups):
+    mature_root = out.parent / "theme-render"
+    index = mature_root / "expanded-manifest.json"
+    if not index.is_file():
+        return [], {}
+
+    records = json.loads(index.read_text(encoding="utf-8"))["groups"]
+    source = {f"{group['axis']}/{group['species']}": group for group in records}
+    young_keys = {f"{group['axis']}/{group['species']}" for group in young_groups}
+    if source.keys() != young_keys or len(records) != len(source):
+        return [], {}
+
+    rank_path = mature_root / "terra-picks.json"
+    mature_ranks = json.loads(rank_path.read_text(encoding="utf-8")) if rank_path.is_file() else {}
+    groups = []
+    for young in young_groups:
+        key = f"{young['axis']}/{young['species']}"
+        record = source[key]
+        candidates = record["candidates"]
+        if len(candidates) != 8 or {candidate["variant"] for candidate in candidates} != set(range(1, 9)):
+            raise ValueError(f"Expected variants 1-8 for mature {key}")
+        ranks = mature_ranks.get(key, [])
+        if ranks and (len(ranks) != 4 or len(set(ranks)) != 4 or not set(ranks) <= set(range(1, 9))):
+            raise ValueError(f"Invalid Terra ranks for mature {key}")
+        groups.append({"axis": record["axis"], "species": record["species"], "candidates": candidates, "defaults": ranks or [1, 2, 3, 4]})
+    return groups, mature_ranks
 
 
 def write_gallery(out, groups, failures, elapsed, final=False):
@@ -40,19 +89,20 @@ def write_gallery(out, groups, failures, elapsed, final=False):
     out = Path(out)
     review_path = out / "terra-picks.json"
     terra_picks = json.loads(review_path.read_text(encoding="utf-8")) if final and review_path.is_file() else {}
+    mature_groups, mature_terra = _mature_picker(out, groups) if final else ([], {})
+    mature_by_key = {group["axis"] + "/" + group["species"]: group for group in mature_groups}
     cards = []
     for group in groups if final else []:
-        group_key = group["axis"] + "/" + group["species"]
-        recommended = terra_picks.get(group_key, [])
-        rank = {variant: index for index, variant in enumerate(recommended)}
-        candidates = sorted(group["candidates"], key=lambda candidate: rank.get(candidate["variant"], len(rank)))
-        soil = SOIL.get(group["axis"], "#8a5a34")
-        cards.append('<article data-group="{}"><h2>{} · {}</h2><div class="mature"><div class="panel">{}</div><div class="tiles">{} {}</div><b>Shipped mature</b></div><div class="choices">{}</div></article>'.format(
-            html.escape(group_key, quote=True), html.escape(group["axis"]), html.escape(group["species"]), _img(group["mature"], 128), _hex(group["mature"], 38, soil), _hex(group["mature"], 103, soil),
-            "".join('<label class="choice"><input type="checkbox" data-group="{}" value="{}"{}><span>v{}{}</span><div class="panel">{}</div><div class="tiles">{} {}</div><small>{:.3f} · seed {}</small></label>'.format(
-                html.escape(group_key, quote=True), c["variant"], " checked" if c["variant"] in rank else "",
-                c["variant"], f" ? Terra {rank[c['variant']] + 1}" if c["variant"] in rank else "", _img(c["file"], 128), _hex(c["file"], 38, soil), _hex(c["file"], 103, soil), c["occupancy"], c["seed"]
-            ) for c in candidates)))
+        key = group["axis"] + "/" + group["species"]
+        young_rank = terra_picks.get(key, [])
+        rows = [_picker_row("young", key, group, group["candidates"], "", young_rank)]
+        mature = mature_by_key.get(key)
+        if mature:
+            rows.append(_picker_row("mature", key, mature, mature["candidates"], "../theme-render/", mature_terra.get(key, []), mature["defaults"]))
+        cards.append('<section class="plant-group" data-axis="{}" data-species="{}"><h2>{} {}</h2><div class="group-scroll"><div class="group-rows">{}</div></div></section>'.format(
+            html.escape(group["axis"], quote=True), html.escape(group["species"], quote=True),
+            html.escape(group["axis"].title()), html.escape(group["species"].replace("-", " ").title()), "".join(rows),
+        ))
     fail_html = "".join("<li>{}</li>".format(html.escape(str(x))) for x in failures)
     progress_cards = []
     for group in reversed(groups):
@@ -81,58 +131,162 @@ const elapsed=__ELAPSED__,completed=__COMPLETED__,failures=__FAILURES__;const ra
     ]
     payload = json.dumps(picker_groups, ensure_ascii=False).replace("</", "<\\/")
     defaults = json.dumps(terra_picks, ensure_ascii=False).replace("</", "<\\/")
-    picker_script = '''const groups=__DATA__,defaults=__DEFAULTS__;const key='garden-young-picks-v2';
-let saved={};
-try{
-  const current=localStorage.getItem(key);
-  const previous=JSON.parse(localStorage.getItem('garden-young-picks-v1')||'{}');
-  saved=current===null?Object.fromEntries(Object.entries(previous).filter(([,picks])=>picks.length)):JSON.parse(current);
-}catch{}
-function groupKey(g){return g.axis+'/'+g.species}
-function inputs(k,checked){return document.querySelectorAll('input[data-group="'+k+'"]'+(checked?':checked':''))}
-function picksFor(k){return saved[k] ?? defaults[k] ?? []}
-function apply(){groups.forEach(g=>inputs(groupKey(g),false).forEach(x=>x.checked=picksFor(groupKey(g)).includes(+x.value)))}
-function save(){try{localStorage.setItem(key,JSON.stringify(saved))}catch{}update()}
-function update(){let ready=0;groups.forEach(g=>{if(picksFor(groupKey(g)).length===4)ready++});document.getElementById('status').textContent=ready+'/'+groups.length+' complete'}
+    mature_defaults = {group["axis"] + "/" + group["species"]: group["defaults"] for group in mature_groups}
+    mature_ranked_json = json.dumps(list(mature_terra), ensure_ascii=False).replace("</", "<\\/")
+    mature_data = json.dumps(mature_groups, ensure_ascii=False).replace("</", "<\\/")
+    mature_defaults_json = json.dumps(mature_defaults, ensure_ascii=False).replace("</", "<\\/")
+    picker_script = '''const young=__DATA__,youngDefaults=__DEFAULTS__,mature=__MATURE__,matureDefaults=__MATURE_DEFAULTS__,matureRanked=__MATURE_RANKED__;
+const stages={
+  young:{groups:young,defaults:youngDefaults,key:'garden-young-picks-v2'},
+  mature:{groups:mature,defaults:matureDefaults,key:'garden-mature-picks-v1'}
+};
+const saved={young:load(stages.young),mature:load(stages.mature)};
+function load(config){
+  try{
+    const current=localStorage.getItem(config.key);
+    if(current!==null)return JSON.parse(current);
+    if(config===stages.young){
+      const previous=JSON.parse(localStorage.getItem('garden-young-picks-v1')||'{}');
+      return Object.fromEntries(Object.entries(previous).filter(([,picks])=>picks.length));
+    }
+  }catch{}
+  return {};
+}
+function groupKey(group){return group.axis+'/'+group.species}
+function candidates(stage,key){return document.querySelectorAll('input[data-stage="'+stage+'"][data-group="'+key+'"]')}
+function picksFor(stage,key){return saved[stage][key] ?? stages[stage].defaults[key] ?? []}
+function applyStage(stage){
+  for(const group of stages[stage].groups){
+    const key=groupKey(group),selected=picksFor(stage,key);
+    candidates(stage,key).forEach(input=>input.checked=selected.includes(+input.value));
+  }
+}
+function updateStatus(stage){
+  let ready=0;
+  for(const group of stages[stage].groups)if(picksFor(stage,groupKey(group)).length===4)ready++;
+  document.getElementById('status-'+stage).textContent=ready+'/'+stages[stage].groups.length+' complete';
+}
+function saveStage(stage){
+  try{localStorage.setItem(stages[stage].key,JSON.stringify(saved[stage]))}catch{}
+  updateStatus(stage);
+}
+function stageBackup(stage){
+  return stages[stage].groups.map(group=>{
+    const selected=picksFor(stage,groupKey(group));
+    return {axis:group.axis,species:group.species,candidates:selected.map(variant=>group.candidates.find(candidate=>candidate.variant===variant))};
+  });
+}
+function downloadBackup(){
+  const stagesToSave={young:stageBackup('young')};
+  if(stages.mature.groups.length)stagesToSave.mature=stageBackup('mature');
+  const blob=new Blob([JSON.stringify({schema:'garden-plant-picks/v1',stages:stagesToSave},null,2)],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download='garden-plant-picks.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  setMessage('Downloaded picks backup.');
+}
+function validateStage(stage,items){
+  if(!Array.isArray(items))throw new Error('The '+stage+' picks must be a list.');
+  const catalog=new Map(stages[stage].groups.map(group=>[groupKey(group),group]));
+  if(items.length!==catalog.size)throw new Error('The '+stage+' backup does not match this catalog.');
+  const result={};
+  for(const item of items){
+    if(!item||typeof item.axis!=='string'||typeof item.species!=='string'||!Array.isArray(item.candidates))throw new Error('A '+stage+' group is malformed.');
+    const key=item.axis+'/'+item.species,group=catalog.get(key);
+    if(!group||Object.hasOwn(result,key)||item.candidates.length>4)throw new Error('Unknown or repeated '+stage+' group: '+key+'.');
+    const validCandidates=new Map(group.candidates.map(candidate=>[candidate.variant,candidate]));
+    const seen=new Set();
+    for(const candidate of item.candidates){
+      if(!candidate||!Number.isInteger(candidate.variant)||seen.has(candidate.variant))throw new Error('Repeated or invalid variant in '+key+'.');
+      const known=validCandidates.get(candidate.variant);
+      if(!known||candidate.file!==known.file)throw new Error('Variant path does not match the catalog in '+key+'.');
+      seen.add(candidate.variant);
+    }
+    result[key]=item.candidates.map(candidate=>candidate.variant);
+  }
+  if(Object.keys(result).length!==catalog.size)throw new Error('The '+stage+' backup is missing groups.');
+  return result;
+}
+async function importBackup(file){
+  try{
+    const data=JSON.parse(await file.text());
+    let incoming;
+    if(data?.schema==='garden-plant-picks/v1'&&data.stages&&typeof data.stages==='object'){
+      const keys=Object.keys(data.stages);
+      if(!keys.length||keys.some(key=>!['young','mature'].includes(key)))throw new Error('The combined backup has invalid stages.');
+      incoming={};
+      for(const stage of keys){
+        if(stage==='mature'&&!stages.mature.groups.length)throw new Error('This picker has no Mature catalog.');
+        incoming[stage]=validateStage(stage,data.stages[stage]);
+      }
+    }else if(data?.schema==='garden-young-picks/v1'||data?.schema==='garden-mature-picks/v1'){
+      const stage=data.schema==='garden-young-picks/v1'?'young':'mature';
+      if(stage==='mature'&&!stages.mature.groups.length)throw new Error('This picker has no Mature catalog.');
+      incoming={[stage]:validateStage(stage,data.picks)};
+    }else throw new Error('Unsupported picks file.');
+    for(const [stage,stagePicks] of Object.entries(incoming)){
+      saved[stage]=stagePicks;
+      saveStage(stage);
+      applyStage(stage);
+    }
+    setMessage('Imported '+Object.keys(incoming).join(' and ')+' picks.');
+  }catch(error){
+    setMessage('Import failed: '+error.message,true);
+  }
+}
+function setMessage(message,isError=false){
+  const status=document.getElementById('pickerMessage');
+  status.textContent=message;
+  status.dataset.error=isError?'true':'false';
+}
+function resetStage(stage){
+  if(!confirm('Reset '+stage+' picks in this browser?'))return;
+  saved[stage]={};
+  applyStage(stage);
+  saveStage(stage);
+  setMessage(stage[0].toUpperCase()+stage.slice(1)+' picks reset.');
+}
+function filterGroups(){
+  const axis=document.getElementById('themeFilter').value;
+  const species=document.getElementById('speciesFilter').value.toLowerCase();
+  for(const section of document.querySelectorAll('.plant-group'))
+    section.hidden=!!((axis&&section.dataset.axis!==axis)||(species&&!section.dataset.species.toLowerCase().includes(species)));
+}
 document.addEventListener('change',event=>{
   const input=event.target;
   if(!input.matches('input[type=checkbox]'))return;
-  const group=input.dataset.group;
-  const checked=Array.from(inputs(group,true),choice=>+choice.value);
+  const stage=input.dataset.stage,key=input.dataset.group;
+  const checked=Array.from(candidates(stage,key)).filter(choice=>choice.checked).map(choice=>+choice.value);
   if(checked.length>4){input.checked=false;return}
-  saved[group]=checked;
-  save();
-})
-document.getElementById('download').onclick=()=>{
-  const picks=[];
-  for(const g of groups){
-    const k=groupKey(g), chosen=picksFor(k);
-    if(chosen.length!==4){
-      document.getElementById('themeFilter').value='';
-      document.getElementById('speciesFilter').value='';
-      filter();
-      document.querySelector('article[data-group="'+k+'"]').scrollIntoView();
-      alert('Choose four candidates for '+k+'.');
-      return
-    }
-    const candidates=chosen.map(variant=>g.candidates.find(candidate=>candidate.variant===variant));
-    picks.push({axis:g.axis,species:g.species,candidates});
-  }
-  const blob=new Blob([JSON.stringify({schema:'garden-young-picks/v1',picks},null,2)],{type:'application/json'});
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(blob);
-  link.download='young-picks.json';
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  saved[stage][key]=checked;
+  saveStage(stage);
+});
+document.getElementById('downloadPicks').onclick=downloadBackup;
+document.getElementById('importPicks').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=event=>{
+  const file=event.target.files[0];
+  if(file)importBackup(file);
+  event.target.value='';
 };
-const reset=document.getElementById('clear');
-if(Object.keys(defaults).length)reset.textContent='Reset to Terra?s picks';
-reset.onclick=()=>{
-  if(!confirm('Reset picks in this browser?'))return;
-  saved={};
-  apply();
-  save();
-};
+document.getElementById('clearYoung').onclick=()=>resetStage('young');
+document.getElementById('clearYoung').textContent=Object.keys(youngDefaults).length?"Reset Young to Terra's picks":'Clear Young picks';
+if(stages.mature.groups.length){
+  document.getElementById('clearMature').onclick=()=>resetStage('mature');
+  document.getElementById('clearMature').textContent=matureRanked.length?"Reset Mature to Terra's picks":'Clear Mature picks';
+}
+const zoom=document.getElementById('previewZoom');
+function applyZoom(){
+  const value=Number(zoom.value);
+  document.documentElement.style.setProperty('--preview-zoom',value/100);
+  zoom.setAttribute('aria-valuetext',value===0?'Native 100%':value===100?'Fit width':value+'% toward fit width');
+}
+try{zoom.value=localStorage.getItem('garden-sprite-preview-zoom')||'100'}catch{zoom.value='100'}
+zoom.addEventListener('input',()=>{
+  try{localStorage.setItem('garden-sprite-preview-zoom',zoom.value)}catch{}
+  applyZoom();
+});
 const modeButton=document.getElementById('displayMode');
 function updateMode(){modeButton.textContent=document.documentElement.dataset.mode==='light'?'Switch to dim mode':'Switch to light mode'}
 modeButton.onclick=()=>{
@@ -142,11 +296,18 @@ modeButton.onclick=()=>{
   updateMode();
 };
 updateMode();
-const themes=Array.from(new Set(groups.map(g=>g.axis))).sort();themes.forEach(t=>document.getElementById('themeFilter').add(new Option(t,t)));
-function filter(){const t=document.getElementById('themeFilter').value,s=document.getElementById('speciesFilter').value.toLowerCase();document.querySelectorAll('article[data-group]').forEach(el=>{const g=groups.find(x=>groupKey(x)===el.dataset.group);el.hidden=!!((t&&g.axis!==t)||(s&&!g.species.toLowerCase().includes(s)))})}
-document.getElementById('themeFilter').onchange=filter;document.getElementById('speciesFilter').oninput=filter;apply();update();'''
-    picker_script = picker_script.replace("__DATA__", payload).replace("__DEFAULTS__", defaults)
-    final_html = '''<!doctype html><html lang="en" data-mode="dim"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Young sprite picker</title>
+const themes=Array.from(new Set([...young,...mature].map(group=>group.axis))).sort();
+for(const theme of themes)document.getElementById('themeFilter').add(new Option(theme,theme));
+document.getElementById('themeFilter').onchange=filterGroups;
+document.getElementById('speciesFilter').oninput=filterGroups;
+applyStage('young');
+applyStage('mature');
+updateStatus('young');
+if(stages.mature.groups.length)updateStatus('mature');
+applyZoom();
+'''
+    picker_script = picker_script.replace("__DATA__", payload).replace("__DEFAULTS__", defaults).replace("__MATURE__", mature_data).replace("__MATURE_DEFAULTS__", mature_defaults_json).replace("__MATURE_RANKED__", mature_ranked_json)
+    final_html = '''<!doctype html><html lang="en" data-mode="dim"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Garden plant picker</title>
 <script>try{if(localStorage.getItem('garden-young-display-mode')==='light')document.documentElement.dataset.mode='light'}catch{}</script>
 <style>
 html{
@@ -174,9 +335,6 @@ html[data-mode="light"]{
   --accent:#20854b;
   --edge:#aebcaf;
 }
-body{font:15px system-ui;background:var(--page);color:var(--text);margin:18px}header{position:sticky;top:0;background:var(--header);padding:12px;z-index:3;border-bottom:1px solid var(--edge)}button{font:inherit;padding:8px 14px;margin-right:8px;cursor:pointer;background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:5px}a{color:var(--link)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#status{font-weight:bold}article{background:var(--panel);padding:14px;margin:14px 0;border-radius:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}h2{width:150px}img{object-fit:contain;border:0;image-rendering:pixelated}.mature,.choice{display:flex;flex-direction:column;align-items:center;gap:5px}.choices{display:flex;gap:8px;flex-wrap:wrap}.choice{border:2px solid transparent;padding:5px;cursor:pointer}.choice:has(input:checked){border-color:var(--accent);background:var(--selected)}.choice input{accent-color:var(--accent)}.tiles{display:flex;gap:2px;align-items:flex-end;height:116px;padding-bottom:12px}.choice{min-width:146px}.mature{margin-right:12px}article[hidden]{display:none}article{scroll-margin-top:140px}.hex{position:relative;display:inline-flex;width:var(--hex-width);height:var(--hex-width);justify-content:center;align-items:flex-end}.hex::before{content:"";position:absolute;bottom:0;width:100%;height:var(--hex-height);background:var(--soil);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex img{position:relative;bottom:calc(var(--hex-height) / 2 - 3px)}.panel img{background:transparent}small{color:var(--muted)}
-</style></head><body><header><a href="audit.html">Open art audit</a> · <button id="displayMode" type="button">Switch to light mode</button><button id="download">Download picks</button><button id="clear">Clear picks</button><span id="status"></span><p>__PICKER_HELP__</p><label>Theme <select id="themeFilter"><option value="">All</option></select></label> <label>Species <input id="speciesFilter" placeholder="filter species"></label></header><main>__CARDS__</main><script>__SCRIPT__</script></body></html>'''.replace("__CARDS__", "".join(cards)).replace("__SCRIPT__", picker_script).replace(
-        "__PICKER_HELP__",
-        "Terra?s four picks are on the left. Uncheck a pick to try another." if terra_picks else "Pick four young plants per group.",
-    )
+body{font:15px system-ui;background:var(--page);color:var(--text);margin:18px}header{position:sticky;top:0;background:var(--header);padding:12px;z-index:3;border-bottom:1px solid var(--edge)}button{font:inherit;padding:8px 14px;margin:4px;cursor:pointer;background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:5px}a{color:var(--link)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.stage-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.status{font-weight:bold;margin-right:12px}.zoom-control{display:inline-flex;align-items:center;gap:8px}.zoom-control input{width:180px}.plant-group{display:block;background:var(--panel);padding:12px;margin:14px 0;border-radius:12px}.plant-group h2{margin:2px 0 10px;font-size:20px}.group-scroll{width:100%;overflow-x:auto}.group-rows{width:100%;min-width:1340px}.options-row{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:stretch;border-top:1px solid var(--edge);padding:8px 0}.row-label{display:flex;align-items:center;padding-left:6px}.choices{min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.choice{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 2px;border:2px solid transparent;cursor:pointer;text-align:center;overflow:hidden}.choice:has(input:checked){border-color:var(--accent);background:var(--selected)}.choice input{accent-color:var(--accent)}.panel{width:100%;display:flex;justify-content:center;align-items:center;min-height:68px}.primary-preview{display:block;width:calc(64px + (100% - 64px) * var(--preview-zoom, 1));max-width:100%;height:auto;object-fit:contain;image-rendering:pixelated}.tiles{display:flex;gap:2px;align-items:flex-end;height:116px;padding-bottom:12px}.hex{position:relative;display:inline-flex;width:var(--hex-width);height:var(--hex-width);justify-content:center;align-items:flex-end}.hex::before{content:"";position:absolute;bottom:0;width:100%;height:var(--hex-height);background:var(--soil);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex img{position:relative;bottom:calc(var(--hex-height) / 2 - 3px)}img{object-fit:contain;border:0;image-rendering:pixelated}small{color:var(--muted)}[hidden]{display:none!important}
+</style></head><body><header><div class="toolbar"><a href="audit.html">Young art audit</a><button id="displayMode" type="button">Switch to light mode</button><button id="downloadPicks" type="button">Download picks</button><button id="importPicks" type="button">Import picks</button><input id="importFile" type="file" accept="application/json,.json" hidden><label class="zoom-control">Preview size <span>Native 100% (64 px)</span><input id="previewZoom" type="range" min="0" max="100" value="100" aria-label="Primary preview size"><span>Fit width</span></label></div><div class="stage-tools"><button id="clearYoung" type="button">Clear Young picks</button><span class="status" id="status-young"></span>__MATURE_CONTROLS__<span id="pickerMessage" role="status" aria-live="polite"></span></div><div class="filters"><label>Theme <select id="themeFilter"><option value="">All</option></select></label> <label>Species <input id="speciesFilter" placeholder="filter species"></label></div></header><main>__CARDS__</main><script>__SCRIPT__</script></body></html>'''.replace("__CARDS__", "".join(cards)).replace("__SCRIPT__", picker_script).replace("__MATURE_CONTROLS__", '<button id="clearMature" type="button">Clear Mature picks</button><span class="status" id="status-mature"></span>' if mature_groups else "")
     _atomic(out / "index.html", final_html)
