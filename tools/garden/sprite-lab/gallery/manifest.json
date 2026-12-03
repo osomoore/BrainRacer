@@ -1,0 +1,281 @@
+[
+  {
+    "name": "Lilac",
+    "slug": "lilac",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91000,
+    "caption": "A mature Lilac, shown alone and whole. It is a tall shrub with several broad cone-shaped flower clusters. It has purple and lavender blossoms with green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.2
+  },
+  {
+    "name": "Forsythia",
+    "slug": "forsythia",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91100,
+    "caption": "A mature Forsythia, shown alone and whole. It is a tall spreading shrub with long arching stems. It has many tiny bright yellow blossoms spaced along sparse green stems. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Hydrangea",
+    "slug": "hydrangea",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91200,
+    "caption": "A mature Hydrangea, shown alone and whole. It is a medium-height broad shrub. It has huge dense round globes made of many small blue, violet and pink flowers among broad green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 16.1
+  },
+  {
+    "name": "Rose",
+    "slug": "rose",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91300,
+    "caption": "A mature Rose, shown alone and whole. It is a medium-height leafy shrub. It has several layered red and pink rosette blooms among rich green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Spirea",
+    "slug": "spirea",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91400,
+    "caption": "A mature Spirea, shown alone and whole. It is a medium-height cascading shrub with arching branches. It has continuous ribbons of tiny white and pale pink blossoms along the branches. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Butterfly Bush",
+    "slug": "butterfly-bush",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91500,
+    "caption": "A mature Butterfly Bush, shown alone and whole. It is a tall spreading shrub with open branches. It has slender upright purple flower spikes with sparse green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Rhododendron",
+    "slug": "rhododendron",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91600,
+    "caption": "A mature Rhododendron, shown alone and whole. It is a broad rounded shrub with very dense foliage. It has large open pink and magenta trumpet-shaped flowers among dark green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Smokebush",
+    "slug": "smokebush",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91700,
+    "caption": "A mature Smokebush, shown alone and whole. It is a tall broad shrub. It has airy wispy clouds of smoky mauve-purple plumes above rounded green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Buttonbush",
+    "slug": "buttonbush",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91800,
+    "caption": "A mature Buttonbush, shown alone and whole. It is a medium rounded shrub. It has small white spherical flower heads covered in fine projecting spikes among green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Bottlebrush",
+    "slug": "bottlebrush",
+    "group": "Bushes",
+    "count": 4,
+    "seed": 91900,
+    "caption": "A mature Bottlebrush, shown alone and whole. It is a tall irregular shrub with sparse narrow leaves. It has bright red bristly cylindrical flowers clustered along its branches. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Tiger Lily",
+    "slug": "tiger-lily",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92000,
+    "caption": "A mature Tiger Lily, shown alone and whole. It is a tall upright lily. It has large orange recurved petals covered with dark spots and long dangling stamens. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Sunflower",
+    "slug": "sunflower",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92100,
+    "caption": "A mature Sunflower, shown alone and whole. It is a very tall upright flower with a sturdy stem and sparse leaves. It has one giant circular dark brown seed disk surrounded by broad golden yellow radial petals. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Tulip",
+    "slug": "tulip",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92200,
+    "caption": "A mature Tulip, shown alone and whole. It is a medium-height narrow plant with sparse long leaves. It has several upright red tulip cups, smooth and clearly shaped. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Daffodil",
+    "slug": "daffodil",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92300,
+    "caption": "A mature Daffodil, shown alone and whole. It is a medium-height narrow plant with sparse leaves. It has yellow central trumpets surrounded by flat yellow petals. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Iris",
+    "slug": "iris",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92400,
+    "caption": "A mature Iris, shown alone and whole. It is a medium-height spreading plant with upright sword-shaped leaves. It has elaborate purple and blue flowers with upright petals and softly drooping petals. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Bluebells",
+    "slug": "bluebells",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92500,
+    "caption": "A mature Bluebells, shown alone and whole. It is a short rounded plant with dense leaves. It has clusters of small drooping cobalt blue bell-shaped flowers. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Daisy",
+    "slug": "daisy",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92600,
+    "caption": "A mature Daisy, shown alone and whole. It is a medium-height spreading plant with sparse stems and leaves. It has flat white radial petals around bright golden yellow centers. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Morning Glory",
+    "slug": "morning-glory",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92700,
+    "caption": "A mature Morning Glory, shown alone and whole. It is a tall climbing vine with medium heart-shaped leaves. It has broad blue and violet funnel-shaped flowers among the climbing stems. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Bleeding Heart",
+    "slug": "bleeding-heart",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92800,
+    "caption": "A mature Bleeding Heart, shown alone and whole. It is a medium-height arching plant with leafy stems. It has rows of dangling pink heart-shaped flowers along graceful curved stems. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Foxglove",
+    "slug": "foxglove",
+    "group": "Flowers",
+    "count": 4,
+    "seed": 92900,
+    "caption": "A mature Foxglove, shown alone and whole. It is a very tall narrow flower spike with dense leaves at the base and sparse leaves above. It has a vertical column of hanging pink and purple bells with small dark spots inside. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 16.1
+  },
+  {
+    "name": "Maple",
+    "slug": "maple",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93000,
+    "caption": "A mature Maple, shown alone and whole. It is a tall tree with a rounded dense crown. It has many broad, clearly lobed green maple leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Oak",
+    "slug": "oak",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93100,
+    "caption": "A mature Oak, shown alone and whole. It is a tall wide tree with a thick trunk. It has gnarled spreading branches and a dense irregular crown of broad green oak leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Weeping Willow",
+    "slug": "weeping-willow",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93200,
+    "caption": "A mature Weeping Willow, shown alone and whole. It is a tall tree with a graceful broad crown. It has long dense curtains of narrow green foliage hanging from arching branches. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Birch",
+    "slug": "birch",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93300,
+    "caption": "A mature Birch, shown alone and whole. It is a tall slender tree with an airy sparse crown. It has bright white trunks marked with short dark horizontal patches and small green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Spruce",
+    "slug": "spruce",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93400,
+    "caption": "A mature Spruce, shown alone and whole. It is a tall evergreen tree. It has very dense symmetrical triangular tiers of dark green needles. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Pine",
+    "slug": "pine",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93500,
+    "caption": "A mature Pine, shown alone and whole. It is a very tall irregular evergreen. It has horizontal branches with distinct clustered tufts of long green needles. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.0
+  },
+  {
+    "name": "Cherry Blossom",
+    "slug": "cherry-blossom",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93600,
+    "caption": "A mature Cherry Blossom, shown alone and whole. It is a medium-height spreading tree. It has dark branching limbs covered densely in soft pink and pale rose blossoms. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Magnolia",
+    "slug": "magnolia",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93700,
+    "caption": "A mature Magnolia, shown alone and whole. It is a medium-height spreading tree. It has large individual white and pale pink cup-shaped blossoms among glossy green leaves. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Poplar",
+    "slug": "poplar",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93800,
+    "caption": "A mature Poplar, shown alone and whole. It is a very tall narrow column-shaped tree. It has dense upright green foliage hugging the vertical silhouette. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Palm",
+    "slug": "palm",
+    "group": "Trees",
+    "count": 4,
+    "seed": 93900,
+    "caption": "A mature Palm, shown alone and whole. It is a tall narrow tropical tree. It has a bare curved brown trunk topped by sparse radiating green fronds. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.1
+  },
+  {
+    "name": "Baobab",
+    "slug": "baobab",
+    "group": "Trees",
+    "count": 4,
+    "seed": 94000,
+    "caption": "A mature Baobab, shown alone and whole. It is a tall massive tree. It has an enormous cylindrical gray-brown trunk with a flattened crown of sparse green foliage. The plant fills most of the frame, with a clear silhouette, vivid natural colors, dark outlines and crisp hard-edged shading. Transparent background.",
+    "seconds": 14.0
+  }
+]
