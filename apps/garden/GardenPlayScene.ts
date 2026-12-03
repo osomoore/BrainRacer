@@ -11,6 +11,7 @@ import rawQuestions from '../../src/data/jbq.json';
 import { JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPIC_RANGES } from '../../src/data/jbqGardenTopics';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
+import { stepGardenMaturity } from './devMaturity';
 import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
 import { paletteForRegion } from './palette';
 import { MATURE_PLANT_ART } from './plantAssets';
@@ -412,8 +413,30 @@ export class GardenPlayScene extends Phaser.Scene {
       },highlightMonth?'accent':undefined),
       choice('seeds','Seed collection',()=>this.seeds()),
       choice('games','All games',()=>location.assign('./')),
-      choice('back','Garden tools',()=>this.tools()),
     );
+    // --- Dev mode (job D1): testing-only maturity stepper, never shown on the map itself. ---
+    const devModeKey=`jbqGarden.devMode.${this.profile.id}`;
+    const devMode=readShared(devModeKey,false);
+    choices.push(choice('dev-mode',`Dev mode · ${devMode?'On':'Off'}`,()=>{
+      writeShared(devModeKey,!devMode);
+      this.settings(true);
+    },devMode?'accent':undefined));
+    if (devMode) {
+      const stepAll=(direction:'advance'|'decrease')=>{
+        const changed=stepGardenMaturity(this.state,direction);
+        this.save();this.render();
+        this.notice(changed
+          ?`${direction==='advance'?'Advanced':'Decreased'} ${changed} plant${changed===1?'':'s'}.`
+          :`All plants are already ${direction==='advance'?'mature':'wild'}.`);
+        this.settings(true);
+      };
+      choices.push(
+        choice('dev-advance','Advance maturity',()=>stepAll('advance')),
+        choice('dev-decrease','Decrease maturity',()=>stepAll('decrease')),
+      );
+    }
+    // --- end dev mode block ---
+    choices.push(choice('back','Garden tools',()=>this.tools()));
     this.show({id:'settings',title:'Settings',
       body:'Disabled categories turn into maintenance-free plants.',choices},keep);
   }

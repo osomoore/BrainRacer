@@ -18,4 +18,9 @@ export const GARDEN = {
   seedColors: [0xe56a68, 0xf2ba45, 0x63b878, 0x65a9dc, 0xa77bd1] as readonly number[],
   /** Healthy states that count toward region completion. */
   healthyStates: ['seedling', 'young', 'mature'] as readonly string[],
+  /**
+   * Dev-mode maturity chain (Settings → Dev mode → Advance/Decrease maturity).
+   * `wilting` is deliberately excluded: it is a side-branch, not a growth stage.
+   */
+  devMaturityChain: ['wild', 'seedling', 'young', 'mature'] as readonly string[],
 } as const;
