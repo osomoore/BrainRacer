@@ -16,6 +16,19 @@ export interface GardenTile extends Hex {
 }
 export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean; walkway?: boolean }
 export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[] }
+export interface PlannerLayout {
+  format: 'jbq-garden-island-v1';
+  seed: string | number;
+  settings: Record<string, unknown>;
+  effectiveSeed: string | number;
+  stats: Record<string, number>;
+  cells: Array<Hex & (
+    | { type: 'question'; region: string; questionId: number; points: 10 | 20 | 30 }
+    | { type: 'plaza'; region: string }
+    | { type: 'home'; homeCenter?: boolean }
+    | { type: 'lake' | 'inlet' }
+  )>;
+}
 export interface ScheduleInput {
   date: string;
   kind: 'week' | 'review' | 'meet';
@@ -59,6 +72,104 @@ function assignedQuestions(rows:readonly GardenQuestion[],week:ScheduleInput) {
 export function currentWeekNewQuestions(rows:readonly GardenQuestion[],schedule:readonly ScheduleInput[],date=new Date()) {
   const week = studyWeek(schedule,date);
   return week ? assignedQuestions(rows,week) : [];
+}
+
+function invalidLayout(message: string): never { throw new Error(`This garden layout cannot be imported: ${message}`); }
+
+/** Parse and fully validate a planner export before it can be applied to a save. */
+export function parseGardenLayout(text: string, questions: readonly GardenQuestion[]): PlannerLayout {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { return invalidLayout('the file is not valid JSON. Choose a planner layout JSON file.'); }
+  return validateGardenLayout(value, questions);
+}
+
+function validateGardenLayout(value: unknown, questions: readonly GardenQuestion[]): PlannerLayout {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidLayout('the file must contain a layout object.');
+  const raw = value as Record<string, unknown>;
+  if (raw.format !== 'jbq-garden-island-v1') return invalidLayout('this file is not a JBQ Garden island layout. Export it again from Island Planner.');
+  if (!Array.isArray(raw.cells)) return invalidLayout('the layout has no cell list.');
+  if (questions.length !== 576 || new Set(questions.map(q => q.id)).size !== 576) return invalidLayout('the game question list is incomplete.');
+  const expected = new Map(questions.map(q => [q.id, q]));
+  const coords = new Set<string>(), ids = new Set<number>();
+  const questionCells = raw.cells.filter((cell: any) => cell?.type === 'question');
+  const plazas = raw.cells.filter((cell: any) => cell?.type === 'plaza');
+  const homes = raw.cells.filter((cell: any) => cell?.type === 'home');
+  if (questionCells.length !== 576) return invalidLayout(`it has ${questionCells.length} question tiles; it needs exactly 576.`);
+  if (plazas.length !== 30) return invalidLayout(`it has ${plazas.length} plazas; it needs exactly 30.`);
+  if (homes.length !== 7) return invalidLayout(`it has ${homes.length} home tiles; it needs exactly 7.`);
+  let centerCount = 0;
+  for (const cell of raw.cells as Array<Record<string, unknown>>) {
+    if (!cell || typeof cell !== 'object' || !Number.isSafeInteger(cell.q) || !Number.isSafeInteger(cell.r)
+      || Math.abs(cell.q as number) > 10000 || Math.abs(cell.r as number) > 10000) return invalidLayout('a cell has invalid coordinates.');
+    const id = `${cell.q},${cell.r}`;
+    if (coords.has(id)) return invalidLayout(`two tiles use the same coordinate (${id}). Remove the duplicate in the planner.`);
+    coords.add(id);
+    if (cell.type === 'question') {
+      if (typeof cell.questionId !== 'number' || !Number.isSafeInteger(cell.questionId) || ids.has(cell.questionId)) return invalidLayout('question IDs must be valid and unique.');
+      const expectedQuestion = expected.get(cell.questionId);
+      if (!expectedQuestion) return invalidLayout(`question ${cell.questionId} is not in this game. Export a layout for the current question set.`);
+      if (cell.region !== expectedQuestion.region || cell.points !== expectedQuestion.points) return invalidLayout(`question ${cell.questionId} has the wrong region or point value. Export a fresh planner layout.`);
+      ids.add(cell.questionId);
+    } else if (cell.type === 'plaza') {
+      if (typeof cell.region !== 'string' || !cell.region) return invalidLayout('each plaza must belong to a region.');
+    } else if (cell.type === 'home') {
+      if (cell.homeCenter === true) centerCount++;
+      else if (cell.homeCenter !== undefined && cell.homeCenter !== false) return invalidLayout('the home center marker is invalid.');
+    } else if (cell.type !== 'lake' && cell.type !== 'inlet') return invalidLayout('the file contains an unknown tile type. Export a fresh planner layout.');
+  }
+  if (ids.size !== 576) return invalidLayout('some game questions are missing. The layout must include all 576 questions.');
+  if (centerCount !== 1) return invalidLayout('the home must mark exactly one center tile. Export the layout again from the planner.');
+  const regions = new Map<string, Array<{q:number;r:number}>>();
+  for (const cell of [...questionCells, ...plazas] as Array<Record<string, unknown>>) {
+    if (typeof cell.region !== 'string' || !cell.region) return invalidLayout('every question and plaza must belong to a region.');
+    const group = regions.get(cell.region) ?? []; group.push({q:cell.q as number,r:cell.r as number}); regions.set(cell.region,group);
+  }
+  if (regions.size !== 30) return invalidLayout(`it has ${regions.size} regions; it needs exactly 30.`);
+  for (const [region, cells] of regions) {
+    if (cells.filter(cell => (plazas as Array<Record<string, unknown>>).some(p => p.region === region && p.q === cell.q && p.r === cell.r)).length !== 1)
+      return invalidLayout(`region ${region} must have exactly one plaza.`);
+    const seen = new Set([key(cells[0])]), queue = [cells[0]];
+    for (let i=0;i<queue.length;i++) for (const neighbor of neighbors(queue[i])) {
+      const id=key(neighbor);
+      if (!seen.has(id) && cells.some(cell=>cell.q===neighbor.q&&cell.r===neighbor.r)) { seen.add(id); queue.push(neighbor); }
+    }
+    if (seen.size !== cells.length) return invalidLayout(`region ${region} is split into separate groups. Move its tiles together in the planner.`);
+  }
+  const center = (homes as Array<{q:number; r:number; homeCenter?:boolean}>).find(cell => cell.homeCenter === true)!;
+  if (!homes.some((cell: any) => cell.q === center.q+1 && cell.r === center.r)
+    || !homes.some((cell: any) => cell.q === center.q+1 && cell.r === center.r-1)
+    || !homes.some((cell: any) => cell.q === center.q && cell.r === center.r-1)
+    || !homes.some((cell: any) => cell.q === center.q-1 && cell.r === center.r)
+    || !homes.some((cell: any) => cell.q === center.q-1 && cell.r === center.r+1)
+    || !homes.some((cell: any) => cell.q === center.q && cell.r === center.r+1)) return invalidLayout('the seven home tiles must form one complete home base.');
+  return raw as unknown as PlannerLayout;
+}
+
+/** Convert a validated planner layout into the Phaser garden's tile and edge model. */
+export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date }): GardenWorld {
+  const valid = validateGardenLayout(layout, input.questions);
+  const native = generateGardenWorld(input);
+  const nativePlants = new Map(native.tiles.filter(tile=>tile.question).map(tile=>[tile.question!.id,tile.plant!]));
+  const homeCenter = valid.cells.find(cell=>cell.type==='home'&&cell.homeCenter)!;
+  const tiles: GardenTile[] = valid.cells.filter(cell=>cell.type!=='lake'&&cell.type!=='inlet').map(cell=>{
+    if (cell.type==='question') {
+      const question=input.questions.find(q=>q.id===cell.questionId)!;
+      const territory=territoryForQuestion(question);
+      return {q:cell.q,r:cell.r,kind:'question',territory,region:cell.region,question,plant:nativePlants.get(question.id)};
+    }
+    if (cell.type==='plaza') return {q:cell.q,r:cell.r,kind:'decoration',territory:0,region:cell.region};
+    return {q:cell.q,r:cell.r,kind:'house',territory:0};
+  });
+  const edges: GardenEdge[]=[];
+  const byKey=new Map(tiles.map(tile=>[key(tile),tile]));
+  for (const tile of tiles) for (const neighbor of neighbors(tile)) {
+    const a=key(tile), b=key(neighbor);
+    if (a>=b || !byKey.has(b)) continue;
+    edges.push({a,b,water:false,bridge:false,stream:false});
+  }
+  const origin={q:homeCenter.q,r:homeCenter.r};
+  planGardenWalkways(tiles,edges,origin);
+  return {tiles,edges,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
 }
 
 

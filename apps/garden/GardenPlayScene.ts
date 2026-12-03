@@ -21,8 +21,8 @@ import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden, effectivePlantFor,
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
 } from './rules';
-import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, writeGarden } from './storage';
-import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld,
+import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenEditTime, readGardenLayout, writeGarden } from './storage';
+import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, gardenWorldFromLayout,
   type GardenEdge, type GardenRouteStep, type GardenTile, type GardenWorld, type Hex } from './world';
 
 const POINTS = [10, 20, 30] as const;
@@ -83,7 +83,9 @@ export class GardenPlayScene extends Phaser.Scene {
     }
     for (const seed of this.state.seeds) seed.kind.color=LEGACY_COLORS[seed.kind.color] ?? seed.kind.color;
     this.studyDate=jbqToday();
-    this.world=generateGardenWorld({seed,questions:QUESTIONS,schedule:JBQ_SCHEDULE,date:new Date(`${this.studyDate}T12:00:00`)});
+    const worldInput={seed,questions:QUESTIONS,schedule:JBQ_SCHEDULE,date:new Date(`${this.studyDate}T12:00:00`)};
+    const layout=existing ? readGardenLayout(profile.id) : undefined;
+    this.world=layout ? gardenWorldFromLayout(layout,worldInput) : generateGardenWorld(worldInput);
     this.tiles=new Map(this.world.tiles.map(tile=>[key(tile),tile]));
     this.studyIds=new Set(this.world.newQuestionIds);
     this.migratedLayout=!!existing && existing.worldLayout!=='regional';
@@ -411,6 +413,7 @@ export class GardenPlayScene extends Phaser.Scene {
         writeShared(`jbqGarden.highlightMonth.${this.profile.id}`,!highlightMonth);
         this.settings(true);
       },highlightMonth?'accent':undefined),
+      choice('import-layout','Import garden layout',()=>this.chooseGardenLayout()),
       choice('seeds','Seed collection',()=>this.seeds()),
       choice('games','All games',()=>location.assign('./')),
     );
@@ -439,6 +442,47 @@ export class GardenPlayScene extends Phaser.Scene {
     choices.push(choice('back','Garden tools',()=>this.tools()));
     this.show({id:'settings',title:'Settings',
       body:'Disabled categories turn into maintenance-free plants.',choices},keep);
+  }
+  private chooseGardenLayout() {
+    const input=document.createElement('input');
+    input.type='file';
+    input.accept='.json,application/json';
+    input.addEventListener('change',()=>{
+      const file=input.files?.[0];
+      if (!file) return;
+      void file.text().then(text=>{
+        let prepared:ReturnType<typeof prepareGardenImport>;
+        try { prepared=prepareGardenImport(this.state,text); }
+        catch (error) {
+          const message=error instanceof Error?error.message:'That layout could not be read.';
+          this.show({id:'import-error',title:'Layout not imported',body:message,choices:[
+            choice('try-again','Choose another file',()=>this.chooseGardenLayout()),
+            choice('back','Back to settings',()=>this.settings()),
+          ]});
+          return;
+        }
+        this.show({id:'import-confirm',title:'Reshape this island?',
+          body:`The land will be reshaped. Your plants and question progress will stay. ${prepared.dropped} question${prepared.dropped===1?'':'s'} from this garden will be removed.`,
+          choices:[
+            choice('confirm-import','Import layout',()=>{
+              if (this.refreshProfile()) return;
+              if (!writeGarden(this.profile.id,prepared.state,prepared.layout)) {
+                this.show({id:'import-error',title:'Layout not imported',body:'This garden could not be saved on this device.',choices:[
+                  choice('back','Back to settings',()=>this.settings()),
+                ]});
+                return;
+              }
+              this.leaving=true;
+              this.scene.restart({profile:this.profile});
+            },'good'),
+            choice('cancel-import','Cancel',()=>this.settings()),
+          ]});
+      }).catch(()=>this.show({id:'import-error',title:'Layout not imported',body:'That file could not be opened. Choose a garden layout JSON file.',choices:[
+        choice('try-again','Choose another file',()=>this.chooseGardenLayout()),
+        choice('back','Back to settings',()=>this.settings()),
+      ]}));
+    },{once:true});
+    input.click();
   }
   private seeds(page=0) {
     const seeds=this.state.seeds;

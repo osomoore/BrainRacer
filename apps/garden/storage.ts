@@ -3,6 +3,7 @@ import rawQuestions from '../../src/data/jbq.json';
 import { createGarden, loadGarden, type GardenState } from './rules';
 import type { GardenQuestion } from './questions';
 import { notifyProfileChanged } from '../../shared/sync/changes';
+import { parseGardenLayout, type PlannerLayout } from './world';
 
 /** Per-profile Garden saves. Values are sparse against generated defaults. */
 export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v1';
@@ -43,7 +44,8 @@ function sparse(state: GardenState): unknown {
     }
   }
   const seeds = state.seeds.map(s => [s.points, kindId(s.kind), s.count]);
-  return { v: 2, ...(state.edition ? { edition: state.edition } : {}),
+  const layout = (state as GardenState & { plannerLayout?: PlannerLayout }).plannerLayout;
+  return { v: 2, ...(layout ? { plannerLayout: layout } : {}), ...(state.edition ? { edition: state.edition } : {}),
     ...(state.worldLayout ? { worldLayout: state.worldLayout } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
     position: state.position, kinds, plants, seeds, unlocked: state.unlocked,
     decorations: state.decorations, paths: state.paths, ...(state.closedPaths?.length ? { closedPaths: state.closedPaths } : {}), progress };
@@ -101,7 +103,11 @@ function expand(value: unknown): GardenState | undefined {
     const full = { ...base, ...value, plants: base.plants, progress: base.progress, seeds };
     delete (full as Record<string, unknown>).v;
     delete (full as Record<string, unknown>).kinds;
-    return loadGarden(full, questions);
+    const loaded = loadGarden(full, questions);
+    if (loaded && value.plannerLayout !== undefined) {
+      (loaded as GardenState & { plannerLayout?: PlannerLayout }).plannerLayout = parseGardenLayout(JSON.stringify(value.plannerLayout), questions);
+    }
+    return loaded;
   } catch { return undefined; }
 }
 
@@ -127,14 +133,41 @@ export function gardenRecord(profileId: string): { state: unknown; updatedAt: nu
   return entry ? { state: sparse(entry.state as GardenState), updatedAt: entry.updatedAt } : undefined;
 }
 
-export function writeGarden(profileId: string, state: GardenState): boolean {
+/** Validate and prepare the whole change without modifying the current garden. */
+export function prepareGardenImport(state: GardenState, text: string): { state: GardenState; layout: PlannerLayout; dropped: number } {
+  const layout = parseGardenLayout(text, questions);
+  const ids = new Set(layout.cells.filter(cell => cell.type === 'question').map(cell => cell.questionId));
+  const home = layout.cells.find(cell => cell.type === 'home' && cell.homeCenter)!;
+  const fresh = createGarden(state.seed, state.realDate, state.enabled, questions);
+  const plants = Object.fromEntries([...ids].map(id => [id, structuredClone(state.plants[id] ?? fresh.plants[id])]));
+  const progress = Object.fromEntries([...ids].map(id => [id, structuredClone(state.progress[id] ?? fresh.progress[id])]));
+  const dropped = Object.keys(state.plants).filter(id => !ids.has(Number(id))).length;
+  return { layout, dropped, state: { ...structuredClone(state), plants, progress,
+    position: `${home.q},${home.r}`, paths: [], closedPaths: [], decorations: {} } };
+}
+
+/** Layout is stored alongside the existing v2 save, so older saves remain readable. */
+export function readGardenLayout(profileId: string): PlannerLayout | undefined {
+  const entry = readMap()[profileId];
+  if (!object(entry) || !object(entry.state) || entry.state.plannerLayout === undefined) return undefined;
+  try { return parseGardenLayout(JSON.stringify(entry.state.plannerLayout), questions); } catch { return undefined; }
+}
+
+export function writeGarden(profileId: string, state: GardenState, layout?: PlannerLayout): boolean {
   if (!/^[A-Za-z0-9_-]+$/.test(profileId) || !state || typeof state !== 'object') return false;
   const normalized = loadGarden(state, questions);
   if (!normalized) return false;
-  const packed = sparse(normalized);
   const map = readMap();
+  const previous = map[profileId];
+  const oldLayout = object(previous) && object(previous.state) ? previous.state.plannerLayout : undefined;
+  let keptLayout: PlannerLayout | undefined;
+  try {
+    const candidate = layout ?? oldLayout;
+    if (candidate !== undefined) keptLayout = parseGardenLayout(JSON.stringify(candidate), questions);
+  } catch { return false; }
+  const packed = { ...(sparse(normalized) as Record<string, unknown>), ...(keptLayout ? { plannerLayout: keptLayout } : {}) };
   const current = decode(map[profileId]);
-  if (current && JSON.stringify(sparse(current.state as GardenState)) === JSON.stringify(packed)) return true;
+  if (current && object(previous) && JSON.stringify(previous.state) === JSON.stringify(packed)) return true;
   const updatedAt = Math.max(Date.now(), (current?.updatedAt ?? -1) + 1);
   const entry = JSON.stringify({ updatedAt, state: packed });
   if (new TextEncoder().encode(entry).length > MAX_GARDEN_BYTES) return false;
