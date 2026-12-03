@@ -72,11 +72,25 @@ whether to snap zoom to cleaner steps; the panel stays crisp regardless since it
 types ARE the three question point tiers. 10-point questions grow flowers, 20-point bushes, 30-point
 trees.
 
-No species has been chosen yet. `nativeKind()` in `rules.ts` returns placeholder varieties
-`native-1 … native-5`, so the eventual library is ~5 species per tier (15 total). **AJ1 renders one of
-each tier.** Proposed, pending user confirmation: a daisy-like flower, a berry bush, a round fruit tree —
-archetypal, instantly readable, and distinct from one another in silhouette at tiny size. Get the user's
-pick before generating.
+**Species are already chosen in code** (`world.ts`, added by the `78af07e` rework — this supersedes an
+earlier note here that said they were placeholders):
+
+```
+const SPECIES = {
+  flower: ['daisy','tulip','bluebell','cosmos','primrose','poppy','aster','crocus'],
+  shrub:  ['boxwood','lavender','lilac','azalea','hydrangea','rosemary','camellia','forsythia'],
+  tree:   ['maple','oak','willow','plum','apple','birch','magnolia','cherry'],
+};
+const plantType = {10:'flower', 20:'shrub', 30:'tree'};
+```
+
+Note the code says **shrub** while the UI label says "Bushes". The eventual library is therefore **8
+species per tier, 24 in all**, each needing its stages — size the pipeline for that, even though AJ1
+renders only three.
+
+**AJ1 renders one species per tier.** Suggested: **daisy**, **lavender**, **apple** — each is the most
+visually archetypal of its list and the three are unmistakable from one another in silhouette at a 38 px
+hex. Confirm the three with the user before generating; they may prefer different ones.
 
 Plant colour is an index into 8 named colours (`COLOR = ['Rose','Gold','Lilac','Cream','Peach','Pink',
 'Lime','Blue']`), and `palette.ts` holds separate `flowers` and `fruit` colour slots per region theme.

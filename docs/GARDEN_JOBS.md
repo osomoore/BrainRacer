@@ -2,6 +2,24 @@
 
 Specs live here so job prompts stay short: point the agent at the job id and this file.
 
+## Working alongside the garden work happening on `dev`
+
+Another agent (Codex, in the `C:\Users\osomo\Projects\BrainRacer` clone) also works on the garden and
+pushes to `dev`. Both tracks run in parallel; neither pauses. That only stays clean if every job here
+follows these rules:
+
+1. **Rebase before specifying, and before launching.** `git fetch origin` and rebase the feature branch
+   onto `origin/dev` first. A spec written against stale files produces unmergeable work — this already
+   cost one full HUD job and one import job, both thrown away.
+2. **Read the current files in the worktree.** Never trust line numbers, method names or data shapes
+   quoted from an older session, including from these specs. The specs describe intent; the code is the
+   truth.
+3. **Keep file scope narrow and explicit.** Conflicts have been confined to `GardenPlayScene.ts` and
+   `GardenHudScene.ts`; jobs that stay out of those files have merged without incident.
+4. **Land small and often.** Long-lived garden branches are what diverge.
+
+---
+
 ---
 
 ## I1 — Import a planner layout from Settings and re-terraform the island
@@ -30,26 +48,42 @@ Produced by the planner's Export / Copy JSON. Shape:
 point of the exercise. A valid file has 576 question tiles with unique `questionId`s, 30 plazas (one per
 region), 7 home tiles, every region contiguous.
 
-### The hard part: identity
+### Identity — mostly already solved, verify before building anything
 
-The new layout puts each question somewhere completely different. Progress must therefore be carried by
-**question id, not by coordinate**.
+**Read the current `rules.ts`, `world.ts` and `storage.ts` first.** The garden was substantially reworked
+in commit `78af07e` (which also added `walkways.ts` and `navigation.ts`), and an earlier attempt at this
+job was thrown away for building against the pre-rework files.
 
-- Preserve per-question state — planted/stage (`wild|seedling|young|mature`), `wiltedFrom`, watering
-  progress, colour index, seed-ready — keyed by question id, and re-attach it to wherever that question
-  now lives.
-- A question in the save but absent from the file: drop it, and report how many.
+As of that rework, `GardenState.plants` is keyed by **question id** (`state.plants[q.id]`), so per-question
+progress — state (`wild|seedling|young|wilting|mature`), kind, variety, colour, watering counts,
+`seedReady` — already survives a re-terraform without remapping. Confirm this still holds, then keep it
+simple: do not rebuild what is already correct.
+
+- A question in the save but absent from the imported file: drop it, and report how many.
 - A question in the file but absent from the save: it starts fresh.
-- Colour indices are stored as indices and must survive unchanged.
 
-### What cannot survive, and what to do about it
+### Layout-keyed state, which does NOT survive
 
-- **Gardener position**: the hex may not exist, or may now be water. Reset to the home centre.
-- **`kind:'entry'` (trailhead) and `kind:'decoration'` tiles**: these are the "empty" tiles the user does
-  not want. They do not exist in the layout file and must not be synthesised. Their removal is a goal of
-  this job, not a side effect.
-- **Unlocked regions**: keep by region id.
-- Anything keyed to a coordinate that no longer exists.
+`GardenState` also carries fields tied to the old map. Each needs an explicit decision, and the job must
+state what it did:
+
+- **`position`** (a `"q,r"` string): the hex may not exist or may now be water. Reset to the house.
+- **`paths`**: stored hand-edited paths. Path editing is being removed and walkways are generated, so
+  these must be cleared on import, not carried over.
+- **`decorations`**: keyed by tile. Clear or remap deliberately; do not leave stale keys.
+- **`unlocked`**: region ids, not coordinates — keep as is.
+
+### Tile kinds
+
+Current kinds are `'question' | 'house' | 'land' | 'decoration'`. **`kind:'land'` tiles are the "empty"
+tiles the user does not want** — they walk to them and nothing opens. A planner layout contains only
+question, plaza, home and water, so after an import there must be **no `land` tiles at all**. Removing
+them is a goal of this job, not a side effect. Map the planner's `plaza` onto whatever the current code
+calls a plaza tile, and its `home` tiles onto the house.
+
+`GardenWorld` is `{ tiles, edges, origin, newQuestionIds }` and `GardenEdge` carries
+`{ a, b, water, bridge, stream, walkway? }`. The import has to produce a coherent edge set too — water
+edges where the layout says water, and walkways regenerated for the new land, not copied from the old.
 
 ### Rules
 
