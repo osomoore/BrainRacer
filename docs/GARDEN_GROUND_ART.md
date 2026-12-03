@@ -4,6 +4,24 @@ Point a new orchestrator conversation at this file. It is the whole brief for re
 so it meshes with the rendered plant art. Job specs are at the bottom; keep agent prompts short and
 reference the job id.
 
+## Status (2026-12-03)
+
+Work runs in worktree `.worktrees/garden-ground` on branch `pkg/garden-ground`, based on
+`feature/garden-art` (= `origin/dev` + this brief), port 5210. **Nothing lands on `dev` without the
+user's explicit clearance.**
+
+| Job | Tier | State |
+|---|---|---|
+| G1 | Luna | running — outputs to `tools/garden/sprite-lab/ground-style/` |
+| G2 | Terra | blocked on G1, and on the ComfyUI GPU being free |
+| G3 | Terra | blocked on the user's G2 picks |
+| G4 | Luna | last |
+
+**Parallel track to stay clear of:** the young/mature plant-art job runs in `.worktrees/garden-aj3` on
+`pkg/garden-picker-rerun` and is importing the reviewer's picks + wiring the young stage. It owns
+`theme-render*/`, `plantAssets.ts` and `objectTexture()` in `phaserMap.ts`. Ground work owns `ground()`
+in `art.ts`, `refreshGround()` in `phaserMap.ts`, and new sprite-lab directories only. Shared GPU.
+
 ## The problem
 
 The plant art is rendered pixel art: 64×64 masters, 8 locked colours per theme, hard edges, no
@@ -22,14 +40,30 @@ Specifically, in `ground()` (`apps/garden/art.ts`):
 4. **No outlines**, where the art is explicitly outlined.
 5. **Wilting paints `#bf313d88`** — a translucent red wash over the whole hex. Same problem.
 
+**The wilting wash is in two places, not one** (verified 2026-12-03): over the ground hex in
+`ground()`, and composited `source-atop` over the **plant sprite** in `phaserMap.ts:objectTexture()`.
+**Decision (2026-12-03): G3 restyles the ground one only** and reports the plant-sprite one as a
+separate finding — `objectTexture()` is being edited by the parallel young-stage import job, and a
+merge conflict there costs more than the inconsistency does. Schedule the plant wash separately.
+
 ## Decisions already made — do not relitigate
 
 - **Drop the riser.** Hexes are flat. No cube sides.
 - **No plot marker.** The three pale stones go away. Every land tile except water, landmark features and
   the cabin is tendable, so there is nothing to distinguish and no marker is needed.
-- **There is no "plain land".** Every land hex is a question tile, a plaza, or the house. Plazas take
-  **their parent region's theme**; the house uses the **rocky** theme. Verify this in code and make it
-  true if it is not.
+- **There is no "plain land".** Every land hex is a question tile, a plaza, or the home base.
+  **Verified in code 2026-12-03** (`phaserMap.ts:refreshGround`, `palette.ts`):
+  - Plaza tiles are `kind:'decoration'` and **do** carry `region`, so they already inherit their
+    region's palette and theme. Nothing to change.
+  - The house does **not** use rocky, and there is a **7th ground look the brief missed**: tiles with
+    no `region` (`kind:'house'` and the `kind:'land'` cottage tiles) fall back to `YARD_PALETTE`, a
+    neutral olive, baked under the theme key `'yard'`.
+  - **Decision (2026-12-03): keep the yard as its own look.** The home base stays visually distinct
+    from the 30 question regions. This supersedes "the house uses the rocky theme" above, and makes
+    **G2 render 7 themes, not 6** — `yard` needs its own locked palette, which it has no entry for in
+    `theme-render/jobs.json` today; derive it from `YARD_PALETTE`.
+  - `kind:'land'` tiles are the "empty" tiles the user dislikes and a separate queued job (I1) aims to
+    remove them. Until then they are yard ground; do not design around their disappearing.
 - **Ground is a layer beneath the plant object layer.** Plant art is transparent at its base so the
   ground shows through. This already works; keep it.
 - **Two ground states:**
@@ -59,7 +93,8 @@ Specifically, in `ground()` (`apps/garden/art.ts`):
 | Caption rules | `PROMPT_EXPERIMENTS.md` **supersedes** `RENDER_SPEC.md`: short captions that name the subject beat the old 120–200 word format, and generic stage clauses leak berry/bloom wording onto species that have neither |
 | Stage/variant art contract | `apps/garden/plantAssets.ts` — stage, tier, axis, species, variant 1-4, variant chosen deterministically from question id |
 
-The six themes are `meadow, wetland, hills, woodland, rocky, sandy`.
+The six region themes are `meadow, wetland, hills, woodland, rocky, sandy`, **plus `yard`** for the
+region-less home-base tiles (see the decision above) — **7 ground themes in total.**
 
 ## Jobs
 
@@ -74,9 +109,14 @@ later job reads it.
 ### G2 — render ground material swatches
 
 ComfyUI, same model, **same per-theme locked palette** so colour cannot drift. Two materials per theme:
-rough rocky weedy earth, and cleared dark dirt with residual mineral. 64×64, **6 themes × 2 states × 8
-candidates = 96 renders.** Build a picker showing candidates masked to the hex, at both map scales, and
-pick 4 per theme/state.
+rough rocky weedy earth, and cleared dark dirt with residual mineral. 64×64, **7 themes × 2 states × 8
+candidates = 112 renders** (the 6 region themes plus `yard`). Build a picker showing candidates masked
+to the hex, at both map scales; **the user picks 4 per theme/state** — no agent auto-pick step, same as
+the plant pickers.
+
+Render into a **new** directory with its own picker. Do **not** write inside `theme-render/` or
+`theme-render-young/`: a parallel job owns the plant-art pipeline and the GPU is shared, so confirm the
+ComfyUI queue is free before starting.
 
 Captions follow `PROMPT_EXPERIMENTS.md`: short, name the material, name the colours, no framing or
 pixel-treatment boilerplate. These are **materials, not compositions** — a texture that still reads when
@@ -87,20 +127,22 @@ its corners are masked away, with no feature that needs to land in a particular 
 - Mask the picked textures to the hex and bake them; select per tile by **seeded** hash so 576 tiles do
   not visibly repeat.
 - **Delete the riser.** Delete every alpha-composited fill and stroke in `ground()`.
-- Remove the three-stone plot marker and the `wildPlot` branch.
-- Restyle wilting: no translucent red wash. Propose something palette-legal and hard-edged.
-- Make plazas inherit their parent region's theme and the house use rocky, if not already true.
+- Remove the three-stone plot marker and the `wildPlot` branch (both in `phaserMap.ts:refreshGround`,
+  which also builds the bake key — drop `wildPlot` from the key).
+- Restyle **ground** wilting: no translucent red wash. Propose something palette-legal and hard-edged.
+  Leave the plant-sprite wash in `objectTexture()` alone and report it.
+- Plaza theme inheritance already works; `yard` is a real 7th theme. Nothing to change here.
 
 ### G4 — verify as a pair
 
-A contact sheet of **ground and plant together** — never separately — all 6 themes, wild and cleared, at
+A contact sheet of **ground and plant together** — never separately — all 7 themes, wild and cleared, at
 **38 px** (phone hex) and **103 px** (1080p hex). The failure mode is each looking fine alone and wrong
-together.
+together. Include the home base, since `yard` is the one theme with no plant art to hide behind.
 
 ## Acceptance
 
 - No alpha-composited colours anywhere in ground drawing; palette colours only; no anti-aliasing.
-- **Bake count bounded**: on the order of 6 themes × 2 states × 4 variants, not per-tile textures.
+- **Bake count bounded**: on the order of 7 themes × 2 states × 4 variants, not per-tile textures.
 - Per-tile variant selection is **seeded** (`Rng`), never `Math.random`.
 - Project rule 15: never draw paths in a live `Graphics`; bake to textures. This must hold up on a weak
   Mali-G310 TV box at ~19–28 FPS with two views.
