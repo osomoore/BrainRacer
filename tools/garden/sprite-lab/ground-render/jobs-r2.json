@@ -1,0 +1,72 @@
+[
+  {
+    "theme": "meadow",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a meadow garden, use warm medium brown dirt with deeper brown shadows and tan highlights, bright grass green, and warm brown earth and butter yellow flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "meadow",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a meadow garden, use warm medium brown dirt with deeper brown shadows and tan highlights, bright grass green, and warm brown earth and butter yellow flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a wetland garden, use muted dark gray olive dirt with moss gray highlights, blue green and teal, and dark damp earth and pale aqua mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a wetland garden, use muted dark gray olive dirt with moss gray highlights, blue green and teal, and dark damp earth and pale aqua mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a hills garden, use golden ochre brown dirt with deep ochre shadows and golden tan highlights, muted olive and leaf green, and warm ochre earth and golden yellow stones. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a hills garden, use golden ochre brown dirt with deep ochre shadows and golden tan highlights, muted olive and leaf green, and warm ochre earth and golden yellow stones. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a woodland garden, use deep dark umber brown dirt with brown earth highlights, deep forest green, and dark brown earth and warm amber mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a woodland garden, use deep dark umber brown dirt with brown earth highlights, deep forest green, and dark brown earth and warm amber mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a sandy garden, use warm orange tan dirt with ochre brown shadows and pale sandy highlights, warm olive and sage green, and golden yellow sand and warm orange mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a sandy garden, use warm orange tan dirt with ochre brown shadows and pale sandy highlights, warm olive and sage green, and golden yellow sand and warm orange mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "wild",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a yard garden, use muted neutral olive tan dirt with darker gray olive shadows and pale buff highlights, neutral tended olive green, and muted olive brown earth and pale sandy mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "cleared",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a yard garden, use muted neutral olive tan dirt with darker gray olive shadows and pale buff highlights, neutral tended olive green, and muted olive brown earth and pale sandy mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  }
+]

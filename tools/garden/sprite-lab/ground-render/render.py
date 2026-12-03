@@ -20,15 +20,26 @@ COLORS = {
     'sandy': ('warm olive and sage green', 'golden yellow sand and warm orange mineral flecks'),
     'yard': ('neutral tended olive green', 'muted olive brown earth and pale sandy mineral flecks'),
 }
+SOIL = {
+    'meadow': 'warm medium brown dirt with deeper brown shadows and tan highlights',
+    'wetland': 'muted dark gray olive dirt with moss gray highlights',
+    'hills': 'golden ochre brown dirt with deep ochre shadows and golden tan highlights',
+    'woodland': 'deep dark umber brown dirt with brown earth highlights',
+    'rocky': 'cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown',
+    'sandy': 'warm orange tan dirt with ochre brown shadows and pale sandy highlights',
+    'yard': 'muted neutral olive tan dirt with darker gray olive shadows and pale buff highlights',
+}
 STATES = {
-    'wild': 'Rough rocky earth with scattered small stones and sparse short weeds throughout.',
-    'cleared': 'Clean dark dirt with a few small residual stones and mineral grains scattered throughout.',
+    'wild': 'rough earth with visible sparse short weeds and small grass tufts throughout',
+    'cleared': 'clean cleared dirt with residual mineral grains throughout',
 }
 
 def caption(theme, state):
     green, mineral = COLORS[theme]
-    return (f'A ground material of {STATES[state][0].lower() + STATES[state][1:]} '
-            f'For a {theme} garden, use {green} and {mineral}. '
+    dirt = SOIL[theme]
+    return (f'A ground material of {STATES[state]}. '
+            f'For a {theme} garden, use {dirt}, {green}, and {mineral}. '
+            'Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. '
             'An even continuous surface fills the image. Light comes from the upper left. '
             'Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background.')
 
@@ -39,14 +50,14 @@ def api(path, payload=None):
         return json.load(response)
 
 def run(theme, state, batch):
-    seed = 246000 + list(COLORS).index(theme) * 1000 + list(STATES).index(state) * 100 + batch * 10
+    seed = 346000 + list(COLORS).index(theme) * 1000 + list(STATES).index(state) * 100 + batch * 10
     graph = {
         'loader': {'class_type': 'RDFlow64Loader', 'inputs': {'text_device': 'auto', 'model_device': 'auto', 'precision': 'auto'}},
         'generate': {'class_type': 'RDFlow64Generate', 'inputs': {'rd_flow_64': ['loader', 0],
             'caption': caption(theme, state), 'seed': seed, 'batch_size': 4, 'background': 'opaque',
             'steps': 16, 'guidance': 4, 'scale': 1, 'palette': ''}},
         'save': {'class_type': 'SaveImage', 'inputs': {'images': ['generate', 3],
-            'filename_prefix': f'ground_{theme}_{state}_{batch}'}},
+            'filename_prefix': f'ground_r2_{theme}_{state}_{batch}'}},
     }
     prompt_id = api('/prompt', {'prompt': graph, 'client_id': 'garden-ground-g2'})['prompt_id']
     print(f'Submitted {theme} {state} batch {batch + 1}: {prompt_id}', flush=True)
@@ -60,7 +71,7 @@ def run(theme, state, batch):
     images = entry['outputs']['save']['images']
     if len(images) != 4:
         raise ValueError(f'Expected four images, got {len(images)}')
-    dest = HERE / 'renders' / theme / state
+    dest = HERE / 'renders' / theme / state / 'r2'
     dest.mkdir(parents=True, exist_ok=True)
     for index, meta in enumerate(images, batch * 4 + 1):
         query = urllib.parse.urlencode({k: meta.get(k, '') for k in ('filename', 'subfolder', 'type')})
@@ -69,7 +80,7 @@ def run(theme, state, batch):
         if image.size != (64, 64) or image.getchannel('A').getextrema() != (255, 255):
             raise ValueError(f'Expected opaque 64x64: {theme} {state} {index}')
         image.save(dest / f'{index:02}.png')
-    return {'theme': theme, 'state': state, 'batch': batch + 1, 'seed': seed, 'prompt_id': prompt_id, 'caption': caption(theme, state)}
+    return {'round': 2, 'theme': theme, 'state': state, 'batch': batch + 1, 'seed': seed, 'prompt_id': prompt_id, 'caption': caption(theme, state)}
 
 def main():
     parser = argparse.ArgumentParser()
@@ -79,12 +90,12 @@ def main():
     if queue['queue_running'] or queue['queue_pending']:
         raise RuntimeError('ComfyUI queue is not clear; nothing submitted')
     jobs = [{'theme': t, 'state': s, 'caption': caption(t, s)} for t in COLORS for s in STATES]
-    (HERE / 'jobs.json').write_text(json.dumps(jobs, indent=2) + '\n', encoding='utf-8')
-    manifest_path = HERE / 'manifest.json'
+    (HERE / 'jobs-r2.json').write_text(json.dumps(jobs, indent=2) + '\n', encoding='utf-8')
+    manifest_path = HERE / 'manifest-r2.json'
     manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.exists() else []
     for state in STATES:
         for batch in range(2):
-            paths = [HERE / 'renders' / args.theme / state / f'{i:02}.png' for i in range(batch * 4 + 1, batch * 4 + 5)]
+            paths = [HERE / 'renders' / args.theme / state / 'r2' / f'{i:02}.png' for i in range(batch * 4 + 1, batch * 4 + 5)]
             if all(p.exists() for p in paths):
                 print(f'Skipping existing {args.theme} {state} batch {batch + 1}', flush=True)
                 continue

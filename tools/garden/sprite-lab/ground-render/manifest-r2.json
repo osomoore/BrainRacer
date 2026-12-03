@@ -1,0 +1,38 @@
+[
+  {
+    "round": 2,
+    "theme": "rocky",
+    "state": "wild",
+    "batch": 1,
+    "seed": 350000,
+    "prompt_id": "d67e7574-b384-454f-90e8-38077a67d57f",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "round": 2,
+    "theme": "rocky",
+    "state": "wild",
+    "batch": 2,
+    "seed": 350010,
+    "prompt_id": "77818040-f30c-44bf-a945-9d7a1c9dbae4",
+    "caption": "A ground material of rough earth with visible sparse short weeds and small grass tufts throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "round": 2,
+    "theme": "rocky",
+    "state": "cleared",
+    "batch": 1,
+    "seed": 350100,
+    "prompt_id": "69d1ca08-12cf-4da3-806a-f1f81c924144",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "round": 2,
+    "theme": "rocky",
+    "state": "cleared",
+    "batch": 2,
+    "seed": 350110,
+    "prompt_id": "63dc5595-5414-4989-b180-81a69e5fd516",
+    "caption": "A ground material of clean cleared dirt with residual mineral grains throughout. For a rocky garden, use cool gray-brown dirt, predominantly blue gray and slate gray, not warm brown or chocolate brown, sage green, and cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  }
+]
