@@ -45,18 +45,53 @@ clamped to `.18 … 3.3` via wheel and pinch.
 | Phone landscape, 667×375 CSS | 0.80 | ~38 × 26 px | ~86 × 76 px |
 | Very small, width < 650 | 1.58 | ~76 × 51 px | ~171 × 150 px |
 
-**The design target is therefore a 2.7× spread**: the same sprite must read at a 38 px hex and a 103 px
-hex. Silhouette has to carry the meaning — stage must be legible from shape and mass alone at phone size,
-because interior detail will not survive. Check every asset at BOTH extremes before accepting it.
+### Two tiers of art, not one master (user direction, 2026-12-02)
 
-**Author size:** 64 × 64 transparent PNG per asset (RD Flow 64's native grid), plant footprint within a
-48 px wide base, anchored bottom-centre. Trees may use **64 × 96** if the canopy needs headroom — flag it
-if so, because the 108 × 95 bake box may need to grow with it.
+**The full-size panel art is the hero.** It is the main "pop" of the game and it is animated. The map
+sprite only has to convey general shape and colour — the user explicitly does not expect more from it.
 
-**Scaling rule:** map use draws the 64 px master at 1× into the existing bake; the side panel uses an
-integer **4× nearest-neighbour** upscale (64 → 256). Never scale pixel art by a fractional factor for the
-panel. Note the map camera *does* apply fractional zoom (0.80, 2.15) — confirm with the user whether to
-snap zoom to cleaner steps, or accept the smoothing on the map while the panel stays crisp.
+This overrides the earlier "one master, scaled to both surfaces" plan. Downscaling a detailed panel
+sprite to a 38 px hex produces mush, so the two are authored separately:
+
+| Tier | Purpose | Author size | Display |
+|---|---|---|---|
+| **Panel (hero)** | Side panel, animated, carries the detail and charm | 128 × 128 preferred; 64 × 64 at 4× if the renderer cannot exceed its native grid — **confirm what RD Flow 64 can output** | integer 2× or 4× nearest-neighbour, never fractional |
+| **Map** | Tile sprite at gameplay zoom | 64 × 64, footprint within a 48 px base, anchored bottom-centre | 1× into the existing 108 × 95 bake |
+
+The map sprite is a deliberate *simplification* of the panel design — same species, same colour, same
+silhouette idea, fewer pixels — not an automatic downscale. It must stay legible at a 38 px hex (phone)
+and still look right at 103 px (1080p). Trees may need **64 × 96** on the map tier if the canopy wants
+headroom; flag it, because the 108 × 95 bake box would have to grow with it.
+
+The map camera applies fractional zoom (0.80, 2.15), which smooths pixel art. Confirm with the user
+whether to snap zoom to cleaner steps; the panel stays crisp regardless since it uses integer scaling.
+
+### Species — undecided, pick these first
+
+`CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' }` in `GardenPlayScene.ts`: the three asset
+types ARE the three question point tiers. 10-point questions grow flowers, 20-point bushes, 30-point
+trees.
+
+No species has been chosen yet. `nativeKind()` in `rules.ts` returns placeholder varieties
+`native-1 … native-5`, so the eventual library is ~5 species per tier (15 total). **AJ1 renders one of
+each tier.** Proposed, pending user confirmation: a daisy-like flower, a berry bush, a round fruit tree —
+archetypal, instantly readable, and distinct from one another in silhouette at tiny size. Get the user's
+pick before generating.
+
+Plant colour is an index into 8 named colours (`COLOR = ['Rose','Gold','Lilac','Cream','Peach','Pink',
+'Lime','Blue']`), and `palette.ts` holds separate `flowers` and `fruit` colour slots per region theme.
+Artwork must keep those recolourable areas cleanly separated from foliage.
+
+### Animation (panel tier only)
+
+The panel art is animated; the map art is not. Keep the scope bounded for AJ1:
+
+- A short idle loop for the **mature** form of each of the three species (3–4 frames). Mature only.
+- The growth transition between stages reuses the existing parametric pop in `phaserMap.ts`
+  (`scaleY .62 → 1`, 400 ms, `Back.Out`), optionally with a cross-dissolve. Do not bake growth
+  animation frames.
+- Propose, do not assume, what the idle motion is (sway, bloom breathing, leaf shimmer). Show the user
+  options.
 
 **Device pixel ratio is an open question the job must answer first:** phones report DPR 2–3. Whether
 Phaser renders this game at DPR decides if we need 1× or 2× masters. Check the Phaser scale config before
@@ -91,8 +126,10 @@ it parametric rather than baking animation frames.
 
 ### Acceptance
 
-- 10 sprites (3 flower + 4 bush + 4 tree) as 64 px masters with transparency.
-- Each shown at phone scale and 1080p scale, side by side, for the user to judge.
+- 10 panel sprites (3 flower + 4 bush + 4 tree) at the hero size, plus 10 matching map sprites at 64 px.
+- Idle loops for the three mature panel forms.
+- Panel art shown at its real display size; map art shown at BOTH phone (38 px hex) and 1080p (103 px
+  hex) scale, for the user to judge.
 - A picker page listing the renderer's variant attempts per asset so the user chooses by eye — follow the
   pattern of `tools/garden/island-planner/` (standalone HTML, opens from disk, no server).
 - Confirmed answers to: DPR, tree canvas height, zoom snapping.

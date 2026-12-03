@@ -77,7 +77,7 @@ do not edit.
 - `npm run typecheck` and `npm test` both pass.
 - Screenshot the imported island in game at 1920×1080.
 
-### Open question for the user
+### Scope of an import
 
-Does importing a layout replace the island for **that profile only**, or for every profile on the device?
-Per-profile is assumed unless told otherwise.
+**Per-profile** (confirmed by the user 2026-12-02). Importing a layout reshapes the island for the
+profile doing the import; other profiles on the device keep their own islands and progress untouched.
