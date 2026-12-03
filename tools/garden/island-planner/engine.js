@@ -93,23 +93,49 @@ function islandShuffle(items,random) {
 function placeIslandWater(land,home,waterPlan,random,connect) {
   const shoreDepth=islandDepth(land);
   const water=new Map();
+  // Tile -> feature index, and feature index -> type, so lakes can tell inlets apart
+  // from each other (and from lakes) instead of just "is there water here".
+  const featureOf=new Map(), featureType=[];
+  const usedInlets=new Set();
+  const hasInlet=connect && waterPlan.some(f=>f.type==='inlet');
   const homeBlock=new Set(home);
   for (const id of home) for (const n of islandNeighbors(id)) homeBlock.add(n);
   // Separate water's own tiles from the ring around them: when features may connect,
   // only the tiles themselves are off-limits, so a new lake can start against an inlet.
   const waterRim=new Set();
   const forbidden={has:id=>homeBlock.has(id)||water.has(id)||(!connect&&waterRim.has(id))};
-  for (const {type,size} of waterPlan) {
+  const inletNeighbors=id=>[...new Set(islandNeighbors(id).filter(n=>water.has(n))
+    .map(n=>featureOf.get(n)).filter(idx=>featureType[idx]==='inlet'))];
+  const lakeTouch=id=>islandNeighbors(id).some(n=>water.has(n)&&featureType[featureOf.get(n)]==='lake');
+  for (let featureIndex=0;featureIndex<waterPlan.length;featureIndex++) {
+    const {type,size}=waterPlan[featureIndex];
+    featureType[featureIndex]=type;
     const lake=type==='lake';
-    // Connected lakes grow out from water already placed, so they reach the sea
-    // through an inlet without spending extra tiles on a connecting channel.
-    const joining=connect && lake && water.size>0;
-    const touchesWater=id=>islandNeighbors(id).some(n=>water.has(n));
-    const candidates=islandShuffle([...land].filter(id=>!forbidden.has(id)
-      && (joining?shoreDepth.get(id)>=2 && touchesWater(id)
-        :lake?shoreDepth.get(id)>=3:shoreDepth.get(id)===0)),random);
-    let chosen;
+    // Connected lakes grow out from an inlet, so they reach the sea without spending
+    // extra tiles on a connecting channel. They may only touch inlets, never another
+    // lake, and prefer an inlet no other lake has used yet.
+    const joining=connect && lake && hasInlet;
+    const valid=[...land].filter(id=>!forbidden.has(id)
+      && (joining?shoreDepth.get(id)>=2 && !lakeTouch(id) && inletNeighbors(id).length>0
+        :lake?shoreDepth.get(id)>=3 && !lakeTouch(id):shoreDepth.get(id)===0));
+    let candidates;
+    if (joining) {
+      // Rank 0: touches exactly one unused inlet (spends no spare inlets). Rank 1: touches
+      // several inlets, at least one unused. Rank 2: every touched inlet is already used.
+      const rank=id=>{
+        const touched=inletNeighbors(id);
+        if (!touched.some(idx=>!usedInlets.has(idx))) return 2;
+        return touched.length>1?1:0;
+      };
+      const tiers=[[],[],[]];
+      for (const id of valid) tiers[rank(id)].push(id);
+      candidates=tiers.flatMap(tier=>islandShuffle(tier,random));
+    } else {
+      candidates=islandShuffle(valid,random);
+    }
+    let chosen,chosenInlets,allowedInlets=null;
     for (const start of candidates.slice(0,95)) {
+      if (joining) allowedInlets=new Set(inletNeighbors(start));
       const patch=new Set([start]);
       const [x0,y0]=islandPoint(start);
       const flowAngle=Math.atan2(y0,x0)+Math.PI+(random()-.5)*.65;
@@ -117,7 +143,8 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
       let tip=start;
       while (patch.size<size) {
         const front=new Set((lake?[...patch]:[tip]).flatMap(islandNeighbors).filter(id=>land.has(id)
-          && !patch.has(id) && !forbidden.has(id) && (lake?shoreDepth.get(id)>=2:shoreDepth.get(id)<=6)));
+          && !patch.has(id) && !forbidden.has(id) && (lake?shoreDepth.get(id)>=2:shoreDepth.get(id)<=6)
+          && (!lake || (!lakeTouch(id) && (!joining || inletNeighbors(id).every(idx=>allowedInlets.has(idx)))))));
         if (!front.size) break;
         const [x,y]=islandPoint(tip);
         const bend=(random()-.5)*.55;
@@ -133,14 +160,16 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
       }
       if (patch.size!==size) continue;
       const remaining=new Set([...land].filter(id=>!patch.has(id)&&!home.has(id)));
-      if (islandConnected(remaining)) {chosen=patch;break;}
+      if (islandConnected(remaining)) {chosen=patch;chosenInlets=allowedInlets;break;}
     }
     if (!chosen) return null;
     for (const id of chosen) {
       land.delete(id);
       water.set(id,type);
+      featureOf.set(id,featureIndex);
       for (const n of islandNeighbors(id)) waterRim.add(n);
     }
+    if (joining) for (const idx of chosenInlets) usedInlets.add(idx);
   }
   return water;
 }
