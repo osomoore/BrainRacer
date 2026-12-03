@@ -96,6 +96,72 @@ Plant colour is an index into 8 named colours (`COLOR = ['Rose','Gold','Lilac','
 'Lime','Blue']`), and `palette.ts` holds separate `flowers` and `fruit` colour slots per region theme.
 Artwork must keep those recolourable areas cleanly separated from foliage.
 
+### Making the mid tier distinguishable (user direction, 2026-12-03)
+
+The 20-point tier is the problem child. The species currently in `world.ts` — boxwood, lavender, lilac,
+azalea, hydrangea, rosemary, camellia, forsythia — are all "leafy roundish mound". At a 38 px hex they
+would be the same blob, and several would also be indistinguishable from a flower.
+
+**Be honest about what is achievable at each scale.** At phone size a sprite has only a handful of
+meaningful pixels. The target is therefore tiered:
+
+| Scale | Must be distinguishable |
+|---|---|
+| Phone, 38 px hex | **Tier only** — flower vs shrub vs tree, at a glance, every time |
+| 1080p, 103 px hex | Tier, plus the species *family* (3–4 visually distinct clusters) |
+| Side panel (hero) | The individual species |
+
+Do not promise 8 distinguishable shrubs at phone size. Promise tier legibility there, and spend the
+detail budget where it can be seen.
+
+#### 1. Tier grammar — the rule that does the heavy lifting
+
+Tier reads from where the mass sits and whether there is a trunk gap, which survives any downscale:
+
+- **Flower** — one thin stem, one small head, narrow footprint, lots of empty tile around it. Short.
+- **Shrub** — no trunk, a wide low mass sitting ON the baseline, widest footprint relative to height.
+- **Tree** — tallest, with a visible gap between ground and canopy; the mass sits high.
+
+Express these as fixed proportions of the 64 px canvas and hold every species to them, so a tall shrub
+never out-grows a short tree. Size strictly increases flower < shrub < tree in both height and footprint.
+
+#### 2. Pick mid-tier species by silhouette family, not botany
+
+The user explicitly opened this up: "bushes or bush-like plants … other stuff that's bigger than
+flowers." So choose eight genuinely different OUTLINES and assign a plant to each, rather than eight
+botanical shrubs that share one outline:
+
+| Archetype | Candidate |
+|---|---|
+| Dome / mound | boxwood |
+| Vertical spikes | lavender |
+| Big ball blooms | hydrangea |
+| Arching fountain sprays | forsythia |
+| Dotted berry cluster | blueberry or currant |
+| Frond rosette | fern |
+| Fine upright tuft | ornamental grass |
+| Staked crop / vine | tomato or pumpkin |
+
+**This needs a change to `SPECIES` in `world.ts`, which is orchestrator-owned — propose the diff, do not
+edit it.** Saves store the variety string per plant, so dropping a name orphans existing gardens: any
+change must either keep retired names as aliases or map an unknown variety to the tier's first species.
+Call this out in the proposal.
+
+#### 3. Acceptance test — make "distinguishable" checkable, not hopeful
+
+For each tier, render every species, downscale to the phone's effective size, binarise the alpha to a
+pure silhouette, and compute pairwise overlap (IoU) between species. Colour is irrelevant here because
+regions recolour the same shape, so the test must be shape-only.
+
+- Within a tier at 1080p scale: no pair above **0.80 IoU**. A pair above that is the same plant twice;
+  redesign one.
+- Across tiers at phone scale: no pair above **0.60 IoU**. This is the one that must not fail — it is
+  the tier-legibility promise.
+- Report the full pairwise matrix, worst pairs first, with the rendered silhouettes beside it.
+
+Give each species one high-contrast signature detail (berry dots, flower spikes, frond notches) placed
+where it survives the downscale, rather than fine texture that turns to mush.
+
 ### Animation (panel tier only)
 
 The panel art is animated; the map art is not. Keep the scope bounded for AJ1:

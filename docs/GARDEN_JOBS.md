@@ -18,6 +18,27 @@ follows these rules:
    `GardenHudScene.ts`; jobs that stay out of those files have merged without incident.
 4. **Land small and often.** Long-lived garden branches are what diverge.
 
+## Job launch protocol (applies to every agent job, not just the garden)
+
+Two agents sharing one checkout is how work gets clobbered. On 2026-12-03 an art session and this
+orchestrator were both writing into `.worktrees/garden-phaser`, and a `git add -A` swept the art
+session's in-flight files into an unrelated commit. The rules that prevent a repeat:
+
+1. **One worktree per job, created fresh.** Use the helper, which fetches first so a job can never be
+   specced against a stale tree, links the `node_modules` junction, and refuses if the path or branch is
+   already taken:
+   ```
+   node tools/newJobWorktree.mjs <job-id> [--base origin/dev] [--port 52xx]
+   ```
+2. **Every worktree carries `.agent-owner`** naming the job that owns it (git-excluded, never committed).
+   Tell each agent: read it first and stop if it names a different job.
+3. **Commit explicit paths. Never `git add -A`** in a worktree another agent can reach.
+4. **Never `git stash`** — the stash is shared across every worktree in the clone.
+5. **One port per job**, stated in the prompt, stopped when the job ends. In use so far: 5192/5193 the
+   play servers, 5173 the default dev server, 5201–5204 recent garden jobs.
+6. **Removal order matters:** `cmd /c rmdir <worktree>\node_modules` BEFORE `git worktree remove`.
+   Removing a worktree with the junction in place destroys the real `node_modules`.
+
 ---
 
 ---
