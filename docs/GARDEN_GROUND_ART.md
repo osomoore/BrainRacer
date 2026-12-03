@@ -75,7 +75,33 @@ merge conflict there costs more than the inconsistency does. Schedule the plant 
 - **Ship rendered textures masked to the hex; do not hand-author pixel texture in canvas code.**
   Imitating the model by hand in canvas is what produced the current mismatch. Hex edges are already a
   visible part of the design, so masking a rendered square to the hex has no seam problem.
-- **Locked palette, no alpha.** Ground draws only in palette colours, with hard edges.
+- ~~**Locked palette, no alpha.** Ground draws only in palette colours, with hard edges.~~
+  **Superseded 2026-12-03 by the G1 measurement — there is no locked palette, and there never was.**
+  Measured from the 592 shipped mature map PNGs (`ground-style/style.md`, `style.json`):
+  - **~38–54 distinct colours per 64×64 sprite**, 1,867–4,223 pooled across a theme. Not 8.
+  - `theme-render/jobs.json` holds **captions only**; it has no palette field. The ComfyUI call in
+    `render_theme_catalog.py:140` passes **`"palette": ""`**, and the comment at line 32 states
+    outright that colour is done by caption words "without palette locking".
+  - **Alpha is strictly 0 or 255** across every sprite — the no-anti-aliasing premise is confirmed,
+    and it is the one premise that survived.
+  - **Outlines are per-sprite, not shared**: no single boundary colour exceeds 1.1% of boundary pixels.
+  - **It dithers**, mildly: ~1.7% of opaque 2×2 blocks are exact two-colour checkerboards, in nearly
+    every sprite, concentrated centre and bottom.
+  - **Light direction is NOT established.** The measured "highlights above shadows" reading is
+    confounded by bottom-anchored plants having bright flowers on top. Ground renders must state a
+    light direction in the caption rather than infer one from the plants.
+
+  **Decision (2026-12-03) — match the mechanism, not a palette.** Ground captions steer colour the
+  same way the plant captions did: per-theme colour words (reuse the `THEME_COLOR` phrasing in
+  `render_theme_catalog.py`) plus the same style tail the mature captions end with — *"dark outlines,
+  crisp hard-edged shading, transparent background"*. Ground then shares the plants' character because
+  it was produced by the same process.
+
+  **Decision (2026-12-03) — the runtime rule is "no canvas-generated colour".** Ground drawing creates
+  no new colours in canvas: no alpha-suffixed fills or strokes, no `globalAlpha`, no compositing. Every
+  pixel comes from a rendered texture or a literal `palette.ts` colour. This replaces "palette colours
+  only", which a ~45-colour rendered texture cannot satisfy, and keeps the actual intent: the
+  soft-blended-edge tell goes away.
 
 ## What exists (verify before relying on any of it)
 
@@ -118,8 +144,13 @@ Render into a **new** directory with its own picker. Do **not** write inside `th
 `theme-render-young/`: a parallel job owns the plant-art pipeline and the GPU is shared, so confirm the
 ComfyUI queue is free before starting.
 
+**Run a pilot first**: one theme × 2 states × 8 candidates, reviewed by the user, before committing the
+remaining 96. Prompt wording is the whole risk here and a pilot costs ~15 minutes of GPU.
+
 Captions follow `PROMPT_EXPERIMENTS.md`: short, name the material, name the colours, no framing or
-pixel-treatment boilerplate. These are **materials, not compositions** — a texture that still reads when
+pixel-treatment boilerplate — **but do keep the mature captions' style tail** ("dark outlines, crisp
+hard-edged shading, transparent background") and the per-theme `THEME_COLOR` words, per the
+match-the-mechanism decision above. State a light direction explicitly; the plants do not imply one. These are **materials, not compositions** — a texture that still reads when
 its corners are masked away, with no feature that needs to land in a particular spot.
 
 ### G3 — runtime
@@ -141,7 +172,9 @@ together. Include the home base, since `yard` is the one theme with no plant art
 
 ## Acceptance
 
-- No alpha-composited colours anywhere in ground drawing; palette colours only; no anti-aliasing.
+- **No canvas-generated colour** in ground drawing: no alpha-suffixed fills or strokes, no
+  `globalAlpha`, no compositing. Pixels come from a rendered texture or a literal `palette.ts` colour.
+  (Supersedes "palette colours only" — see the G1 measurement above.) Textures keep binary alpha.
 - **Bake count bounded**: on the order of 7 themes × 2 states × 4 variants, not per-tile textures.
 - Per-tile variant selection is **seeded** (`Rng`), never `Math.random`.
 - Project rule 15: never draw paths in a live `Graphics`; bake to textures. This must hold up on a weak
