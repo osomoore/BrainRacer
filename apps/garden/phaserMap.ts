@@ -86,6 +86,7 @@ export class PhaserGardenMap {
     this.selected=this.target=opts.start;
     this.tiles=new Map(world.tiles.map(tile=>[key(tile),tile]));
     this.positions=new Map(world.tiles.map(tile=>[key(tile),project(tile)]));
+    const waterPositions=new Map((world.waterCells ?? []).map(cell=>[key(cell),project(cell)]));
     for (const region of new Set(world.tiles.map(tile=>tile.region))) {
       if (!region) continue;
       const clearings=world.tiles.filter(tile=>tile.region===region && tile.kind==='land');
@@ -93,12 +94,12 @@ export class PhaserGardenMap {
       if (selected) this.landmarks.add(key(selected));
       if (clearings.length>15) this.landmarks.add(key(clearings[2]));
     }
-    const positions=[...this.positions.values()];
+    const positions=[...this.positions.values(),...waterPositions.values()];
     const left=Math.min(...positions.map(p=>p.x))-40, right=Math.max(...positions.map(p=>p.x))+40;
     const top=Math.min(...positions.map(p=>p.y))-45, bottom=Math.max(...positions.map(p=>p.y))+45;
     this.bounds=new Phaser.Geom.Rectangle(left,top,right-left,bottom-top);
     this.sides=new Map(world.edges.map(edge=>{
-      const a=this.positions.get(edge.a)!,b=this.positions.get(edge.b)!;
+      const a=(this.positions.get(edge.a) ?? waterPositions.get(edge.a))!,b=(this.positions.get(edge.b) ?? waterPositions.get(edge.b))!;
       const shared=HEX.filter(([x,y])=>HEX.some(([xo,yo])=>a.x+x===b.x+xo && a.y+y===b.y+yo));
       const [[x,y],[u,v]]=shared;
       return [pair(edge.a,edge.b),{a,b,x1:a.x+x,y1:a.y+y,x2:a.x+u,y2:a.y+v,edge}];
@@ -119,7 +120,7 @@ export class PhaserGardenMap {
     this.pathName=`garden-paths-${opts.seed}`;
     this.water=this.makeLayer(this.waterName,1000);
     this.paths=this.makeLayer(this.pathName,1001);
-    this.buildWater();
+    this.buildWater(world.waterCells ?? []);
     const marker=bake(scene,'garden-aim',56,40,28,20,ctx=>{
       ctx.strokeStyle='#614b31';ctx.lineWidth=4;
       ctx.beginPath(); HEX.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
@@ -155,9 +156,16 @@ export class PhaserGardenMap {
     ctx.resetTransform();texture.refresh();
   }
 
-  private buildWater() {
-    const river=[...this.sides.values()].filter(({edge})=>edge.water||edge.stream);
+  private buildWater(waterCells:readonly Hex[]) {
+    const waterIds=new Set(waterCells.map(key));
+    const river=[...this.sides.values()].filter(({edge})=>(edge.water||edge.stream) && !(waterIds.has(edge.a)&&waterIds.has(edge.b)));
     this.drawLayer(this.water,ctx=>{
+      for (const cell of waterCells) {
+        const p=project(cell);
+        ctx.fillStyle='#528b93';ctx.beginPath();
+        HEX.forEach(([x,y],i)=>i?ctx.lineTo(p.x+x,p.y+y):ctx.moveTo(p.x+x,p.y+y));
+        ctx.closePath();ctx.fill();
+      }
       for(const s of river) stroke(ctx,s.x1,s.y1,s.x2,s.y2,'#526a53',s.edge.stream?8:17);
       for(const s of river) stroke(ctx,s.x1,s.y1,s.x2,s.y2,'#528b93',s.edge.stream?5:13);
       for(const s of river) {

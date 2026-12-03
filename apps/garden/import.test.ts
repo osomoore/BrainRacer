@@ -3,7 +3,7 @@ import rawQuestions from '../../src/data/jbq.json';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { createGarden, type GardenState } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenLayout, writeGarden } from './storage';
-import { gardenWorldFromLayout, parseGardenLayout, type GardenQuestion, type ScheduleInput } from './world';
+import { findGardenRoute, gardenWorldFromLayout, parseGardenLayout, type GardenQuestion, type ScheduleInput } from './world';
 
 const questions = rawQuestions as GardenQuestion[];
 const schedule = JBQ_SCHEDULE as ScheduleInput[];
@@ -34,7 +34,12 @@ function plannerFixture(): PlannerLayout {
   }
   const home = [{q:0,r:0},{q:1,r:0},{q:1,r:-1},{q:0,r:-1},{q:-1,r:0},{q:-1,r:1},{q:0,r:1}];
   for (const [index, tile] of home.entries()) cells.push({ ...tile, type: 'home', ...(index === 0 ? { homeCenter: true } : {}) });
-  for (let index = 0; index < 12; index++) cells.push({ q: -30 - index, r: -30, type: index < 6 ? 'lake' : 'inlet' });
+  const waterRing = [{q:2,r:0},{q:2,r:-1},{q:1,r:-2},{q:-1,r:-1},{q:-2,r:1},{q:-1,r:2}];
+  const inletRing = [{q:3,r:0},{q:3,r:-1},{q:2,r:-2},{q:0,r:-2},{q:-2,r:0},{q:-3,r:2}];
+  for (let index = 0; index < 12; index++) {
+    const position = index < 6 ? waterRing[index] : inletRing[index - 6];
+    cells.push({ ...position, type: index < 6 ? 'lake' : 'inlet' });
+  }
   return {
     format: 'jbq-garden-island-v1', seed: 'test-island', effectiveSeed: 41,
     settings: { seed: 'test-island', aspect: 1.15, coast: .5, lakes: 1, inlets: 1, seams: .5, connect: false },
@@ -85,7 +90,26 @@ describe('garden planner layout import', () => {
     expect(new Set(world.tiles.filter(tile => tile.question).map(tile => tile.question!.id)).size).toBe(576);
     expect(world.edges.length).toBeGreaterThan(0);
     expect(world.edges.some(edge => edge.walkway)).toBe(true);
+    expect(world.waterCells).toHaveLength(12);
+    expect(world.waterCells!.filter(cell => cell.type === 'lake')).toHaveLength(6);
+    expect(world.waterCells!.filter(cell => cell.type === 'inlet')).toHaveLength(6);
+    const waterKeys = new Set(world.waterCells!.map(cell => `${cell.q},${cell.r}`));
+    const touchingWater = world.edges.filter(edge => waterKeys.has(edge.a) || waterKeys.has(edge.b));
+    expect(touchingWater.length).toBeGreaterThan(0);
+    expect(touchingWater.every(edge => edge.water && !edge.bridge)).toBe(true);
+    expect(world.edges.filter(edge => edge.water).every(edge => !edge.bridge)).toBe(true);
+    expect(findGardenRoute(world, world.origin, world.waterCells![0])).toBeNull();
     expect(world.origin).toEqual({ q: 0, r: 0 });
+  });
+
+  it('blocks an unbridged water edge and permits a bridge between land tiles', () => {
+    const a = { q: 0, r: 0, kind: 'house' as const, territory: 0 as const };
+    const b = { q: 1, r: 0, kind: 'house' as const, territory: 0 as const };
+    const edge = { a: '0,0', b: '1,0', water: true, bridge: false, stream: false };
+    const world = { tiles: [a, b], edges: [edge], origin: a, newQuestionIds: [] };
+    expect(findGardenRoute(world, a, b, () => true, () => true)).toBeNull();
+    edge.bridge = true;
+    expect(findGardenRoute(world, a, b)?.at(-1)).toMatchObject({ q: 1, r: 0, bridge: true });
   });
 
   it('refuses malformed planner files before any saved profile is changed', () => {
@@ -126,6 +150,10 @@ describe('garden planner layout import', () => {
       expect(next.plants[question.id]).toEqual(oldPlants[question.id]);
       expect(next.progress[question.id]).toEqual(oldProgress[question.id]);
     }
+    expect(next.plants[questions[0].id]).toMatchObject({ state: 'seedling', kind: { variety: 'tulip', color: 0x456789 }, plantedDay: 2, lastCareDay: 5, matureCareCount: 1, youngCareCount: 3 });
+    expect(next.plants[questions[1].id]).toMatchObject({ state: 'wilting', wiltedFrom: 'mature', seedReady: true, kind: { variety: 'oak', color: 0x336633 }, matureCareCount: 2, youngCareCount: 6 });
+    expect(next.progress[questions[0].id]).toEqual({ retryAttempts: [questions[2].id], lastActionDay: 5, quoteIndex: 4 });
+    expect(next.progress[questions[1].id]).toEqual({ quoteIndex: 2 });
     expect(next.day).toBe(source.day);
     expect(next.position).toBe('0,0');
     expect(next.paths).toEqual([]);

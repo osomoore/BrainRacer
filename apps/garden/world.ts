@@ -15,7 +15,7 @@ export interface GardenTile extends Hex {
   plant?: { kind: PlantKind; variety: string; color: number };
 }
 export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean; walkway?: boolean }
-export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[] }
+export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[]; waterCells?: Array<Hex & { type: 'lake' | 'inlet' }> }
 export interface PlannerLayout {
   format: 'jbq-garden-island-v1';
   seed: string | number;
@@ -151,6 +151,7 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
   const native = generateGardenWorld(input);
   const nativePlants = new Map(native.tiles.filter(tile=>tile.question).map(tile=>[tile.question!.id,tile.plant!]));
   const homeCenter = valid.cells.find(cell=>cell.type==='home'&&cell.homeCenter)!;
+  const waterCells = valid.cells.filter((cell): cell is Hex & { type: 'lake' | 'inlet' } => cell.type==='lake'||cell.type==='inlet');
   const tiles: GardenTile[] = valid.cells.filter(cell=>cell.type!=='lake'&&cell.type!=='inlet').map(cell=>{
     if (cell.type==='question') {
       const question=input.questions.find(q=>q.id===cell.questionId)!;
@@ -161,15 +162,17 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
     return {q:cell.q,r:cell.r,kind:'house',territory:0};
   });
   const edges: GardenEdge[]=[];
-  const byKey=new Map(tiles.map(tile=>[key(tile),tile]));
-  for (const tile of tiles) for (const neighbor of neighbors(tile)) {
+  const waterKeys=new Set(waterCells.map(key));
+  const cells: Hex[]=[...tiles,...waterCells];
+  const byKey=new Set(cells.map(key));
+  for (const tile of cells) for (const neighbor of neighbors(tile)) {
     const a=key(tile), b=key(neighbor);
     if (a>=b || !byKey.has(b)) continue;
-    edges.push({a,b,water:false,bridge:false,stream:false});
+    edges.push({a,b,water:waterKeys.has(a)||waterKeys.has(b),bridge:false,stream:false});
   }
   const origin={q:homeCenter.q,r:homeCenter.r};
   planGardenWalkways(tiles,edges,origin);
-  return {tiles,edges,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
+  return {tiles,edges,waterCells,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
 }
 
 
