@@ -288,7 +288,13 @@ export class GardenHudScene extends Phaser.Scene {
     const innerW=panelW-pad*2;
     let cursor=y-panelH/2+pad+button+10;
     if (panel.illustration && this.textures.exists(panel.illustration)) {
-      const maxImageH=Math.min(panelH*.2,compact?90:130);
+      // Mature plant panels use the dedicated 256px transparent art. Give it a
+      // larger slot on ordinary landscape displays while keeping the compact
+      // height cap for short screens so the action buttons remain reachable.
+      const maturePlantArt=panel.illustration.startsWith('garden/plant/mature/panel/');
+      const maxImageH=landscape && !shortLandscape && maturePlantArt
+        ? Math.min(panelH*.32,compact?150:220)
+        : Math.min(panelH*.2,compact?90:130);
       const illustration=this.add.image(x,cursor+maxImageH/2,panel.illustration);
       const scale=Math.min(innerW/illustration.width,maxImageH/illustration.height);
       illustration.setScale(scale);

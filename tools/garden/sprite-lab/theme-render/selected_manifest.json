@@ -1,0 +1,376 @@
+{
+  "selections": [
+    {
+      "category": "shrub",
+      "species": "lilac",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "forsythia",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "hydrangea",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "rose",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "spirea",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "butterfly-bush",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "rhododendron",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "smokebush",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "buttonbush",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "shrub",
+      "species": "bottlebrush",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "tiger-lily",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "sunflower",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "tulip",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "daffodil",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "iris",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "bluebells",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "daisy",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "morning-glory",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "bleeding-heart",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "flower",
+      "species": "foxglove",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "maple",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "oak",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "weeping-willow",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "birch",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "spruce",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "pine",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "cherry-blossom",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "magnolia",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "poplar",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "palm",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    },
+    {
+      "category": "tree",
+      "species": "baobab",
+      "themes": [
+        "meadow",
+        "wetland",
+        "hills",
+        "woodland",
+        "rocky",
+        "sandy"
+      ]
+    }
+  ]
+}

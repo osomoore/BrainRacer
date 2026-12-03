@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, gardener, ground, hash, HEX, house, landmark, plant, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
+import { maturePlantArtKey } from './plantAssets';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -62,6 +63,7 @@ export class PhaserGardenMap {
   private readonly sides:Map<string,Side>;
   private readonly ground = new Map<string,Phaser.GameObjects.Image>();
   private readonly objects = new Map<string,Phaser.GameObjects.Image>();
+  private readonly seedReadyMarks = new Map<string,Phaser.GameObjects.Image>();
   private readonly flags = new Map<string,Phaser.GameObjects.Image>();
   private readonly landmarks = new Set<string>();
   private readonly player:Phaser.GameObjects.Image;
@@ -207,6 +209,23 @@ export class PhaserGardenMap {
     const palette=paletteForRegion(tile.region);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
+    // Generated artwork replaces mature specimens. Keep the hand-drawn growth stages
+    // as a fallback and paint the existing wilt wash over mature generated art.
+    if (stage==='mature' && (appearance.state==='mature' || (!illustration && appearance.state==='wilting'))) {
+      const artKey=maturePlantArtKey(illustration?'panel':'map',theme,appearance.variety);
+      if (this.scene.textures.exists(artKey)) {
+        if (!illustration && appearance.state==='wilting') {
+          const wiltedKey=`${artKey}/wilted`;
+          return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{
+            ctx.drawImage(this.scene.textures.get(artKey).getSourceImage() as CanvasImageSource,0,0,64,64);
+            ctx.globalCompositeOperation='source-atop';
+            ctx.fillStyle='#bf313d88';ctx.fillRect(0,0,64,64);
+            ctx.globalCompositeOperation='source-over';
+          });
+        }
+        return artKey;
+      }
+    }
     const style=appearance.state==='wild' ? `wild-${theme}-${detail}`
       : `${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;
     const name=`garden-${illustration?'illustration':'growth'}-${style}`;
@@ -251,9 +270,26 @@ export class PhaserGardenMap {
     const current=this.objects.get(id);
     if (!tex && current) { current.destroy();this.objects.delete(id); }
     if (tex && current?.texture.key!==tex) {
-      if (current) current.setTexture(tex);
-      else this.objects.set(id,this.scene.add.image(p.x,p.y,tex)
-        .setOrigin(.5,this.landmarks.has(id)?70/80:84/95).setDepth(OBJECT_DEPTH+p.y));
+      const isMatureArt=tex.startsWith('garden/plant/mature/map/');
+      const sprite=current ?? this.scene.add.image(p.x,p.y,tex);
+      if (current) sprite.setTexture(tex);
+      sprite.setOrigin(.5,isMatureArt?84/95:this.landmarks.has(id)?70/80:84/95)
+        .setDepth(OBJECT_DEPTH+p.y);
+      if (!current) this.objects.set(id,sprite);
+    }
+    const appearance=tile.kind==='question'?this.opts.plant(tile):undefined;
+    const hasSeedMark=tex?.startsWith('garden/plant/mature/map/') && appearance?.seedReady;
+    const seedMark=this.seedReadyMarks.get(id);
+    if (hasSeedMark && !seedMark) {
+      const mark=bake(this.scene,'garden-plant-seed-ready',64,64,0,0,ctx=>{
+        ctx.translate(46,37);
+        ctx.fillStyle='#7a5a2e';ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(0,-5);ctx.lineTo(6,1);ctx.lineTo(0,4);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#f6d87a';ctx.beginPath();ctx.moveTo(-3,1);ctx.lineTo(0,-2);ctx.lineTo(3,1);ctx.lineTo(0,2);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#fff3c4';ctx.fillRect(-1,-1,2,2);
+      });
+      this.seedReadyMarks.set(id,this.scene.add.image(p.x,p.y,mark).setOrigin(.5,84/95).setDepth(OBJECT_DEPTH+p.y+1));
+    } else if (!hasSeedMark && seedMark) {
+      seedMark.destroy();this.seedReadyMarks.delete(id);
     }
     const flag=this.flags.get(id);
     if (!this.opts.isCurrent(tile)) { if (flag) {flag.destroy();this.flags.delete(id);} return; }
@@ -430,6 +466,8 @@ export class PhaserGardenMap {
     this.scene.input.off('pointerup',this.up,this);
     this.scene.input.off('pointerupoutside',this.cancel,this);
     this.scene.input.off('wheel',this.wheel,this);
+    for (const mark of this.seedReadyMarks.values()) mark.destroy();
+    this.seedReadyMarks.clear();
     this.scene.textures.remove(this.pathName);
     this.scene.textures.remove(this.waterName);
   }

@@ -13,6 +13,7 @@ import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
 import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
 import { paletteForRegion } from './palette';
+import { MATURE_PLANT_ART } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
 import {
@@ -61,6 +62,9 @@ export class GardenPlayScene extends Phaser.Scene {
 
   preload() {
     for (const [id,file] of Object.entries(SOUNDS)) this.load.audio(`garden-${id}`,`audio/workshop/${file}.ogg`);
+    for (const art of MATURE_PLANT_ART) {
+      if (!this.textures.exists(art.key)) this.load.image(art.key,art.url);
+    }
   }
 
   create({profile}: {profile: PlayerProfile}) {

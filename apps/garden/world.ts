@@ -35,9 +35,9 @@ export function hexDistance(a: Hex, b: Hex): number {
   return (Math.abs(a.q-b.q) + Math.abs(a.r-b.r) + Math.abs(a.q+a.r-b.q-b.r)) / 2;
 }
 const SPECIES: Record<PlantKind,readonly string[]> = {
-  flower: ['daisy','tulip','bluebell','cosmos','primrose','poppy','aster','crocus'],
-  shrub: ['boxwood','lavender','lilac','azalea','hydrangea','rosemary','camellia','forsythia'],
-  tree: ['maple','oak','willow','plum','apple','birch','magnolia','cherry'],
+  flower: ['tiger-lily','sunflower','tulip','daffodil','iris','bluebells','daisy','morning-glory','bleeding-heart','foxglove'],
+  shrub: ['lilac','forsythia','hydrangea','rose','spirea','butterfly-bush','rhododendron','smokebush','buttonbush','bottlebrush'],
+  tree: ['maple','oak','weeping-willow','birch','spruce','pine','cherry-blossom','magnolia','poplar','palm','baobab'],
 };
 const plantType = {10:'flower',20:'shrub',30:'tree'} as const;
 
@@ -166,7 +166,21 @@ function regionPlots(banks: TopicRegion[][]) {
   return { tiles, regions };
 }
 
-function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng) {
+type RegionSpecies = Readonly<Record<PlantKind,string>>;
+
+/** Seeded round-robin assignments use the whole catalog across the 30 regions. */
+function speciesByRegion(regions: readonly TopicRegion[], rng: Rng): Map<string,RegionSpecies> {
+  const ids=[...regions].map(region=>region.id).sort((a,b)=>a.localeCompare(b));
+  const result=new Map<string,Record<PlantKind,string>>(ids.map(id=>[id,{} as Record<PlantKind,string>]));
+  for (const kind of ['flower','shrub','tree'] as const) {
+    const roster=rng.shuffle([...SPECIES[kind]]);
+    const offset=rng.int(0,roster.length-1);
+    ids.forEach((id,index)=>{ result.get(id)![kind]=roster[(index+offset)%roster.length]; });
+  }
+  return result;
+}
+
+function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng, species: RegionSpecies) {
   if (region.questions.length >= cells.length) throw new Error(`Garden region ${region.id} needs space for its plaza.`);
   const remaining = new Set(cells.map(key));
   const depths = new Map<string, number>();
@@ -182,13 +196,11 @@ function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng) {
   const center = { q: cells.reduce((n, c) => n + c.q, 0) / cells.length, r: cells.reduce((n, c) => n + c.r, 0) / cells.length };
   const ordered = [...cells].sort((a, b) => depths.get(key(a))! - depths.get(key(b))!
     || hexDistance(b, center) - hexDistance(a, center));
-  const varieties = new Map<PlantKind, string>();
   const byTier = [...region.questions].sort((a,b) => b.points - a.points || a.id - b.id);
   for (const question of byTier) {
     const tile = question.points === 10 ? ordered.shift()! : ordered.pop()!;
     const kind = plantType[question.points];
-    const variety = varieties.get(kind) ?? rng.pick(SPECIES[kind]);
-    varieties.set(kind, variety);
+    const variety = species[kind];
     tile.kind = 'question';
     tile.question = question;
     tile.plant = { kind, variety, color: rng.int(0, 7) };
@@ -242,7 +254,9 @@ export function generateGardenWorld(input: { seed: number; questions: readonly G
   const banks = groupTerritories(input.questions);
   const { tiles, regions } = regionPlots(banks);
   const rng = new Rng(input.seed);
-  for (const region of banks.flat()) placeQuestions(region, regions.get(region.id)!, rng);
+  const topicRegions=banks.flat();
+  const species=speciesByRegion(topicRegions,rng);
+  for (const region of topicRegions) placeQuestions(region, regions.get(region.id)!, rng, species.get(region.id)!);
   const newQuestionIds = currentWeekNewQuestions(input.questions, input.schedule, input.date).map(q => q.id);
   const byKey = new Map(tiles.map(tile => [key(tile), tile]));
   const origin = tiles
