@@ -100,5 +100,5 @@ export type CreateStuntCar = (scene: Phaser.Scene, opts: StuntCarOptions) => Stu
 
 // ------------------------------------------------------------------ shell (S4)
 
-/** One joined player: profile picked on the Profiles screen + the device they joined with. */
+/** One joined player: the chosen profile and the device they joined with. */
 export interface StuntSelection { profile: PlayerProfile; device: DeviceId }
