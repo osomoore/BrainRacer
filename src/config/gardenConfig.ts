@@ -1,7 +1,6 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
   walkPixelsPerSec: 116,
-  walkwaySpeedMultiplier: 1.7,
   walkTurnRadius: 7,
   /** Number of distinct other questions required before a question can be retried. */
   cooldownOtherQuestions: 3,

@@ -19,7 +19,6 @@ export interface GardenMapOptions {
   decoration:(tile:GardenTile)=>string|undefined;
   isPlaza:(tile:GardenTile)=>boolean;
   isCurrent:(tile:GardenTile)=>boolean;
-  hasPath:(edge:GardenEdge)=>boolean;
   onSelect:(key:string)=>void;
   onEdge:(edge:GardenEdge)=>void;
   blocked:()=>boolean;
@@ -69,15 +68,12 @@ export class PhaserGardenMap {
   private readonly landmarks = new Set<string>();
   private readonly player:Phaser.GameObjects.Image;
   private readonly cursor:Phaser.GameObjects.Image;
-  private readonly paths:Phaser.Textures.CanvasTexture;
   private readonly water:Phaser.Textures.CanvasTexture;
   private readonly bounds:Phaser.Geom.Rectangle;
-  private readonly pathName:string;
   private readonly waterName:string;
   private selected:string;
   private target:string;
   private landscaping=false;
-  private pathSignature='';
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
   private walk?:Phaser.Tweens.Tween;
@@ -118,9 +114,7 @@ export class PhaserGardenMap {
     scene.add.tileSprite(this.bounds.centerX,this.bounds.centerY,this.bounds.width+460,this.bounds.height+380,meadow).setDepth(-10000);
     for (const [id,tile] of this.tiles) this.refreshGround(id,tile);
     this.waterName=`garden-rivers-${opts.seed}`;
-    this.pathName=`garden-paths-${opts.seed}`;
     this.water=this.makeLayer(this.waterName,1000);
-    this.paths=this.makeLayer(this.pathName,1001);
     this.buildWater(world.waterCells ?? []);
     const marker=bake(scene,'garden-aim',56,40,28,20,ctx=>{
       ctx.strokeStyle='#614b31';ctx.lineWidth=4;
@@ -345,34 +339,6 @@ export class PhaserGardenMap {
 
   refresh() {
     for(const [id,tile] of this.tiles){this.refreshGround(id,tile);this.refreshTile(id,tile);}
-    const paths=[...this.sides.values()].filter(side=>this.opts.hasPath(side.edge));
-    const signature=paths.map(({edge})=>pair(edge.a,edge.b)).join(',');
-    if (signature===this.pathSignature) return;
-    this.pathSignature=signature;
-    const segments=paths.map(s=>[{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}]);
-    const cornersOnTile=new Map<string,Point[]>();
-    for (const path of paths) for (const id of [path.edge.a,path.edge.b]) {
-      const corners=cornersOnTile.get(id) ?? [];
-      corners.push({x:path.x1,y:path.y1},{x:path.x2,y:path.y2});
-      cornersOnTile.set(id,corners);
-    }
-    for (const bridge of this.sides.values()) {
-      if (!bridge.edge.water || !bridge.edge.bridge) continue;
-      const middle={x:(bridge.a.x+bridge.b.x)/2,y:(bridge.a.y+bridge.b.y)/2};
-      for (const id of [bridge.edge.a,bridge.edge.b]) {
-        const landing=this.positions.get(id)!;
-        const end=(cornersOnTile.get(id) ?? []).sort((a,b)=>distance(a,middle)-distance(b,middle))[0];
-        if (!end) continue;
-        // Meet the plank deck from each bank, with the path on solid ground.
-        const approach={x:middle.x+(landing.x-middle.x)*.57,y:middle.y+(landing.y-middle.y)*.57};
-        segments.push([end,landing],[landing,approach]);
-      }
-    }
-    this.drawLayer(this.paths,ctx=>{
-      for (const [a,b] of segments) stroke(ctx,a.x,a.y,b.x,b.y,'#947d58',8);
-      for (const [a,b] of segments) stroke(ctx,a.x,a.y-1,b.x,b.y-1,'#dbbf8a',5);
-      for (const [a,b] of segments) stroke(ctx,a.x,a.y-2,b.x,b.y-2,'#e9d3a2',1);
-    });
   }
 
   select(id:string) {
@@ -424,11 +390,10 @@ export class PhaserGardenMap {
     const segments:{from:Point;to:Point;via?:Point;start:number;duration:number}[]=[];
     let elapsed=0;
     let from=points[0];
-    const append=(to:Point,walkway:boolean,via?:Point)=>{
+    const append=(to:Point,via?:Point)=>{
       const length=via ? (distance(from,via)+distance(via,to))*.88 : distance(from,to);
       if (!length) return;
-      const speed=GARDEN.walkPixelsPerSec*(walkway?GARDEN.walkwaySpeedMultiplier:1);
-      const duration=length/speed*1000;
+      const duration=length/GARDEN.walkPixelsPerSec*1000;
       segments.push({from,to,via,start:elapsed,duration});
       elapsed+=duration;
       from=to;
@@ -443,12 +408,12 @@ export class PhaserGardenMap {
       const step=route[i], next=route[i+1];
       const point=points[i];
       if (!next || step.bridge || next.bridge) {
-        append(point,!!step.walkway);
+        append(point);
         continue;
       }
       // Cross the bridge deck in a straight line. Round the remaining turns.
-      append(trim(point,points[i-1]),!!step.walkway);
-      append(trim(point,points[i+1]),!!step.walkway && !!next.walkway,point);
+      append(trim(point,points[i-1]));
+      append(trim(point,points[i+1]),point);
     }
     if (!segments.length) { done(); return; }
     this.camera.panEffect.reset();
@@ -509,7 +474,6 @@ export class PhaserGardenMap {
     for (const mark of this.seedReadyMarks.values()) mark.destroy();
     this.seedReadyMarks.clear();
     for (const [id,sparkle] of this.sparkles) this.removeSparkle(id,sparkle);
-    this.scene.textures.remove(this.pathName);
     this.scene.textures.remove(this.waterName);
   }
 

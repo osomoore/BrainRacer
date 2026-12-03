@@ -1,5 +1,5 @@
 import { Rng } from '../../src/core/rng';
-import { planGardenWalkways } from './walkways';
+import { gardenEdgeCorners } from './walkways';
 
 export { findGardenRoute, type GardenRouteStep } from './navigation';
 
@@ -14,7 +14,7 @@ export interface GardenTile extends Hex {
   question?: GardenQuestion;
   plant?: { kind: PlantKind; variety: string; color: number };
 }
-export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean; walkway?: boolean }
+export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean }
 export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[]; waterCells?: Array<Hex & { type: 'lake' | 'inlet' }> }
 export interface PlannerLayout {
   format: 'jbq-garden-island-v1';
@@ -43,6 +43,31 @@ const DIRECTIONS: readonly Hex[] = [
 ];
 const CENTER: Hex = { q:0, r:0 };
 const TERRITORIES: readonly Territory[] = [0,1,2,3];
+
+/** Mark the small decorative streams independently of walkway generation. */
+function markGardenStreams(tiles: readonly GardenTile[], edges: GardenEdge[]) {
+  const byId = new Map(tiles.map(tile => [key(tile), tile]));
+  const banks = new Map<number, Array<{edge: GardenEdge; first: string; second: string}>>();
+  for (const edge of edges) {
+    if (edge.water) continue;
+    const a=byId.get(edge.a), b=byId.get(edge.b);
+    if (!a || !b || a.region===b.region) continue;
+    const [first,second]=gardenEdgeCorners(a,b).map(corner=>`${corner.x},${corner.y}`);
+    const bank=banks.get(a.territory) ?? [];
+    bank.push({edge,first,second});
+    banks.set(a.territory,bank);
+  }
+  for (const boundaries of banks.values()) {
+    let segment: typeof boundaries[number] | undefined = boundaries[Math.floor(boundaries.length*.39)];
+    let end=segment?.first;
+    for (let length=0; segment && length<5; length++) {
+      segment.edge.stream=true;
+      end=segment.first===end ? segment.second : segment.first;
+      segment=boundaries.find(path=>!path.edge.stream && (path.first===end || path.second===end));
+    }
+  }
+}
+
 const neighbors = (h:Hex) => DIRECTIONS.map(d => ({q:h.q+d.q,r:h.r+d.r}));
 export function hexDistance(a: Hex, b: Hex): number {
   return (Math.abs(a.q-b.q) + Math.abs(a.r-b.r) + Math.abs(a.q+a.r-b.q-b.r)) / 2;
@@ -171,7 +196,7 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
     edges.push({a,b,water:waterKeys.has(a)||waterKeys.has(b),bridge:false,stream:false});
   }
   const origin={q:homeCenter.q,r:homeCenter.r};
-  planGardenWalkways(tiles,edges,origin);
+  markGardenStreams(tiles,edges);
   return {tiles,edges,waterCells,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
 }
 
@@ -378,6 +403,6 @@ export function generateGardenWorld(input: { seed: number; questions: readonly G
       && neighbors(tile).filter(cell => byKey.get(key(cell))?.question).length >= 2)
     .sort((a,b) => hexDistance(a,CENTER) - hexDistance(b,CENTER))[0] ?? CENTER;
   const edges = mapEdges(tiles);
-  planGardenWalkways(tiles, edges, origin);
+  markGardenStreams(tiles,edges);
   return { tiles, edges, origin: { q: origin.q, r: origin.r }, newQuestionIds };
 }

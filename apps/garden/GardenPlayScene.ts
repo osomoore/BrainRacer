@@ -23,7 +23,7 @@ import {
 } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenEditTime, readGardenLayout, writeGarden } from './storage';
 import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, gardenWorldFromLayout,
-  type GardenEdge, type GardenRouteStep, type GardenTile, type GardenWorld, type Hex } from './world';
+  type GardenRouteStep, type GardenTile, type GardenWorld, type Hex } from './world';
 
 const POINTS = [10, 20, 30] as const;
 const CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' };
@@ -36,7 +36,6 @@ const TOPICS = new Map(Object.keys(JBQ_GARDEN_TOPICS).map((id,i)=>[id,DECORATION
 const LEGACY_REWARDS = new Map(Object.keys(LEGACY_JBQ_GARDEN_TOPICS).map((id,i)=>[`legacy:${id}`,DECORATIONS[i % DECORATIONS.length]]));
 const SOUNDS = { open: 'sfx/select', plant: 'sfx/rustle', water: 'sfx/splash', correct: 'sfx/sparkle', day: 'sting/unlock' } as const;
 const key = ({q,r}: Hex) => `${q},${r}`;
-const edgeKey = (a: string,b: string) => a < b ? `${a}|${b}` : `${b}|${a}`;
 const topic = (id: string) => JBQ_GARDEN_TOPICS[id] ?? id;
 const today = () => localDateString(new Date());
 const choice = (id:string,label:string,action:()=>void,tone?:GardenChoice['tone']):GardenChoice => ({id,label,action,tone});
@@ -46,8 +45,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private state!: GardenState;
   private world!: GardenWorld;
   private tiles = new Map<string,GardenTile>();
-  private pathKeys = new Set<string>();
-  private closedPathKeys = new Set<string>();
   private studyIds = new Set<number>();
   private studyDate = '';
   private map!: PhaserGardenMap;
@@ -94,15 +91,12 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!existing || !this.tiles.has(this.state.position)) this.state.position=key(this.world.origin);
     this.selected=this.state.position;
     this.entering=catchUpGarden(this.state,today(),QUESTIONS);
-    this.pathKeys=new Set(this.state.paths);
-    this.closedPathKeys=new Set(this.state.closedPaths);
     this.map=new PhaserGardenMap(this,this.world,{
       seed,start:this.state.position,
       plant:tile=>this.appearance(tile),
       decoration:tile=>this.state.decorations[key(tile)],
       isPlaza:tile=>this.plaza(tile),
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
-      hasPath:edge=>this.hasPath(edge),
       onSelect:id=>this.selectTile(id),
       onEdge:()=>{},
       blocked:()=>!!this.hud?.modal || this.moving || isAdminPanelOpen(),
@@ -244,7 +238,7 @@ export class GardenPlayScene extends Phaser.Scene {
   }
   private routeTo(tile:GardenTile) {
     const from=this.tiles.get(this.state.position)!;
-    return findGardenRoute(this.world,from,tile,cell=>this.canWalk(cell),edge=>this.hasPath(edge));
+    return findGardenRoute(this.world,from,tile,cell=>this.canWalk(cell));
   }
   private move(route:GardenRouteStep[], done:()=>void=()=>{}) {
     this.moving=true;
@@ -494,10 +488,6 @@ export class GardenPlayScene extends Phaser.Scene {
         ...(page>0?[choice('previous','Previous seeds',()=>this.seeds(page-1))]:[]),
         ...(first+pageSize<seeds.length?[choice('next','More seeds',()=>this.seeds(page+1))]:[]),
         choice('back','Back to settings',()=>this.settings())]});
-  }
-  private hasPath(edge:GardenEdge) {
-    const id=edgeKey(edge.a,edge.b);
-    return this.pathKeys.has(id) || !!edge.walkway && !this.closedPathKeys.has(id);
   }
   private decorate(tile:GardenTile) {
     const unlocked=new Set(this.state.unlocked.map(region=>TOPICS.get(region) ?? LEGACY_REWARDS.get(region)));
