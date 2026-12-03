@@ -90,15 +90,24 @@ function islandShuffle(items,random) {
   return list;
 }
 
-function placeIslandWater(land,home,waterPlan,random) {
+function placeIslandWater(land,home,waterPlan,random,connect) {
   const shoreDepth=islandDepth(land);
   const water=new Map();
-  const forbidden=new Set(home);
-  for (const id of home) for (const n of islandNeighbors(id)) forbidden.add(n);
+  const homeBlock=new Set(home);
+  for (const id of home) for (const n of islandNeighbors(id)) homeBlock.add(n);
+  // Separate water's own tiles from the ring around them: when features may connect,
+  // only the tiles themselves are off-limits, so a new lake can start against an inlet.
+  const waterRim=new Set();
+  const forbidden={has:id=>homeBlock.has(id)||water.has(id)||(!connect&&waterRim.has(id))};
   for (const {type,size} of waterPlan) {
     const lake=type==='lake';
+    // Connected lakes grow out from water already placed, so they reach the sea
+    // through an inlet without spending extra tiles on a connecting channel.
+    const joining=connect && lake && water.size>0;
+    const touchesWater=id=>islandNeighbors(id).some(n=>water.has(n));
     const candidates=islandShuffle([...land].filter(id=>!forbidden.has(id)
-      && (lake?shoreDepth.get(id)>=3:shoreDepth.get(id)===0)),random);
+      && (joining?shoreDepth.get(id)>=2 && touchesWater(id)
+        :lake?shoreDepth.get(id)>=3:shoreDepth.get(id)===0)),random);
     let chosen;
     for (const start of candidates.slice(0,95)) {
       const patch=new Set([start]);
@@ -130,8 +139,7 @@ function placeIslandWater(land,home,waterPlan,random) {
     for (const id of chosen) {
       land.delete(id);
       water.set(id,type);
-      forbidden.add(id);
-      for (const n of islandNeighbors(id)) forbidden.add(n);
+      for (const n of islandNeighbors(id)) waterRim.add(n);
     }
   }
   return water;
@@ -215,18 +223,21 @@ function generateIsland(topics,input) {
     lakes:Math.round(clampIsland(input.lakes,2,0,3)),
     inlets:Math.round(clampIsland(input.inlets,1,0,3)),
     seams:clampIsland(input.seams,.5,0,1),
+    connect:!!input.connect,
   };
   const questions=topics.reduce((n,topic)=>n+topic.questions.length,0);
   const totalLand=questions+topics.length+7;
   for (let attempt=0;attempt<15;attempt++) {
     const random=makeRng(seed+'|'+attempt);
-    const waterPlan=[];
-    for (let i=0;i<settings.lakes;i++) waterPlan.push({type:'lake',size:6+Math.floor(random()*5)});
-    for (let i=0;i<settings.inlets;i++) waterPlan.push({type:'inlet',size:5+Math.floor(random()*5)});
+    const lakePlan=[],inletPlan=[];
+    for (let i=0;i<settings.lakes;i++) lakePlan.push({type:'lake',size:6+Math.floor(random()*5)});
+    for (let i=0;i<settings.inlets;i++) inletPlan.push({type:'inlet',size:5+Math.floor(random()*5)});
+    // Inlets go first when connecting, so each lake has sea-fed water to grow from.
+    const waterPlan=settings.connect?[...inletPlan,...lakePlan]:[...lakePlan,...inletPlan];
     const outline=islandOutline(totalLand+waterPlan.reduce((n,feature)=>n+feature.size,0),settings,random);
     const homeCenter=hexId(Math.floor(random()*5)-2,Math.floor(random()*5)-2);
     const home=[homeCenter,...islandNeighbors(homeCenter)], protectedHome=new Set(home);
-    const water=placeIslandWater(outline,protectedHome,waterPlan,random);
+    const water=placeIslandWater(outline,protectedHome,waterPlan,random,settings.connect);
     if (!water) continue;
     const cells=[...outline].filter(id=>!protectedHome.has(id));
     if (!islandConnected(new Set(cells))) continue;
