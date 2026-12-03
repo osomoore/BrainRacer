@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JBQ Garden ground picker</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #17221b; color: #f1f5e9; }
+    * { box-sizing: border-box; }
+    body { max-width: 1500px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 4px; }
+    p, small, .muted { color: #c7d2c5; }
+    .toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 0; background: #17221b; border-bottom: 1px solid #465c49; }
+    label { display: grid; gap: 4px; flex: 1 1 340px; }
+    textarea { width: 100%; min-height: 58px; resize: vertical; color: inherit; background: #243328; border: 1px solid #607762; border-radius: 6px; padding: 8px; }
+    button { color: inherit; background: #34513a; border: 1px solid #71936e; border-radius: 6px; padding: 9px 13px; cursor: pointer; font: inherit; }
+    button:hover, button:focus-visible { background: #476d4b; outline: 2px solid #c9eb8c; outline-offset: 2px; }
+    section { margin: 26px 0 38px; scroll-margin-top: 125px; }
+    section > h2 { text-transform: capitalize; }
+    .state { margin: 18px 0; padding: 14px; border: 1px solid #465c49; border-radius: 10px; background: #1d2b21; }
+    .state h3 { margin: 0 0 12px; text-transform: capitalize; }
+    .candidates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .candidate { min-width: 0; display: grid; place-items: center; gap: 6px; padding: 8px; background: #243328; border: 2px solid #465c49; border-radius: 8px; cursor: pointer; }
+    .candidate.selected { border-color: #d4ef82; background: #304332; box-shadow: 0 0 0 2px #d4ef8240; }
+    .candidate:disabled { cursor: not-allowed; opacity: .72; }
+    .candidate canvas { display: block; width: 103px; height: 69px; image-rendering: pixelated; background-color: #303c35; background-image: linear-gradient(45deg,#3a473c 25%,transparent 25%),linear-gradient(-45deg,#3a473c 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#3a473c 75%),linear-gradient(-45deg,transparent 75%,#3a473c 75%); background-size: 12px 12px; background-position: 0 0,0 6px,6px -6px,-6px 0; }
+    .candidate .small-view { width: 38px; height: 26px; }
+    .candidate .number { font-weight: 700; }
+    .candidate .missing { color: #f4bc8b; font-size: 12px; }
+    .candidate img { display: none; }
+    @media (max-width: 540px) { body { padding: 14px; } .candidates { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <h1>JBQ Garden: ground candidates</h1>
+  <p>Compare each theme and state at map scale (38 px) and large screen scale (103 px). Click a candidate to mark your pick. Picks are independent; there is no automatic choice or ranking.</p>
+  <div class="toolbar">
+    <label>Rerun notes<textarea id="rerun" placeholder="Record what to change before rendering another batch…"></textarea></label>
+    <button id="export" type="button">Export picks JSON</button>
+    <span id="status" class="muted" aria-live="polite"></span>
+  </div>
+  <main id="gallery"></main>
+  <script>
+    (() => {
+      const themes = ['meadow', 'wetland', 'hills', 'woodland', 'rocky', 'sandy', 'yard'];
+      const states = ['wild', 'cleared'];
+      const storageKey = 'jbq-garden-ground-picker-v1';
+      let saved = { picks: {}, rerunNotes: '' };
+      try { saved = { ...saved, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { /* Start fresh if stored data is malformed. */ }
+      // Normalize older single-choice storage and ensure exported picks are always arrays.
+      for (const [key, value] of Object.entries(saved.picks || {})) {
+        saved.picks[key] = (Array.isArray(value) ? value : value == null ? [] : [value])
+          .map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 8).slice(0, 4);
+      }
+      const gallery = document.querySelector('#gallery');
+      const notes = document.querySelector('#rerun');
+      const status = document.querySelector('#status');
+      notes.value = saved.rerunNotes || '';
+
+      function persist() {
+        saved.rerunNotes = notes.value;
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+        status.textContent = 'Saved in this browser.';
+      }
+      notes.addEventListener('input', persist);
+
+      function makeCandidate(theme, state, number) {
+        const id = `${theme}/${state}/${String(number).padStart(2, '0')}`;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'candidate';
+        card.disabled = true;
+        card.dataset.id = id;
+        const pickKey = `${theme}/${state}`;
+        card.setAttribute('aria-pressed', String((saved.picks[pickKey] || []).includes(number)));
+        card.innerHTML = `<canvas width="48" height="32" aria-label="${theme} ${state}, candidate ${number}, large view"></canvas><canvas class="small-view" width="48" height="32" aria-label="${theme} ${state}, candidate ${number}, map view"></canvas><span class="number">Candidate ${number}</span><span class="missing" hidden>Image not rendered yet</span>`;
+        if ((saved.picks[pickKey] || []).includes(number)) card.classList.add('selected');
+        const src = `renders/${theme}/${state}/${String(number).padStart(2, '0')}.png`;
+        const image = new Image();
+        image.onload = () => {
+          card.querySelectorAll('canvas').forEach(canvas => {
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, 48, 32);
+            // Center crop: 48x32 from the middle of the 64x64 source, drawn 1:1.
+            ctx.drawImage(image, 8, 16, 48, 32, 0, 0, 48, 32);
+            // Apply a binary pixel-grid mask: integer alpha only, with no antialiased edge blending.
+            const pixels = ctx.getImageData(0, 0, 48, 32);
+            for (let y = 0; y < 32; y++) {
+              const cy = y + 0.5;
+              const inset = cy < 8 ? 24 - cy * 3 : cy > 24 ? 24 - (32 - cy) * 3 : 0;
+              for (let x = 0; x < 48; x++) {
+                const cx = x + 0.5;
+                if (cx < inset || cx > 48 - inset) pixels.data[(y * 48 + x) * 4 + 3] = 0;
+              }
+            }
+            ctx.putImageData(pixels, 0, 0);
+          });
+          card.dataset.available = 'true';
+          card.disabled = false;
+        };
+        image.onerror = () => {
+          card.querySelector('.missing').hidden = false;
+          card.disabled = true;
+          card.setAttribute('aria-label', `Candidate ${number}, image missing and unavailable`);
+          if ((saved.picks[pickKey] || []).includes(number)) {
+            saved.picks[pickKey] = saved.picks[pickKey].filter(n => n !== number);
+            persist();
+            card.classList.remove('selected');
+            card.setAttribute('aria-pressed', 'false');
+          }
+        };
+        image.src = src;
+        card.addEventListener('click', () => {
+          const key = `${theme}/${state}`;
+          const picks = saved.picks[key] || (saved.picks[key] = []);
+          const existing = picks.indexOf(number);
+          if (existing >= 0) picks.splice(existing, 1);
+          else if (picks.length < 4) picks.push(number);
+          else {
+            status.textContent = 'Up to four candidates can be picked per theme and state.';
+            return;
+          }
+          persist();
+          gallery.querySelectorAll(`[data-cell="${key}"] .candidate`).forEach(item => {
+            const candidateNumber = Number(item.dataset.id.slice(-2));
+            const selected = (saved.picks[key] || []).includes(candidateNumber);
+            item.classList.toggle('selected', selected);
+            item.setAttribute('aria-pressed', String(selected));
+          });
+        });
+        return card;
+      }
+
+      for (const theme of themes) {
+        const section = document.createElement('section');
+        section.innerHTML = `<h2>${theme}</h2>`;
+        for (const state of states) {
+          const cell = document.createElement('div');
+          cell.className = 'state';
+          cell.dataset.cell = `${theme}/${state}`;
+          cell.innerHTML = `<h3>${state} ground</h3><div class="candidates"></div>`;
+          const list = cell.querySelector('.candidates');
+          for (let i = 1; i <= 8; i++) list.append(makeCandidate(theme, state, i));
+          section.append(cell);
+        }
+        gallery.append(section);
+      }
+
+      document.querySelector('#export').addEventListener('click', () => {
+        const data = { format: 'jbq-garden-ground-picker-v1', exportedAt: new Date().toISOString(), themes, states, picks: saved.picks, rerunNotes: notes.value };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'garden-ground-picks.json'; link.click();
+        URL.revokeObjectURL(url);
+        status.textContent = 'JSON exported.';
+      });
+    })();
+  </script>
+</body>
+</html>

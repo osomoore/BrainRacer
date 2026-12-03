@@ -1,0 +1,72 @@
+[
+  {
+    "theme": "meadow",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a meadow garden, use bright grass green and warm brown earth and butter yellow flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "meadow",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a meadow garden, use bright grass green and warm brown earth and butter yellow flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a wetland garden, use blue green and teal and dark damp earth and pale aqua mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a wetland garden, use blue green and teal and dark damp earth and pale aqua mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a hills garden, use muted olive and leaf green and warm ochre earth and golden yellow stones. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a hills garden, use muted olive and leaf green and warm ochre earth and golden yellow stones. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a woodland garden, use deep forest green and dark brown earth and warm amber mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a woodland garden, use deep forest green and dark brown earth and warm amber mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a sandy garden, use warm olive and sage green and golden yellow sand and warm orange mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a sandy garden, use warm olive and sage green and golden yellow sand and warm orange mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "wild",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a yard garden, use neutral tended olive green and muted olive brown earth and pale sandy mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "cleared",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a yard garden, use neutral tended olive green and muted olive brown earth and pale sandy mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  }
+]

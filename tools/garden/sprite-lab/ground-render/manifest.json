@@ -1,0 +1,34 @@
+[
+  {
+    "theme": "rocky",
+    "state": "wild",
+    "batch": 1,
+    "seed": 250000,
+    "prompt_id": "690bb617-7f77-4a67-a92e-2f959bcc961e",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "wild",
+    "batch": 2,
+    "seed": 250010,
+    "prompt_id": "29572c35-23da-4f6b-a78d-214e9a954bbb",
+    "caption": "A ground material of rough rocky earth with scattered small stones and sparse short weeds throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "cleared",
+    "batch": 1,
+    "seed": 250100,
+    "prompt_id": "18aeb95e-8c74-4617-92a2-06351fdb0040",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "cleared",
+    "batch": 2,
+    "seed": 250110,
+    "prompt_id": "b542f234-ad08-4900-92f4-a4765a08be5d",
+    "caption": "A ground material of clean dark dirt with a few small residual stones and mineral grains scattered throughout. For a rocky garden, use sage green and cool blue gray stones and silver blue mineral flecks. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  }
+]
