@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, gardener, ground, hash, HEX, house, landmark, plant, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
-import { maturePlantArtKey } from './plantAssets';
+import { plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -231,18 +231,19 @@ export class PhaserGardenMap {
     // Generated artwork replaces mature specimens. Keep the hand-drawn growth stages
     // as a fallback and paint the existing wilt wash over mature generated art.
     if (stage==='mature' && (appearance.state==='mature' || (!illustration && appearance.state==='wilting'))) {
-      const artKey=maturePlantArtKey(illustration?'panel':'map',theme,appearance.variety);
-      if (this.scene.textures.exists(artKey)) {
+      const variant=plantVariantForQuestion(tile.question!.id);
+      const resolvedKey=resolvePlantArtKey('mature','map',theme,appearance.variety,variant,key=>this.scene.textures.exists(key));
+      if (resolvedKey) {
         if (!illustration && appearance.state==='wilting') {
-          const wiltedKey=`${artKey}/wilted`;
+          const wiltedKey=`${resolvedKey}/wilted`;
           return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{
-            ctx.drawImage(this.scene.textures.get(artKey).getSourceImage() as CanvasImageSource,0,0,64,64);
+            ctx.drawImage(this.scene.textures.get(resolvedKey).getSourceImage() as CanvasImageSource,0,0,64,64);
             ctx.globalCompositeOperation='source-atop';
             ctx.fillStyle='#bf313d88';ctx.fillRect(0,0,64,64);
             ctx.globalCompositeOperation='source-over';
           });
         }
-        return artKey;
+        return resolvedKey;
       }
     }
     const style=appearance.state==='wild' ? `wild-${theme}-${detail}`
