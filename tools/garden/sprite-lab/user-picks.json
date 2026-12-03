@@ -43,6 +43,12 @@
             "seed": 92100
           },
           {
+            "variant": 3,
+            "file": "wetland/lilac/v3.png",
+            "occupancy": 0.609375,
+            "seed": 92102
+          },
+          {
             "variant": 4,
             "file": "wetland/lilac/v4.png",
             "occupancy": 0.609375,
@@ -1157,6 +1163,12 @@
             "file": "hills/rhododendron/v6.png",
             "occupancy": 0.5625,
             "seed": 95805
+          },
+          {
+            "variant": 7,
+            "file": "hills/rhododendron/v7.png",
+            "occupancy": 0.5625,
+            "seed": 96806
           }
         ]
       },
@@ -1793,7 +1805,32 @@
       {
         "axis": "meadow",
         "species": "tiger-lily",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 2,
+            "file": "meadow/tiger-lily/v2.png",
+            "occupancy": 0.65625,
+            "seed": 98001
+          },
+          {
+            "variant": 3,
+            "file": "meadow/tiger-lily/v3.png",
+            "occupancy": 0.65625,
+            "seed": 98002
+          },
+          {
+            "variant": 4,
+            "file": "meadow/tiger-lily/v4.png",
+            "occupancy": 0.65625,
+            "seed": 98003
+          },
+          {
+            "variant": 7,
+            "file": "meadow/tiger-lily/v7.png",
+            "occupancy": 0.65625,
+            "seed": 98006
+          }
+        ]
       },
       {
         "axis": "wetland",
@@ -1906,6 +1943,12 @@
             "file": "rocky/tiger-lily/v7.png",
             "occupancy": 0.671875,
             "seed": 98406
+          },
+          {
+            "variant": 8,
+            "file": "rocky/tiger-lily/v8.png",
+            "occupancy": 0.671875,
+            "seed": 99407
           }
         ]
       },
@@ -2302,7 +2345,32 @@
       {
         "axis": "meadow",
         "species": "daffodil",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 1,
+            "file": "meadow/daffodil/v1.png",
+            "occupancy": 0.5625,
+            "seed": 99800
+          },
+          {
+            "variant": 5,
+            "file": "meadow/daffodil/v5.png",
+            "occupancy": 0.5625,
+            "seed": 99804
+          },
+          {
+            "variant": 7,
+            "file": "meadow/daffodil/v7.png",
+            "occupancy": 0.5625,
+            "seed": 99806
+          },
+          {
+            "variant": 8,
+            "file": "meadow/daffodil/v8.png",
+            "occupancy": 0.5625,
+            "seed": 99807
+          }
+        ]
       },
       {
         "axis": "wetland",
@@ -2458,6 +2526,12 @@
         "axis": "meadow",
         "species": "iris",
         "candidates": [
+          {
+            "variant": 3,
+            "file": "meadow/iris/v3.png",
+            "occupancy": 0.640625,
+            "seed": 101402
+          },
           {
             "variant": 6,
             "file": "meadow/iris/v6.png",
@@ -3621,7 +3695,32 @@
       {
         "axis": "fall",
         "species": "oak",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 1,
+            "file": "fall/oak/v1.png",
+            "occupancy": 0.640625,
+            "seed": 104300
+          },
+          {
+            "variant": 3,
+            "file": "fall/oak/v3.png",
+            "occupancy": 0.640625,
+            "seed": 104302
+          },
+          {
+            "variant": 5,
+            "file": "fall/oak/v5.png",
+            "occupancy": 0.640625,
+            "seed": 104304
+          },
+          {
+            "variant": 6,
+            "file": "fall/oak/v6.png",
+            "occupancy": 0.640625,
+            "seed": 104305
+          }
+        ]
       },
       {
         "axis": "natural",
@@ -4936,6 +5035,12 @@
             "file": "bushes/wetland/rose/v4.png",
             "occupancy": 0.859375,
             "seed": 93903
+          },
+          {
+            "variant": 5,
+            "file": "bushes/wetland/rose/v5.png",
+            "occupancy": 0.921875,
+            "seed": 93904
           }
         ]
       },
@@ -6172,7 +6277,32 @@
       {
         "axis": "wetland",
         "species": "tiger-lily",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 2,
+            "file": "flowers/wetland/tiger-lily/v2.png",
+            "occupancy": 0.953125,
+            "seed": 98101
+          },
+          {
+            "variant": 5,
+            "file": "flowers/wetland/tiger-lily/v5.png",
+            "occupancy": 0.859375,
+            "seed": 98104
+          },
+          {
+            "variant": 6,
+            "file": "flowers/wetland/tiger-lily/v6.png",
+            "occupancy": 0.96875,
+            "seed": 98105
+          },
+          {
+            "variant": 7,
+            "file": "flowers/wetland/tiger-lily/v7.png",
+            "occupancy": 0.96875,
+            "seed": 98106
+          }
+        ]
       },
       {
         "axis": "hills",
@@ -7335,6 +7465,12 @@
             "file": "flowers/rocky/daisy/v6.png",
             "occupancy": 0.828125,
             "seed": 102005
+          },
+          {
+            "variant": 8,
+            "file": "flowers/rocky/daisy/v8.png",
+            "occupancy": 0.828125,
+            "seed": 103007
           }
         ]
       },
@@ -8001,7 +8137,32 @@
       {
         "axis": "fall",
         "species": "oak",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 2,
+            "file": "trees/oak/fall/v2.png",
+            "occupancy": 0.96875,
+            "seed": 104301
+          },
+          {
+            "variant": 3,
+            "file": "trees/oak/fall/v3.png",
+            "occupancy": 0.953125,
+            "seed": 104302
+          },
+          {
+            "variant": 6,
+            "file": "trees/oak/fall/v6.png",
+            "occupancy": 0.953125,
+            "seed": 104305
+          },
+          {
+            "variant": 8,
+            "file": "trees/oak/fall/v8.png",
+            "occupancy": 0.90625,
+            "seed": 104307
+          }
+        ]
       },
       {
         "axis": "natural",
@@ -8134,6 +8295,18 @@
             "seed": 104800
           },
           {
+            "variant": 2,
+            "file": "trees/spruce/natural/v2.png",
+            "occupancy": 0.96875,
+            "seed": 105801
+          },
+          {
+            "variant": 4,
+            "file": "trees/spruce/natural/v4.png",
+            "occupancy": 0.96875,
+            "seed": 105803
+          },
+          {
             "variant": 6,
             "file": "trees/spruce/natural/v6.png",
             "occupancy": 0.9375,
@@ -8144,7 +8317,32 @@
       {
         "axis": "snow",
         "species": "spruce",
-        "candidates": []
+        "candidates": [
+          {
+            "variant": 1,
+            "file": "trees/spruce/snow/v1.png",
+            "occupancy": 0.90625,
+            "seed": 104900
+          },
+          {
+            "variant": 2,
+            "file": "trees/spruce/snow/v2.png",
+            "occupancy": 0.921875,
+            "seed": 104901
+          },
+          {
+            "variant": 4,
+            "file": "trees/spruce/snow/v4.png",
+            "occupancy": 0.953125,
+            "seed": 104903
+          },
+          {
+            "variant": 6,
+            "file": "trees/spruce/snow/v6.png",
+            "occupancy": 0.890625,
+            "seed": 104905
+          }
+        ]
       },
       {
         "axis": "natural",
@@ -8688,94 +8886,5 @@
       }
     ]
   },
-  "reruns": [
-    {
-      "stage": "young",
-      "axis": "meadow",
-      "species": "tiger-lily",
-      "prompt": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n"
-    },
-    {
-      "stage": "young",
-      "axis": "meadow",
-      "species": "daffodil",
-      "prompt": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n"
-    },
-    {
-      "stage": "young",
-      "axis": "meadow",
-      "species": "iris",
-      "prompt": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "Keep the three I flagged, generate replacements for the others."
-    },
-    {
-      "stage": "mature",
-      "axis": "natural",
-      "species": "spruce",
-      "prompt": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
-      "requested": true,
-      "guidance": "Keep the two I marked, rerun and regenerate the other options."
-    },
-    {
-      "stage": "mature",
-      "axis": "wetland",
-      "species": "tiger-lily",
-      "prompt": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots and long dangling stamens. For a wetland garden, use blue green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots. For a wetland garden, use blue-green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n"
-    },
-    {
-      "stage": "young",
-      "axis": "hills",
-      "species": "rhododendron",
-      "prompt": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "Save the chosen ones, regenerate the others"
-    },
-    {
-      "stage": "young",
-      "axis": "fall",
-      "species": "oak",
-      "prompt": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
-      "requested": true,
-      "guidance": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n"
-    },
-    {
-      "stage": "mature",
-      "axis": "fall",
-      "species": "oak",
-      "prompt": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
-      "requested": true,
-      "guidance": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n"
-    },
-    {
-      "stage": "young",
-      "axis": "rocky",
-      "species": "tiger-lily",
-      "prompt": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "Regenerate the 5 I didn't choose, using less white."
-    },
-    {
-      "stage": "mature",
-      "axis": "rocky",
-      "species": "daisy",
-      "prompt": "A mature Daisy, shown alone and whole. a medium spreading plant with sparse stems and flat radial petals around contrasting centers. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-      "requested": true,
-      "guidance": "Regenerate the 5 I didn't choose."
-    },
-    {
-      "stage": "mature",
-      "axis": "snow",
-      "species": "spruce",
-      "prompt": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
-      "requested": true,
-      "guidance": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles and brown trunks. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n"
-    }
-  ]
+  "reruns": []
 }

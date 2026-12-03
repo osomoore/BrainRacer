@@ -8535,5 +8535,21 @@
       "file_a": "natural/palm/v5.png",
       "file_b": "natural/pine/v3.png"
     }
+  ],
+  "anchor_drift": [
+    {
+      "category": "flowers",
+      "species": "tiger-lily",
+      "axis": "wetland",
+      "expected_height": 40,
+      "expected_floor": 62,
+      "max_actual_height": 39,
+      "actual_dimensions": [
+        {
+          "height": 39,
+          "bottom": 62
+        }
+      ]
+    }
   ]
 }

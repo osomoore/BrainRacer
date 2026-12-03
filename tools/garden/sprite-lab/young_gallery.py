@@ -237,7 +237,7 @@ function load(config){
   }catch{}
   return {};
 }
-const rerunStorage='garden-plant-reruns-v1';
+const rerunStorage='garden-plant-reruns-v1__STORAGE_SUFFIX__';
 const rerunRows=new Map();
 for(const row of document.querySelectorAll('.rerun-row')){
   const [axis,species]=row.dataset.group.split('/');

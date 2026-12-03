@@ -68,6 +68,20 @@ def relative(path: Path, root: Path) -> str:
         return path.resolve().as_uri()
 
 
+def compute_expected_anchor(reference_path: Path) -> tuple[int, int]:
+    """Compute expected height and floor for a group from its current mature v1.png.
+    Returns (expected_height, expected_floor).
+    """
+    with Image.open(reference_path) as reference:
+        mature_box = reference.getchannel("A").getbbox()
+    if not mature_box:
+        raise ValueError("mature reference has no alpha content")
+    mature_height = mature_box[3] - mature_box[1]
+    height = min(44, max(36, round(mature_height * 0.68)), mature_height - 1)
+    floor = max(60, mature_box[3])
+    return height, floor
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--partial", action="store_true", help="allow missing groups/candidates")
@@ -103,6 +117,7 @@ def main() -> int:
     species_records = {}
     occupancy_warnings = []
     coverage_issues = []
+    anchor_drift_groups = []
     for key, mature_group in expected.items():
         group = by_key.get(key)
         if group is None:
@@ -120,6 +135,13 @@ def main() -> int:
             failures.append({"group": key, "error": "mature_seed does not match catalog seed"})
         if group.get("stage") != "young":
             failures.append({"group": key, "error": f"stage is {group.get('stage')!r}; expected 'young'"})
+
+        # Compute expected anchor values from current mature image
+        try:
+            expected_height, expected_floor = compute_expected_anchor(reference_path)
+        except Exception:
+            expected_height, expected_floor = None, None
+
         candidates = group.get("candidates", [])
         by_index = {}
         for candidate in candidates:
@@ -177,6 +199,34 @@ def main() -> int:
             records.append(record)
             species_records.setdefault((category, species), []).append(record)
 
+        # Check for anchor drift
+        if expected_height is not None and candidates:
+            actual_dimensions = set()
+            actual_heights = []
+            for candidate in candidates:
+                bbox = candidate.get("bbox")
+                if bbox:
+                    height = bbox[3] - bbox[1]
+                    bottom = bbox[3]
+                    actual_dimensions.add((height, bottom))
+                    actual_heights.append(height)
+
+            # Drift occurs if max height doesn't reach target, or if any bottom differs from expected.
+            # Nearest-neighbor resampling can drop a thin edge row, so candidates being 1px under
+            # the target is normal; only flag if no candidate reaches the target height.
+            max_actual_height = max(actual_heights) if actual_heights else None
+            has_drift = (max_actual_height != expected_height) or any(b != expected_floor for h, b in actual_dimensions)
+            if has_drift:
+                anchor_drift_groups.append({
+                    "category": key[0],
+                    "species": key[1],
+                    "axis": key[2],
+                    "expected_height": expected_height,
+                    "expected_floor": expected_floor,
+                    "max_actual_height": max_actual_height,
+                    "actual_dimensions": [{"height": h, "bottom": b} for h, b in sorted(actual_dimensions)]
+                })
+
     # Precompute integer bitsets once per candidate and target scale.
     species_keys = sorted(species_records)
     pairwise = []
@@ -225,6 +275,7 @@ def main() -> int:
                           "worst_pair": tree_shrub[0] if tree_shrub else None},
         "occupancy": {"min": min(heights), "median": median(heights), "max": max(heights)} if heights else None,
         "pairwise_species_max_iou": pairwise,
+        "anchor_drift": anchor_drift_groups,
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "audit-summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -246,6 +297,10 @@ def main() -> int:
     report.append("</ul><h2>Occupancy warnings</h2><ul>")
     report.extend(f"<li>{html.escape(str(issue))}</li>" for issue in occupancy_warnings)
     if not occupancy_warnings:
+        report.append("<li>None</li>")
+    report.append("</ul><h2>Anchor drift warnings</h2><ul>")
+    report.extend(f"<li>{html.escape(str(drift))}</li>" for drift in anchor_drift_groups)
+    if not anchor_drift_groups:
         report.append("<li>None</li>")
     report.append("</ul><h2>Pairwise species maximum IoU</h2>")
     report.append(f"<p>Within tier: max {summary['within_tier']['maximum_iou']} across {len(within)} pairs, "
