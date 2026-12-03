@@ -20,7 +20,7 @@ import {
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
 } from './rules';
 import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, writeGarden } from './storage';
-import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, hexDistance,
+import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld,
   type GardenEdge, type GardenRouteStep, type GardenTile, type GardenWorld, type Hex } from './world';
 
 const POINTS = [10, 20, 30] as const;
@@ -44,18 +44,14 @@ export class GardenPlayScene extends Phaser.Scene {
   private state!: GardenState;
   private world!: GardenWorld;
   private tiles = new Map<string,GardenTile>();
-  private edges = new Map<string,GardenEdge[]>();
   private pathKeys = new Set<string>();
   private closedPathKeys = new Set<string>();
   private studyIds = new Set<number>();
   private studyDate = '';
-  private studyCursor = 0;
   private map!: PhaserGardenMap;
   private hud?: GardenHudScene;
   private selected = '';
   private moving = false;
-  private paths = false;
-  private pathAnchor = '';
   private editTime?: number;
   private entering?: DaySummary;
   private leaving = false;
@@ -72,10 +68,6 @@ export class GardenPlayScene extends Phaser.Scene {
     this.leaving=false;
     this.hud=undefined;
     this.moving=false;
-    this.paths=false;
-    this.pathAnchor='';
-    this.studyCursor=0;
-    this.edges.clear();
     const saved=readGarden(profile.id);
     const existing=saved?.edition==='phaser' ? saved : undefined;
     this.editTime=readGardenEditTime(profile.id);
@@ -95,13 +87,6 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!existing || !this.tiles.has(this.state.position)) this.state.position=key(this.world.origin);
     this.selected=this.state.position;
     this.entering=catchUpGarden(this.state,today(),QUESTIONS);
-    for (const edge of this.world.edges) {
-      for (const k of [edge.a,edge.b]) {
-        const list=this.edges.get(k) ?? [];
-        list.push(edge);
-        this.edges.set(k,list);
-      }
-    }
     this.pathKeys=new Set(this.state.paths);
     this.closedPathKeys=new Set(this.state.closedPaths);
     this.map=new PhaserGardenMap(this,this.world,{
@@ -112,7 +97,7 @@ export class GardenPlayScene extends Phaser.Scene {
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
       hasPath:edge=>this.hasPath(edge),
       onSelect:id=>this.selectTile(id),
-      onEdge:edge=>this.editEdge(edge),
+      onEdge:()=>{},
       blocked:()=>!!this.hud?.modal || this.moving || isAdminPanelOpen(),
     });
     this.sound.setMute(!readShared('jbqGarden.soundOn',true));
@@ -181,32 +166,15 @@ export class GardenPlayScene extends Phaser.Scene {
 
   private handle(action: DeviceAction) {
     if (!this.hud || this.leaving || isAdminPanelOpen()) return;
-    if (this.hud.modal || this.hud.tending && action !== 'menu' && action !== 'leftFace' && action !== 'topFace') {
+    if (this.hud.modal || this.hud.tending && action !== 'menu') {
       this.hud.handle(action);
       return;
     }
     switch (action) {
       case 'menu': this.tools(); break;
-      case 'back': if (this.paths) this.setPaths(false); else this.tools(); break;
-      case 'leftFace': this.nearby(); break;
-      case 'topFace': this.weekly(); break;
-      case 'confirm': {
-        if (this.moving) break;
-        const target=this.map.aimed();
-        if (!this.paths) { this.selectTile(target); break; }
-        if (!this.pathAnchor) {
-          this.pathAnchor=target;
-          this.map.select(target);
-          this.notice('Choose the adjacent hex.');
-          break;
-        }
-        const anchor=this.pathAnchor;
-        this.pathAnchor='';
-        const edge=(this.edges.get(anchor) ?? []).find(edge=>edgeKey(edge.a,edge.b)===edgeKey(anchor,target));
-        if (edge) this.editEdge(edge);
-        else this.notice('Both hexes must share a land edge.');
-        break;
-      }
+      case 'back': this.tools(); break;
+      case 'confirm': { if (!this.moving) this.selectTile(this.map.aimed()); break; }
+      case 'leftFace': case 'topFace': break;
       default: if (!this.moving) this.map.aim(action);
     }
   }
@@ -267,9 +235,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private canWalk(tile:GardenTile) {
     return tile.kind!=='decoration' || this.plaza(tile);
   }
-  private neighbors(from:string) {
-    return (this.edges.get(from) ?? []).filter(edge=>!edge.water || edge.bridge).map(edge=>edge.a===from?edge.b:edge.a);
-  }
   private routeTo(tile:GardenTile) {
     const from=this.tiles.get(this.state.position)!;
     return findGardenRoute(this.world,from,tile,cell=>this.canWalk(cell),edge=>this.hasPath(edge));
@@ -312,8 +277,8 @@ export class GardenPlayScene extends Phaser.Scene {
   private render(refreshMap=true) {
     const tile=this.tiles.get(this.selected)!;
     const area=tile.region?topic(tile.region):'Garden cottage';
-    this.hud?.setInfo({name:this.profile.name,day:this.state.day+1,area,pathMode:this.paths,
-      action:!this.moving && !this.paths && this.state.position===this.selected && (tile.question || this.plaza(tile))
+    this.hud?.setInfo({name:this.profile.name,day:this.state.day+1,area,
+      action:!this.moving && this.state.position===this.selected && (tile.question || this.plaza(tile))
         ? choice('tend',tile.question?'Tend':'Decorate',()=>this.tend()) : undefined});
     if (refreshMap) this.map.refresh();
   }
@@ -321,7 +286,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private tend(effect?: GardenAction) {
     const tile=this.tiles.get(this.selected)!;
     const question=tile.question && BY_ID.get(tile.question.id);
-    if (this.paths) return;
     if (!question) {
       if (this.plaza(tile)) this.decorate(tile);
       return;
@@ -386,40 +350,6 @@ export class GardenPlayScene extends Phaser.Scene {
       choices:quiz.choices.map((option,i)=>choice(`answer:${i}`,option,()=>pick(option))),onBack:()=>this.tend()});
   }
 
-  nearby() {
-    if (this.moving) return;
-    const here=this.tiles.get(this.state.position)!;
-    const nearby=[this.state.position,...this.neighbors(this.state.position)].filter(id=>this.tiles.get(id)?.question);
-    if (nearby.length<3) {
-      const next=this.world.tiles.filter(tile=>tile.question && tile.territory===here.territory
-        && !nearby.includes(key(tile)) && hexDistance(tile,here)<=3)
-        .sort((a,b)=>hexDistance(a,here)-hexDistance(b,here));
-      nearby.push(...next.slice(0,3-nearby.length).map(key));
-    }
-    const choices=nearby.flatMap(id=>{
-      const tile=this.tiles.get(id)!;
-      const question=tile.question;
-      const plant=this.appearance(tile);
-      if (!question || !plant) return [];
-      return [choice(`question:${question.id}`,`${topic(question.region)} · ${question.points} pt · ${STATE[plant.state]}`,()=>{
-        this.close();this.map.focus(id);this.selectTile(id);
-      })];
-    });
-    this.show({id:'nearby',title:'Nearby plants',body:choices.length?undefined:'Explore the map to find a plant.',choices});
-  }
-  weekly() {
-    if (this.moving) return;
-    this.close();
-    const all=this.world.tiles.filter(tile=>tile.question && this.studyIds.has(tile.question.id));
-    const enabled=all.filter(tile=>this.state.enabled.includes(tile.question!.points));
-    const current=this.tiles.get(this.state.position)!;
-    const tiles=(enabled.length?enabled:all).sort((a,b)=>hexDistance(a,current)-hexDistance(b,current));
-    if (!tiles.length) {this.notice('Choose any plant to review.');return;}
-    const target=tiles[this.studyCursor++%tiles.length];
-    this.map.focus(key(target));
-    this.selectTile(key(target),false);
-    this.notice(`Study hexes · ${topic(target.question!.region)}`);
-  }
   journal() {
     const plants=this.plants();
     const planted=plants.filter(p=>p.state!=='wild').length;
@@ -427,7 +357,7 @@ export class GardenPlayScene extends Phaser.Scene {
     const wilting=plants.filter(p=>p.state==='wilting').length;
     this.show({id:'journal',title:'Garden journal',caption:`${this.profile.name} · DAY ${this.state.day+1}`,
       body:`${planted} planted   ·   ${mature} mature\n${wilting} need water   ·   ${this.state.unlocked.filter(region=>TOPICS.has(region)).length} regions unlocked`,
-      choices:[choice('seeds','Seed collection',()=>this.seeds()),choice('continue','Back to the garden',()=>this.close())]});
+      choices:[choice('continue','Back to the garden',()=>this.close())]});
   }
   tools() {
     const tile=this.tiles.get(this.selected);
@@ -439,53 +369,49 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'tools',title:'Garden tools',choices:[
       choice('resume','Resume garden',()=>this.close()),
       choice('next-day','Next day',()=>this.nextDay()),
-      choice('categories','Study categories',()=>this.categories()),
       choice('journal','Garden journal',()=>this.journal()),
-      choice('landscaping','Landscaping & map',()=>this.landscaping()),
-      choice('profiles','Profiles & settings',()=>this.settings()),
+      choice('settings','Settings',()=>this.settings()),
       ...replant,
     ]});
   }
-  private settings() {
+  private settings(keep=false) {
+    const highlightWeek=readShared(`jbqGarden.highlightWeek.${this.profile.id}`,false);
+    const highlightMonth=readShared(`jbqGarden.highlightMonth.${this.profile.id}`,false);
     const choices=[
       choice('switch-profile','Switch profile',()=>this.chooseScene()),
       choice('sound',this.sound.mute?'Sound off':'Sound on',()=>{
         this.sound.setMute(!this.sound.mute);
         writeShared('jbqGarden.soundOn',!this.sound.mute);
-        this.settings();
+        this.settings(true);
       }),
     ];
     if (familySync.enabled) choices.push(choice('family','Family sync',()=>{this.close();openFamilySyncPanel();}));
-    choices.push(choice('games','All games',()=>location.assign('./')),choice('back','Garden tools',()=>this.tools()));
-    this.show({id:'settings',title:'Profiles & settings',choices});
-  }
-  private landscaping() {
-    const camera=(act:()=>void)=>()=>{this.close();act();};
-    this.show({id:'landscaping',title:'Landscaping & map',choices:[
-      choice('edit-paths',this.paths?'Finish editing paths':'Edit paths',camera(()=>this.setPaths(!this.paths))),
-      choice('overview','Whole garden',camera(()=>this.map.overview())),
-      choice('locate','Find gardener',camera(()=>this.lookAt(this.state.position))),
-      choice('cottage','View the cottage',camera(()=>this.lookAt('0,0'))),
-      choice('zoom-in','Zoom in',camera(()=>this.map.zoom(1.24))),
-      choice('zoom-out','Zoom out',camera(()=>this.map.zoom(1/1.24))),
-      choice('back','Garden tools',()=>this.tools()),
-    ]});
-  }
-  private lookAt(id:string) {
-    this.selected=id;
-    this.map.focus(id);
-    this.map.select(id);
-    this.render(false);
-  }
-  private categories(keep=false) {
-    this.show({id:'categories',title:'Study categories',body:'Disabled categories turn into maintenance-free plants.',
-      choices:[...POINTS.map(points=>{
+    choices.push(
+      ...([20,30] as const).map(points=>{
         const enabled=this.state.enabled.includes(points);
         return choice(`points:${points}`,`${CATEGORIES[points]} · ${points} pt · ${enabled?'On':'Off'}`,()=>{
           setEnabledCategories(this.state,enabled?this.state.enabled.filter(p=>p!==points):[...this.state.enabled,points],QUESTIONS);
-          this.save();this.render();this.categories(true);
+          if (!this.canWalk(this.tiles.get(this.state.position)!)) {
+            this.selected=this.state.position=key(this.world.origin);
+            this.map.focus(this.state.position);this.map.select(this.state.position);
+          }
+          this.save();this.render();this.settings(true);
         },enabled?'accent':undefined);
-      }),choice('back','Garden tools',()=>this.tools())]},keep);
+      }),
+      choice('highlight-week',`Highlight this week's questions · ${highlightWeek?'On':'Off'}`,()=>{
+        writeShared(`jbqGarden.highlightWeek.${this.profile.id}`,!highlightWeek);
+        this.settings(true);
+      },highlightWeek?'accent':undefined),
+      choice('highlight-month',`Highlight this month's questions · ${highlightMonth?'On':'Off'}`,()=>{
+        writeShared(`jbqGarden.highlightMonth.${this.profile.id}`,!highlightMonth);
+        this.settings(true);
+      },highlightMonth?'accent':undefined),
+      choice('seeds','Seed collection',()=>this.seeds()),
+      choice('games','All games',()=>location.assign('./')),
+      choice('back','Garden tools',()=>this.tools()),
+    );
+    this.show({id:'settings',title:'Settings',
+      body:'Disabled categories turn into maintenance-free plants.',choices},keep);
   }
   private seeds(page=0) {
     const seeds=this.state.seeds;
@@ -496,36 +422,11 @@ export class GardenPlayScene extends Phaser.Scene {
       choices:[...seeds.slice(first,first+pageSize).map((packet,i)=>({id:`seed:${first+i}`,label:`${packet.count} × ${packet.kind.variety} · ${CATEGORIES[packet.points]}`,swatch:packet.kind.color})),
         ...(page>0?[choice('previous','Previous seeds',()=>this.seeds(page-1))]:[]),
         ...(first+pageSize<seeds.length?[choice('next','More seeds',()=>this.seeds(page+1))]:[]),
-        choice('back','Back to the journal',()=>this.journal())]});
-  }
-  private setPaths(on:boolean) {
-    this.paths=on;this.pathAnchor='';this.map.editPaths(on);this.render(false);
-    if (on) this.notice('Tap a land edge, or select its two hexes with A.');
+        choice('back','Back to settings',()=>this.settings())]});
   }
   private hasPath(edge:GardenEdge) {
     const id=edgeKey(edge.a,edge.b);
     return this.pathKeys.has(id) || !!edge.walkway && !this.closedPathKeys.has(id);
-  }
-  private editEdge(edge:GardenEdge) {
-    if (!this.paths || this.moving) return;
-    const regions=[edge.a,edge.b].map(id=>this.tiles.get(id)?.region).filter((region):region is string=>!!region);
-    if (edge.water || edge.stream || !regions.length || regions.some(region=>!this.state.unlocked.includes(region))) {
-      this.notice('Choose a land edge in a completed region.');
-      return;
-    }
-    const id=edgeKey(edge.a,edge.b);
-    const removed=this.hasPath(edge);
-    if (removed) {
-      this.pathKeys.delete(id);
-      if (edge.walkway) this.closedPathKeys.add(id);
-    } else {
-      this.closedPathKeys.delete(id);
-      if (!edge.walkway) this.pathKeys.add(id);
-    }
-    this.state.paths=[...this.pathKeys];
-    this.state.closedPaths=[...this.closedPathKeys];
-    this.save();this.render();
-    this.notice(removed?'Path removed':'Path placed');
   }
   private decorate(tile:GardenTile) {
     const unlocked=new Set(this.state.unlocked.map(region=>TOPICS.get(region) ?? LEGACY_REWARDS.get(region)));
@@ -543,7 +444,6 @@ export class GardenPlayScene extends Phaser.Scene {
     const date=jbqToday();
     if (date===this.studyDate) return;
     this.studyDate=date;
-    this.studyCursor=0;
     this.studyIds=new Set(currentWeekNewQuestions(QUESTIONS,JBQ_SCHEDULE,new Date(`${date}T12:00:00`)).map(question=>question.id));
   }
   private checkDate() {
@@ -552,7 +452,7 @@ export class GardenPlayScene extends Phaser.Scene {
     const summary=catchUpGarden(this.state,today(),QUESTIONS);
     if (summary.advanced) {this.save();this.render();this.showDay(summary);}
   }
-  private nextDay() {
+  nextDay() {
     if (this.moving) return;
     this.updateStudy();
     const days=catchUpGarden(this.state,today(),QUESTIONS);
