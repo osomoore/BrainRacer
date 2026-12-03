@@ -1,0 +1,890 @@
+{
+  "meadow/lilac": [
+    2,
+    4,
+    1,
+    5
+  ],
+  "wetland/lilac": [
+    1,
+    6,
+    8,
+    3
+  ],
+  "hills/lilac": [
+    1,
+    5,
+    7,
+    3
+  ],
+  "woodland/lilac": [
+    1,
+    6,
+    5,
+    3
+  ],
+  "rocky/lilac": [
+    3,
+    8,
+    1,
+    4
+  ],
+  "sandy/lilac": [
+    3,
+    4,
+    2,
+    1
+  ],
+  "meadow/forsythia": [
+    4,
+    6,
+    1,
+    2
+  ],
+  "wetland/forsythia": [
+    4,
+    7,
+    2,
+    8
+  ],
+  "hills/forsythia": [
+    4,
+    6,
+    5,
+    2
+  ],
+  "woodland/forsythia": [
+    4,
+    2,
+    8,
+    3
+  ],
+  "rocky/forsythia": [
+    2,
+    1,
+    7,
+    8
+  ],
+  "sandy/forsythia": [
+    7,
+    5,
+    1,
+    2
+  ],
+  "meadow/hydrangea": [
+    2,
+    4,
+    8,
+    5
+  ],
+  "wetland/hydrangea": [
+    2,
+    4,
+    1,
+    6
+  ],
+  "hills/hydrangea": [
+    3,
+    6,
+    8,
+    4
+  ],
+  "woodland/hydrangea": [
+    3,
+    7,
+    2,
+    8
+  ],
+  "rocky/hydrangea": [
+    1,
+    2,
+    8,
+    3
+  ],
+  "sandy/hydrangea": [
+    1,
+    2,
+    5,
+    8
+  ],
+  "meadow/rose": [
+    2,
+    6,
+    5,
+    4
+  ],
+  "wetland/rose": [
+    1,
+    6,
+    2,
+    8
+  ],
+  "hills/rose": [
+    2,
+    5,
+    6,
+    8
+  ],
+  "woodland/rose": [
+    2,
+    4,
+    3,
+    6
+  ],
+  "rocky/rose": [
+    2,
+    3,
+    8,
+    1
+  ],
+  "sandy/rose": [
+    2,
+    1,
+    7,
+    5
+  ],
+  "meadow/spirea": [
+    3,
+    4,
+    1,
+    2
+  ],
+  "wetland/spirea": [
+    2,
+    4,
+    1,
+    5
+  ],
+  "hills/spirea": [
+    2,
+    3,
+    5,
+    8
+  ],
+  "woodland/spirea": [
+    1,
+    4,
+    8,
+    3
+  ],
+  "rocky/spirea": [
+    2,
+    1,
+    8,
+    6
+  ],
+  "sandy/spirea": [
+    3,
+    8,
+    1,
+    7
+  ],
+  "meadow/butterfly-bush": [
+    8,
+    2,
+    7,
+    1
+  ],
+  "wetland/butterfly-bush": [
+    5,
+    6,
+    4,
+    7
+  ],
+  "hills/butterfly-bush": [
+    1,
+    2,
+    7,
+    6
+  ],
+  "woodland/butterfly-bush": [
+    1,
+    3,
+    7,
+    2
+  ],
+  "rocky/butterfly-bush": [
+    2,
+    7,
+    1,
+    6
+  ],
+  "sandy/butterfly-bush": [
+    2,
+    8,
+    6,
+    1
+  ],
+  "meadow/rhododendron": [
+    8,
+    1,
+    7,
+    3
+  ],
+  "wetland/rhododendron": [
+    2,
+    3,
+    8,
+    5
+  ],
+  "hills/rhododendron": [
+    6,
+    2,
+    8,
+    5
+  ],
+  "woodland/rhododendron": [
+    2,
+    4,
+    7,
+    6
+  ],
+  "rocky/rhododendron": [
+    1,
+    4,
+    3,
+    8
+  ],
+  "sandy/rhododendron": [
+    1,
+    5,
+    6,
+    2
+  ],
+  "meadow/smokebush": [
+    2,
+    8,
+    4,
+    7
+  ],
+  "wetland/smokebush": [
+    1,
+    8,
+    3,
+    7
+  ],
+  "hills/smokebush": [
+    2,
+    1,
+    8,
+    4
+  ],
+  "woodland/smokebush": [
+    1,
+    2,
+    8,
+    6
+  ],
+  "rocky/smokebush": [
+    2,
+    4,
+    1,
+    6
+  ],
+  "sandy/smokebush": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "meadow/buttonbush": [
+    2,
+    3,
+    7,
+    4
+  ],
+  "wetland/buttonbush": [
+    2,
+    4,
+    8,
+    3
+  ],
+  "hills/buttonbush": [
+    5,
+    1,
+    2,
+    8
+  ],
+  "woodland/buttonbush": [
+    1,
+    5,
+    4,
+    6
+  ],
+  "rocky/buttonbush": [
+    1,
+    6,
+    3,
+    5
+  ],
+  "sandy/buttonbush": [
+    2,
+    6,
+    8,
+    1
+  ],
+  "meadow/bottlebrush": [
+    3,
+    5,
+    1,
+    2
+  ],
+  "wetland/bottlebrush": [
+    1,
+    3,
+    8,
+    5
+  ],
+  "hills/bottlebrush": [
+    1,
+    4,
+    7,
+    2
+  ],
+  "woodland/bottlebrush": [
+    1,
+    7,
+    4,
+    2
+  ],
+  "rocky/bottlebrush": [
+    6,
+    3,
+    2,
+    8
+  ],
+  "sandy/bottlebrush": [
+    4,
+    2,
+    8,
+    7
+  ],
+  "meadow/tiger-lily": [
+    4,
+    1,
+    8,
+    5
+  ],
+  "wetland/tiger-lily": [
+    5,
+    6,
+    2,
+    1
+  ],
+  "hills/tiger-lily": [
+    4,
+    2,
+    3,
+    5
+  ],
+  "woodland/tiger-lily": [
+    4,
+    2,
+    3,
+    8
+  ],
+  "rocky/tiger-lily": [
+    7,
+    3,
+    4,
+    2
+  ],
+  "sandy/tiger-lily": [
+    3,
+    6,
+    1,
+    8
+  ],
+  "meadow/sunflower": [
+    6,
+    2,
+    8,
+    3
+  ],
+  "wetland/sunflower": [
+    5,
+    3,
+    4,
+    8
+  ],
+  "hills/sunflower": [
+    7,
+    8,
+    2,
+    4
+  ],
+  "woodland/sunflower": [
+    3,
+    6,
+    8,
+    2
+  ],
+  "rocky/sunflower": [
+    4,
+    6,
+    2,
+    5
+  ],
+  "sandy/sunflower": [
+    2,
+    7,
+    4,
+    8
+  ],
+  "meadow/tulip": [
+    4,
+    5,
+    3,
+    6
+  ],
+  "wetland/tulip": [
+    3,
+    4,
+    6,
+    8
+  ],
+  "hills/tulip": [
+    4,
+    7,
+    3,
+    1
+  ],
+  "woodland/tulip": [
+    3,
+    4,
+    7,
+    2
+  ],
+  "rocky/tulip": [
+    1,
+    6,
+    4,
+    7
+  ],
+  "sandy/tulip": [
+    1,
+    4,
+    2,
+    8
+  ],
+  "meadow/daffodil": [
+    3,
+    4,
+    1,
+    8
+  ],
+  "wetland/daffodil": [
+    5,
+    1,
+    8,
+    2
+  ],
+  "hills/daffodil": [
+    4,
+    1,
+    6,
+    8
+  ],
+  "woodland/daffodil": [
+    4,
+    6,
+    8,
+    3
+  ],
+  "rocky/daffodil": [
+    8,
+    1,
+    3,
+    7
+  ],
+  "sandy/daffodil": [
+    2,
+    8,
+    4,
+    6
+  ],
+  "meadow/iris": [
+    5,
+    2,
+    1,
+    4
+  ],
+  "wetland/iris": [
+    2,
+    8,
+    1,
+    6
+  ],
+  "hills/iris": [
+    3,
+    4,
+    1,
+    6
+  ],
+  "woodland/iris": [
+    4,
+    6,
+    3,
+    8
+  ],
+  "rocky/iris": [
+    2,
+    5,
+    8,
+    1
+  ],
+  "sandy/iris": [
+    3,
+    2,
+    6,
+    8
+  ],
+  "meadow/bluebells": [
+    1,
+    4,
+    3,
+    8
+  ],
+  "wetland/bluebells": [
+    2,
+    4,
+    5,
+    6
+  ],
+  "hills/bluebells": [
+    1,
+    4,
+    2,
+    8
+  ],
+  "woodland/bluebells": [
+    3,
+    1,
+    7,
+    6
+  ],
+  "rocky/bluebells": [
+    3,
+    8,
+    5,
+    7
+  ],
+  "sandy/bluebells": [
+    2,
+    4,
+    1,
+    5
+  ],
+  "meadow/daisy": [
+    7,
+    1,
+    2,
+    6
+  ],
+  "wetland/daisy": [
+    4,
+    3,
+    7,
+    1
+  ],
+  "hills/daisy": [
+    2,
+    5,
+    4,
+    1
+  ],
+  "woodland/daisy": [
+    3,
+    7,
+    2,
+    5
+  ],
+  "rocky/daisy": [
+    2,
+    5,
+    8,
+    1
+  ],
+  "sandy/daisy": [
+    1,
+    3,
+    7,
+    4
+  ],
+  "meadow/morning-glory": [
+    3,
+    4,
+    8,
+    6
+  ],
+  "wetland/morning-glory": [
+    1,
+    5,
+    8,
+    6
+  ],
+  "hills/morning-glory": [
+    6,
+    4,
+    2,
+    7
+  ],
+  "woodland/morning-glory": [
+    1,
+    5,
+    3,
+    7
+  ],
+  "rocky/morning-glory": [
+    1,
+    3,
+    8,
+    6
+  ],
+  "sandy/morning-glory": [
+    2,
+    7,
+    5,
+    8
+  ],
+  "meadow/bleeding-heart": [
+    6,
+    3,
+    8,
+    1
+  ],
+  "wetland/bleeding-heart": [
+    2,
+    4,
+    6,
+    8
+  ],
+  "hills/bleeding-heart": [
+    4,
+    2,
+    3,
+    7
+  ],
+  "woodland/bleeding-heart": [
+    1,
+    4,
+    7,
+    3
+  ],
+  "rocky/bleeding-heart": [
+    1,
+    3,
+    6,
+    8
+  ],
+  "sandy/bleeding-heart": [
+    3,
+    2,
+    8,
+    4
+  ],
+  "meadow/foxglove": [
+    4,
+    1,
+    7,
+    6
+  ],
+  "wetland/foxglove": [
+    2,
+    4,
+    5,
+    6
+  ],
+  "hills/foxglove": [
+    2,
+    4,
+    6,
+    3
+  ],
+  "woodland/foxglove": [
+    1,
+    4,
+    6,
+    7
+  ],
+  "rocky/foxglove": [
+    2,
+    3,
+    5,
+    7
+  ],
+  "sandy/foxglove": [
+    2,
+    4,
+    7,
+    3
+  ],
+  "natural/maple": [
+    1,
+    3,
+    6,
+    8
+  ],
+  "fall/maple": [
+    1,
+    3,
+    7,
+    5
+  ],
+  "natural/oak": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "fall/oak": [
+    1,
+    3,
+    5,
+    8
+  ],
+  "natural/weeping-willow": [
+    2,
+    1,
+    7,
+    4
+  ],
+  "fall/weeping-willow": [
+    2,
+    3,
+    6,
+    8
+  ],
+  "natural/birch": [
+    1,
+    5,
+    8,
+    3
+  ],
+  "fall/birch": [
+    1,
+    3,
+    6,
+    8
+  ],
+  "natural/spruce": [
+    3,
+    1,
+    7,
+    5
+  ],
+  "snow/spruce": [
+    3,
+    5,
+    1,
+    6
+  ],
+  "natural/pine": [
+    1,
+    5,
+    4,
+    3
+  ],
+  "snow/pine": [
+    5,
+    1,
+    4,
+    2
+  ],
+  "meadow/cherry-blossom": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "wetland/cherry-blossom": [
+    1,
+    5,
+    2,
+    7
+  ],
+  "hills/cherry-blossom": [
+    1,
+    3,
+    5,
+    8
+  ],
+  "woodland/cherry-blossom": [
+    1,
+    3,
+    5,
+    8
+  ],
+  "rocky/cherry-blossom": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "sandy/cherry-blossom": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "meadow/magnolia": [
+    1,
+    3,
+    4,
+    8
+  ],
+  "wetland/magnolia": [
+    1,
+    3,
+    6,
+    8
+  ],
+  "hills/magnolia": [
+    2,
+    3,
+    6,
+    8
+  ],
+  "woodland/magnolia": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "rocky/magnolia": [
+    1,
+    4,
+    6,
+    8
+  ],
+  "sandy/magnolia": [
+    3,
+    1,
+    7,
+    5
+  ],
+  "natural/poplar": [
+    1,
+    3,
+    5,
+    8
+  ],
+  "fall/poplar": [
+    1,
+    3,
+    5,
+    7
+  ],
+  "natural/palm": [
+    1,
+    3,
+    5,
+    7
+  ],
+  "natural/baobab": [
+    1,
+    2,
+    5,
+    8
+  ]
+}
