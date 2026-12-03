@@ -18,4 +18,11 @@ export const GARDEN = {
   seedColors: [0xe56a68, 0xf2ba45, 0x63b878, 0x65a9dc, 0xa77bd1] as readonly number[],
   /** Healthy states that count toward region completion. */
   healthyStates: ['seedling', 'young', 'mature'] as readonly string[],
+  /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
+  sparkleSize: 13,
+  sparkleScale: 1,
+  sparkleMinAlpha: 0.3,
+  sparkleMaxAlpha: 1,
+  sparkleMinDurationMs: 650,
+  sparkleMaxDurationMs: 1100,
 } as const;
