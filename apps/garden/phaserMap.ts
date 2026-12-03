@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
-import { decoration, gardener, ground, hash, HEX, house, plant, type PlantStage } from './art';
+import { GARDEN } from '../../src/config/gardenConfig';
+import { decoration, gardener, ground, hash, HEX, house, landmark, plant, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
-import type { GardenEdge, GardenTile, GardenWorld } from './world';
+import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
-  state:string; variety:string; color:number;
+  state:PlantStage | 'wilting'; variety:string; color:number;
   /** Retained healthy stage while wilting, drawn in place of a separate droop shape. */
-  wiltedFrom?:string;
-  /** A mature plant one watering away from a seed packet. */
+  wiltedFrom?:Exclude<PlantStage,'wild'>;
+  /** A mature plant with seeds available to harvest. */
   seedReady?:boolean;
 }
 export interface GardenMapOptions {
@@ -26,12 +27,13 @@ type Point={x:number;y:number};
 type Direction='up'|'down'|'left'|'right';
 interface Side { a:Point; b:Point; x1:number; y1:number; x2:number; y2:number; edge:GardenEdge }
 
-const key = ({q,r}:GardenTile) => `${q},${r}`;
+const key = ({q,r}:Hex) => `${q},${r}`;
 const pair = (a:string,b:string) => a<b ? `${a}|${b}` : `${b}|${a}`;
-const project = ({q,r}:GardenTile):Point => ({x:48*q+24*r,y:24*r});
+const project = ({q,r}:Hex):Point => ({x:48*q+24*r,y:24*r});
 const shifts:Record<Direction,readonly [number,number][]> = {
   left:[[-48,0]],right:[[48,0]],up:[[24,-24],[-24,-24]],down:[[-24,24],[24,24]],
 };
+const OBJECT_DEPTH=2100;
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -61,6 +63,7 @@ export class PhaserGardenMap {
   private readonly ground = new Map<string,Phaser.GameObjects.Image>();
   private readonly objects = new Map<string,Phaser.GameObjects.Image>();
   private readonly flags = new Map<string,Phaser.GameObjects.Image>();
+  private readonly landmarks = new Set<string>();
   private readonly player:Phaser.GameObjects.Image;
   private readonly cursor:Phaser.GameObjects.Image;
   private readonly paths:Phaser.Textures.CanvasTexture;
@@ -81,6 +84,13 @@ export class PhaserGardenMap {
     this.selected=this.target=opts.start;
     this.tiles=new Map(world.tiles.map(tile=>[key(tile),tile]));
     this.positions=new Map(world.tiles.map(tile=>[key(tile),project(tile)]));
+    for (const region of new Set(world.tiles.map(tile=>tile.region))) {
+      if (!region) continue;
+      const clearings=world.tiles.filter(tile=>tile.region===region && tile.kind==='land');
+      const selected=clearings[Math.floor(clearings.length/2)];
+      if (selected) this.landmarks.add(key(selected));
+      if (clearings.length>15) this.landmarks.add(key(clearings[2]));
+    }
     const positions=[...this.positions.values()];
     const left=Math.min(...positions.map(p=>p.x))-40, right=Math.max(...positions.map(p=>p.x))+40;
     const top=Math.min(...positions.map(p=>p.y))-45, bottom=Math.max(...positions.map(p=>p.y))+45;
@@ -172,26 +182,39 @@ export class PhaserGardenMap {
 
   private objectTexture(tile:GardenTile) {
     if (tile.kind==='house' && tile.q===0 && tile.r===0) return bake(this.scene,'garden-cottage',108,95,54,84,house);
-    if (tile.kind==='entry') return bake(this.scene,'garden-trailhead',108,95,54,84,ctx=>{
-      ctx.fillStyle='#8a6748';ctx.fillRect(-3,-15,4,16);
-      ctx.fillStyle='#f1cd89';ctx.fillRect(-8,-17,14,7);
-      ctx.fillStyle='#ae8654';ctx.fillRect(-6,-15,10,2);
-    });
     if (this.opts.isPlaza(tile)) {
       const type=this.opts.decoration(tile);
       return bake(this.scene,`garden-place-${type ?? 'plaza'}`,108,95,54,84,ctx=>decoration(ctx,type));
     }
+    if (this.landmarks.has(key(tile))) {
+      const detail=hash(key(tile))%8;
+      return bake(this.scene,`garden-landmark-${themeForRegion(tile.region)}-${detail}`,88,80,44,70,
+        ctx=>landmark(ctx,paletteForRegion(tile.region),detail));
+    }
+    return this.plantTexture(tile,false);
+  }
+
+  plantIllustration(tile: GardenTile) {
+    return this.plantTexture(tile,true);
+  }
+
+  private plantTexture(tile: GardenTile, illustration: boolean) {
     const appearance=this.opts.plant(tile);
     const points=tile.question?.points;
     if (!appearance || !points) return undefined;
     const detail=hash(key(tile))%28;
     const theme=themeForRegion(tile.region);
-    const stage:PlantStage=appearance.state==='wilting' ? (appearance.wiltedFrom as PlantStage|undefined) ?? 'mature' : appearance.state as PlantStage;
+    const palette=paletteForRegion(tile.region);
+    const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
+    if (!illustration && stage==='wild') return undefined;
     const style=appearance.state==='wild' ? `wild-${theme}-${detail}`
-      : `${points}-${appearance.state}-${appearance.wiltedFrom ?? ''}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;
-    return bake(this.scene,`garden-growth-${style}`,108,95,54,84,ctx=>{
-      plant(ctx,points,stage,appearance.variety,appearance.color,paletteForRegion(tile.region),detail,
-        {wilting:appearance.state==='wilting',seedReady:!!appearance.seedReady});
+      : `${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;
+    const name=`garden-${illustration?'illustration':'growth'}-${style}`;
+    return bake(this.scene,name,illustration?60:108,illustration?64:95,illustration?30:54,illustration?41:84,ctx=>{
+      if (illustration) ground(ctx,detail,palette,stage!=='wild',false,appearance.state==='wilting');
+      if (!illustration || stage!=='wild') {
+        plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);
+      }
     });
   }
 
@@ -199,13 +222,24 @@ export class PhaserGardenMap {
     const p=this.positions.get(id)!;
     const isQuestion=tile.kind==='question';
     const appearance=isQuestion ? this.opts.plant(tile) : undefined;
-    const cultivated=!isQuestion || (!!appearance && appearance.state!=='wild');
-    const palette=isQuestion ? paletteForRegion(tile.region) : YARD_PALETTE;
-    const theme=isQuestion ? themeForRegion(tile.region) : 'yard';
+    const cultivated=tile.kind==='house' || this.opts.isPlaza(tile) || (!!appearance && appearance.state!=='wild');
+    const palette=tile.region ? paletteForRegion(tile.region) : YARD_PALETTE;
+    const theme=tile.region ? themeForRegion(tile.region) : 'yard';
     const detail=hash(`${this.opts.seed}:${id}`)%14;
-    const border=tile.kind!=='house' && tile.kind!=='entry';
-    const texture=bake(this.scene,`garden-ground-${theme}-${detail}-${Number(cultivated)}`,52,44,26,18,
-      ctx=>ground(ctx,detail,palette,cultivated,border));
+    const border=tile.kind!=='house';
+    const wilting=appearance?.state==='wilting';
+    const wildPlot=isQuestion && !cultivated;
+    const texture=bake(this.scene,`garden-ground-${theme}-${detail}-${Number(cultivated)}-${Number(wilting)}-${Number(wildPlot)}`,52,44,26,18,
+      ctx=>{
+        ground(ctx,detail,palette,cultivated,border,wilting);
+        if (wildPlot) {
+          // Three pale stones mark a tendable plot among the surrounding wild land.
+          for (const [x,y] of [[-4,6],[0,7],[4,6]]) {
+            ctx.fillStyle='#254330a0';ctx.fillRect(x-1,y,4,3);
+            ctx.fillStyle='#f5e4b9';ctx.fillRect(x,y,2,2);
+          }
+        }
+      });
     const current=this.ground.get(id);
     if (current) { if (current.texture.key!==texture) current.setTexture(texture); }
     else this.ground.set(id,this.scene.add.image(p.x,p.y,texture).setOrigin(.5,18/44).setDepth(p.y).setName(`hex:${id}`));
@@ -218,7 +252,8 @@ export class PhaserGardenMap {
     if (!tex && current) { current.destroy();this.objects.delete(id); }
     if (tex && current?.texture.key!==tex) {
       if (current) current.setTexture(tex);
-      else this.objects.set(id,this.scene.add.image(p.x,p.y,tex).setOrigin(.5,84/95).setDepth(1100+p.y));
+      else this.objects.set(id,this.scene.add.image(p.x,p.y,tex)
+        .setOrigin(.5,this.landmarks.has(id)?70/80:84/95).setDepth(OBJECT_DEPTH+p.y));
     }
     const flag=this.flags.get(id);
     if (!this.opts.isCurrent(tile)) { if (flag) {flag.destroy();this.flags.delete(id);} return; }
@@ -229,7 +264,7 @@ export class PhaserGardenMap {
       ctx.fillStyle='#f6d47b55';ctx.fillRect(1,3,6,2);ctx.fillRect(3,1,2,6);
       ctx.fillStyle='#fff3c4';ctx.fillRect(3,3,2,2);
     });
-    this.flags.set(id,this.scene.add.image(p.x+13,p.y-10,marker).setOrigin(.5).setAlpha(.8).setDepth(1100+p.y));
+    this.flags.set(id,this.scene.add.image(p.x+13,p.y-10,marker).setOrigin(.5).setAlpha(.8).setDepth(OBJECT_DEPTH+p.y));
   }
 
   refresh() {
@@ -238,12 +273,29 @@ export class PhaserGardenMap {
     const signature=paths.map(({edge})=>pair(edge.a,edge.b)).join(',');
     if (signature===this.pathSignature) return;
     this.pathSignature=signature;
-    this.drawLayer(this.paths,ctx=>{
-      for(const s of paths) stroke(ctx,s.x1,s.y1,s.x2,s.y2,'#8a6e4b',7);
-      for(const s of paths) {
-        stroke(ctx,s.x1,s.y1-1,s.x2,s.y2-1,'#dabc86',5);
-        stroke(ctx,s.x1,s.y1-2,s.x2,s.y2-2,'#ecd49a',1);
+    const segments=paths.map(s=>[{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}]);
+    const cornersOnTile=new Map<string,Point[]>();
+    for (const path of paths) for (const id of [path.edge.a,path.edge.b]) {
+      const corners=cornersOnTile.get(id) ?? [];
+      corners.push({x:path.x1,y:path.y1},{x:path.x2,y:path.y2});
+      cornersOnTile.set(id,corners);
+    }
+    for (const bridge of this.sides.values()) {
+      if (!bridge.edge.water || !bridge.edge.bridge) continue;
+      const middle={x:(bridge.a.x+bridge.b.x)/2,y:(bridge.a.y+bridge.b.y)/2};
+      for (const id of [bridge.edge.a,bridge.edge.b]) {
+        const landing=this.positions.get(id)!;
+        const end=(cornersOnTile.get(id) ?? []).sort((a,b)=>distance(a,middle)-distance(b,middle))[0];
+        if (!end) continue;
+        // Meet the plank deck from each bank, with the path on solid ground.
+        const approach={x:middle.x+(landing.x-middle.x)*.57,y:middle.y+(landing.y-middle.y)*.57};
+        segments.push([end,landing],[landing,approach]);
       }
+    }
+    this.drawLayer(this.paths,ctx=>{
+      for (const [a,b] of segments) stroke(ctx,a.x,a.y,b.x,b.y,'#947d58',8);
+      for (const [a,b] of segments) stroke(ctx,a.x,a.y-1,b.x,b.y-1,'#dbbf8a',5);
+      for (const [a,b] of segments) stroke(ctx,a.x,a.y-2,b.x,b.y-2,'#e9d3a2',1);
     });
   }
 
@@ -280,50 +332,77 @@ export class PhaserGardenMap {
   }
   editPaths(on:boolean) {this.landscaping=on;this.cursor.setTint(on?0xffc982:0xffffff);}
 
-  move(keys:string[],done:()=>void) {
-    const end=this.positions.get(keys.at(-1) ?? '');
-    if (!end) {done();return;}
+
+
+  move(route: readonly GardenRouteStep[],done:()=>void) {
+    const end=route.at(-1);
+    if (!end) { done(); return; }
     this.walk?.stop();
-    if (keys.length<=1 || reduced()) {
-      this.resetPlayer(keys.at(-1)!);
-      done();return;
+    if (route.length<=1 || reduced()) {
+      this.resetPlayer(key(end));
+      this.focus(key(end));
+      done();
+      return;
     }
-    const segments:{from:Point;to:Point;fromTime:number;time:number}[]=[];
+    const points=route.map(project);
+    const segments:{from:Point;to:Point;via?:Point;start:number;duration:number}[]=[];
     let elapsed=0;
-    const append=(from:Point,to:Point,rate=1)=>{
-      const time=distance(from,to)*3.9/rate;
-      if (time===0) return;
-      segments.push({from,to,fromTime:elapsed,time});elapsed+=time;
+    let from=points[0];
+    const append=(to:Point,walkway:boolean,via?:Point)=>{
+      const length=via ? (distance(from,via)+distance(via,to))*.88 : distance(from,to);
+      if (!length) return;
+      const speed=GARDEN.walkPixelsPerSec*(walkway?GARDEN.walkwaySpeedMultiplier:1);
+      const duration=length/speed*1000;
+      segments.push({from,to,via,start:elapsed,duration});
+      elapsed+=duration;
+      from=to;
     };
-    for(let i=1;i<keys.length;i++) {
-      const a=this.positions.get(keys[i-1])!,b=this.positions.get(keys[i])!;
-      const side=this.sides.get(pair(keys[i-1],keys[i]));
-      if (side && this.opts.hasPath(side.edge)) {
-        const near={x:(side.x1+side.x2*3)/4,y:(side.y1+side.y2*3)/4};
-        const far={x:(side.x1*3+side.x2)/4,y:(side.y1*3+side.y2)/4};
-        const [enter,exit]=distance(a,near)<distance(a,far)?[near,far]:[far,near];
-        append(a,enter);append(enter,exit,1.6);append(exit,b);
-      } else append(a,b);
+    const trim=(center:Point,neighbor:Point)=>{
+      const length=distance(center,neighbor);
+      if (!length) return center;
+      const fraction=Math.min(.25,GARDEN.walkTurnRadius/length);
+      return {x:Phaser.Math.Linear(center.x,neighbor.x,fraction),y:Phaser.Math.Linear(center.y,neighbor.y,fraction)};
+    };
+    for (let i=1;i<route.length;i++) {
+      const step=route[i], next=route[i+1];
+      const point=points[i];
+      if (!next || step.bridge || next.bridge) {
+        append(point,!!step.walkway);
+        continue;
+      }
+      // Cross the bridge deck in a straight line. Round the remaining turns.
+      append(trim(point,points[i-1]),!!step.walkway);
+      append(trim(point,points[i+1]),!!step.walkway && !!next.walkway,point);
     }
-    if (!segments.length) {done();return;}
+    if (!segments.length) { done(); return; }
     this.camera.panEffect.reset();
-    this.camera.startFollow(this.player,true,.11,.11);
-    this.walk=this.scene.tweens.addCounter({from:0,to:elapsed,duration:Math.min(4200,elapsed),ease:'Linear',
+    this.camera.startFollow(this.player,true,.10,.10);
+    let segmentIndex=0;
+    this.walk=this.scene.tweens.addCounter({from:0,to:elapsed,duration:elapsed,ease:'Linear',
       onUpdate:tween=>{
         const moment=tween.getValue() ?? 0;
-        const step=segments.find(part=>moment<part.fromTime+part.time) ?? segments.at(-1)!;
-        const t=Phaser.Math.Clamp((moment-step.fromTime)/step.time,0,1);
-        this.setPlayer(Phaser.Math.Linear(step.from.x,step.to.x,t),Phaser.Math.Linear(step.from.y,step.to.y,t));
-        this.player.setTexture(this.gardenerTexture(Math.floor(moment/95)%2?'walk':'standing'));
-        this.player.setFlipX(step.to.x<step.from.x);
+        while (segmentIndex<segments.length-1 && moment>=segments[segmentIndex].start+segments[segmentIndex].duration) segmentIndex++;
+        const segment=segments[segmentIndex];
+        const t=Phaser.Math.Clamp((moment-segment.start)/segment.duration,0,1);
+        const x=segment.via
+          ? Phaser.Math.Interpolation.QuadraticBezier(t,segment.from.x,segment.via.x,segment.to.x)
+          : Phaser.Math.Linear(segment.from.x,segment.to.x,t);
+        const y=segment.via
+          ? Phaser.Math.Interpolation.QuadraticBezier(t,segment.from.y,segment.via.y,segment.to.y)
+          : Phaser.Math.Linear(segment.from.y,segment.to.y,t);
+        if (Math.abs(x-this.player.x)>.15) this.player.setFlipX(x<this.player.x);
+        this.setPlayer(x,y);
+        this.player.setTexture(this.gardenerTexture(Math.floor(moment/143)%2?'walk':'standing'));
       },
       onComplete:()=>{
-        this.camera.stopFollow();this.resetPlayer(keys.at(-1)!);
-        this.walk=undefined;done();
+        this.camera.stopFollow();
+        this.resetPlayer(key(end));
+        this.walk=undefined;
+        done();
       },
     });
   }
-  private setPlayer(x:number,y:number) {this.player.setPosition(x,y-1).setDepth(1101+y);}
+  private setPlayer(x:number,y:number) {this.player.setPosition(x,y-1).setDepth(OBJECT_DEPTH+1+y);}
   resetPlayer(id:string) {
     const p=this.positions.get(id);
     if (p) {this.setPlayer(p.x,p.y);this.player.setTexture(this.gardenerTexture('standing'));}
@@ -337,7 +416,7 @@ export class PhaserGardenMap {
     const sprite=this.objects.get(id);
     if(sprite) this.scene.tweens.add({targets:sprite,scaleY:{from:.62,to:1},duration:400,ease:'Back.Out'});
     for(let i=0;i<7;i++) {
-      const particle=this.scene.add.rectangle(p.x,p.y-10,2+(i%3),3,action==='water'?0xc3e8df:0xfbe0a3).setDepth(2000);
+      const particle=this.scene.add.rectangle(p.x,p.y-10,2+(i%3),3,action==='water'?0xc3e8df:0xfbe0a3).setDepth(4000);
       this.scene.tweens.add({targets:particle,x:p.x+Math.cos(i)*24,y:p.y+Math.sin(i)*14-14,alpha:0,duration:420+i*30,onComplete:()=>particle.destroy()});
     }
     this.player.setTexture(this.gardenerTexture(action==='water'?'water':'plant'));
