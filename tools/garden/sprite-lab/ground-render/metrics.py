@@ -93,7 +93,7 @@ def measure(path: Path) -> int:
 def candidate_paths():
     for theme_dir in sorted(path for path in (HERE / "renders").iterdir() if path.is_dir()):
         for state_dir in sorted(path for path in theme_dir.iterdir() if path.is_dir()):
-            for version in ("r1", "r2", "r3"):
+            for version in ("r1", "r2", "r3", "r4"):
                 directory = state_dir if version == "r1" else state_dir / version
                 for number in range(1, 9):
                     path = directory / f"{number:02}.png"
