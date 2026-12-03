@@ -78,7 +78,7 @@ function progressedGarden(): GardenState {
 }
 
 describe('garden planner layout import', () => {
-  it('parses and converts a planner layout into question, plaza, home, water and regenerated walkway tiles', () => {
+  it('parses and converts a planner layout into question, plaza, home, water tiles', () => {
     const fixture = plannerFixture();
     const parsed = parseGardenLayout(JSON.stringify(fixture), questions);
     const world = gardenWorldFromLayout(parsed, { seed: 77, questions, schedule, date: new Date('2026-11-01T12:00:00Z') });
@@ -89,7 +89,6 @@ describe('garden planner layout import', () => {
     expect(new Set(world.tiles.map(tile => `${tile.q},${tile.r}`)).size).toBe(world.tiles.length);
     expect(new Set(world.tiles.filter(tile => tile.question).map(tile => tile.question!.id)).size).toBe(576);
     expect(world.edges.length).toBeGreaterThan(0);
-    expect(world.edges.some(edge => edge.walkway)).toBe(true);
     expect(world.waterCells).toHaveLength(12);
     expect(world.waterCells!.filter(cell => cell.type === 'lake')).toHaveLength(6);
     expect(world.waterCells!.filter(cell => cell.type === 'inlet')).toHaveLength(6);
@@ -107,7 +106,7 @@ describe('garden planner layout import', () => {
     const b = { q: 1, r: 0, kind: 'house' as const, territory: 0 as const };
     const edge = { a: '0,0', b: '1,0', water: true, bridge: false, stream: false };
     const world = { tiles: [a, b], edges: [edge], origin: a, newQuestionIds: [] };
-    expect(findGardenRoute(world, a, b, () => true, () => true)).toBeNull();
+    expect(findGardenRoute(world, a, b, () => true)).toBeNull();
     edge.bridge = true;
     expect(findGardenRoute(world, a, b)?.at(-1)).toMatchObject({ q: 1, r: 0, bridge: true });
   });

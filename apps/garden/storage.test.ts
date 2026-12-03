@@ -60,12 +60,13 @@ describe('Garden profile storage', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the Phaser edition, regional layout and custom walkway closures', () => {
+  it('loads legacy path data along with the Phaser edition and regional layout', () => {
     setup();
     const state = changedGarden();
     state.edition = 'phaser';
     state.worldLayout = 'regional';
-    state.closedPaths = ['0,0|1,0'];
+    state.paths = ['0,0|1,0'];
+    state.closedPaths = ['1,0|2,0'];
     expect(writeGarden('p1',state)).toBe(true);
     expect(readGarden('p1')).toEqual(state);
   });

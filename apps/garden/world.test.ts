@@ -3,7 +3,6 @@ import rawQuestions from '../../src/data/jbq.json';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, hexDistance, territoryForQuestion,
   type GardenQuestion, type GardenTile, type GardenWorld, type ScheduleInput } from './world';
-import { gardenEdgeCorners } from './walkways';
 
 const questions: GardenQuestion[] = Array.from({ length: 576 }, (_, i) => ({
   id: i + 1,
@@ -176,22 +175,21 @@ describe('garden world', () => {
     expect(world.tiles.filter(tile=>tile.question).every(tile=>reached.has(key(tile)))).toBe(true);
   });
 
-  it('follows a long route across a major river using walkways and real bridge edges', () => {
+  it('follows a long route across a major river using real bridge edges', () => {
     const world=generateGardenWorld({seed:2026,questions:realQuestions,schedule:realSchedule});
     const goal=world.tiles.filter(tile=>tile.kind==='question' && tile.territory===3)
       .sort((a,b)=>hexDistance(b,world.origin)-hexDistance(a,world.origin))[0];
     expect(goal).toBeDefined();
     expect(hexDistance(goal!,world.origin)).toBeGreaterThan(12);
-    const route=findGardenRoute(world,world.origin,goal!,tile=>tile.kind!=='decoration',edge=>!!edge.walkway);
+    const route=findGardenRoute(world,world.origin,goal!,tile=>tile.kind!=='decoration');
     expect(route).not.toBeNull();
     expect(route![0]).toEqual(world.origin);
     expect(route![route!.length-1]).toEqual({q:goal!.q,r:goal!.r});
     expect(route!.length).toBeGreaterThan(12);
     const byKey=new Map(world.tiles.map(tile=>[key(tile),tile]));
-    let walkwaySteps=0,crossings=0;
+    let crossings=0;
     for (let i=1;i<route!.length;i++) {
       const from=route![i-1],to=route![i];
-      if (to.walkway) walkwaySteps++;
       const a=byKey.get(key(from)),b=byKey.get(key(to));
       if (a && b && a.territory!==b.territory) {
         crossings++;
@@ -202,40 +200,12 @@ describe('garden world', () => {
       if (to.bridge) expect(world.edges.some(edge=>(edge.a===key(from) && edge.b===key(to))
         || (edge.b===key(from) && edge.a===key(to)) ? edge.water && edge.bridge : false)).toBe(true);
     }
-    expect(walkwaySteps).toBeGreaterThan(0);
     expect(crossings).toBeGreaterThan(0);
   });
 
-  it('connects walkway corners within each bank, reaches bridge landings, and leaves stream edges navigable', () => {
+  it('keeps decorative streams navigable', () => {
     const world=generateGardenWorld({seed:2026,questions:realQuestions,schedule:realSchedule});
     const byKey=new Map(world.tiles.map(tile=>[key(tile),tile]));
-    const walkways=world.edges.filter(edge=>edge.walkway && !edge.water);
-    const cornerKey=(corner:{x:number;y:number})=>`${corner.x},${corner.y}`;
-    for (const territory of [0,1,2,3]) {
-      const bankEdges=walkways.filter(edge=>byKey.get(edge.a)!.territory===territory);
-      expect(bankEdges.length,`bank ${territory} should have a walkway`).toBeGreaterThan(0);
-      const links=bankEdges.map(edge=>gardenEdgeCorners(byKey.get(edge.a)!,byKey.get(edge.b)!).map(cornerKey));
-      expect(links.every(link=>link.length===2)).toBe(true);
-      const graph=new Map<string,string[]>();
-      for (const [a,b] of links) {
-        graph.set(a,[...(graph.get(a) ?? []),b]);
-        graph.set(b,[...(graph.get(b) ?? []),a]);
-      }
-      const start=links[0][0];
-      const reached=new Set([start]);
-      const queue=[start];
-      for (let i=0;i<queue.length;i++) for (const next of graph.get(queue[i]) ?? []) {
-        if (!reached.has(next)) {reached.add(next);queue.push(next);}
-      }
-      expect(reached.size,`bank ${territory} walkway corners should be connected`).toBe(graph.size);
-    }
-    const bridges=world.edges.filter(edge=>edge.water && edge.bridge);
-    expect(bridges.length).toBeGreaterThan(0);
-    for (const bridge of bridges) for (const landing of [bridge.a,bridge.b]) {
-      expect(walkways.some(edge=>edge.a===landing || edge.b===landing),`bridge landing ${landing} should meet a path`).toBe(true);
-    }
-    const boundaries=walkways.filter(edge=>byKey.get(edge.a)!.region!==byKey.get(edge.b)!.region);
-    expect(boundaries.length/walkways.length).toBeGreaterThan(.5);
     const streams=world.edges.filter(edge=>edge.stream);
     expect(streams.length).toBeGreaterThan(0);
     for (const stream of streams) {
@@ -244,6 +214,18 @@ describe('garden world', () => {
         {q:byKey.get(stream.a)!.q,r:byKey.get(stream.a)!.r},
         {q:byKey.get(stream.b)!.q,r:byKey.get(stream.b)!.r},
       ]);
+    }
+  });
+
+  it('reaches every region over land and bridges across several seeds', () => {
+    for (const seed of [1, 3, 42, 2026, 791]) {
+      const world=generateGardenWorld({seed,questions:realQuestions,schedule:realSchedule});
+      const regions=new Map(world.tiles.filter(tile=>tile.question).map(tile=>[tile.region!,tile]));
+      expect(regions.size).toBeGreaterThan(0);
+      for (const [region,tile] of regions) {
+        expect(findGardenRoute(world,world.origin,tile,cell=>cell.kind!=='decoration'),
+          `seed ${seed}, region ${region} should be reachable`).not.toBeNull();
+      }
     }
   });
 });

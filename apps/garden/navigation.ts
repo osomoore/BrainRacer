@@ -1,8 +1,6 @@
-import { GARDEN } from '../../src/config/gardenConfig';
-import { gardenEdgeCorners, gardenTileCorners, type GardenCorner } from './walkways';
-import type { GardenEdge, GardenTile, GardenWorld, Hex } from './world';
+import type { GardenTile, GardenWorld, Hex } from './world';
 
-export type GardenRouteStep = Hex & { walkway?: boolean; bridge?: boolean };
+export type GardenRouteStep = Hex & { bridge?: boolean };
 
 type Point = { x: number; y: number };
 type RouteNode = {
@@ -10,19 +8,13 @@ type RouteNode = {
   hex: Hex;
   point: Point;
 };
-type Arc = { to: string; cost: number; walkway?: boolean; bridge?: boolean };
+type Arc = { to: string; cost: number; bridge?: boolean };
 
 const TILE_KEY = ({ q, r }: Hex) => `${q},${r}`;
 const CENTER_ID = (hex: Hex) => `tile:${TILE_KEY(hex)}`;
-const CORNER_ID = (territory: number, corner: GardenCorner) => `corner:${territory}:${corner.x},${corner.y}`;
-/** Tile centers and walkway corners share the lattice used by gardenEdgeCorners. */
+/** Tile centers use the garden lattice. */
 function centerPoint({ q, r }: Hex): Point {
   return { x: 2 * q + r, y: 3 * r };
-}
-
-function cornerHex(corner: GardenCorner): Hex {
-  const r = corner.y / 3;
-  return { q: (corner.x - r) / 2, r };
 }
 
 function projectedDistance(a: Point, b: Point): number {
@@ -112,21 +104,16 @@ function shortestPath(
   route.reverse();
   return route.map(({ node, arrival }) => ({
     ...node.hex,
-    ...(arrival?.walkway ? { walkway: true } : {}),
     ...(arrival?.bridge ? { bridge: true } : {}),
   }));
 }
 
-/**
- * Find a route across tile centers, and optionally along the paved corner network.
- * Without `hasPath`, this preserves the simple legacy center-to-center navigation.
- */
+/** Find a route across tile centers, crossing water only on bridges. */
 export function findGardenRoute(
   world: GardenWorld,
   from: Hex,
   to: Hex,
   canEnter: (tile: GardenTile) => boolean = () => true,
-  hasPath?: (edge: GardenEdge) => boolean,
 ): GardenRouteStep[] | null {
   const byTile = new Map(world.tiles.map(tile => [TILE_KEY(tile), tile]));
   const startTile = byTile.get(TILE_KEY(from));
@@ -146,41 +133,17 @@ export function findGardenRoute(
   }
   if (!nodes.has(goal)) return null;
 
-  const connect = (a: RouteNode, b: RouteNode, walkway = false, bridge = false) => {
-    const length = projectedDistance(a.point, b.point);
-    const cost = length / (walkway ? GARDEN.walkwaySpeedMultiplier : 1);
-    addArc(graph, a.id, { to: b.id, cost, walkway, bridge });
-    addArc(graph, b.id, { to: a.id, cost, walkway, bridge });
-  };
-  const cornerNode = (territory: number, corner: GardenCorner) => {
-    const id = CORNER_ID(territory, corner);
-    const existing = nodes.get(id);
-    if (existing) return existing;
-    const node = { id, hex: cornerHex(corner), point: corner };
-    nodes.set(id, node);
-    return node;
+  const connect = (a: RouteNode, b: RouteNode, bridge = false) => {
+    const cost = projectedDistance(a.point, b.point);
+    addArc(graph, a.id, { to: b.id, cost, bridge });
+    addArc(graph, b.id, { to: a.id, cost, bridge });
   };
 
   for (const edge of world.edges) {
     const a = byTile.get(edge.a), b = byTile.get(edge.b);
     if (!a || !b || edge.water && !edge.bridge) continue;
     const left = nodes.get(CENTER_ID(a)), right = nodes.get(CENTER_ID(b));
-    if (left && right) connect(left, right, false, edge.water && edge.bridge);
-    if (!edge.water && hasPath?.(edge)) {
-      const [first, second] = gardenEdgeCorners(a, b);
-      connect(cornerNode(a.territory, first), cornerNode(a.territory, second), true);
-    }
-  }
-  if (hasPath) {
-    // Enter and leave the dirt at the corners of any traversable hex that touches it.
-    for (const tile of world.tiles) {
-      const center = nodes.get(CENTER_ID(tile));
-      if (!center) continue;
-      for (const corner of gardenTileCorners(tile)) {
-        const junction = nodes.get(CORNER_ID(tile.territory, corner));
-        if (junction) connect(center, junction);
-      }
-    }
+    if (left && right) connect(left, right, edge.water && edge.bridge);
   }
   return shortestPath(graph, nodes, start, goal);
 }
