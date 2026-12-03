@@ -150,8 +150,8 @@ Call this out in the proposal.
 #### 3. Acceptance test — make "distinguishable" checkable, not hopeful
 
 For each tier, render every species, downscale to the phone's effective size, binarise the alpha to a
-pure silhouette, and compute pairwise overlap (IoU) between species. Colour is irrelevant here because
-regions recolour the same shape, so the test must be shape-only.
+pure silhouette, and compute pairwise overlap (IoU) between species. Color is irrelevant to this
+distinguishability check: species are rendered separately for each theme, with color baked into each sprite.
 
 - Within a tier at 1080p scale: no pair above **0.80 IoU**. A pair above that is the same plant twice;
   redesign one.
@@ -182,10 +182,9 @@ generating a library of assets at the wrong resolution.
 - Transparent background, hard pixel edges, **no anti-aliasing** and no soft shadows baked into the sprite
   (the renderer draws its own ground shadow via `shadow(ctx, …)`).
 - One consistent light direction across every asset, matching the existing art.
-- **Limited, locked palette.** Regions recolour plants by hue, so a generated sprite must stay
-  palette-indexable — the agreed approach is: generate the *shape* once, then index it to each region's
-  palette at build time, so one flower serves all 30 regions by index swap. Generating a separate sprite
-  per region would drift in style and is explicitly not the plan. Confirm with the user before deviating.
+- **Theme-baked color.** Render each species separately for each Garden theme, passing that theme's
+  palette into the model so colors stay consistent across runs. The resulting sprite already has its
+  theme colors; do not plan on palette-index swapping or per-region recoloring.
 - Full-scale (side panel) and small-scale (map) come from the **same master**, not separate artwork.
 
 ### Consistency is the hard part
