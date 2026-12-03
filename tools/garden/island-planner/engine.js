@@ -104,6 +104,7 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
   // only the tiles themselves are off-limits, so a new lake can start against an inlet.
   const waterRim=new Set();
   const forbidden={has:id=>homeBlock.has(id)||water.has(id)||(!connect&&waterRim.has(id))};
+  const inletInlandEnd=new Map(); // feature index -> inland-end tile id
   const inletNeighbors=id=>[...new Set(islandNeighbors(id).filter(n=>water.has(n))
     .map(n=>featureOf.get(n)).filter(idx=>featureType[idx]==='inlet'))];
   const lakeTouch=id=>islandNeighbors(id).some(n=>water.has(n)&&featureType[featureOf.get(n)]==='lake');
@@ -115,8 +116,10 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
     // extra tiles on a connecting channel. They may only touch inlets, never another
     // lake, and prefer an inlet no other lake has used yet.
     const joining=connect && lake && hasInlet;
+    const inletEnds=new Set([...inletInlandEnd.values()]);
+    const touchesInletEnd=id=>islandNeighbors(id).some(n=>inletEnds.has(n));
     const valid=[...land].filter(id=>!forbidden.has(id)
-      && (joining?shoreDepth.get(id)>=2 && !lakeTouch(id) && inletNeighbors(id).length>0
+      && (joining?shoreDepth.get(id)>=2 && !lakeTouch(id) && touchesInletEnd(id)
         :lake?shoreDepth.get(id)>=3 && !lakeTouch(id):shoreDepth.get(id)===0));
     let candidates;
     if (joining) {
@@ -137,6 +140,7 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
     for (const start of candidates.slice(0,95)) {
       if (joining) allowedInlets=new Set(inletNeighbors(start));
       const patch=new Set([start]);
+      const patchGrowthOrder=new Map([[start,0]]);
       const [x0,y0]=islandPoint(start);
       const flowAngle=Math.atan2(y0,x0)+Math.PI+(random()-.5)*.65;
       const flowX=Math.cos(flowAngle),flowY=Math.sin(flowAngle);
@@ -157,10 +161,26 @@ function placeIslandWater(land,home,waterPlan,random,connect) {
         };
         tip=[...front].sort((a,b)=>score(a)-score(b)||a-b)[0];
         patch.add(tip);
+        patchGrowthOrder.set(tip,patch.size-1);
       }
       if (patch.size!==size) continue;
       const remaining=new Set([...land].filter(id=>!patch.has(id)&&!home.has(id)));
-      if (islandConnected(remaining)) {chosen=patch;chosenInlets=allowedInlets;break;}
+      if (islandConnected(remaining)) {
+        chosen=patch;chosenInlets=allowedInlets;
+        if (type==='inlet') {
+          let inlandEnd=null,maxDepth=-Infinity,maxOrder=-Infinity;
+          for (const id of patch) {
+            const depth=shoreDepth.get(id);
+            if (depth>maxDepth || (depth===maxDepth && patchGrowthOrder.get(id)>maxOrder)) {
+              maxDepth=depth;
+              maxOrder=patchGrowthOrder.get(id);
+              inlandEnd=id;
+            }
+          }
+          inletInlandEnd.set(featureIndex,inlandEnd);
+        }
+        break;
+      }
     }
     if (!chosen) return null;
     for (const id of chosen) {
