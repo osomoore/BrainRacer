@@ -129,8 +129,8 @@
   ],
   "within_tier": {
     "pair_count": 145,
-    "violation_count": 30,
-    "maximum_iou": 0.9169006176305446
+    "violation_count": 29,
+    "maximum_iou": 0.9200887902330743
   },
   "cross_tier": {
     "pair_count": 320,
@@ -240,38 +240,20 @@
     {
       "species_a": [
         "bushes",
-        "lilac"
+        "bottlebrush"
       ],
       "species_b": [
         "flowers",
-        "iris"
+        "tiger-lily"
       ],
-      "iou": 0.719047619047619,
+      "iou": 0.711340206185567,
       "scale_px": 30,
       "threshold": 0.6,
       "violation": true,
-      "candidate_a": "bushes/lilac/sandy young #7",
-      "candidate_b": "flowers/iris/meadow young #4",
-      "file_a": "sandy/lilac/v7.png",
-      "file_b": "meadow/iris/v4.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "spirea"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.711764705882353,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "bushes/spirea/hills young #5",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "hills/spirea/v5.png",
-      "file_b": "fall/oak/v5.png"
+      "candidate_a": "bushes/bottlebrush/hills young #7",
+      "candidate_b": "flowers/tiger-lily/rocky young #1",
+      "file_a": "hills/bottlebrush/v7.png",
+      "file_b": "rocky/tiger-lily/v1.png"
     },
     {
       "species_a": [
@@ -290,6 +272,24 @@
       "candidate_b": "flowers/tiger-lily/woodland young #1",
       "file_a": "sandy/lilac/v8.png",
       "file_b": "woodland/tiger-lily/v1.png"
+    },
+    {
+      "species_a": [
+        "bushes",
+        "lilac"
+      ],
+      "species_b": [
+        "flowers",
+        "iris"
+      ],
+      "iou": 0.7037037037037037,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "bushes/lilac/meadow young #4",
+      "candidate_b": "flowers/iris/rocky young #2",
+      "file_a": "meadow/lilac/v4.png",
+      "file_b": "rocky/iris/v2.png"
     },
     {
       "species_a": [
@@ -351,24 +351,6 @@
         "hydrangea"
       ],
       "species_b": [
-        "flowers",
-        "iris"
-      ],
-      "iou": 0.6967213114754098,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "bushes/hydrangea/rocky young #6",
-      "candidate_b": "flowers/iris/meadow young #4",
-      "file_a": "rocky/hydrangea/v6.png",
-      "file_b": "meadow/iris/v4.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "hydrangea"
-      ],
-      "species_b": [
         "trees",
         "magnolia"
       ],
@@ -398,24 +380,6 @@
       "candidate_b": "flowers/daisy/woodland young #2",
       "file_a": "meadow/buttonbush/v1.png",
       "file_b": "woodland/daisy/v2.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "bottlebrush"
-      ],
-      "species_b": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "iou": 0.6905829596412556,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "bushes/bottlebrush/woodland young #1",
-      "candidate_b": "flowers/tiger-lily/rocky young #7",
-      "file_a": "woodland/bottlebrush/v1.png",
-      "file_b": "rocky/tiger-lily/v7.png"
     },
     {
       "species_a": [
@@ -528,6 +492,24 @@
     {
       "species_a": [
         "bushes",
+        "hydrangea"
+      ],
+      "species_b": [
+        "flowers",
+        "iris"
+      ],
+      "iou": 0.6748768472906403,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "bushes/hydrangea/sandy young #7",
+      "candidate_b": "flowers/iris/sandy young #1",
+      "file_a": "sandy/hydrangea/v7.png",
+      "file_b": "sandy/iris/v1.png"
+    },
+    {
+      "species_a": [
+        "bushes",
         "spirea"
       ],
       "species_b": [
@@ -542,6 +524,24 @@
       "candidate_b": "trees/maple/fall young #6",
       "file_a": "hills/spirea/v5.png",
       "file_b": "fall/maple/v6.png"
+    },
+    {
+      "species_a": [
+        "bushes",
+        "spirea"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.6742857142857143,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "bushes/spirea/hills young #5",
+      "candidate_b": "trees/oak/fall young #2",
+      "file_a": "hills/spirea/v5.png",
+      "file_b": "fall/oak/v2.png"
     },
     {
       "species_a": [
@@ -618,6 +618,24 @@
     {
       "species_a": [
         "bushes",
+        "smokebush"
+      ],
+      "species_b": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "iou": 0.6685714285714286,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "bushes/smokebush/sandy young #7",
+      "candidate_b": "flowers/tiger-lily/meadow young #7",
+      "file_a": "sandy/smokebush/v7.png",
+      "file_b": "meadow/tiger-lily/v7.png"
+    },
+    {
+      "species_a": [
+        "bushes",
         "rose"
       ],
       "species_b": [
@@ -650,6 +668,24 @@
       "candidate_b": "flowers/tiger-lily/rocky young #7",
       "file_a": "rocky/hydrangea/v6.png",
       "file_b": "rocky/tiger-lily/v7.png"
+    },
+    {
+      "species_a": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "species_b": [
+        "trees",
+        "magnolia"
+      ],
+      "iou": 0.6666666666666666,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "flowers/tiger-lily/meadow young #5",
+      "candidate_b": "trees/magnolia/meadow young #3",
+      "file_a": "meadow/tiger-lily/v5.png",
+      "file_b": "meadow/magnolia/v3.png"
     },
     {
       "species_a": [
@@ -689,39 +725,21 @@
     },
     {
       "species_a": [
-        "bushes",
-        "hydrangea"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.6577540106951871,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "bushes/hydrangea/sandy young #5",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "sandy/hydrangea/v5.png",
-      "file_b": "fall/oak/v5.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "smokebush"
-      ],
-      "species_b": [
         "flowers",
         "tiger-lily"
       ],
-      "iou": 0.6569767441860465,
+      "species_b": [
+        "trees",
+        "cherry-blossom"
+      ],
+      "iou": 0.6593406593406593,
       "scale_px": 30,
       "threshold": 0.6,
       "violation": true,
-      "candidate_a": "bushes/smokebush/sandy young #7",
-      "candidate_b": "flowers/tiger-lily/woodland young #8",
-      "file_a": "sandy/smokebush/v7.png",
-      "file_b": "woodland/tiger-lily/v8.png"
+      "candidate_a": "flowers/tiger-lily/meadow young #4",
+      "candidate_b": "trees/cherry-blossom/meadow young #3",
+      "file_a": "meadow/tiger-lily/v4.png",
+      "file_b": "meadow/cherry-blossom/v3.png"
     },
     {
       "species_a": [
@@ -740,24 +758,6 @@
       "candidate_b": "flowers/sunflower/wetland young #5",
       "file_a": "meadow/buttonbush/v1.png",
       "file_b": "wetland/sunflower/v5.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "species_b": [
-        "trees",
-        "magnolia"
-      ],
-      "iou": 0.6560509554140127,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "flowers/tiger-lily/sandy young #3",
-      "candidate_b": "trees/magnolia/meadow young #3",
-      "file_a": "sandy/tiger-lily/v3.png",
-      "file_b": "meadow/magnolia/v3.png"
     },
     {
       "species_a": [
@@ -995,6 +995,24 @@
     },
     {
       "species_a": [
+        "bushes",
+        "hydrangea"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.6424870466321243,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": true,
+      "candidate_a": "bushes/hydrangea/sandy young #5",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "sandy/hydrangea/v5.png",
+      "file_b": "fall/oak/v5.png"
+    },
+    {
+      "species_a": [
         "flowers",
         "daisy"
       ],
@@ -1064,24 +1082,6 @@
       "candidate_b": "flowers/iris/sandy young #1",
       "file_a": "sandy/spirea/v2.png",
       "file_b": "sandy/iris/v1.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "species_b": [
-        "trees",
-        "cherry-blossom"
-      ],
-      "iou": 0.6368421052631579,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": true,
-      "candidate_a": "flowers/tiger-lily/rocky young #3",
-      "candidate_b": "trees/cherry-blossom/meadow young #4",
-      "file_a": "rocky/tiger-lily/v3.png",
-      "file_b": "meadow/cherry-blossom/v4.png"
     },
     {
       "species_a": [
@@ -2148,6 +2148,24 @@
     {
       "species_a": [
         "flowers",
+        "daffodil"
+      ],
+      "species_b": [
+        "trees",
+        "spruce"
+      ],
+      "iou": 0.5882352941176471,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "flowers/daffodil/meadow young #4",
+      "candidate_b": "trees/spruce/snow young #7",
+      "file_a": "meadow/daffodil/v4.png",
+      "file_b": "snow/spruce/v7.png"
+    },
+    {
+      "species_a": [
+        "flowers",
         "tulip"
       ],
       "species_b": [
@@ -2458,24 +2476,6 @@
       ],
       "species_b": [
         "trees",
-        "oak"
-      ],
-      "iou": 0.5714285714285714,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "bushes/rhododendron/rocky young #3",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "rocky/rhododendron/v3.png",
-      "file_b": "fall/oak/v5.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "rhododendron"
-      ],
-      "species_b": [
-        "trees",
         "maple"
       ],
       "iou": 0.5708333333333333,
@@ -2561,6 +2561,24 @@
     },
     {
       "species_a": [
+        "bushes",
+        "rhododendron"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.5688073394495413,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "bushes/rhododendron/rocky young #3",
+      "candidate_b": "trees/oak/fall young #4",
+      "file_a": "rocky/rhododendron/v3.png",
+      "file_b": "fall/oak/v4.png"
+    },
+    {
+      "species_a": [
         "flowers",
         "bluebells"
       ],
@@ -2630,24 +2648,6 @@
       "candidate_b": "flowers/bleeding-heart/rocky young #7",
       "file_a": "rocky/rose/v5.png",
       "file_b": "rocky/bleeding-heart/v7.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "daffodil"
-      ],
-      "species_b": [
-        "trees",
-        "spruce"
-      ],
-      "iou": 0.5655737704918032,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "flowers/daffodil/wetland young #4",
-      "candidate_b": "trees/spruce/snow young #6",
-      "file_a": "wetland/daffodil/v4.png",
-      "file_b": "snow/spruce/v6.png"
     },
     {
       "species_a": [
@@ -3029,6 +3029,24 @@
     },
     {
       "species_a": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "species_b": [
+        "trees",
+        "spruce"
+      ],
+      "iou": 0.5454545454545454,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "flowers/tiger-lily/meadow young #6",
+      "candidate_b": "trees/spruce/snow young #6",
+      "file_a": "meadow/tiger-lily/v6.png",
+      "file_b": "snow/spruce/v6.png"
+    },
+    {
+      "species_a": [
         "bushes",
         "buttonbush"
       ],
@@ -3134,24 +3152,6 @@
       "candidate_b": "trees/magnolia/meadow young #1",
       "file_a": "wetland/daffodil/v2.png",
       "file_b": "meadow/magnolia/v1.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "species_b": [
-        "trees",
-        "spruce"
-      ],
-      "iou": 0.541095890410959,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "flowers/tiger-lily/sandy young #3",
-      "candidate_b": "trees/spruce/snow young #6",
-      "file_a": "sandy/tiger-lily/v3.png",
-      "file_b": "snow/spruce/v6.png"
     },
     {
       "species_a": [
@@ -3444,24 +3444,6 @@
     {
       "species_a": [
         "flowers",
-        "bluebells"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.525,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "flowers/bluebells/sandy young #2",
-      "candidate_b": "trees/oak/fall young #4",
-      "file_a": "sandy/bluebells/v2.png",
-      "file_b": "fall/oak/v4.png"
-    },
-    {
-      "species_a": [
-        "flowers",
         "daisy"
       ],
       "species_b": [
@@ -3570,6 +3552,24 @@
     {
       "species_a": [
         "bushes",
+        "smokebush"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.5213675213675214,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "bushes/smokebush/sandy young #1",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "sandy/smokebush/v1.png",
+      "file_b": "fall/oak/v5.png"
+    },
+    {
+      "species_a": [
+        "bushes",
         "spirea"
       ],
       "species_b": [
@@ -3620,6 +3620,24 @@
       "candidate_b": "trees/pine/natural young #3",
       "file_a": "meadow/daisy/v8.png",
       "file_b": "natural/pine/v3.png"
+    },
+    {
+      "species_a": [
+        "flowers",
+        "bluebells"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.5197368421052632,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "flowers/bluebells/sandy young #2",
+      "candidate_b": "trees/oak/fall young #8",
+      "file_a": "sandy/bluebells/v2.png",
+      "file_b": "fall/oak/v8.png"
     },
     {
       "species_a": [
@@ -4200,20 +4218,20 @@
     {
       "species_a": [
         "bushes",
-        "smokebush"
+        "lilac"
       ],
       "species_b": [
         "trees",
         "oak"
       ],
-      "iou": 0.4896551724137931,
+      "iou": 0.4888888888888889,
       "scale_px": 30,
       "threshold": 0.6,
       "violation": false,
-      "candidate_a": "bushes/smokebush/woodland young #1",
-      "candidate_b": "trees/oak/natural young #1",
-      "file_a": "woodland/smokebush/v1.png",
-      "file_b": "natural/oak/v1.png"
+      "candidate_a": "bushes/lilac/sandy young #1",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "sandy/lilac/v1.png",
+      "file_b": "fall/oak/v5.png"
     },
     {
       "species_a": [
@@ -4404,31 +4422,13 @@
         "trees",
         "oak"
       ],
-      "iou": 0.4790697674418605,
+      "iou": 0.4772727272727273,
       "scale_px": 30,
       "threshold": 0.6,
       "violation": false,
       "candidate_a": "bushes/rose/hills young #3",
       "candidate_b": "trees/oak/fall young #5",
       "file_a": "hills/rose/v3.png",
-      "file_b": "fall/oak/v5.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "bottlebrush"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.4774774774774775,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "bushes/bottlebrush/wetland young #1",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "wetland/bottlebrush/v1.png",
       "file_b": "fall/oak/v5.png"
     },
     {
@@ -4448,6 +4448,24 @@
       "candidate_b": "trees/palm/natural young #8",
       "file_a": "hills/spirea/v5.png",
       "file_b": "natural/palm/v8.png"
+    },
+    {
+      "species_a": [
+        "bushes",
+        "bottlebrush"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.47577092511013214,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "bushes/bottlebrush/wetland young #1",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "wetland/bottlebrush/v1.png",
+      "file_b": "fall/oak/v5.png"
     },
     {
       "species_a": [
@@ -4624,9 +4642,9 @@
       "scale_px": 30,
       "threshold": 0.6,
       "violation": false,
-      "candidate_a": "flowers/daffodil/hills young #2",
+      "candidate_a": "flowers/daffodil/meadow young #2",
       "candidate_b": "trees/maple/natural young #5",
-      "file_a": "hills/daffodil/v2.png",
+      "file_a": "meadow/daffodil/v2.png",
       "file_b": "natural/maple/v5.png"
     },
     {
@@ -4700,24 +4718,6 @@
       "candidate_b": "trees/maple/fall young #4",
       "file_a": "hills/rose/v3.png",
       "file_b": "fall/maple/v4.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "lilac"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.4642857142857143,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "bushes/lilac/sandy young #1",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "sandy/lilac/v1.png",
-      "file_b": "fall/oak/v5.png"
     },
     {
       "species_a": [
@@ -4808,24 +4808,6 @@
       "candidate_b": "trees/palm/natural young #1",
       "file_a": "sandy/tulip/v6.png",
       "file_b": "natural/palm/v1.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "forsythia"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.458128078817734,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "bushes/forsythia/woodland young #3",
-      "candidate_b": "trees/oak/fall young #3",
-      "file_a": "woodland/forsythia/v3.png",
-      "file_b": "fall/oak/v3.png"
     },
     {
       "species_a": [
@@ -4974,6 +4956,24 @@
     {
       "species_a": [
         "bushes",
+        "forsythia"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.4485981308411215,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "bushes/forsythia/woodland young #3",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "woodland/forsythia/v3.png",
+      "file_b": "fall/oak/v5.png"
+    },
+    {
+      "species_a": [
+        "bushes",
         "rose"
       ],
       "species_b": [
@@ -5100,6 +5100,24 @@
     {
       "species_a": [
         "bushes",
+        "butterfly-bush"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.44144144144144143,
+      "scale_px": 30,
+      "threshold": 0.6,
+      "violation": false,
+      "candidate_a": "bushes/butterfly-bush/hills young #5",
+      "candidate_b": "trees/oak/fall young #5",
+      "file_a": "hills/butterfly-bush/v5.png",
+      "file_b": "fall/oak/v5.png"
+    },
+    {
+      "species_a": [
+        "bushes",
         "lilac"
       ],
       "species_b": [
@@ -5204,24 +5222,6 @@
       "candidate_b": "trees/palm/natural young #1",
       "file_a": "hills/daffodil/v2.png",
       "file_b": "natural/palm/v1.png"
-    },
-    {
-      "species_a": [
-        "bushes",
-        "butterfly-bush"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.4293785310734463,
-      "scale_px": 30,
-      "threshold": 0.6,
-      "violation": false,
-      "candidate_a": "bushes/butterfly-bush/sandy young #2",
-      "candidate_b": "trees/oak/natural young #1",
-      "file_a": "sandy/butterfly-bush/v2.png",
-      "file_b": "natural/oak/v1.png"
     },
     {
       "species_a": [
@@ -5934,14 +5934,14 @@
         "bushes",
         "rhododendron"
       ],
-      "iou": 0.9169006176305446,
+      "iou": 0.9200887902330743,
       "scale_px": 82,
       "threshold": 0.8,
       "violation": true,
-      "candidate_a": "bushes/hydrangea/meadow young #5",
-      "candidate_b": "bushes/rhododendron/rocky young #8",
-      "file_a": "meadow/hydrangea/v5.png",
-      "file_b": "rocky/rhododendron/v8.png"
+      "candidate_a": "bushes/hydrangea/wetland young #8",
+      "candidate_b": "bushes/rhododendron/hills young #7",
+      "file_a": "wetland/hydrangea/v8.png",
+      "file_b": "hills/rhododendron/v7.png"
     },
     {
       "species_a": [
@@ -6078,14 +6078,14 @@
         "bushes",
         "spirea"
       ],
-      "iou": 0.8636363636363636,
+      "iou": 0.8626865671641791,
       "scale_px": 82,
       "threshold": 0.8,
       "violation": true,
-      "candidate_a": "bushes/rhododendron/hills young #5",
-      "candidate_b": "bushes/spirea/hills young #6",
-      "file_a": "hills/rhododendron/v5.png",
-      "file_b": "hills/spirea/v6.png"
+      "candidate_a": "bushes/rhododendron/woodland young #7",
+      "candidate_b": "bushes/spirea/meadow young #6",
+      "file_a": "woodland/rhododendron/v7.png",
+      "file_b": "meadow/spirea/v6.png"
     },
     {
       "species_a": [
@@ -6413,24 +6413,6 @@
     },
     {
       "species_a": [
-        "trees",
-        "maple"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.8093947606142728,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": true,
-      "candidate_a": "trees/maple/fall young #6",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "fall/maple/v6.png",
-      "file_b": "fall/oak/v5.png"
-    },
-    {
-      "species_a": [
         "bushes",
         "butterfly-bush"
       ],
@@ -6464,6 +6446,24 @@
       "candidate_b": "trees/maple/natural young #3",
       "file_a": "woodland/magnolia/v3.png",
       "file_b": "natural/maple/v3.png"
+    },
+    {
+      "species_a": [
+        "trees",
+        "maple"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.7984934086629002,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "trees/maple/fall young #6",
+      "candidate_b": "trees/oak/natural young #3",
+      "file_a": "fall/maple/v6.png",
+      "file_b": "natural/oak/v3.png"
     },
     {
       "species_a": [
@@ -6630,6 +6630,24 @@
     {
       "species_a": [
         "trees",
+        "magnolia"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.7817391304347826,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "trees/magnolia/woodland young #4",
+      "candidate_b": "trees/oak/fall young #3",
+      "file_a": "woodland/magnolia/v4.png",
+      "file_b": "fall/oak/v3.png"
+    },
+    {
+      "species_a": [
+        "trees",
         "maple"
       ],
       "species_b": [
@@ -6752,24 +6770,6 @@
       "candidate_b": "trees/maple/natural young #2",
       "file_a": "fall/birch/v8.png",
       "file_b": "natural/maple/v2.png"
-    },
-    {
-      "species_a": [
-        "trees",
-        "magnolia"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.7640449438202247,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "trees/magnolia/woodland young #4",
-      "candidate_b": "trees/oak/fall young #5",
-      "file_a": "woodland/magnolia/v4.png",
-      "file_b": "fall/oak/v5.png"
     },
     {
       "species_a": [
@@ -6971,24 +6971,6 @@
     },
     {
       "species_a": [
-        "trees",
-        "cherry-blossom"
-      ],
-      "species_b": [
-        "trees",
-        "oak"
-      ],
-      "iou": 0.744,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "trees/cherry-blossom/woodland young #5",
-      "candidate_b": "trees/oak/fall young #2",
-      "file_a": "woodland/cherry-blossom/v5.png",
-      "file_b": "fall/oak/v2.png"
-    },
-    {
-      "species_a": [
         "flowers",
         "daisy"
       ],
@@ -7079,6 +7061,24 @@
     },
     {
       "species_a": [
+        "flowers",
+        "daffodil"
+      ],
+      "species_b": [
+        "flowers",
+        "sunflower"
+      ],
+      "iou": 0.7339449541284404,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "flowers/daffodil/meadow young #3",
+      "candidate_b": "flowers/sunflower/woodland young #7",
+      "file_a": "meadow/daffodil/v3.png",
+      "file_b": "woodland/sunflower/v7.png"
+    },
+    {
+      "species_a": [
         "trees",
         "baobab"
       ],
@@ -7130,24 +7130,6 @@
       "candidate_b": "bushes/spirea/meadow young #5",
       "file_a": "woodland/forsythia/v8.png",
       "file_b": "meadow/spirea/v5.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "daffodil"
-      ],
-      "species_b": [
-        "flowers",
-        "sunflower"
-      ],
-      "iou": 0.7318059299191375,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "flowers/daffodil/sandy young #5",
-      "candidate_b": "flowers/sunflower/rocky young #8",
-      "file_a": "sandy/daffodil/v5.png",
-      "file_b": "rocky/sunflower/v8.png"
     },
     {
       "species_a": [
@@ -7242,6 +7224,42 @@
     {
       "species_a": [
         "flowers",
+        "daffodil"
+      ],
+      "species_b": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "iou": 0.7235772357723578,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "flowers/daffodil/meadow young #8",
+      "candidate_b": "flowers/tiger-lily/wetland young #8",
+      "file_a": "meadow/daffodil/v8.png",
+      "file_b": "wetland/tiger-lily/v8.png"
+    },
+    {
+      "species_a": [
+        "trees",
+        "cherry-blossom"
+      ],
+      "species_b": [
+        "trees",
+        "oak"
+      ],
+      "iou": 0.7233830845771144,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "trees/cherry-blossom/woodland young #5",
+      "candidate_b": "trees/oak/natural young #4",
+      "file_a": "woodland/cherry-blossom/v5.png",
+      "file_b": "natural/oak/v4.png"
+    },
+    {
+      "species_a": [
+        "flowers",
         "daisy"
       ],
       "species_b": [
@@ -7256,6 +7274,24 @@
       "candidate_b": "flowers/tiger-lily/wetland young #1",
       "file_a": "woodland/daisy/v7.png",
       "file_b": "wetland/tiger-lily/v1.png"
+    },
+    {
+      "species_a": [
+        "flowers",
+        "foxglove"
+      ],
+      "species_b": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "iou": 0.7084078711985689,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "flowers/foxglove/rocky young #8",
+      "candidate_b": "flowers/tiger-lily/meadow young #7",
+      "file_a": "rocky/foxglove/v8.png",
+      "file_b": "meadow/tiger-lily/v7.png"
     },
     {
       "species_a": [
@@ -7328,24 +7364,6 @@
       "candidate_b": "flowers/tiger-lily/sandy young #7",
       "file_a": "rocky/morning-glory/v7.png",
       "file_b": "sandy/tiger-lily/v7.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "daffodil"
-      ],
-      "species_b": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "iou": 0.7043073341094296,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "flowers/daffodil/hills young #5",
-      "candidate_b": "flowers/tiger-lily/wetland young #2",
-      "file_a": "hills/daffodil/v5.png",
-      "file_b": "wetland/tiger-lily/v2.png"
     },
     {
       "species_a": [
@@ -7472,24 +7490,6 @@
       "candidate_b": "trees/poplar/natural young #4",
       "file_a": "natural/oak/v5.png",
       "file_b": "natural/poplar/v4.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "foxglove"
-      ],
-      "species_b": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "iou": 0.6782133090246126,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "flowers/foxglove/hills young #4",
-      "candidate_b": "flowers/tiger-lily/sandy young #3",
-      "file_a": "hills/foxglove/v4.png",
-      "file_b": "sandy/tiger-lily/v3.png"
     },
     {
       "species_a": [
@@ -7634,24 +7634,6 @@
       "candidate_b": "trees/palm/natural young #5",
       "file_a": "natural/maple/v2.png",
       "file_b": "natural/palm/v5.png"
-    },
-    {
-      "species_a": [
-        "flowers",
-        "bleeding-heart"
-      ],
-      "species_b": [
-        "flowers",
-        "tiger-lily"
-      ],
-      "iou": 0.6631430584918957,
-      "scale_px": 82,
-      "threshold": 0.8,
-      "violation": false,
-      "candidate_a": "flowers/bleeding-heart/woodland young #6",
-      "candidate_b": "flowers/tiger-lily/meadow young #5",
-      "file_a": "woodland/bleeding-heart/v6.png",
-      "file_b": "meadow/tiger-lily/v5.png"
     },
     {
       "species_a": [
@@ -7940,6 +7922,24 @@
       "candidate_b": "trees/weeping-willow/fall young #6",
       "file_a": "woodland/cherry-blossom/v5.png",
       "file_b": "fall/weeping-willow/v6.png"
+    },
+    {
+      "species_a": [
+        "flowers",
+        "bleeding-heart"
+      ],
+      "species_b": [
+        "flowers",
+        "tiger-lily"
+      ],
+      "iou": 0.6425561797752809,
+      "scale_px": 82,
+      "threshold": 0.8,
+      "violation": false,
+      "candidate_a": "flowers/bleeding-heart/woodland young #6",
+      "candidate_b": "flowers/tiger-lily/hills young #6",
+      "file_a": "woodland/bleeding-heart/v6.png",
+      "file_b": "hills/tiger-lily/v6.png"
     },
     {
       "species_a": [

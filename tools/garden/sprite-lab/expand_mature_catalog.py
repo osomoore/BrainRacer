@@ -73,11 +73,13 @@ def write_mature_index(jobs: list[dict]) -> None:
     groups = []
     for job in jobs:
         directory = output_dir(job)
+        seeds = job.get("variant_seeds", {})
         candidates = []
         for variant in range(1, 9):
             file = directory / f"v{variant}.png"
             candidates.append({"variant": variant, "file": file.relative_to(OUT).as_posix(),
-                               "occupancy": check_sprite(file.read_bytes()), "seed": job["seed"] + variant - 1})
+                               "occupancy": check_sprite(file.read_bytes()),
+                               "seed": seeds.get(str(variant), job["seed"] + variant - 1)})
         groups.append({"stage": "mature", "axis": job["season"] or job["theme"], "species": job["slug"],
                        "category": job["category"], "caption": job["caption"], "mature_seed": job["seed"],
                        "candidates": candidates})

@@ -6803,19 +6803,19 @@
           "variant": 2,
           "file": "hills/rhododendron/v2.png",
           "caption": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 95801,
+          "seed": 96801,
           "palette": null,
           "bbox": [
-            14,
+            13,
             24,
             50,
             60
           ],
           "raw_bbox": [
-            19,
-            19,
-            45,
-            45
+            18,
+            20,
+            46,
+            47
           ],
           "occupancy": 0.5625
         },
@@ -6845,19 +6845,19 @@
           "variant": 4,
           "file": "hills/rhododendron/v4.png",
           "caption": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 95803,
+          "seed": 96803,
           "palette": null,
           "bbox": [
-            14,
+            12,
             24,
-            50,
+            51,
             60
           ],
           "raw_bbox": [
-            19,
-            19,
-            45,
-            45
+            17,
+            18,
+            47,
+            46
           ],
           "occupancy": 0.5625
         },
@@ -6866,19 +6866,19 @@
           "variant": 5,
           "file": "hills/rhododendron/v5.png",
           "caption": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 95804,
+          "seed": 96804,
           "palette": null,
           "bbox": [
-            13,
+            14,
             24,
-            50,
+            49,
             60
           ],
           "raw_bbox": [
-            19,
-            20,
-            45,
-            45
+            18,
+            18,
+            46,
+            47
           ],
           "occupancy": 0.5625
         },
@@ -6908,7 +6908,7 @@
           "variant": 7,
           "file": "hills/rhododendron/v7.png",
           "caption": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 95806,
+          "seed": 96806,
           "palette": null,
           "bbox": [
             13,
@@ -6929,7 +6929,7 @@
           "variant": 8,
           "file": "hills/rhododendron/v8.png",
           "caption": "A young Rhododendron, shown alone and whole. a low rounded bushlet with broad leaves and one small trumpet-shaped bud. For a hills garden, use muted olive and leaf green foliage and deep orange blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 95807,
+          "seed": 96807,
           "palette": null,
           "bbox": [
             14,
@@ -6938,14 +6938,21 @@
             60
           ],
           "raw_bbox": [
+            19,
             18,
-            18,
-            46,
-            46
+            45,
+            44
           ],
           "occupancy": 0.5625
         }
-      ]
+      ],
+      "variant_seeds": {
+        "2": 96801,
+        "4": 96803,
+        "5": 96804,
+        "7": 96806,
+        "8": 96807
+      }
     },
     {
       "stage": "young",
@@ -10697,19 +10704,19 @@
           "stage": "young",
           "variant": 1,
           "file": "meadow/tiger-lily/v1.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98000,
           "palette": null,
           "bbox": [
             16,
             22,
-            48,
+            47,
             64
           ],
           "raw_bbox": [
             21,
             17,
-            44,
+            43,
             47
           ],
           "occupancy": 0.65625
@@ -10718,7 +10725,7 @@
           "stage": "young",
           "variant": 2,
           "file": "meadow/tiger-lily/v2.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98001,
           "palette": null,
           "bbox": [
@@ -10739,18 +10746,18 @@
           "stage": "young",
           "variant": 3,
           "file": "meadow/tiger-lily/v3.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98002,
           "palette": null,
           "bbox": [
-            18,
+            19,
             22,
             45,
             64
           ],
           "raw_bbox": [
             23,
-            19,
+            18,
             41,
             47
           ],
@@ -10760,17 +10767,17 @@
           "stage": "young",
           "variant": 4,
           "file": "meadow/tiger-lily/v4.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98003,
           "palette": null,
           "bbox": [
-            17,
+            16,
             22,
-            47,
+            48,
             64
           ],
           "raw_bbox": [
-            23,
+            22,
             18,
             44,
             47
@@ -10781,19 +10788,19 @@
           "stage": "young",
           "variant": 5,
           "file": "meadow/tiger-lily/v5.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98004,
           "palette": null,
           "bbox": [
-            18,
+            20,
             22,
-            45,
+            43,
             64
           ],
           "raw_bbox": [
-            24,
-            21,
-            40,
+            25,
+            20,
+            39,
             46
           ],
           "occupancy": 0.65625
@@ -10802,19 +10809,19 @@
           "stage": "young",
           "variant": 6,
           "file": "meadow/tiger-lily/v6.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98005,
           "palette": null,
           "bbox": [
-            19,
+            21,
             22,
-            44,
+            43,
             64
           ],
           "raw_bbox": [
-            23,
+            24,
             17,
-            41,
+            40,
             47
           ],
           "occupancy": 0.65625
@@ -10823,18 +10830,18 @@
           "stage": "young",
           "variant": 7,
           "file": "meadow/tiger-lily/v7.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98006,
           "palette": null,
           "bbox": [
-            18,
+            19,
             22,
-            46,
+            45,
             64
           ],
           "raw_bbox": [
-            23,
-            20,
+            24,
+            19,
             41,
             47
           ],
@@ -10844,7 +10851,7 @@
           "stage": "young",
           "variant": 8,
           "file": "meadow/tiger-lily/v8.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud.  For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 98007,
           "palette": null,
           "bbox": [
@@ -11409,19 +11416,19 @@
           "stage": "young",
           "variant": 1,
           "file": "rocky/tiger-lily/v1.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 98400,
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a rare touch of white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 99400,
           "palette": null,
           "bbox": [
-            20,
+            18,
             21,
-            43,
+            45,
             64
           ],
           "raw_bbox": [
-            25,
-            21,
-            39,
+            23,
+            18,
+            41,
             47
           ],
           "occupancy": 0.671875
@@ -11472,19 +11479,19 @@
           "stage": "young",
           "variant": 4,
           "file": "rocky/tiger-lily/v4.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 98403,
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a rare touch of white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 99403,
           "palette": null,
           "bbox": [
-            19,
+            20,
             21,
             44,
             64
           ],
           "raw_bbox": [
-            24,
-            18,
-            40,
+            25,
+            21,
+            39,
             46
           ],
           "occupancy": 0.671875
@@ -11493,19 +11500,19 @@
           "stage": "young",
           "variant": 5,
           "file": "rocky/tiger-lily/v5.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 98404,
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a rare touch of white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 99404,
           "palette": null,
           "bbox": [
-            12,
+            19,
             21,
-            51,
+            45,
             64
           ],
           "raw_bbox": [
+            24,
             19,
-            18,
-            45,
+            41,
             47
           ],
           "occupancy": 0.671875
@@ -11514,19 +11521,19 @@
           "stage": "young",
           "variant": 6,
           "file": "rocky/tiger-lily/v6.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 98405,
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a rare touch of white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 99405,
           "palette": null,
           "bbox": [
-            19,
+            17,
             21,
-            44,
+            47,
             64
           ],
           "raw_bbox": [
-            24,
-            20,
-            40,
+            22,
+            18,
+            42,
             47
           ],
           "occupancy": 0.671875
@@ -11556,24 +11563,31 @@
           "stage": "young",
           "variant": 8,
           "file": "rocky/tiger-lily/v8.png",
-          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 98407,
+          "caption": "A young Tiger Lily, shown alone and whole. one short upright stem with a small opening bud and spotted recurved petal tips. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a rare touch of white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 99407,
           "palette": null,
           "bbox": [
-            18,
+            19,
             21,
-            45,
+            44,
             64
           ],
           "raw_bbox": [
             24,
-            21,
-            39,
-            45
+            19,
+            40,
+            47
           ],
           "occupancy": 0.671875
         }
-      ]
+      ],
+      "variant_seeds": {
+        "1": 99400,
+        "4": 99403,
+        "5": 99404,
+        "6": 99405,
+        "8": 99407
+      }
     },
     {
       "stage": "young",
@@ -13901,11 +13915,11 @@
           "stage": "young",
           "variant": 1,
           "file": "meadow/daffodil/v1.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99800,
           "palette": null,
           "bbox": [
-            21,
+            22,
             24,
             42,
             60
@@ -13914,7 +13928,7 @@
             23,
             18,
             40,
-            47
+            48
           ],
           "occupancy": 0.5625
         },
@@ -13922,20 +13936,20 @@
           "stage": "young",
           "variant": 2,
           "file": "meadow/daffodil/v2.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99801,
           "palette": null,
           "bbox": [
-            22,
+            21,
             24,
-            41,
+            43,
             60
           ],
           "raw_bbox": [
-            25,
-            19,
-            40,
-            47
+            21,
+            14,
+            43,
+            50
           ],
           "occupancy": 0.5625
         },
@@ -13943,7 +13957,7 @@
           "stage": "young",
           "variant": 3,
           "file": "meadow/daffodil/v3.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99802,
           "palette": null,
           "bbox": [
@@ -13955,8 +13969,8 @@
           "raw_bbox": [
             9,
             5,
-            55,
-            64
+            52,
+            62
           ],
           "occupancy": 0.5625
         },
@@ -13964,7 +13978,7 @@
           "stage": "young",
           "variant": 4,
           "file": "meadow/daffodil/v4.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99803,
           "palette": null,
           "bbox": [
@@ -13985,19 +13999,19 @@
           "stage": "young",
           "variant": 5,
           "file": "meadow/daffodil/v5.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99804,
           "palette": null,
           "bbox": [
-            21,
+            20,
             24,
-            42,
+            43,
             60
           ],
           "raw_bbox": [
-            25,
-            20,
-            40,
+            24,
+            19,
+            41,
             46
           ],
           "occupancy": 0.5625
@@ -14006,7 +14020,7 @@
           "stage": "young",
           "variant": 6,
           "file": "meadow/daffodil/v6.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99805,
           "palette": null,
           "bbox": [
@@ -14027,20 +14041,20 @@
           "stage": "young",
           "variant": 7,
           "file": "meadow/daffodil/v7.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99806,
           "palette": null,
           "bbox": [
             21,
             24,
-            42,
+            41,
             60
           ],
           "raw_bbox": [
             21,
             14,
             43,
-            51
+            52
           ],
           "occupancy": 0.5625
         },
@@ -14048,20 +14062,20 @@
           "stage": "young",
           "variant": 8,
           "file": "meadow/daffodil/v8.png",
-          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "caption": "A young Daffodil, shown alone and whole. one short stem with a small opening trumpet bud and sparse leaves. For a meadow garden, use bright grass green foliage and magenta pink blossoms. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
           "seed": 99807,
           "palette": null,
           "bbox": [
-            18,
+            19,
             24,
-            45,
+            44,
             60
           ],
           "raw_bbox": [
-            21,
-            19,
-            43,
-            48
+            20,
+            15,
+            44,
+            49
           ],
           "occupancy": 0.5625
         }
@@ -14970,7 +14984,7 @@
           "variant": 1,
           "file": "meadow/iris/v1.png",
           "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 100400,
+          "seed": 101400,
           "palette": null,
           "bbox": [
             17,
@@ -14979,10 +14993,10 @@
             62
           ],
           "raw_bbox": [
-            18,
-            13,
-            46,
-            53
+            16,
+            10,
+            48,
+            54
           ],
           "occupancy": 0.640625
         },
@@ -14991,28 +15005,7 @@
           "variant": 2,
           "file": "meadow/iris/v2.png",
           "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 100401,
-          "palette": null,
-          "bbox": [
-            14,
-            21,
-            49,
-            62
-          ],
-          "raw_bbox": [
-            12,
-            11,
-            49,
-            54
-          ],
-          "occupancy": 0.640625
-        },
-        {
-          "stage": "young",
-          "variant": 3,
-          "file": "meadow/iris/v3.png",
-          "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 100402,
+          "seed": 101401,
           "palette": null,
           "bbox": [
             18,
@@ -15021,10 +15014,31 @@
             62
           ],
           "raw_bbox": [
-            15,
-            8,
-            49,
-            58
+            17,
+            11,
+            47,
+            55
+          ],
+          "occupancy": 0.640625
+        },
+        {
+          "stage": "young",
+          "variant": 3,
+          "file": "meadow/iris/v3.png",
+          "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+          "seed": 101402,
+          "palette": null,
+          "bbox": [
+            17,
+            21,
+            47,
+            62
+          ],
+          "raw_bbox": [
+            14,
+            5,
+            54,
+            59
           ],
           "occupancy": 0.640625
         },
@@ -15033,19 +15047,19 @@
           "variant": 4,
           "file": "meadow/iris/v4.png",
           "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 100403,
+          "seed": 101403,
           "palette": null,
           "bbox": [
-            14,
+            17,
             21,
-            49,
+            46,
             62
           ],
           "raw_bbox": [
-            20,
-            18,
-            45,
-            47
+            19,
+            11,
+            46,
+            49
           ],
           "occupancy": 0.640625
         },
@@ -15054,19 +15068,19 @@
           "variant": 5,
           "file": "meadow/iris/v5.png",
           "caption": "A young Iris, shown alone and whole. one short stem with sword-like leaves and a partly closed folded bud. For a meadow garden, use bright grass green foliage and magenta pink blossoms, with only a few white. Half-grown and healthy. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
-          "seed": 100404,
+          "seed": 101404,
           "palette": null,
           "bbox": [
-            19,
+            15,
             21,
-            45,
+            48,
             62
           ],
           "raw_bbox": [
-            16,
-            5,
-            51,
-            61
+            15,
+            10,
+            50,
+            54
           ],
           "occupancy": 0.640625
         },
@@ -15133,7 +15147,14 @@
           ],
           "occupancy": 0.640625
         }
-      ]
+      ],
+      "variant_seeds": {
+        "1": 101400,
+        "2": 101401,
+        "3": 101402,
+        "4": 101403,
+        "5": 101404
+      }
     },
     {
       "stage": "young",
@@ -21911,77 +21932,77 @@
           "stage": "young",
           "variant": 1,
           "file": "fall/oak/v1.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104300,
           "palette": null,
           "bbox": [
             17,
             21,
             46,
-            61
+            62
           ],
           "raw_bbox": [
             10,
-            2,
+            1,
             53,
             62
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 2,
           "file": "fall/oak/v2.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104301,
           "palette": null,
           "bbox": [
             17,
             21,
-            46,
-            61
+            47,
+            62
           ],
           "raw_bbox": [
-            12,
+            11,
             3,
             53,
             60
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 3,
           "file": "fall/oak/v3.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104302,
           "palette": null,
           "bbox": [
-            17,
+            16,
             21,
-            46,
-            61
+            47,
+            62
           ],
           "raw_bbox": [
             10,
             2,
             54,
-            60
+            61
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 4,
           "file": "fall/oak/v4.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104303,
           "palette": null,
           "bbox": [
-            16,
+            15,
             21,
             48,
-            61
+            62
           ],
           "raw_bbox": [
             9,
@@ -21989,20 +22010,20 @@
             55,
             61
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 5,
           "file": "fall/oak/v5.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104304,
           "palette": null,
           "bbox": [
-            16,
+            15,
             21,
-            47,
-            61
+            48,
+            62
           ],
           "raw_bbox": [
             9,
@@ -22010,20 +22031,20 @@
             56,
             61
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 6,
           "file": "fall/oak/v6.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104305,
           "palette": null,
           "bbox": [
-            18,
+            17,
             21,
-            46,
-            61
+            47,
+            62
           ],
           "raw_bbox": [
             10,
@@ -22031,47 +22052,47 @@
             54,
             62
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 7,
           "file": "fall/oak/v7.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104306,
           "palette": null,
           "bbox": [
-            17,
+            15,
             21,
             48,
-            61
+            62
           ],
           "raw_bbox": [
             9,
             2,
-            55,
-            60
+            56,
+            61
           ],
-          "occupancy": 0.625
+          "occupancy": 0.640625
         },
         {
           "stage": "young",
           "variant": 8,
           "file": "fall/oak/v8.png",
-          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+          "caption": "A young oak sapling with a thin exposed trunk, small spreading branches and a small crown of lobed leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
           "seed": 104307,
           "palette": null,
           "bbox": [
-            17,
-            21,
-            46,
-            61
+            16,
+            22,
+            47,
+            62
           ],
           "raw_bbox": [
-            11,
-            3,
-            53,
-            59
+            9,
+            2,
+            54,
+            61
           ],
           "occupancy": 0.625
         }

@@ -676,7 +676,7 @@
     "category": "flowers",
     "theme": "wetland",
     "season": "",
-    "caption": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots and long dangling stamens. For a wetland garden, use blue green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+    "caption": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots. For a wetland garden, use blue-green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
     "seed": 98100,
     "count": 8,
     "skipped": false
@@ -1108,7 +1108,14 @@
     "caption": "A mature Daisy, shown alone and whole. a medium spreading plant with sparse stems and flat radial petals around contrasting centers. For a rocky garden, use sage green with cool blue gray accents foliage and scarlet red blossoms, with only a few white. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
     "seed": 102000,
     "count": 8,
-    "skipped": false
+    "skipped": false,
+    "variant_seeds": {
+      "1": 103000,
+      "3": 103002,
+      "5": 103004,
+      "7": 103006,
+      "8": 103007
+    }
   },
   {
     "name": "Daisy",
@@ -1358,7 +1365,7 @@
     "category": "trees",
     "theme": "shared",
     "season": "fall",
-    "caption": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+    "caption": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
     "seed": 104300,
     "count": 8,
     "skipped": false
@@ -1416,7 +1423,15 @@
     "caption": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
     "seed": 104800,
     "count": 8,
-    "skipped": false
+    "skipped": false,
+    "variant_seeds": {
+      "2": 105801,
+      "3": 105802,
+      "4": 105803,
+      "5": 105804,
+      "7": 105806,
+      "8": 105807
+    }
   },
   {
     "name": "Spruce",
@@ -1424,7 +1439,7 @@
     "category": "trees",
     "theme": "shared",
     "season": "snow",
-    "caption": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+    "caption": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles and brown trunks. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
     "seed": 104900,
     "count": 8,
     "skipped": false

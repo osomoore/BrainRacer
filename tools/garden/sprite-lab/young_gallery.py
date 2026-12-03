@@ -1,4 +1,5 @@
 """Write the offline Garden sprite picker and Young render progress page."""
+import hashlib
 import html
 import json
 import os
@@ -37,6 +38,8 @@ def _hex(src, size, soil):
 
 def _picker_row(stage, key, group, candidates, prefix, ranks, defaults=None):
     """Render one ranked, independently selectable row of candidates."""
+    if ranks and (len(ranks) != 4 or len(set(ranks)) != 4 or not set(ranks) <= {c["variant"] for c in candidates}):
+        raise ValueError(f"Expected exactly four valid Terra picks for {stage} {key}")
     soil = SOIL.get(group["axis"], "#8a5a34")
     defaults = ranks if defaults is None else defaults
     display_order = ranks or defaults
@@ -62,6 +65,42 @@ def _picker_row(stage, key, group, candidates, prefix, ranks, defaults=None):
         '<label>Guidance or issues<textarea class="rerun-guidance" rows="3"></textarea></label>'
         '</div></div>'
     ).format(stage, html.escape(key, quote=True), stage.title(), html.escape(prompt))
+
+
+def _user_picks(groups, mature_groups):
+    """Load optional explicit selections from the adjacent portable backup."""
+    path = Path(__file__).with_name("user-picks.json")
+    if not path.is_file():
+        return {"young": {}, "mature": {}}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("schema") != "garden-plant-picks/v1" or not isinstance(data.get("stages"), dict):
+        raise ValueError(f"Invalid user picks file: {path}")
+    selections = {"young": {}, "mature": {}}
+    catalogs = {"young": groups, "mature": mature_groups}
+    for stage, items in data["stages"].items():
+        if stage not in catalogs or not isinstance(items, list):
+            raise ValueError(f"Invalid {stage} groups in {path}")
+        catalog = {f"{g['axis']}/{g['species']}": g for g in catalogs[stage]}
+        for item in items:
+            if (not isinstance(item, dict) or not isinstance(item.get("axis"), str)
+                    or not isinstance(item.get("species"), str) or not isinstance(item.get("candidates"), list)):
+                raise ValueError(f"Malformed {stage} selection in {path}")
+            key = f"{item['axis']}/{item['species']}"
+            group = catalog.get(key)
+            # A saved complete-catalog backup can accompany a pilot/partial render.
+            if group is None:
+                continue
+            if key in selections[stage] or len(item["candidates"]) > 4:
+                raise ValueError(f"Unknown, duplicate, or oversized {stage} selection: {key}")
+            valid = {candidate["variant"]: candidate for candidate in group["candidates"]}
+            variants = []
+            for candidate in item["candidates"]:
+                variant = candidate.get("variant") if isinstance(candidate, dict) else None
+                if variant not in valid or variant in variants or candidate.get("file") != valid[variant]["file"]:
+                    raise ValueError(f"Invalid candidate in {stage} selection: {key}")
+                variants.append(variant)
+            selections[stage][key] = variants
+    return selections
 
 
 def _mature_picker(out, young_groups):
@@ -142,6 +181,7 @@ def write_gallery(out, groups, failures, elapsed, final=False):
     review_path = out / "terra-picks.json"
     terra_picks = json.loads(review_path.read_text(encoding="utf-8")) if final and review_path.is_file() else {}
     mature_groups, mature_terra = _mature_picker(out, groups) if final else ([], {})
+    user_picks = _user_picks(groups, mature_groups) if final else {"young": {}, "mature": {}}
     cards = _zone_cards(groups, mature_groups, terra_picks, mature_terra) if final else ""
     fail_html = "".join("<li>{}</li>".format(html.escape(str(x))) for x in failures)
     progress_cards = []
@@ -170,15 +210,20 @@ const elapsed=__ELAPSED__,completed=__COMPLETED__,failures=__FAILURES__;const ra
         for group in groups
     ]
     payload = json.dumps(picker_groups, ensure_ascii=False).replace("</", "<\\/")
-    defaults = json.dumps(terra_picks, ensure_ascii=False).replace("</", "<\\/")
+    defaults = json.dumps({**terra_picks, **user_picks["young"]}, ensure_ascii=False).replace("</", "<\\/")
     mature_defaults = {group["axis"] + "/" + group["species"]: group["defaults"] for group in mature_groups}
     mature_ranked_json = json.dumps(list(mature_terra), ensure_ascii=False).replace("</", "<\\/")
     mature_data = json.dumps(mature_groups, ensure_ascii=False).replace("</", "<\\/")
-    mature_defaults_json = json.dumps(mature_defaults, ensure_ascii=False).replace("</", "<\\/")
+    mature_defaults_json = json.dumps({**mature_defaults, **user_picks["mature"]}, ensure_ascii=False).replace("</", "<\\/")
+    supplied_defaults = bool(user_picks["young"] or user_picks["mature"])
+    storage_suffix = ""
+    if supplied_defaults:
+        digest = hashlib.sha256(json.dumps(user_picks, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()[:10]
+        storage_suffix = "-" + digest
     picker_script = '''const young=__DATA__,youngDefaults=__DEFAULTS__,mature=__MATURE__,matureDefaults=__MATURE_DEFAULTS__,matureRanked=__MATURE_RANKED__;
 const stages={
-  young:{groups:young,defaults:youngDefaults,key:'garden-young-picks-v2'},
-  mature:{groups:mature,defaults:matureDefaults,key:'garden-mature-picks-v1'}
+  young:{groups:young,defaults:youngDefaults,key:'garden-young-picks-v2__STORAGE_SUFFIX__'},
+  mature:{groups:mature,defaults:matureDefaults,key:'garden-mature-picks-v1__STORAGE_SUFFIX__'}
 };
 const saved={young:load(stages.young),mature:load(stages.mature)};
 function load(config){
@@ -265,6 +310,7 @@ function applyStage(stage){
     const key=groupKey(group),selected=picksFor(stage,key);
     candidates(stage,key).forEach(input=>input.checked=selected.includes(+input.value));
   }
+  filterGroups();
 }
 function updateStatus(stage){
   let ready=0;
@@ -362,10 +408,12 @@ function resetStage(stage){
 function filterGroups(){
   const selected=document.getElementById('themeFilter').value;
   const species=document.getElementById('speciesFilter').value.trim().toLowerCase().replaceAll(' ','-');
+  const completion=document.getElementById('completionFilter').value;
   for(const zone of document.querySelectorAll('.zone-panel')){
     for(const section of zone.querySelectorAll('.zone-type')){
       for(const group of section.querySelectorAll('.plant-group')){
-        group.hidden=!group.dataset.species.includes(species);
+        const incomplete=Array.from(group.querySelectorAll('.options-row')).some(row=>row.querySelectorAll('.choice input:checked').length!==4);
+        group.hidden=!group.dataset.species.includes(species)||(completion==='incomplete'&&!incomplete);
       }
       section.hidden=!section.querySelector('.plant-group:not([hidden])');
     }
@@ -381,6 +429,7 @@ document.addEventListener('change',event=>{
   saved[stage][key]=checked;
   for(const choice of candidates(stage,key))choice.checked=checked.includes(+choice.value);
   saveStage(stage);
+  filterGroups();
 });
 document.getElementById('downloadPicks').onclick=downloadBackup;
 document.getElementById('importPicks').onclick=()=>document.getElementById('importFile').click();
@@ -390,10 +439,10 @@ document.getElementById('importFile').onchange=event=>{
   event.target.value='';
 };
 document.getElementById('clearYoung').onclick=()=>resetStage('young');
-document.getElementById('clearYoung').textContent=Object.keys(youngDefaults).length?"Reset Young to Terra's picks":'Clear Young picks';
+document.getElementById('clearYoung').textContent=Object.keys(youngDefaults).length?(__HAS_USER_YOUNG__?"Reset Young to saved defaults":"Reset Young to Terra's picks"):'Clear Young picks';
 if(stages.mature.groups.length){
   document.getElementById('clearMature').onclick=()=>resetStage('mature');
-  document.getElementById('clearMature').textContent=matureRanked.length?"Reset Mature to Terra's picks":'Clear Mature picks';
+  document.getElementById('clearMature').textContent=__HAS_USER_MATURE__?"Reset Mature to saved defaults":matureRanked.length?"Reset Mature to Terra's picks":'Clear Mature picks';
 }
 const zoom=document.getElementById('previewZoom');
 function applyZoom(){
@@ -419,6 +468,7 @@ for(const zone of document.querySelectorAll('.zone-panel')){
   document.getElementById('themeFilter').add(new Option(zone.querySelector('h2').textContent,zone.dataset.zone));
 }
 document.getElementById('themeFilter').onchange=filterGroups;
+document.getElementById('completionFilter').onchange=filterGroups;
 document.getElementById('speciesFilter').oninput=filterGroups;
 applyStage('young');
 applyStage('mature');
@@ -426,7 +476,7 @@ updateStatus('young');
 if(stages.mature.groups.length)updateStatus('mature');
 applyZoom();
 '''
-    picker_script = picker_script.replace("__DATA__", payload).replace("__DEFAULTS__", defaults).replace("__MATURE__", mature_data).replace("__MATURE_DEFAULTS__", mature_defaults_json).replace("__MATURE_RANKED__", mature_ranked_json)
+    picker_script = picker_script.replace("__DATA__", payload).replace("__DEFAULTS__", defaults).replace("__MATURE__", mature_data).replace("__MATURE_DEFAULTS__", mature_defaults_json).replace("__MATURE_RANKED__", mature_ranked_json).replace("__STORAGE_SUFFIX__", storage_suffix).replace("__HAS_USER_YOUNG__", str(bool(user_picks["young"])).lower()).replace("__HAS_USER_MATURE__", str(bool(user_picks["mature"])).lower())
     final_html = '''<!doctype html><html lang="en" data-mode="dim"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Garden plant picker</title>
 <script>try{if(localStorage.getItem('garden-young-display-mode')==='light')document.documentElement.dataset.mode='light'}catch{}</script>
 <style>
@@ -469,5 +519,5 @@ body{font:15px system-ui;background:var(--page);color:var(--text);margin:18px}he
 .rerun-prompt{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px;font:inherit}
 .rerun-guidance{display:block;box-sizing:border-box;width:100%;margin-top:5px;resize:vertical;font:inherit;color:var(--text);background:var(--page);border:1px solid var(--edge);border-radius:5px;padding:8px}
 .choices{min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.choice{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 2px;border:2px solid transparent;cursor:pointer;text-align:center;overflow:hidden}.choice:has(input:checked){border-color:var(--accent);background:var(--selected)}.choice input{accent-color:var(--accent)}.panel{width:100%;display:flex;justify-content:center;align-items:center;min-height:68px}.primary-preview{display:block;width:calc(64px + (100% - 64px) * var(--preview-zoom, 1));max-width:100%;height:auto;object-fit:contain;image-rendering:pixelated}.tiles{display:flex;gap:2px;align-items:flex-end;height:116px;padding-bottom:12px}.hex{position:relative;display:inline-flex;width:var(--hex-width);height:var(--hex-width);justify-content:center;align-items:flex-end}.hex::before{content:"";position:absolute;bottom:0;width:100%;height:var(--hex-height);background:var(--soil);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex img{position:relative;bottom:calc(var(--hex-height) / 2 - 3px)}img{object-fit:contain;border:0;image-rendering:pixelated}small{color:var(--muted)}[hidden]{display:none!important}
-</style></head><body><header><div class="toolbar"><a href="audit.html">Young art audit</a><button id="displayMode" type="button">Switch to light mode</button><button id="downloadPicks" type="button">Download picks</button><button id="importPicks" type="button">Import picks</button><input id="importFile" type="file" accept="application/json,.json" hidden><label class="zoom-control">Preview size <span>Native 100% (64 px)</span><input id="previewZoom" type="range" min="0" max="100" value="100" aria-label="Primary preview size"><span>Fit width</span></label></div><div class="stage-tools"><button id="clearYoung" type="button">Clear Young picks</button><span class="status" id="status-young"></span>__MATURE_CONTROLS__<span id="pickerMessage" role="status" aria-live="polite"></span></div><div class="filters"><label>Zone <select id="themeFilter"><option value="">All</option></select></label> <label>Species <input id="speciesFilter" placeholder="filter species"></label></div></header><main>__CARDS__</main><script>__SCRIPT__</script></body></html>'''.replace("__CARDS__", cards).replace("__SCRIPT__", picker_script).replace("__MATURE_CONTROLS__", '<button id="clearMature" type="button">Clear Mature picks</button><span class="status" id="status-mature"></span>' if mature_groups else "")
+</style></head><body><header><div class="toolbar"><a href="audit.html">Young art audit</a><button id="displayMode" type="button">Switch to light mode</button><button id="downloadPicks" type="button">Download picks</button><button id="importPicks" type="button">Import picks</button><input id="importFile" type="file" accept="application/json,.json" hidden><label class="zoom-control">Preview size <span>Native 100% (64 px)</span><input id="previewZoom" type="range" min="0" max="100" value="100" aria-label="Primary preview size"><span>Fit width</span></label></div><div class="stage-tools"><button id="clearYoung" type="button">Clear Young picks</button><span class="status" id="status-young"></span>__MATURE_CONTROLS__<span id="pickerMessage" role="status" aria-live="polite"></span></div><div class="filters"><label>Zone <select id="themeFilter"><option value="">All</option></select></label> <label>Species <input id="speciesFilter" placeholder="filter species"></label> <label>Completion <select id="completionFilter"><option value="all">All groups</option><option value="incomplete">Incomplete</option></select></label></div></header><main>__CARDS__</main><script>__SCRIPT__</script></body></html>'''.replace("__CARDS__", cards).replace("__SCRIPT__", picker_script).replace("__MATURE_CONTROLS__", '<button id="clearMature" type="button">Clear Mature picks</button><span class="status" id="status-mature"></span>' if mature_groups else "")
     _atomic(out / "index.html", final_html)

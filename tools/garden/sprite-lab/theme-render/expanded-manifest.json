@@ -3543,13 +3543,13 @@
       "axis": "wetland",
       "species": "tiger-lily",
       "category": "flowers",
-      "caption": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots and long dangling stamens. For a wetland garden, use blue green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.",
+      "caption": "A mature Tiger Lily, shown alone and whole. a tall upright lily with large recurved petals, dark spots. For a wetland garden, use blue-green and teal foliage and golden yellow blossoms, with only a few royal blue. Full healthy growth. The view is front-facing, framing the whole plant from its base to its highest leaf. Clear silhouette, vivid natural colors, dark outlines, crisp hard-edged shading, transparent background.\n",
       "mature_seed": 98100,
       "candidates": [
         {
           "variant": 1,
           "file": "flowers/wetland/tiger-lily/v1.png",
-          "occupancy": 0.90625,
+          "occupancy": 0.921875,
           "seed": 98100
         },
         {
@@ -3561,25 +3561,25 @@
         {
           "variant": 3,
           "file": "flowers/wetland/tiger-lily/v3.png",
-          "occupancy": 0.890625,
+          "occupancy": 0.875,
           "seed": 98102
         },
         {
           "variant": 4,
           "file": "flowers/wetland/tiger-lily/v4.png",
-          "occupancy": 0.953125,
+          "occupancy": 0.921875,
           "seed": 98103
         },
         {
           "variant": 5,
           "file": "flowers/wetland/tiger-lily/v5.png",
-          "occupancy": 0.875,
+          "occupancy": 0.859375,
           "seed": 98104
         },
         {
           "variant": 6,
           "file": "flowers/wetland/tiger-lily/v6.png",
-          "occupancy": 0.953125,
+          "occupancy": 0.96875,
           "seed": 98105
         },
         {
@@ -3591,7 +3591,7 @@
         {
           "variant": 8,
           "file": "flowers/wetland/tiger-lily/v8.png",
-          "occupancy": 0.921875,
+          "occupancy": 0.953125,
           "seed": 98107
         }
       ]
@@ -5811,8 +5811,8 @@
         {
           "variant": 1,
           "file": "flowers/rocky/daisy/v1.png",
-          "occupancy": 0.640625,
-          "seed": 102000
+          "occupancy": 0.78125,
+          "seed": 103000
         },
         {
           "variant": 2,
@@ -5823,8 +5823,8 @@
         {
           "variant": 3,
           "file": "flowers/rocky/daisy/v3.png",
-          "occupancy": 0.65625,
-          "seed": 102002
+          "occupancy": 0.6875,
+          "seed": 103002
         },
         {
           "variant": 4,
@@ -5835,8 +5835,8 @@
         {
           "variant": 5,
           "file": "flowers/rocky/daisy/v5.png",
-          "occupancy": 0.75,
-          "seed": 102004
+          "occupancy": 0.734375,
+          "seed": 103004
         },
         {
           "variant": 6,
@@ -5847,14 +5847,14 @@
         {
           "variant": 7,
           "file": "flowers/rocky/daisy/v7.png",
-          "occupancy": 0.71875,
-          "seed": 102006
+          "occupancy": 0.84375,
+          "seed": 103006
         },
         {
           "variant": 8,
           "file": "flowers/rocky/daisy/v8.png",
-          "occupancy": 0.640625,
-          "seed": 102007
+          "occupancy": 0.828125,
+          "seed": 103007
         }
       ]
     },
@@ -7139,19 +7139,19 @@
       "axis": "fall",
       "species": "oak",
       "category": "trees",
-      "caption": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+      "caption": "A mature oak tree with a thick gnarled trunk, spreading irregular branches and a broad crown of leaves. Its dense irregular leaves are warm russet and copper, and its bark is naturally brown. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
       "mature_seed": 104300,
       "candidates": [
         {
           "variant": 1,
           "file": "trees/oak/fall/v1.png",
-          "occupancy": 0.921875,
+          "occupancy": 0.953125,
           "seed": 104300
         },
         {
           "variant": 2,
           "file": "trees/oak/fall/v2.png",
-          "occupancy": 0.953125,
+          "occupancy": 0.96875,
           "seed": 104301
         },
         {
@@ -7169,7 +7169,7 @@
         {
           "variant": 5,
           "file": "trees/oak/fall/v5.png",
-          "occupancy": 0.9375,
+          "occupancy": 0.953125,
           "seed": 104304
         },
         {
@@ -7441,26 +7441,26 @@
         {
           "variant": 2,
           "file": "trees/spruce/natural/v2.png",
-          "occupancy": 0.953125,
-          "seed": 104801
+          "occupancy": 0.96875,
+          "seed": 105801
         },
         {
           "variant": 3,
           "file": "trees/spruce/natural/v3.png",
-          "occupancy": 0.9375,
-          "seed": 104802
+          "occupancy": 0.921875,
+          "seed": 105802
         },
         {
           "variant": 4,
           "file": "trees/spruce/natural/v4.png",
-          "occupancy": 0.984375,
-          "seed": 104803
+          "occupancy": 0.96875,
+          "seed": 105803
         },
         {
           "variant": 5,
           "file": "trees/spruce/natural/v5.png",
-          "occupancy": 0.953125,
-          "seed": 104804
+          "occupancy": 0.90625,
+          "seed": 105804
         },
         {
           "variant": 6,
@@ -7472,13 +7472,13 @@
           "variant": 7,
           "file": "trees/spruce/natural/v7.png",
           "occupancy": 0.953125,
-          "seed": 104806
+          "seed": 105806
         },
         {
           "variant": 8,
           "file": "trees/spruce/natural/v8.png",
-          "occupancy": 0.953125,
-          "seed": 104807
+          "occupancy": 0.921875,
+          "seed": 105807
         }
       ]
     },
@@ -7487,7 +7487,7 @@
       "axis": "snow",
       "species": "spruce",
       "category": "trees",
-      "caption": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.",
+      "caption": "A mature spruce tree with very dense symmetrical triangular tiers of dark evergreen needles. Soft clean snow rests on each tier of dark green needles and brown trunks. Shown alone and whole. The view is front-facing, framing the whole tree from its base to its highest leaf. Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.\n",
       "mature_seed": 104900,
       "candidates": [
         {
@@ -7505,25 +7505,25 @@
         {
           "variant": 3,
           "file": "trees/spruce/snow/v3.png",
-          "occupancy": 0.9375,
+          "occupancy": 0.921875,
           "seed": 104902
         },
         {
           "variant": 4,
           "file": "trees/spruce/snow/v4.png",
-          "occupancy": 0.9375,
+          "occupancy": 0.953125,
           "seed": 104903
         },
         {
           "variant": 5,
           "file": "trees/spruce/snow/v5.png",
-          "occupancy": 0.953125,
+          "occupancy": 0.921875,
           "seed": 104904
         },
         {
           "variant": 6,
           "file": "trees/spruce/snow/v6.png",
-          "occupancy": 0.921875,
+          "occupancy": 0.890625,
           "seed": 104905
         },
         {

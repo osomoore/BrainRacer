@@ -108,6 +108,7 @@ def main() -> int:
         if group is None:
             continue
         base_seed = group.get("mature_seed", mature_group.get("seed"))
+        variant_seeds = group.get("variant_seeds", {})
         reference_path = output_dir(mature_group) / "v1.png"
         recorded_reference = args.manifest.parent / group.get("mature", "")
         if recorded_reference.resolve() != reference_path.resolve():
@@ -136,6 +137,7 @@ def main() -> int:
                     coverage_issues.append({"group": key, "candidate": index, "issue": "missing candidate"})
                 continue
             expected_seed = base_seed + index - 1 if isinstance(base_seed, int) else None
+            expected_seed = variant_seeds.get(str(index), expected_seed)
             if candidate.get("seed") != expected_seed:
                 failures.append({"group": key, "candidate": index,
                                  "error": f"seed {candidate.get('seed')!r}; expected {expected_seed!r}"})
