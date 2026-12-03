@@ -27,7 +27,6 @@ export interface GardenHudInfo {
   area: string;
   detail?: string;
   action?: GardenChoice;
-  pathMode: boolean;
 }
 
 const INK = '#ffedc0';
@@ -468,7 +467,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   private drawMapHud(width:number,height:number,compact:boolean) {
     if (!this.info) return;
-    const {name,day,area,detail,action,pathMode}=this.info;
+    const {name,day,area,detail,action}=this.info;
     const top=compact?30:41;
     const small=compact?15:21;
     const buttonH=compact?43:55;
@@ -488,14 +487,13 @@ export class GardenHudScene extends Phaser.Scene {
       {fontFamily:HEAD,fontStyle:'bold',align:'center',stroke:'#132c23',strokeThickness:5,wordWrap:{width:maxTitleWidth}});
     const y=height-(compact?31:43);
     const side=compact?95:155;
-    this.control(padding+side/2,y,side,buttonH,{id:'nearby',label:'Nearby',action:()=>this.play.nearby()},small);
-    this.control(width-padding-side/2,y,side,buttonH,{id:'weekly',label:'Study',action:()=>this.play.weekly()},small);
+    this.control(padding+side/2,y,side,buttonH,{id:'advance-day',label:'Advance day',action:()=>this.play.nextDay()},small);
     if (action && !this.tending) {
       const available=width-2*(padding+side+10);
       if (available>=72) this.control(width/2,y,Math.min(available,280),buttonH,{...action,tone:'accent'},small,true);
       else this.control(width/2,y-buttonH-4,Math.min(width-32,230),buttonH,{...action,tone:'accent'},small,true);
     }
-    if (pathMode || (detail && !short)) this.label(width/2,y-buttonH-4,pathMode?'Choose a land edge to edit its path.':detail!,compact?13:19,
+    if (detail && !short) this.label(width/2,y-buttonH-4,detail,compact?13:19,
       {fontStyle:'bold',align:'center',stroke:'#132c23',strokeThickness:4,wordWrap:{width:width-30}});
   }
 }
