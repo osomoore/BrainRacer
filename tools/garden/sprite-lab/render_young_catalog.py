@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from render import build_graph, fetch_images, submit, wait_for_history
-from render_theme_catalog import OUT as MATURE, SHAPES, TREE_BASE, output_dir
+from render_theme_catalog import OUT as MATURE, SHAPES, output_dir, season_base
 from young_gallery import write_gallery
 
 OUT = MATURE.with_name("theme-render-young")
@@ -62,7 +62,10 @@ def caption_for(job: dict) -> str:
     species = job["slug"]
     caption = job["caption"]
     if species in YOUNG_TREES:
-        return caption.replace(TREE_BASE[species], YOUNG_TREES[species], 1)
+        young = YOUNG_TREES[species]
+        if job["season"] == "fall":
+            young = young.replace(" green ", " ")
+        return caption.replace(season_base(species, job["season"]), young, 1)
     return (caption.replace(f"A mature {job['name']}", f"A young {job['name']}", 1)
             .replace(SHAPES[species], YOUNG_SHAPES[species], 1)
             .replace("Full healthy growth", "Half-grown and healthy", 1))

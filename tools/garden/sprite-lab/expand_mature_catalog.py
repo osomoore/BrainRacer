@@ -20,7 +20,9 @@ def read_mature_jobs() -> list[dict]:
     if len(jobs) != 148 or len(paths) != len(jobs):
         raise ValueError("Expected 148 distinct groups in the recorded mature manifest")
     for job in jobs:
-        if job["count"] != 4 or any(not (output_dir(job) / f"v{i}.png").is_file() for i in range(1, 5)):
+        # The catalog now renders all eight variants in one batch; four is the older layout.
+        if job["count"] not in (4, 8) or any(not (output_dir(job) / f"v{i}.png").is_file()
+                                             for i in range(1, job["count"] + 1)):
             raise ValueError(f"Original batch is incomplete: {output_dir(job)}")
     return jobs
 

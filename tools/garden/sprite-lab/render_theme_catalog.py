@@ -18,15 +18,18 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "theme-render"
 GROUPS = {"meadow": "Meadow", "wetland": "Wetland", "hills": "Hills",
           "woodland": "Woodland", "rocky": "Rocky", "sandy": "Sandy"}
-BATCH_SIZE = 4
+BATCH_SIZE = 8
 
+# Foliage, then one main blossom color and one occasional second color. Listing
+# four blossom colors made RD Flow 64 paint four-color single flowers, so each
+# region now gets a single saturated main hue and keeps its foliage note.
 THEME_COLOR = {
-    "meadow": ("bright grass green", "rose pink, butter yellow, lavender and pale blue"),
-    "wetland": ("blue green and teal", "pale aqua, soft yellow, coral and light green"),
-    "hills": ("muted olive and leaf green", "golden yellow, warm orange, peach and cream"),
-    "woodland": ("deep forest green", "dusty rose, violet, warm amber and soft cream"),
-    "rocky": ("sage green with cool blue gray accents", "pale lavender, coral, silver blue and soft gold"),
-    "sandy": ("warm olive and sage green", "bright orange, golden yellow, pink and ivory"),
+    "meadow": ("bright grass green", "magenta pink", "white"),
+    "wetland": ("blue green and teal", "golden yellow", "royal blue"),
+    "hills": ("muted olive and leaf green", "deep orange", "white"),
+    "woodland": ("deep forest green", "rich purple", "bright yellow"),
+    "rocky": ("sage green with cool blue gray accents", "scarlet red", "white"),
+    "sandy": ("warm olive and sage green", "royal blue", "bright yellow"),
 }
 
 # Shape-only descriptions let the region color notes do the color work without palette locking.
@@ -66,15 +69,30 @@ TREE_BASE = {
     "palm": "A mature tall palm tree with a bare curved brown trunk topped by sparse radiating green fronds.",
     "baobab": "A mature baobab tree with an enormous cylindrical gray-brown trunk and a flattened crown of sparse green foliage.",
 }
+# Fall notes keep at most two leaf colors; three read as confetti at 64x64.
 TREE_SEASONS = {
-    "maple": {"fall": "Its broad lobed leaves are brilliant orange, scarlet and golden yellow."},
-    "oak": {"fall": "Its dense irregular leaves are warm russet, copper and deep red."},
-    "weeping-willow": {"fall": "Its long hanging leaves are golden yellow, with a few russet tips."},
-    "birch": {"fall": "Its airy leaves are bright golden yellow around the white marked trunks."},
+    "maple": {"fall": "Its broad lobed leaves are scarlet and orange."},
+    "oak": {"fall": "Its dense irregular leaves are warm russet and copper."},
+    "weeping-willow": {"fall": "Its long hanging leaves are golden yellow."},
+    "birch": {"fall": "Its airy leaves are golden yellow around the white marked trunks."},
     "poplar": {"fall": "Its narrow column of leaves is vivid golden yellow."},
     "spruce": {"snow": "Soft clean snow rests on each tier of dark green needles."},
     "pine": {"snow": "Soft clean snow rests on the horizontal branches between the dark green needle clusters."},
 }
+
+
+# The AJ1 map-tier view clause (RENDER_SPEC.md). Without it RD Flow 64 drifts to
+# near top-down on dense round species like hydrangea, which cannot sit on the
+# Garden's hex map; "side view" over-corrects into a flat elevation instead.
+VIEW = "The view is front-facing, framing the whole {subject} from its base to its highest leaf."
+TREE_TAIL = (" Shown alone and whole. " + VIEW.format(subject="tree") +
+             " Vivid natural colors, crisp hard-edged shading, dark outlines, transparent background.")
+
+
+def season_base(slug, season):
+    """Fall notes recolor the leaves, so the base must not also call them green."""
+    base = TREE_BASE[slug]
+    return base.replace(" green ", " ") if season == "fall" else base
 
 
 def make_jobs():
@@ -83,21 +101,21 @@ def make_jobs():
         name, slug, group, _form, _details = plant
         if slug in SHAPES:
             for theme, theme_name in GROUPS.items():
-                foliage, blossoms = THEME_COLOR[theme]
+                foliage, main, second = THEME_COLOR[theme]
                 caption = (f"A mature {name}, shown alone and whole. {SHAPES[slug]}. "
-                           f"For a {theme_name.lower()} garden, use {foliage} foliage and flower colors in {blossoms}. "
-                           "Full healthy growth, clear silhouette, vivid natural colors, dark outlines, "
+                           f"For a {theme_name.lower()} garden, use {foliage} foliage "
+                           f"and {main} blossoms, with only a few {second}. "
+                           f"Full healthy growth. {VIEW.format(subject='plant')} "
+                           "Clear silhouette, vivid natural colors, dark outlines, "
                            "crisp hard-edged shading, transparent background.")
                 jobs.append({"name": name, "slug": slug, "category": group.lower(),
                              "theme": theme, "season": "", "caption": caption})
         elif group == "Trees":
             jobs.append({"name": name, "slug": slug, "category": "trees", "theme": "shared",
-                         "season": "natural", "caption": TREE_BASE[slug] +
-                         " Shown alone and whole, vivid natural colors, crisp hard-edged shading, dark outlines, transparent background."})
+                         "season": "natural", "caption": TREE_BASE[slug] + TREE_TAIL})
             for season, note in TREE_SEASONS.get(slug, {}).items():
                 jobs.append({"name": name, "slug": slug, "category": "trees", "theme": "shared",
-                             "season": season, "caption": TREE_BASE[slug] + " " + note +
-                             " Shown alone and whole, vivid natural colors, crisp hard-edged shading, dark outlines, transparent background."})
+                             "season": season, "caption": season_base(slug, season) + " " + note + TREE_TAIL})
     return jobs
 
 
