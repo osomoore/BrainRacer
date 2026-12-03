@@ -52,7 +52,7 @@
       // Normalize older number-only picks to round-qualified IDs while preserving the original round.
       for (const [key, value] of Object.entries(saved.picks || {})) {
         const normalized = (Array.isArray(value) ? value : value == null ? [] : [value]).map(item => {
-          if (typeof item === 'string' && /^r[12]\/\d{2}$/.test(item)) return item;
+          if (typeof item === 'string' && /^r[123]\/\d{2}$/.test(item)) return item;
           const number = Number(item);
           return Number.isInteger(number) && number >= 1 && number <= 8 ? `r1/${String(number).padStart(2, '0')}` : null;
         }).filter(Boolean);
@@ -74,8 +74,8 @@
         const metrics = window.GROUND_METRICS || {};
         const metric = metrics[`${theme}/${state}/${round}/${String(number).padStart(2, '0')}`];
         if (metric == null) return 'Largest connected blob: unavailable';
-        const value = typeof metric === 'number' ? metric : metric.largestSameColorBlob ?? metric.largestConnectedBlob ?? metric.largestBlob ?? metric.blob ?? metric.value;
-        return Number.isFinite(Number(value)) ? `Largest connected same-color blob: ${Number(value).toLocaleString()}` : 'Largest connected blob: unavailable';
+        const value = typeof metric === 'number' ? metric : metric.largestFeature ?? metric.value;
+        return Number.isFinite(Number(value)) ? `Largest non-base feature (px): ${Number(value).toLocaleString()}` : 'Largest connected blob: unavailable';
       }
 
       function makeCandidate(theme, state, round, number) {
@@ -147,7 +147,7 @@
           cell.className = 'state';
           cell.dataset.cell = `${theme}/${state}`;
           cell.innerHTML = `<h3>${state} ground</h3>`;
-          for (const round of ['r1', 'r2']) {
+          for (const round of ['r1', 'r2', 'r3']) {
             const group = document.createElement('div');
             group.innerHTML = `<h4>${round.toUpperCase()}</h4><div class="candidates"></div>`;
             const list = group.querySelector('.candidates');

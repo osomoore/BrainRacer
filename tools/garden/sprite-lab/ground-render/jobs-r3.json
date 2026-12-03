@@ -1,0 +1,72 @@
+[
+  {
+    "theme": "meadow",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense bright grass green field, green is the dominant surface color, with small short weed tufts throughout. For a meadow garden add subtle warm brown earth and butter yellow flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "meadow",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a meadow garden the dominant surface is warm medium brown dirt with deeper brown shadows and tan highlights, with subtle warm brown earth and butter yellow flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense blue green and teal field, green is the dominant surface color, with small short weed tufts throughout. For a wetland garden add subtle dark damp earth and pale aqua mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "wetland",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a wetland garden the dominant surface is muted dark gray olive dirt with moss gray highlights, with subtle dark damp earth and pale aqua mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense muted olive and leaf green field, green is the dominant surface color, with small short weed tufts throughout. For a hills garden add subtle warm ochre earth and golden yellow stones. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "hills",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a hills garden the dominant surface is golden ochre brown dirt with deep ochre shadows and golden tan highlights, with subtle warm ochre earth and golden yellow stones. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense deep forest green field, green is the dominant surface color, with small short weed tufts throughout. For a woodland garden add subtle dark brown earth and warm amber mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "woodland",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a woodland garden the dominant surface is deep dark umber brown dirt with brown earth highlights, with subtle dark brown earth and warm amber mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense sage green field, green is the dominant surface color, with small short weed tufts throughout. For a rocky garden add subtle cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "rocky",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a rocky garden the dominant surface is cool gray-brown soil, predominantly blue gray and slate gray, with charcoal gray shadows and light silver gray highlights; no warm brown, chocolate brown, or terracotta brown, with subtle cool blue gray stones and silver blue mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense warm olive and sage green field, green is the dominant surface color, with small short weed tufts throughout. For a sandy garden add subtle golden yellow sand and warm orange mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "sandy",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a sandy garden the dominant surface is warm orange tan dirt with ochre brown shadows and pale sandy highlights, with subtle golden yellow sand and warm orange mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "wild",
+    "caption": "A ground material of overgrown living vegetation: a continuous dense neutral tended olive green field, green is the dominant surface color, with small short weed tufts throughout. For a yard garden add subtle muted olive brown earth and pale sandy mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  },
+  {
+    "theme": "yard",
+    "state": "cleared",
+    "caption": "A ground material of bare cleared soil, no grass or weeds. For a yard garden the dominant surface is muted neutral olive tan dirt with darker gray olive shadows and pale buff highlights, with subtle muted olive brown earth and pale sandy mineral flecks. Fine gravel, tiny pebbles and coarse grains only a few pixels across, densely and evenly scattered over the whole surface; no large rocks or boulders. An even continuous surface fills the image. Light comes from the upper left. Vivid natural colors, dark outlines, crisp hard-edged shading, opaque background."
+  }
+]

@@ -1,17 +1,20 @@
-"""Measure large exact-color areas in ground candidates.
+"""Measure large non-base-color areas in ground candidates.
 
 For each 64x64 render, this applies the picker's centered 48x32 crop and
-pixel-center hex mask, then finds the largest four-connected component of any
-visible exact RGB color. The result is an area in pixels, not a width.
+pixel-center hex mask, identifies the three most common visible RGB colors,
+then finds the largest 8-connected component farther than RGB distance 45
+from all three. The result is an area in pixels, not a width.
 
 This is a coarse metric: it does not measure visual quality, texture variety,
 material identity, composition, or how convincing a candidate looks at game
-scale. Similar colors that differ by even one channel value are separate.
+scale. RGB distance is Euclidean distance in unweighted channel space.
 """
 
 from __future__ import annotations
 
 import json
+from collections import Counter
+from math import sqrt
 from pathlib import Path
 
 from PIL import Image
@@ -35,12 +38,18 @@ def is_inside_picker_mask(x: int, y: int) -> bool:
 
 
 def largest_component_area(pixels: list[tuple[int, int, int] | None]) -> int:
-    """Return the largest 4-neighbor component of an identical visible RGB."""
+    """Return largest 8-neighbor component outside the three base colors."""
+    base_colors = [color for color, _ in Counter(color for color in pixels if color is not None).most_common(3)]
+    included = [
+        color is not None
+        and all(sqrt(sum((channel - base) ** 2 for channel, base in zip(color, base_color))) > 45 for base_color in base_colors)
+        for color in pixels
+    ]
     visited = bytearray(WIDTH * HEIGHT)
     largest = 0
 
     for start, color in enumerate(pixels):
-        if color is None or visited[start]:
+        if not included[start] or visited[start]:
             continue
         visited[start] = 1
         stack = [start]
@@ -50,15 +59,15 @@ def largest_component_area(pixels: list[tuple[int, int, int] | None]) -> int:
             area += 1
             x = index % WIDTH
             y = index // WIDTH
-            for neighbor in (
-                index - 1 if x > 0 else -1,
-                index + 1 if x + 1 < WIDTH else -1,
-                index - WIDTH if y > 0 else -1,
-                index + WIDTH if y + 1 < HEIGHT else -1,
-            ):
-                if neighbor >= 0 and not visited[neighbor] and pixels[neighbor] == color:
-                    visited[neighbor] = 1
-                    stack.append(neighbor)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    neighbor = ny * WIDTH + nx if 0 <= nx < WIDTH and 0 <= ny < HEIGHT else -1
+                    if neighbor >= 0 and included[neighbor] and not visited[neighbor]:
+                        visited[neighbor] = 1
+                        stack.append(neighbor)
         largest = max(largest, area)
     return largest
 
@@ -84,7 +93,8 @@ def measure(path: Path) -> int:
 def candidate_paths():
     for theme_dir in sorted(path for path in (HERE / "renders").iterdir() if path.is_dir()):
         for state_dir in sorted(path for path in theme_dir.iterdir() if path.is_dir()):
-            for version, directory in (("r1", state_dir), ("r2", state_dir / "r2")):
+            for version in ("r1", "r2", "r3"):
+                directory = state_dir if version == "r1" else state_dir / version
                 for number in range(1, 9):
                     path = directory / f"{number:02}.png"
                     if path.is_file():
