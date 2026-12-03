@@ -23,4 +23,11 @@ export const GARDEN = {
    * `wilting` is deliberately excluded: it is a side-branch, not a growth stage.
    */
   devMaturityChain: ['wild', 'seedling', 'young', 'mature'] as readonly string[],
+  /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
+  sparkleSize: 13,
+  sparkleScale: 1,
+  sparkleMinAlpha: 0.3,
+  sparkleMaxAlpha: 1,
+  sparkleMinDurationMs: 650,
+  sparkleMaxDurationMs: 1100,
 } as const;

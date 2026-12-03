@@ -64,7 +64,8 @@ export class PhaserGardenMap {
   private readonly ground = new Map<string,Phaser.GameObjects.Image>();
   private readonly objects = new Map<string,Phaser.GameObjects.Image>();
   private readonly seedReadyMarks = new Map<string,Phaser.GameObjects.Image>();
-  private readonly flags = new Map<string,Phaser.GameObjects.Image>();
+  private readonly sparkles = new Map<string,Phaser.GameObjects.Image[]>();
+  private readonly sparkleTexture:string;
   private readonly landmarks = new Set<string>();
   private readonly player:Phaser.GameObjects.Image;
   private readonly cursor:Phaser.GameObjects.Image;
@@ -126,6 +127,16 @@ export class PhaserGardenMap {
       ctx.strokeStyle='#fff3aa';ctx.lineWidth=2;ctx.stroke();
     });
     this.cursor=scene.add.image(0,0,marker).setDepth(1002);
+    const r=GARDEN.sparkleSize/2;
+    this.sparkleTexture=bake(scene,'garden-sparkle',GARDEN.sparkleSize,GARDEN.sparkleSize,r,r,ctx=>{
+      ctx.fillStyle='#fff3c4';
+      ctx.beginPath();
+      ctx.moveTo(0,-r);ctx.lineTo(r*.3,-r*.3);ctx.lineTo(r,0);ctx.lineTo(r*.3,r*.3);
+      ctx.lineTo(0,r);ctx.lineTo(-r*.3,r*.3);ctx.lineTo(-r,0);ctx.lineTo(-r*.3,-r*.3);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(0,0,r*.3,0,Math.PI*2);ctx.fill();
+    });
     this.player=scene.add.image(0,0,this.gardenerTexture('standing')).setOrigin(.5,36/42).setName('gardener');
     this.resetPlayer(opts.start);
     this.refresh();
@@ -291,16 +302,37 @@ export class PhaserGardenMap {
     } else if (!hasSeedMark && seedMark) {
       seedMark.destroy();this.seedReadyMarks.delete(id);
     }
-    const flag=this.flags.get(id);
-    if (!this.opts.isCurrent(tile)) { if (flag) {flag.destroy();this.flags.delete(id);} return; }
-    if (flag) return;
-    // A soft glint, not a post+flag: at dozens of current-week hexes a recognisable signage shape
-    // reads as litter across the whole map, so this stays a tiny diamond of light instead.
-    const marker=bake(this.scene,'garden-study',8,8,4,4,ctx=>{
-      ctx.fillStyle='#f6d47b55';ctx.fillRect(1,3,6,2);ctx.fillRect(3,1,2,6);
-      ctx.fillStyle='#fff3c4';ctx.fillRect(3,3,2,2);
+    const sparkle=this.sparkles.get(id);
+    if (!this.opts.isCurrent(tile)) { if (sparkle) this.removeSparkle(id,sparkle); return; }
+    if (sparkle) return;
+    this.sparkles.set(id,this.addSparkle(id,p));
+  }
+
+  /**
+   * Sparkle-edge highlight for a question tile open this week: six twinkling glints sit on the
+   * hex's border corners (the same HEX outline used by the aim cursor), each fading in and out on
+   * its own cycle so the border reads as shimmering rather than a static shape. Every sparkle is a
+   * single baked texture with its alpha/scale tweened — no live Graphics redraw per frame.
+   */
+  private addSparkle(id:string,p:Point) {
+    const still=reduced();
+    return HEX.map(([dx,dy],i)=>{
+      const img=this.scene.add.image(p.x+dx,p.y+dy,this.sparkleTexture)
+        .setScale(GARDEN.sparkleScale).setDepth(OBJECT_DEPTH+p.y+.5).setName(`sparkle:${id}:${i}`);
+      if (still) { img.setAlpha((GARDEN.sparkleMinAlpha+GARDEN.sparkleMaxAlpha)/2); return img; }
+      img.setAlpha(GARDEN.sparkleMinAlpha);
+      this.scene.tweens.add({
+        targets:img,alpha:{from:GARDEN.sparkleMinAlpha,to:GARDEN.sparkleMaxAlpha},
+        duration:Phaser.Math.Between(GARDEN.sparkleMinDurationMs,GARDEN.sparkleMaxDurationMs),
+        delay:Math.random()*GARDEN.sparkleMaxDurationMs,
+        yoyo:true,repeat:-1,ease:'Sine.easeInOut',
+      });
+      return img;
     });
-    this.flags.set(id,this.scene.add.image(p.x+13,p.y-10,marker).setOrigin(.5).setAlpha(.8).setDepth(OBJECT_DEPTH+p.y));
+  }
+  private removeSparkle(id:string,sparkle:Phaser.GameObjects.Image[]) {
+    for (const img of sparkle) { this.scene.tweens.killTweensOf(img);img.destroy(); }
+    this.sparkles.delete(id);
   }
 
   refresh() {
@@ -468,6 +500,7 @@ export class PhaserGardenMap {
     this.scene.input.off('wheel',this.wheel,this);
     for (const mark of this.seedReadyMarks.values()) mark.destroy();
     this.seedReadyMarks.clear();
+    for (const [id,sparkle] of this.sparkles) this.removeSparkle(id,sparkle);
     this.scene.textures.remove(this.pathName);
     this.scene.textures.remove(this.waterName);
   }
