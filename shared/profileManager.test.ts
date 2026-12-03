@@ -9,6 +9,12 @@ import { listenForProfileChanges, profileEditTime, profileIdentityTime, subscrib
   subscribeProfileReplacements } from './sync/changes';
 import type { ProfileRecord } from './sync/record';
 import { readLocalProfile } from './sync/storage';
+import { createGarden } from '../apps/garden/rules';
+import rawGardenQuestions from '../src/data/jbq.json';
+import type { GardenQuestion } from '../apps/garden/questions';
+import { GARDEN_PLAYERS_KEY, packGardenRecord } from '../apps/garden/storage';
+
+const gardenQuestions = rawGardenQuestions as GardenQuestion[];
 
 function records() {
   const make = (id: string, name: string, createdAt: number, updatedAt: number): ProfileRecord => ({
@@ -126,6 +132,23 @@ describe('profile manager', () => {
       expect(jbq.count('p1', 1)).toBe(9);
       expect(JSON.parse(values.get('brainracer.jbq.v1')!)).not.toHaveProperty('p2');
     } finally { unsubscribe(); }
+  });
+
+  it('keeps the destination Garden intact and retains a different source Garden for recovery', () => {
+    const { source, target } = records();
+    const { values } = installStorage(source, target);
+    const sourceGarden = createGarden(2, '2026-12-02', [10], gardenQuestions);
+    sourceGarden.position = 'source';
+    const targetGarden = createGarden(1, '2026-12-02', [20], gardenQuestions);
+    targetGarden.position = 'target';
+    values.set(GARDEN_PLAYERS_KEY, JSON.stringify({
+      p1: { updatedAt: 10, state: packGardenRecord(targetGarden) },
+      p2: { updatedAt: 20, state: packGardenRecord(sourceGarden) },
+    }));
+    mergeManagedProfiles('p2', 'p1');
+    expect(readLocalProfile('p1')?.garden?.position).toBe('target');
+    expect(readLocalProfile('p1')?.gardenUpdatedAt).toBe(10);
+    expect(JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).p2).toMatchObject({ updatedAt: 20 });
   });
 
   it('rolls back a failed final write and leaves both identities and game data intact', () => {

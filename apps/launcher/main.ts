@@ -1,11 +1,12 @@
 import '../../shared/offline';
 import { buildLabel } from '../../src/buildInfo';
-import { installMobileShell } from '../../shared/mobile';
+import { isMobile } from '../../shared/device';
 import { GAMES, gameUrl, goToGame, lastGame, type GameId } from '../../shared/hub';
 import { ensureProfiles } from '../../shared/profiles';
 import { familySync } from '../../shared/sync/runtime';
 import { createMenuInput } from '../../shared/input/menuInput';
 import { moveFocus, shouldForward, type LauncherFocus } from './logic';
+import { gardenCover } from '../garden/art';
 
 ensureProfiles();
 
@@ -77,7 +78,8 @@ const STUNT_ART = `
   </g>
 </svg>`;
 
-const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART };
+const ART: Record<GameId, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART,
+  garden: '<canvas width="144" height="172" aria-hidden="true"></canvas>' };
 
 const CSS = `
 *{box-sizing:border-box}
@@ -85,10 +87,11 @@ const CSS = `
   background:radial-gradient(ellipse at 50% 0%,#2a4a94 0%,#14213d 70%);font-family:Arial,"Segoe UI",sans-serif;color:#fff}
 h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140px "Arial Black",Arial,sans-serif;color:#ffd43b;
   -webkit-text-stroke:14px #14213d;paint-order:stroke fill;text-shadow:0 10px 0 rgba(0,0,0,.45)}
-.tile{position:absolute;top:330px;width:560px;height:560px;border-radius:40px;background:#1d2f5a;border:10px solid #5b6fa8;
+.tile{position:absolute;top:330px;width:560px;height:560px;padding:0;color:inherit;border-radius:40px;background:#1d2f5a;border:10px solid #5b6fa8;
   overflow:hidden;cursor:pointer;transform:scale(.94);opacity:.82;transition:transform .15s,opacity .15s}
 .tile.sel{transform:scale(1.06);opacity:1;border-color:#ffd43b;box-shadow:0 0 0 12px rgba(255,212,59,.45),0 24px 0 rgba(0,0,0,.35)}
 .tile svg{display:block;width:100%;height:400px}
+.tile canvas{display:block;width:100%;height:400px;object-fit:cover;image-rendering:pixelated}
 .tile .name{position:absolute;bottom:0;left:0;right:0;height:140px;display:flex;align-items:center;justify-content:center;
   font:900 48px/1.05 "Arial Black",Arial,sans-serif;background:#14213d;text-align:center;padding:0 16px}
 .ribbon.beta{background:#ffd23f;color:#14213d}
@@ -106,6 +109,23 @@ h1{margin:0;position:absolute;top:70px;width:100%;text-align:center;font:900 140
 .build-popup .build-stamp{font:bold 32px/1.3 Arial,"Segoe UI",sans-serif;color:#fff}
 .build-close{position:absolute;top:6px;right:8px;width:48px;height:48px;border:0;background:transparent;color:#fff;
   font:bold 40px/1 Arial,sans-serif;cursor:pointer;padding:0}
+@media(max-width:900px) and (orientation:portrait){
+  html,body{overflow:auto}
+  #stage{position:relative;inset:auto;width:100%;height:auto;min-height:100svh;padding:26px 14px 18px;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  h1{position:static;grid-column:1/-1;font-size:clamp(36px,10vw,72px);-webkit-text-stroke:5px #14213d;margin-bottom:6px}
+  .tile,.tile.sel{position:relative;inset:auto!important;width:100%!important;height:auto;min-height:128px;
+    aspect-ratio:1 / 1.07;margin:0;padding:0;border-width:3px;border-radius:14px;transform:none;box-shadow:none;opacity:1;color:#fff}
+  .tile svg,.tile canvas{height:74%}
+  .tile .name{height:28%;padding:0 5px;font-size:clamp(13px,3.8vw,25px)}
+  .ribbon{top:8px;padding:3px 11px;border-width:2px;font-size:clamp(12px,3vw,21px)}
+  .prompt{display:none}
+  .launcher-btns{position:static;grid-column:1/-1;justify-content:flex-end;gap:8px}
+  .lbtn{height:44px;padding:0 14px;font-size:1rem;border-width:2px}
+  .build-popup{bottom:70px;right:12px;left:12px;padding:12px 44px 12px 14px;border-width:2px}
+  .build-popup .build-stamp{font-size:1rem}
+  .build-close{top:0;right:0;width:44px;height:44px;font-size:1.5rem}
+}
 `;
 
 function start(): void {
@@ -113,6 +133,7 @@ function start(): void {
   style.textContent = CSS;
   document.head.appendChild(style);
   const app = document.getElementById('app')!;
+  const portrait = matchMedia('(max-width:900px) and (orientation:portrait)');
   const stage = document.createElement('div');
   stage.id = 'stage';
   stage.innerHTML = '<h1>Pick a game!</h1>';
@@ -125,13 +146,18 @@ function start(): void {
   const rowW = tileW * GAMES.length + gap * (GAMES.length - 1);
   const xs = GAMES.map((_, i) => Math.round((1920 - rowW) / 2 + i * (tileW + gap)));
   const tiles = GAMES.map((g, i) => {
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.setAttribute('aria-label', g.title);
     el.className = 'tile';
     el.dataset.game = g.id;
     el.style.left = `${xs[i] ?? 70}px`;
     el.style.width = `${tileW}px`;
     el.innerHTML = `${ART[g.id]}<div class="name">${g.title}</div>${g.ready ? '' : '<div class="ribbon">Coming soon</div>'}${g.beta ? '<div class="ribbon beta">BETA</div>' : ''}`;
     el.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    const cover = el.querySelector('canvas');
+    if (cover) gardenCover(cover);
+    el.addEventListener('focus', () => { focus = { ...focus, zone: 'tiles', tile: i }; render(); });
     el.addEventListener('click', () => { focus = { ...focus, zone: 'tiles', tile: i }; render(); goToGame(g.id); });
     stage.appendChild(el);
     return el;
@@ -213,7 +239,7 @@ function start(): void {
 
   const fit = () => {
     const s = Math.min(innerWidth / 1920, innerHeight / 1080);
-    stage.style.transform = `translate(${-960 * s}px,${-540 * s}px) scale(${s})`;
+    stage.style.transform = portrait.matches ? '' : `translate(${-960 * s}px,${-540 * s}px) scale(${s})`;
   };
   fit();
   addEventListener('resize', fit);
@@ -225,7 +251,12 @@ function start(): void {
       if (!popup.hidden && (a === 'confirm' || a === 'back')) { setInfoOpen(false); continue; }
       if (a === 'confirm' && focus.zone === 'tiles') { goToGame(GAMES[focus.tile].id); return; }
       if (a === 'confirm') { pressButton(focus.button); continue; }
-      focus = moveFocus(focus, a, GAMES.length, buttons.length);
+      if (portrait.matches && focus.zone === 'tiles' && (a === 'up' || a === 'down')) {
+        const target = focus.tile + (a === 'up' ? -2 : 2);
+        if (target >= 0 && target < tiles.length) focus = { ...focus, tile: target };
+        else if (a === 'down') focus = moveFocus(focus, a, GAMES.length, buttons.length);
+      } else focus = moveFocus(focus, a, GAMES.length, buttons.length);
+      if (portrait.matches) (focus.zone === 'tiles' ? tiles[focus.tile] : buttons[focus.button])?.scrollIntoView({ block: 'nearest' });
     }
     render();
     requestAnimationFrame(loop);
@@ -234,7 +265,7 @@ function start(): void {
 }
 
 // Dev/test URLs (?race=1, ?dev=Scene ...) belong to Brain Racer: forward before rendering anything.
-installMobileShell();
+isMobile();
 if (shouldForward(location.search)) location.replace(gameUrl('racer', location.search));
 else {
   familySync.start();

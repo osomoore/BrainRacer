@@ -4,6 +4,18 @@
 
 Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [docs/PLAN.md](PLAN.md), which this file supersedes where they differ.
 
+## JBQ Garden
+
+Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. The title, profiles, full-screen garden, HUD, tending, questions, and journal are Phaser scenes and overlays. Tap a hex or use **Nearby** to select a destination. Gold flags mark the most recent week's new study material. On review and meet weeks they mark the previous week's new material. The competition territories remain open to exploration.
+
+Play in landscape. The question and its choices sit side by side. On a phone, drag to pan, pinch to zoom, and tap a reachable plant to open its actions. Tap the gardener's name and day to open the journal. **Tools** opens study categories, the next day, and landscaping. On a controller, the D-pad or left stick selects a hex, **A** confirms, **B** backs out or opens tools, **X** lists nearby plants, **Y** locates study hexes, and **Start** opens tools.
+
+Choose an existing family profile or create one with the in-game letter picker. Use **Tools → Profiles & settings → Switch profile** to choose another. The Phaser edition starts each profile with a fresh garden. New progress saves by profile and travels through Family Sync when set up. The shared Family Sync settings panel remains available from the title and profiles.
+
+Correct answers let you cultivate, water, restore or replant. Turn off flowers (10 points), bushes (20 points), or trees (30 points) to use maintenance-free plants as walking space. Tending progress is retained if you turn a category back on. The garden saves in the current browser and advances on local calendar days or with **Next day**. Maintenance defaults and tunables are in `src/config/gardenConfig.ts`.
+
+Water mature plants on two separate garden days to collect reusable seeds. Complete a region's enabled questions with healthy plants to unlock its landscaping spaces and decoration type. Use **Edit paths** to add or remove paths along edges in completed areas. The garden uses the original competition calendar and the shared question data. For a different calendar date in a test, open `/garden.html?jbqDate=2027-02-14`.
+
 ## New worlds
 
 | World | Quick-launch map | Boss | Race features | Music |
@@ -322,7 +334,7 @@ see the saved titles in the Progress report. See [Starter challenge cards](WORKS
 
 On a build configured with `VITE_SYNC_URL`, open **Family sync** from either game's grown-up settings menu. On the first device, choose **Make a family**, then **Show code**. On another device, choose **Join a family** and enter that code, or scan the QR and confirm the join in the grown-up panel. Links with `?join=<code>` work from the launcher and either game. Keep the code and QR private. Anyone with either can access the family's profiles and saved progress.
 
-Profiles, Brain Racer unlocks and personal settings, and Adventure Workshop saves travel together. Controls, audio, device tuning, and Workshop Admin Mode stay on the device. No names beyond the existing profile display names, accounts, or email addresses are needed. The Worker stores the shared profile data and a hash of the family code.
+Profiles, Brain Racer unlocks and personal settings, Adventure Workshop saves, and JBQ gardens travel together. Controls, audio, device tuning, and Workshop Admin Mode stay on the device. No names beyond the existing profile display names, accounts, or email addresses are needed. The Worker stores the shared profile data and a hash of the family code.
 
 Play saves locally, including offline. The games check for changes when opened, when the device reconnects, and when a profile is chosen. Saves queue a background upload. For a device handoff, use **Sync now** on the second device before choosing a profile. The profile picker dot is gray when unlinked, green when connected, amber when offline, and red when sync needs attention. The grown-up panel shows pending changes, the last sync time, and any error.
 

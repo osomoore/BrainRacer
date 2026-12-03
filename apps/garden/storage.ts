@@ -1,0 +1,157 @@
+import { GARDEN } from '../../src/config/gardenConfig';
+import rawQuestions from '../../src/data/jbq.json';
+import { createGarden, loadGarden, type GardenState } from './rules';
+import type { GardenQuestion } from './questions';
+import { notifyProfileChanged } from '../../shared/sync/changes';
+
+/** Per-profile Garden saves. Values are sparse against generated defaults. */
+export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v1';
+// Reserved value in the v2 mature-care slot. Former builds reset the count as soon as seeds ripened.
+const SEEDS_READY = 100_000_000;
+const MAX_GARDEN_BYTES = 128 * 1024;
+const questions = rawQuestions as GardenQuestion[];
+type Saved = { updatedAt: number; state: unknown };
+const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const safeGet = (key: string): string | null => { try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; } };
+function readMap(): Record<string, unknown> {
+  try { const parsed: unknown = JSON.parse(safeGet(GARDEN_PLAYERS_KEY) ?? '{}'); return object(parsed) ? parsed : {}; }
+  catch { return {}; }
+}
+
+function sparse(state: GardenState): unknown {
+  const base = createGarden(state.seed, state.realDate, state.enabled, questions);
+  const kindIds = new Map<string, number>();
+  const kinds: Array<[string, number]> = [];
+  const kindId = (kind: { variety: string; color: number }) => {
+    const key = `${kind.variety}\u0000${kind.color}`;
+    let id = kindIds.get(key);
+    if (id === undefined) { id = kinds.length; kindIds.set(key, id); kinds.push([kind.variety, kind.color]); }
+    return id;
+  };
+  const states = ['wild', 'seedling', 'young', 'wilting', 'mature'];
+  const plants: unknown[][] = [];
+  for (const [id, plant] of Object.entries(state.plants)) {
+    if (JSON.stringify(plant) !== JSON.stringify(base.plants[Number(id)])) {
+      plants.push([Number(id), states.indexOf(plant.state), kindId(plant.kind), plant.plantedDay, plant.lastCareDay,
+        plant.seedReady ? SEEDS_READY : plant.matureCareCount, plant.youngCareCount, plant.wiltedFrom ? states.indexOf(plant.wiltedFrom) : -1]);
+    }
+  }
+  const progress: unknown[][] = [];
+  for (const [id, p] of Object.entries(state.progress)) {
+    if (JSON.stringify(p) !== JSON.stringify(base.progress[Number(id)])) {
+      progress.push([Number(id), p.retryAttempts ? 1 : 0, p.retryAttempts ?? [], p.lastActionDay ?? -1, p.quoteIndex]);
+    }
+  }
+  const seeds = state.seeds.map(s => [s.points, kindId(s.kind), s.count]);
+  return { v: 2, ...(state.edition ? { edition: state.edition } : {}),
+    ...(state.worldLayout ? { worldLayout: state.worldLayout } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
+    position: state.position, kinds, plants, seeds, unlocked: state.unlocked,
+    decorations: state.decorations, paths: state.paths, ...(state.closedPaths?.length ? { closedPaths: state.closedPaths } : {}), progress };
+}
+
+function expand(value: unknown): GardenState | undefined {
+  try {
+    // A dense internal snapshot is accepted for record validation; emitted records are v2 tuples.
+    if (object(value) && value.v === undefined) return loadGarden(value, questions);
+    if (!object(value) || value.v !== 2 || !Number.isSafeInteger(value.seed) || (value.seed as number) < 0 || (value.seed as number) > 0xffffffff
+      || !Number.isSafeInteger(value.day) || (value.day as number) < 0 || (value.day as number) > 100_000_000 || typeof value.realDate !== 'string'
+      || !/^\d{4}-\d{2}-\d{2}$/.test(value.realDate) || !Array.isArray(value.enabled) || value.enabled.length > 3
+      || !value.enabled.every(x => x === 10 || x === 20 || x === 30)
+      || typeof value.position !== 'string' || value.position.length > 64
+      || !Array.isArray(value.unlocked) || value.unlocked.length > 100 || !value.unlocked.every(x => typeof x === 'string' && x.length <= 80)
+      || !Array.isArray(value.paths) || value.paths.length > 10_000 || !value.paths.every(x => typeof x === 'string' && x.length <= 128)
+      || (value.closedPaths !== undefined && (!Array.isArray(value.closedPaths) || value.closedPaths.length > 10_000
+        || !value.closedPaths.every(x => typeof x === 'string' && x.length <= 128)))
+      || !object(value.decorations) || Object.keys(value.decorations).length > 1000
+      || Object.entries(value.decorations).some(([k, v]) => k.length > 128 || typeof v !== 'string' || v.length > 80)
+      || !Array.isArray(value.kinds) || value.kinds.length > questions.length * 3 || !Array.isArray(value.plants)
+      || value.plants.length > questions.length || !Array.isArray(value.progress) || value.progress.length > questions.length
+      || !Array.isArray(value.seeds) || value.seeds.length > questions.length * 2) return undefined;
+    const kinds = value.kinds as unknown[];
+    if (!kinds.every(k => Array.isArray(k) && k.length === 2 && typeof k[0] === 'string' && k[0].length <= 40
+      && Number.isSafeInteger(k[1]) && (k[1] as number) >= 0 && (k[1] as number) <= 0xffffff)) return undefined;
+    const validId = (id: unknown) => Number.isInteger(id) && questions.some(q => q.id === id);
+    const kind = (id: unknown) => Number.isInteger(id) && (id as number) >= 0 && (id as number) < kinds.length
+      ? { variety: (kinds[id as number] as [string, number])[0], color: (kinds[id as number] as [string, number])[1] } : undefined;
+    const base = createGarden(value.seed as number, value.realDate, value.enabled as GardenState['enabled'], questions);
+    for (const row of value.plants) {
+      if (!Array.isArray(row) || row.length !== 8 || !validId(row[0]) || !Number.isInteger(row[1]) || (row[1] as number) < 0 || (row[1] as number) > 4
+        || !kind(row[2]) || row.slice(3, 7).some(n => !Number.isSafeInteger(n) || (n as number) < 0 || (n as number) > 100_000_000)
+        || !Number.isInteger(row[7]) || ![-1, 1, 2, 4].includes(row[7] as number)) return undefined;
+      const states = ['wild', 'seedling', 'young', 'wilting', 'mature'] as const;
+      base.plants[row[0] as number] = { state: states[row[1] as number], kind: kind(row[2])!, plantedDay: row[3] as number,
+        lastCareDay: row[4] as number, matureCareCount: row[5] === SEEDS_READY ? GARDEN.matureWateringsForSeed : row[5] as number, youngCareCount: row[6] as number,
+        ...(row[5] === SEEDS_READY ? { seedReady: true } : {}),
+        ...((row[7] as number) >= 0 ? { wiltedFrom: states[row[7] as number] as 'seedling' | 'young' | 'mature' } : {}) };
+    }
+    for (const row of value.progress) {
+      // In v2, 1 marks an attempt-based retry. Older timestamps tracked visits instead.
+      if (!Array.isArray(row) || row.length !== 5 || !validId(row[0]) || !Number.isSafeInteger(row[1]) || (row[1] as number) < 0
+        || !Array.isArray(row[2]) || row[2].length > 20 || !row[2].every(validId)
+        || !Number.isInteger(row[3]) || (row[3] as number) < -1 || !Number.isSafeInteger(row[4]) || (row[4] as number) < 0) return undefined;
+      base.progress[row[0] as number] = { ...((row[1] === 1) ? { retryAttempts: row[2] as number[] } : {}),
+        ...((row[3] as number) >= 0 ? { lastActionDay: row[3] as number } : {}), quoteIndex: row[4] as number };
+    }
+    const seeds: unknown[] = [];
+    for (const row of value.seeds) {
+      if (!Array.isArray(row) || row.length !== 3 || ![10, 20, 30].includes(row[0] as number) || !kind(row[1])
+        || !Number.isSafeInteger(row[2]) || (row[2] as number) < 1 || (row[2] as number) > 10000) return undefined;
+      seeds.push({ points: row[0], kind: kind(row[1]), count: row[2] });
+    }
+    const full = { ...base, ...value, plants: base.plants, progress: base.progress, seeds };
+    delete (full as Record<string, unknown>).v;
+    delete (full as Record<string, unknown>).kinds;
+    return loadGarden(full, questions);
+  } catch { return undefined; }
+}
+
+function decode(entry: unknown): Saved | undefined {
+  if (!object(entry) || !Number.isSafeInteger(entry.updatedAt) || (entry.updatedAt as number) < 0) return undefined;
+  const state = expand(entry.state);
+  return state ? { updatedAt: entry.updatedAt as number, state } : undefined;
+}
+
+export function readGarden(profileId: string): GardenState | undefined {
+  return decode(readMap()[profileId])?.state as GardenState | undefined;
+}
+
+export function readGardenEditTime(profileId: string): number | undefined {
+  const entry = readMap()[profileId];
+  return object(entry) && Number.isSafeInteger(entry.updatedAt) && (entry.updatedAt as number) >= 0
+    && (() => { try { return new TextEncoder().encode(JSON.stringify(entry.state)).length <= MAX_GARDEN_BYTES; } catch { return false; } })()
+    ? entry.updatedAt as number : undefined;
+}
+
+export function gardenRecord(profileId: string): { state: unknown; updatedAt: number } | undefined {
+  const entry = decode(readMap()[profileId]);
+  return entry ? { state: sparse(entry.state as GardenState), updatedAt: entry.updatedAt } : undefined;
+}
+
+export function writeGarden(profileId: string, state: GardenState): boolean {
+  if (!/^[A-Za-z0-9_-]+$/.test(profileId) || !state || typeof state !== 'object') return false;
+  const normalized = loadGarden(state, questions);
+  if (!normalized) return false;
+  const packed = sparse(normalized);
+  const map = readMap();
+  const current = decode(map[profileId]);
+  if (current && JSON.stringify(sparse(current.state as GardenState)) === JSON.stringify(packed)) return true;
+  const updatedAt = Math.max(Date.now(), (current?.updatedAt ?? -1) + 1);
+  const entry = JSON.stringify({ updatedAt, state: packed });
+  if (new TextEncoder().encode(entry).length > MAX_GARDEN_BYTES) return false;
+  const next = JSON.stringify({ ...map, [profileId]: JSON.parse(entry) });
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return false;
+    storage.setItem(GARDEN_PLAYERS_KEY, next);
+    if (storage.getItem(GARDEN_PLAYERS_KEY) !== next) return false;
+    notifyProfileChanged(profileId);
+    return true;
+  } catch { return false; }
+}
+
+export function unpackGardenRecord(value: unknown): GardenState | undefined { return expand(value); }
+export function packGardenRecord(state: GardenState): unknown { return sparse(state); }
+export function validGardenRecord(value: unknown): boolean {
+  try { return !!expand(value) && new TextEncoder().encode(JSON.stringify(value)).length <= MAX_GARDEN_BYTES; }
+  catch { return false; }
+}

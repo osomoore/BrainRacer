@@ -15,6 +15,8 @@ ode_modules`), then `git worktree remove --force <worktree>`, then `git branch -
 ## Stack
 TypeScript (strict) · Vite · Phaser 3.90 (Matter physics) · Tone.js · Vitest · Playwright. Node 24, Windows.
 
+**New BrainRacer games start in Phaser.** A request for a web game describes where it runs. Build its title, profile flow, game world, HUD, and play menus as Phaser scenes using the existing games as the interaction reference. HTML serves the launcher, page shell, and shared browser utilities. Before building out a new game, get a playable Phaser scene working and check its touch and controller presentation. Use another presentation stack only when the user explicitly chooses it.
+
 ## Commands
 - `npm run play` — local web (5192) and store Workshop (5193) with hot reload. Add `-- --built` for production previews.
 - `npm run dev` — dev server (http://localhost:5173 = game launcher; Brain Racer is `/racer.html`; query strings like `?race=1` / `?dev=` on the root forward to it). Dev scenes: `?dev=<FileName>` for any `src/scenes/dev/<FileName>.ts`.

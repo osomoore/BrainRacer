@@ -4,6 +4,7 @@ import { FamilyApi, object, profileId, stamp, SyncError } from './protocol';
 import { gameSaveHash, identityTimeOf, mergeProfile, readRevision, snapshotHash, valueHash,
   type ProfileValue, type Revision } from './record';
 import type { ProfileSnapshot } from './storage';
+import { packGardenRecord } from '../../apps/garden/storage';
 
 interface ProfileSync {
   rev: number;
@@ -326,7 +327,8 @@ export class FamilySyncClient {
     const baseRev = this.device.profiles[id].rev;
     return value.deleted
       ? { baseRev, deleted: true, data: { schema: 1, deleted: true, updatedAt: value.updatedAt, mergedInto: value.mergedInto } }
-      : { baseRev, data: value.data };
+      : { baseRev, data: { ...value.data, ...(value.data.garden
+        ? { garden: packGardenRecord(value.data.garden) } : {}) } };
   }
 
   private recordReceipt(id: string, sent: ProfileSync, rev: number): void {

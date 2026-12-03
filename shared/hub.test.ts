@@ -4,10 +4,11 @@ import { GAMES, gameUrl, lastGame, setLastGame } from './hub';
 import { readShared, writeShared } from './storage';
 
 describe('hub', () => {
-  it('lists the four games as separate pages', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['racer', 'workshop', 'world', 'stunt']);
+  it('lists each game on a separate page', () => {
+    expect(GAMES.map((g) => g.id)).toEqual(['racer', 'workshop', 'world', 'stunt', 'garden']);
     expect(new Set(GAMES.map((g) => g.page)).size).toBe(GAMES.length);
     expect(gameUrl('racer', '?race=1')).toBe('racer.html?race=1');
+    expect(gameUrl('garden')).toBe('garden.html');
   });
   it('marks the Workshop, World and Stunt tiles as beta', () => {
     expect(GAMES.filter((g) => g.beta).map((g) => g.id)).toEqual(['workshop', 'world', 'stunt']);

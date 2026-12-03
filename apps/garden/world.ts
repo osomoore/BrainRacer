@@ -1,0 +1,255 @@
+import { Rng } from '../../src/core/rng';
+import { planGardenWalkways } from './walkways';
+
+export { findGardenRoute, type GardenRouteStep } from './navigation';
+
+export interface Hex { q: number; r: number }
+export interface GardenQuestion { id: number; points: 10 | 20 | 30; region: string }
+type Territory = 0 | 1 | 2 | 3;
+type PlantKind = 'flower' | 'shrub' | 'tree';
+export interface GardenTile extends Hex {
+  kind: 'question' | 'house' | 'land' | 'decoration';
+  territory: Territory;
+  region?: string;
+  question?: GardenQuestion;
+  plant?: { kind: PlantKind; variety: string; color: number };
+}
+export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean; walkway?: boolean }
+export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[] }
+export interface ScheduleInput {
+  date: string;
+  kind: 'week' | 'review' | 'meet';
+  r10: readonly [number, number];
+  r20: readonly [number, number];
+  r30: readonly [number, number];
+}
+
+const key = ({q,r}: Hex) => `${q},${r}`;
+const DIRECTIONS: readonly Hex[] = [
+  {q:1,r:0}, {q:1,r:-1}, {q:0,r:-1}, {q:-1,r:0}, {q:-1,r:1}, {q:0,r:1},
+];
+const CENTER: Hex = { q:0, r:0 };
+const TERRITORIES: readonly Territory[] = [0,1,2,3];
+const neighbors = (h:Hex) => DIRECTIONS.map(d => ({q:h.q+d.q,r:h.r+d.r}));
+export function hexDistance(a: Hex, b: Hex): number {
+  return (Math.abs(a.q-b.q) + Math.abs(a.r-b.r) + Math.abs(a.q+a.r-b.q-b.r)) / 2;
+}
+const SPECIES: Record<PlantKind,readonly string[]> = {
+  flower: ['daisy','tulip','bluebell','cosmos','primrose','poppy','aster','crocus'],
+  shrub: ['boxwood','lavender','lilac','azalea','hydrangea','rosemary','camellia','forsythia'],
+  tree: ['maple','oak','willow','plum','apple','birch','magnolia','cherry'],
+};
+const plantType = {10:'flower',20:'shrub',30:'tree'} as const;
+
+/** The four cumulative meets introduce equal successive bands, starting with the highest IDs. */
+export function territoryForQuestion(q: GardenQuestion): Territory {
+  const top = {10:288,20:480,30:576};
+  const perMeet = {10:72,20:48,30:24};
+  return Math.min(3,Math.max(0,Math.floor((top[q.points]-q.id)/perMeet[q.points]))) as Territory;
+}
+function studyWeek(schedule:readonly ScheduleInput[],date:Date) {
+  const stamp = [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  const weeks = schedule.filter(row=>row.kind==='week');
+  return weeks.filter(row=>row.date<=stamp).at(-1) ?? weeks[0];
+}
+function assignedQuestions(rows:readonly GardenQuestion[],week:ScheduleInput) {
+  const ranges = {10:week.r10,20:week.r20,30:week.r30};
+  return rows.filter(q=>q.id>=ranges[q.points][0] && q.id<=ranges[q.points][1]);
+}
+export function currentWeekNewQuestions(rows:readonly GardenQuestion[],schedule:readonly ScheduleInput[],date=new Date()) {
+  const week = studyWeek(schedule,date);
+  return week ? assignedQuestions(rows,week) : [];
+}
+
+
+
+const PLOT_SIZE = 6;
+const BANK_SIDE = 3;
+const WORLD_SIDE = PLOT_SIZE * BANK_SIDE * 2;
+const BANK_CAPACITY = [8, 9, 9, 9] as const;
+const COTTAGE_CELL = { q: 15, r: 15 };
+
+interface TopicRegion {
+  id: string;
+  questions: GardenQuestion[];
+  meets: number[];
+}
+
+/** Keep a topic whole. Choose cuts between calendar-ordered topics to retain as many
+ * questions as practical on their original competition bank, with a penalty for imbalance. */
+function groupTerritories(questions: readonly GardenQuestion[]): TopicRegion[][] {
+  const regions = new Map<string, TopicRegion>();
+  for (const question of questions) {
+    let region = regions.get(question.region);
+    if (!region) {
+      region = { id: question.region, questions: [], meets: [0, 0, 0, 0] };
+      regions.set(region.id, region);
+    }
+    region.questions.push(question);
+    region.meets[territoryForQuestion(question)]++;
+  }
+  const average = (region: TopicRegion) =>
+    region.meets.reduce((sum, count, band) => sum + band * count, 0) / region.questions.length;
+  const ordered = [...regions.values()].sort((a, b) => average(a) - average(b) || a.id.localeCompare(b.id));
+  const target = questions.length / BANK_CAPACITY.length;
+  const bankScore = (count: number, matched: number) => 4 * matched - Math.abs(target - count);
+  const memo = new Map<string, { score: number; banks: TopicRegion[][] }>();
+  const place = (start: number, bank: number): { score: number; banks: TopicRegion[][] } => {
+    if (bank === BANK_CAPACITY.length) return { score: start === ordered.length ? 0 : -Infinity, banks: [] };
+    const id = `${start}:${bank}`;
+    const cached = memo.get(id);
+    if (cached) return cached;
+    let best: { score: number; banks: TopicRegion[][] } = { score: -Infinity, banks: [] };
+    let questionsOnBank = 0, matched = 0;
+    const end = Math.min(ordered.length, start + BANK_CAPACITY[bank]);
+    for (let next = start; next <= end; next++) {
+      const remainder = place(next, bank + 1);
+      const score = remainder.score + bankScore(questionsOnBank, matched);
+      if (score > best.score) best = { score, banks: [ordered.slice(start, next), ...remainder.banks] };
+      if (next < end) {
+        questionsOnBank += ordered[next].questions.length;
+        matched += ordered[next].meets[bank];
+      }
+    }
+    memo.set(id, best);
+    return best;
+  };
+  const { banks } = place(0, 0);
+  if (banks.length !== BANK_CAPACITY.length) throw new Error('Garden has too many topics for the four banks.');
+  const score = (bank: number) => bankScore(
+    banks[bank].reduce((n, region) => n + region.questions.length, 0),
+    banks[bank].reduce((n, region) => n + region.meets[bank], 0),
+  );
+  // Mixed-tier topics may fit better after trading places across the initial cuts.
+  for (const a of TERRITORIES) for (const b of TERRITORIES.slice(a + 1)) {
+    for (let i = 0; i < banks[a].length; i++) for (let j = 0; j < banks[b].length; j++) {
+      const left = banks[a][i], right = banks[b][j];
+      const before = score(a) + score(b);
+      [banks[a][i], banks[b][j]] = [right, left];
+      if (score(a) + score(b) <= before) [banks[a][i], banks[b][j]] = [left, right];
+    }
+  }
+  for (const bank of banks) bank.sort((a, b) => average(a) - average(b) || a.id.localeCompare(b.id));
+  return banks;
+}
+
+/** Neighboring columns overlap by at least four rows. The second offset keeps
+ * each step down a column on one of the two lower hex neighbors. */
+function shape(q: number, r: number): Hex {
+  r += Math.round(2 * Math.sin(q * .39) + Math.sin(q * .79));
+  q += Math.round(-r / 2 + 3 * Math.sin(r / 7));
+  return { q, r };
+}
+
+function regionPlots(banks: TopicRegion[][]) {
+  const regions = new Map<string, GardenTile[]>();
+  const tiles: GardenTile[] = [];
+  const origin = shape(COTTAGE_CELL.q, COTTAGE_CELL.r);
+  const cottage = new Set([CENTER, ...neighbors(CENTER)].map(key));
+  for (let r = 0; r < WORLD_SIDE; r++) for (let q = 0; q < WORLD_SIDE; q++) {
+    const column = Math.floor(q / PLOT_SIZE);
+    const row = Math.floor(r / PLOT_SIZE);
+    const territory = (Math.floor(column / BANK_SIDE) + 2 * Math.floor(row / BANK_SIDE)) as Territory;
+    const slot = column % BANK_SIDE + BANK_SIDE * (row % BANK_SIDE);
+    const region = banks[territory][slot]?.id;
+    const cell = shape(q,r);
+    const local = { q: cell.q - origin.q, r: cell.r - origin.r };
+    const tile: GardenTile = { ...local, kind: cottage.has(key(local)) ? 'house' : 'land', territory };
+    if (region && tile.kind !== 'house') {
+      tile.region = region;
+      const group = regions.get(region) ?? [];
+      group.push(tile);
+      regions.set(region, group);
+    }
+    tiles.push(tile);
+  }
+  return { tiles, regions };
+}
+
+function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng) {
+  if (region.questions.length >= cells.length) throw new Error(`Garden region ${region.id} needs space for its plaza.`);
+  const remaining = new Set(cells.map(key));
+  const depths = new Map<string, number>();
+  // Peel rings from the actual curved perimeter, including irregular corners.
+  for (let depth = 0; remaining.size; depth++) {
+    const border = cells.filter(cell => remaining.has(key(cell)) && neighbors(cell).some(n => !remaining.has(key(n))));
+    for (const cell of border) {
+      const id = key(cell);
+      remaining.delete(id);
+      depths.set(id, depth);
+    }
+  }
+  const center = { q: cells.reduce((n, c) => n + c.q, 0) / cells.length, r: cells.reduce((n, c) => n + c.r, 0) / cells.length };
+  const ordered = [...cells].sort((a, b) => depths.get(key(a))! - depths.get(key(b))!
+    || hexDistance(b, center) - hexDistance(a, center));
+  const varieties = new Map<PlantKind, string>();
+  const byTier = [...region.questions].sort((a,b) => b.points - a.points || a.id - b.id);
+  for (const question of byTier) {
+    const tile = question.points === 10 ? ordered.shift()! : ordered.pop()!;
+    const kind = plantType[question.points];
+    const variety = varieties.get(kind) ?? rng.pick(SPECIES[kind]);
+    varieties.set(kind, variety);
+    tile.kind = 'question';
+    tile.question = question;
+    tile.plant = { kind, variety, color: rng.int(0, 7) };
+  }
+  const plaza = ordered[Math.floor(ordered.length / 2)];
+  if (plaza) plaza.kind = 'decoration';
+}
+
+function mapEdges(tiles: readonly GardenTile[]): GardenEdge[] {
+  const byKey = new Map(tiles.map(tile => [key(tile), tile]));
+  const edges: GardenEdge[] = [];
+  const borders = new Map<string, GardenEdge[]>();
+  for (const tile of tiles) for (const b of neighbors(tile).map(key)) {
+    const a = key(tile), other = byKey.get(b);
+    if (!other || a >= b) continue;
+    const water = tile.territory !== other.territory;
+    const edge: GardenEdge = { a, b, water, bridge: false, stream: false };
+    edges.push(edge);
+    if (water) {
+      const bank = [tile.territory, other.territory].sort().join(':');
+      const group = borders.get(bank) ?? [];
+      group.push(edge);
+      borders.set(bank, group);
+    }
+  }
+  for (const group of borders.values()) {
+    const candidates = group.filter(edge => [edge.a,edge.b].every(id => byKey.get(id)?.kind !== 'decoration'));
+    const across = candidates.map(edge => byKey.get(edge.a)!);
+    const span = (axis: (hex: Hex) => number) => Math.max(...across.map(axis)) - Math.min(...across.map(axis));
+    const horizontal = (hex: Hex) => hex.q + hex.r / 2;
+    const axis = span(horizontal) > span(hex => hex.r) ? horizontal : (hex: Hex) => hex.r;
+    const sorted = candidates.sort((a, b) => {
+      const first = byKey.get(a.a)!, second = byKey.get(b.a)!;
+      return axis(first) - axis(second);
+    });
+    const crossings = sorted.length >= 16 ? [.2, .68] : [.5];
+    for (const fraction of crossings) {
+      const bridge = sorted[Math.floor(fraction * sorted.length)];
+      if (bridge) bridge.bridge = true;
+    }
+  }
+  return edges;
+}
+
+/** A fixed garden layout. The profile seed changes native plants, and the calendar
+ * highlights questions for study without moving any hexes. */
+export function generateGardenWorld(input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date }): GardenWorld {
+  if (input.questions.length !== 576 || new Set(input.questions.map(q => q.id)).size !== 576) {
+    throw new Error('Garden needs 576 distinct JBQ questions.');
+  }
+  const banks = groupTerritories(input.questions);
+  const { tiles, regions } = regionPlots(banks);
+  const rng = new Rng(input.seed);
+  for (const region of banks.flat()) placeQuestions(region, regions.get(region.id)!, rng);
+  const newQuestionIds = currentWeekNewQuestions(input.questions, input.schedule, input.date).map(q => q.id);
+  const byKey = new Map(tiles.map(tile => [key(tile), tile]));
+  const origin = tiles
+    .filter(tile => tile.kind === 'land' && tile.territory === 0
+      && neighbors(tile).filter(cell => byKey.get(key(cell))?.question).length >= 2)
+    .sort((a,b) => hexDistance(a,CENTER) - hexDistance(b,CENTER))[0] ?? CENTER;
+  const edges = mapEdges(tiles);
+  planGardenWalkways(tiles, edges, origin);
+  return { tiles, edges, origin: { q: origin.q, r: origin.r }, newQuestionIds };
+}

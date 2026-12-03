@@ -3,6 +3,7 @@
 Read `CLAUDE.md` first: it holds the project conventions and rules, and they apply to you too. Then `docs/STATUS.md` (current behavior, tunables, how to test) and `docs/NEXT.md` (backlog, follow-ups, playtest checklist). This file only covers what differs when Codex is the driver.
 
 ## Codex as the driver (replaces the "orchestrator + sub-agents" split)
+- Treat the Phaser-first rule in `CLAUDE.md` as an architecture requirement for new games. Verify an early playable scene in the browser on touch and controller before building out the full interface.
 - You are the orchestrator for this session, so the "contracts are orchestrator-owned" rule (`src/core/types.ts`, `events.ts`, `race.ts`, `services.ts`, `assetKeys.ts`) now means: you may edit them, but only deliberately and with tests/typecheck passing, since every system depends on them.
 - **Use your own branch for each task** (e.g. `feature/<task>` from `dev`). Do not work directly on `dev`, and do not edit or switch branches in a checkout another agent is using. Commit and test on that task branch. Get explicit user approval before merging it into another branch; push only with separate authorization. Do not merge into `main` unless the user asks.
 - Commit in small steps with clear messages. The user's CLAUDE-side sessions append a `Co-Authored-By` trailer; for Codex commits use your own trailer or none.
