@@ -23,6 +23,7 @@
     "e2e:store": "npm run build:store && playwright test --config playwright.store.config.ts",
     "e2e:all": "npm run e2e && npm run e2e:store",
     "assets": "tsx scripts/build-assets.ts",
+    "garden:pack-atlases": "node tools/garden/sprite-lab/packAtlases.mjs",
     "stunt:table": "tsx scripts/stunt-landing-table.ts",
     "jbq:data": "tsx scripts/jbqData.ts",
     "audio:render": "tsx scripts/renderAudio.ts",
