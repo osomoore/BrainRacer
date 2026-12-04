@@ -33,7 +33,19 @@ describe('garden world controls layout', () => {
     expect(controls.devDecrease.x + controls.devDecrease.size / 2).toBeLessThanOrEqual(1890);
     expect(controls.devGrow.y + controls.devGrow.size / 2).toBeLessThanOrEqual(1020);
     const tiny = gardenWorldControlsLayout(100, 80);
-    for (const point of Object.values(tiny)) expect(point.size).toBeGreaterThanOrEqual(0);
+    for (const point of [tiny.menu,tiny.advanceDay,tiny.devGrow,tiny.devDecrease,...tiny.navigation]) {
+      expect(point.size).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('aligns both mobile rows flush to the safe edge with larger navigation targets', () => {
+    const controls=gardenWorldControlsLayout(574,390,47,0,0,21);
+    const first=controls.navigation[0];
+    expect(first.x-first.size/2).toBe(50);
+    expect(controls.menu.x-controls.menu.size/2).toBe(50);
+    expect(controls.menu.y-controls.menu.size/2).toBe(3);
+    expect(first.size).toBe(48);
+    expect(first.y+first.size/2).toBe(366);
   });
 });
 
@@ -53,6 +65,9 @@ describe('garden dock layout', () => {
     expect(phone667.dock.w).toBeLessThan(300);
     expect(phone844.artwork.h).toBeGreaterThan(0);
     expect(phone667.artwork.h).toBeGreaterThan(0);
+    expect(phone667.actions.replant.size).toBe(48);
+    expect(phone667.actions.contextual.x-phone667.actions.contextual.width!/2)
+      .toBeGreaterThan(phone667.actions.replant.x+phone667.actions.replant.width!/2);
     expect(desktop.artwork.h).toBeGreaterThan(500);
     expect(desktop.dock.w).toBe(gardenDockLayout(1920, 900).dock.w);
   });

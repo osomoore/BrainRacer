@@ -213,12 +213,18 @@ test('places the cottage and plaza art on the island and scales seedlings on the
     return {
       home:sprite(home)?.texture.key,
       plazaArt:plazas.map(id=>sprite(id)?.texture.key),
+      plazaFeet:plazas.map(id=>{
+        const ground=scene.children.getByName(`hex:${id}`) as Phaser.GameObjects.Image;
+        const feature=sprite(id);
+        return [feature.x-ground.x,feature.y-ground.y,feature.displayOriginY];
+      }),
       seedlingArt:seedlings.map(id=>[sprite(id)?.texture.key,sprite(id)?.scaleX,sprite(id)?.scaleY]),
     };
   },{home:state.position,plazas,seedlings});
   expect(art.home).toBe('garden-cottage');
   expect(art.plazaArt.every(key=>key?.startsWith('garden/map/'))).toBe(true);
   expect(new Set(art.plazaArt).size).toBe(6);
+  expect(art.plazaFeet).toEqual(plazas.map(()=>[0,8,57]));
   expect(art.seedlingArt).toEqual([
     ['garden/map/seedling-flower',.5,.5],
     ['garden/map/seedling-bush',1,1],
@@ -447,6 +453,15 @@ test.describe('landscape touch',()=>{
     await hud(page,'nav-decade-300',true);
     await hud(page,'nav-question-300',true);
     expect(await snapshot(page)).toMatchObject({questionId:300,hud:{panel:'tend'}});
+    const chrome=await page.evaluate(()=>{
+      const scene=window.__gardenGame!.scene.getScene('GardenHud');
+      const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+      const bounds=(id:string)=>(layout.getByName(id) as Phaser.GameObjects.Rectangle).getBounds();
+      const number=layout.getByName('nav-select-label') as Phaser.GameObjects.Text;
+      return {aligned:bounds('main-menu').left===bounds('nav-prev').left, size:bounds('nav-prev').width,
+        plantSize:bounds('cultivate').height, lines:number.getWrappedText().length, label:number.text};
+    });
+    expect(chrome).toEqual({aligned:true,size:48,plantSize:48,lines:1,label:'#300'});
     await hud(page,'plant-illustration',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
@@ -565,10 +580,30 @@ test('offers harvest immediately after the second distinct day of mature waterin
   const question=questions.find(row=>row.id===questionHex.question?.id)!;
   await expectPlantArtworkFits(page);
   await page.screenshot({path:info.outputPath('desktop-mature.png')});
+  const illustrationGeometry=()=>page.evaluate(()=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenHud');
+    const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    const image=layout.getByName('plant-illustration') as Phaser.GameObjects.Image;
+    const source=image.frame.source;
+    return {
+      scale:image.scaleX,
+      anchorX:image.x-(image.frame.cutX+image.width/2-source.width/2)*image.scaleX,
+      anchorY:image.y-(image.frame.cutY+image.height/2-source.height/2)*image.scaleY,
+    };
+  });
+  const before=await illustrationGeometry();
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await hud(page,'water');
   let quiz=(await snapshot(page)).hud!;
   await hud(page,quiz.choices.find(option=>option.label===(question.sections?.[0] ?? question.verse ?? question.a))!.id);
   await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'tend'}});
+  expect(await illustrationGeometry()).toEqual(before);
+  await page.waitForFunction(()=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenHud');
+    const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    return !layout.getByName('watering-drop');
+  });
+  expect(await illustrationGeometry()).toEqual(before);
   expect((await snapshot(page)).hud!.choices.map(option=>option.id)).toContain('harvest');
   await hud(page,'harvest');
   expect((await snapshot(page)).hud?.panel).toBe('quiz');

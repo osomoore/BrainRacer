@@ -1,6 +1,7 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
   wateringSprinkle: { durationMs: 900, swapFraction: 0.7, dropCount: 14, dropSize: 5, fallFraction: 0.35 },
+  plazaFeatureAnchor: { artFootY:57, groundY:8 },
   mapPlantScale: {10:.5,20:1,30:2},
   debugSlider: {width:320, height:18, knob:30, gap:12, labelSize:40, compactLabelSize:20, track:0x254535, border:0x739567, knobColor:0xe9b965},
   /** Visual treatment for the selected region in the map. */
@@ -61,6 +62,7 @@ export const GARDEN = {
     footerHeightFraction: 0.08,
     minControlSize: 46,
     maxControlSize: 92,
+    mobileActionMinSize: 48,
   },
   /** World-space question and answer spacing; allocation uses Phaser-measured text heights. */
   questionLayout: {
@@ -70,11 +72,16 @@ export const GARDEN = {
   /** Height-based world chrome controls in the upper-left and (in dev mode) lower-right. */
   worldControls: {
     edgePadding: 18,
+    mobileEdgePadding: 3,
     mainSizeFraction: 0.065,
     devSizeFraction: 0.05,
     mainGap: 6,
     devGap: 6,
     minControlSize: 48,
+    navSize: 56,
+    mobileNavSize: 48,
+    navGap: 8,
+    mobileNavGap: 4,
   },
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,

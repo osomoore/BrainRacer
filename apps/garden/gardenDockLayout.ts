@@ -21,6 +21,7 @@ export interface GardenWorldControlsLayout {
   advanceDay: DockPoint;
   devGrow: DockPoint;
   devDecrease: DockPoint;
+  navigation: DockPoint[];
 }
 
 /** Largest whole-number scale that fits source art inside a screen-space slot. */
@@ -48,7 +49,8 @@ export function gardenWorldControlsLayout(
   const right = Math.max(left, width - Math.max(0, insetRight));
   const top = Math.min(height, Math.max(0, insetTop));
   const bottom = Math.max(top, height - Math.max(0, insetBottom));
-  const pad = Math.min(cfg.edgePadding, Math.max(0, right - left) / 12, Math.max(0, bottom - top) / 12);
+  const mobile = height < 600;
+  const pad = Math.min(mobile ? cfg.mobileEdgePadding : cfg.edgePadding, (right - left) / 12, (bottom - top) / 12);
   const availableW = Math.max(0, right - left - 2 * pad);
   const availableH = Math.max(0, bottom - top - 2 * pad);
   const controlSize = (fraction: number, count: number, gap: number) => Math.min(
@@ -60,10 +62,17 @@ export function gardenWorldControlsLayout(
   const devSize = controlSize(cfg.devSizeFraction, 2, cfg.devGap);
   const menu = { x: left + pad + mainSize / 2, y: top + pad + mainSize / 2, size: mainSize };
   const advanceDay = { x: menu.x + mainSize + cfg.mainGap, y: menu.y, size: mainSize };
-  const devY = bottom - pad - devSize / 2;
+  const navGap = Math.min(mobile ? cfg.mobileNavGap : cfg.navGap, availableW / 12);
+  const navSize = Math.min(mobile ? cfg.mobileNavSize : cfg.navSize, availableH, (availableW - 4 * navGap) / 5);
+  const navigation = Array.from({length:5}, (_,index)=>({
+    x:left+pad+navSize/2+index*(navSize+navGap),y:bottom-pad-navSize/2,size:navSize,
+  }));
+  const navWidth = 5 * navSize + 4 * navGap;
+  const devWidth = 2 * devSize + cfg.devGap;
+  const devY = bottom - pad - devSize / 2 - (navWidth + devWidth > availableW ? navSize + navGap : 0);
   const devDecrease = { x: right - pad - devSize / 2, y: devY, size: devSize };
   const devGrow = { x: devDecrease.x - devSize - cfg.devGap, y: devY, size: devSize };
-  return { menu, advanceDay, devGrow, devDecrease };
+  return { menu, advanceDay, devGrow, devDecrease, navigation };
 }
 
 /** Width reserved by the dock. Keep this shared by the map viewport and HUD drawing code. */
@@ -93,7 +102,7 @@ export function gardenDockLayout(screenWidth: number, screenHeight: number, inse
   const control = (fraction: number) => Math.max(mobile ? 34 : cfg.minControlSize,
     Math.min(mobile ? 64 : cfg.maxControlSize, height * fraction));
   const closeSize = control(cfg.closeSizeFraction);
-  const actionSize = Math.max(mobile ? 42 : 0, control(cfg.actionSizeFraction));
+  const actionSize = Math.max(mobile ? cfg.mobileActionMinSize : 0, control(cfg.actionSizeFraction));
   const headerH = Math.min(height * cfg.headerHeightFraction, Math.max(0, height - 2 * pad));
   const summaryH = height * cfg.summaryHeightFraction;
   const instructionH = height * cfg.instructionHeightFraction;
@@ -109,7 +118,7 @@ export function gardenDockLayout(screenWidth: number, screenHeight: number, inse
     h: Math.max(0, instruction.y - pad - (summary.y + summary.h + pad)),
   };
   const actionY = safeBottom - pad - footerH / 2;
-  const actionWidth = actionSize * cfg.actionWidthFactor;
+  const actionWidth = Math.max(0,Math.min(actionSize * cfg.actionWidthFactor,(header.w-pad)/2));
   return {
     dock: { x, y: 0, w: width, h: height },
     close: { x: safeRight - pad - closeSize / 2, y: top + closeSize / 2, size: closeSize },

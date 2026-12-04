@@ -404,7 +404,10 @@ export class PhaserGardenMap {
         this.scene.tweens.killTweensOf(sprite);
         sprite.setTexture(tex);
       }
-      sprite.setOrigin(.5,this.landmarks.has(id)?70/80:PLANT_ART_ANCHOR_Y)
+      const plazaArt=tile.kind==='decoration' && tex.startsWith('garden/map/');
+      const anchor=GARDEN.plazaFeatureAnchor;
+      const originY=plazaArt?anchor.artFootY/sprite.height:this.landmarks.has(id)?70/80:PLANT_ART_ANCHOR_Y;
+      sprite.setPosition(p.x,p.y+(plazaArt?anchor.groundY:0)).setOrigin(.5,originY)
         .setScale(scale).setAlpha(this.tileAlpha(id)).setDepth(OBJECT_DEPTH+p.y).setName(`object:${id}`);
       if (!current) this.objects.set(id,sprite);
     }
@@ -598,14 +601,6 @@ export class PhaserGardenMap {
     if(!tile || !p)return;
     this.refreshTile(id,tile);
     if(reduced())return;
-    const sprite=this.objects.get(id);
-    if(sprite && tile.question) {
-      const scale=GARDEN.mapPlantScale[tile.question.points];
-      this.scene.tweens.killTweensOf(sprite);
-      if (action==='water') this.scene.tweens.add({targets:sprite,scaleX:{from:scale,to:scale*1.06},
-        scaleY:{from:scale,to:scale*1.06},yoyo:true,duration:210,ease:'Sine.Out'});
-      else this.scene.tweens.add({targets:sprite,scaleY:{from:.62*scale,to:scale},duration:400,ease:'Back.Out'});
-    }
     for(let i=0;i<7;i++) {
       const particle=this.scene.add.rectangle(p.x,p.y-10,2+(i%3),3,action==='water'?0xc3e8df:0xfbe0a3).setDepth(4000);
       this.scene.tweens.add({targets:particle,x:p.x+Math.cos(i)*24,y:p.y+Math.sin(i)*14-14,alpha:0,
