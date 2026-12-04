@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden,
-  effectivePlantFor, isGardenComplete, loadGarden, setEnabledCategories,
+  effectivePlantFor, isGardenComplete, loadGarden, regionGrowthStage, setAllowance, setEnabledCategories,
   type GardenQuestion,
 } from './rules';
 
@@ -84,15 +84,87 @@ describe('JBQ Garden pure rules', () => {
     expect(applyAnswer(s, qs[0], true, qs, { action: 'water' }).plant?.state).toBe('mature');
   });
 
-  it('restores the prior plant stage and disabled questions are effectively mature', () => {
+  it('restores the prior plant stage and disabled questions read as their region average', () => {
     const s = fresh();
     s.plants[1].state = 'wilting'; s.plants[1].wiltedFrom = 'young';
-    expect(answer(s, 1).plant?.state).toBe('young');
+    expect(answer(s, 1).plant?.state).toBe('young'); // q1 (north, 10pts) is now 'young'
     s.plants[2].state = 'seedling';
-    expect(effectivePlantFor(s, qs[1])?.state).toBe('seedling');
+    expect(effectivePlantFor(s, qs[1], qs)?.state).toBe('seedling');
     setEnabledCategories(s, [10], qs);
-    expect(effectivePlantFor(s, qs[1])?.state).toBe('mature');
-    expect(effectivePlantFor(s, qs[2])?.state).toBe('mature'); // disabled wild questions also count as mature
+    // q2 (north, 20pts) is disabled: north's only enabled (10pt) plant is q1, which is 'young'.
+    expect(effectivePlantFor(s, qs[1], qs)?.state).toBe('young');
+    // q3 (south, 30pts) is disabled: south's only enabled (10pt) plant is q4, still untouched 'wild'.
+    expect(effectivePlantFor(s, qs[2], qs)?.state).toBe('wild');
+  });
+
+  describe('regionGrowthStage averages growth across a region\'s enabled, planted questions', () => {
+    it('floors a mixed-stage average downward', () => {
+      const s = fresh();
+      s.plants[1].state = 'young'; // north, 10pts -> 2
+      s.plants[2].state = 'seedling'; // north, 20pts -> 1
+      expect(regionGrowthStage(s, 'north', qs)).toBe('seedling'); // (2+1)/2 = 1.5 -> floor 1
+    });
+
+    it('is mature only when every enabled planted question in the region is mature', () => {
+      const s = fresh();
+      s.plants[1].state = 'mature';
+      s.plants[2].state = 'mature';
+      expect(regionGrowthStage(s, 'north', qs)).toBe('mature');
+    });
+
+    it('caps a wilting-from-mature plant below mature, so it never reads as fully grown', () => {
+      const s = fresh();
+      s.plants[1].state = 'mature';
+      s.plants[2].state = 'wilting'; s.plants[2].wiltedFrom = 'mature';
+      expect(regionGrowthStage(s, 'north', qs)).toBe('young'); // (3+2)/2 = 2.5 -> floor 2, not mature
+    });
+
+    it('is wild when the region has no enabled planted questions', () => {
+      const s = fresh();
+      setEnabledCategories(s, [20], qs); // south has no 20-point question
+      expect(regionGrowthStage(s, 'south', qs)).toBe('wild');
+    });
+  });
+
+  describe('setAllowance changes which levels are played without disturbing untouched levels', () => {
+    it('resets a switched-off level to a fresh wild plant and progress', () => {
+      const s = fresh();
+      answer(s, 1);
+      expect(s.plants[1].state).toBe('seedling');
+      setAllowance(s, [20, 30], qs); // turn 10 off
+      expect(s.plants[1].state).toBe('wild');
+      expect(s.plants[1].matureCareCount).toBe(0);
+      expect(s.plants[1].youngCareCount).toBe(0);
+      expect(s.plants[1].wiltedFrom).toBeUndefined();
+      expect(s.plants[1].seedReady).toBeUndefined();
+      expect(s.progress[1]).toEqual({ quoteIndex: 0 });
+      expect(s.enabled).toEqual([20, 30]);
+    });
+
+    it('starts a switched-on level as a seedling', () => {
+      const s = fresh();
+      setAllowance(s, [20, 30], qs); // 10 off
+      setAllowance(s, [10, 20, 30], qs); // 10 back on
+      expect(s.plants[1].state).toBe('seedling');
+      expect(s.progress[1]).toEqual({ quoteIndex: 0 });
+    });
+
+    it('keeps a level\'s plant stage, counters and quoteIndex untouched when it stays enabled', () => {
+      const s = fresh();
+      s.plants[2].state = 'young'; s.plants[2].youngCareCount = 1;
+      s.progress[2].quoteIndex = 5;
+      setAllowance(s, [10, 20], qs); // drop 30, keep 10 and 20
+      expect(s.plants[2].state).toBe('young');
+      expect(s.plants[2].youngCareCount).toBe(1);
+      expect(s.progress[2].quoteIndex).toBe(5);
+    });
+
+    it('is a no-op when the requested set is empty', () => {
+      const s = fresh();
+      const before = JSON.parse(JSON.stringify(s));
+      setAllowance(s, [], qs);
+      expect(JSON.parse(JSON.stringify(s))).toEqual(before);
+    });
   });
 
   it('replants only with an explicit action and consumes the selected matching seed', () => {

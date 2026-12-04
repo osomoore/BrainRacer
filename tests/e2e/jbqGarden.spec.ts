@@ -87,8 +87,26 @@ async function titleToProfiles(page:Page,touch=false) {
 }
 async function openProfile(page:Page,id:string,touch=false) {
   await tap(page,'GardenProfiles',`profile:${id}`,touch);
+  await passThroughSetup(page,touch);
   await sceneActive(page,'GardenHud');
   await hud(page,'continue',touch);
+}
+// A profile with no save lands on GardenSetup, which offers a randomly generated island. These
+// specs address tiles by fixed coordinates from the bundled layout, so pin the setup screen to
+// that island; the generator itself is covered by apps/garden/islandGenerator.test.ts.
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem('jbqGarden.qaFixedIsland','1'));
+});
+// Profiles with no existing Phaser save land on GardenSetup first; all three question
+// levels are on by default, so accepting immediately matches the pre-setup-screen behavior.
+async function passThroughSetup(page:Page,touch=false) {
+  await page.waitForFunction(()=>{
+    const g=window.__gardenGame;
+    return g?.scene.isActive('GardenSetup')===true || g?.scene.isActive('GardenHud')===true;
+  });
+  if (await page.evaluate(()=>window.__gardenGame!.scene.isActive('GardenSetup'))) {
+    await tap(page,'GardenSetup','accept',touch);
+  }
 }
 const questions=rawQuestions as GardenQuestion[];
 const firstPlant=bundledLayout.cells.find(cell=>cell.questionId===549)!;
@@ -461,6 +479,7 @@ test.describe('landscape touch',()=>{
     await tap(page,'GardenProfiles','new-profile',true);
     await tap(page,'GardenProfiles','text:M',true);
     await tap(page,'GardenProfiles','create-profile',true);
+    await passThroughSetup(page,true);
     await sceneActive(page,'GardenHud');
     await hud(page,'continue',true);
     expect(await snapshot(page)).toMatchObject({profile:'M',day:1});

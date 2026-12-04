@@ -184,7 +184,13 @@ export function writeGarden(profileId: string, state: GardenState, layout?: Plan
 
 export function unpackGardenRecord(value: unknown): GardenState | undefined { return expand(value); }
 export function packGardenRecord(state: GardenState): unknown { return sparse(state); }
+/** Size is measured on the packed form, which is what both localStorage and Family sync carry.
+ * Sync hands this a dense GardenState (with its planner layout attached), and a dense garden
+ * runs several times larger than its record: measuring that instead rejected the whole profile
+ * record, which silently stopped every profile holding a layout from syncing at all. */
 export function validGardenRecord(value: unknown): boolean {
-  try { return !!expand(value) && new TextEncoder().encode(JSON.stringify(value)).length <= MAX_GARDEN_BYTES; }
-  catch { return false; }
+  try {
+    const state = expand(value);
+    return !!state && new TextEncoder().encode(JSON.stringify(sparse(state))).length <= MAX_GARDEN_BYTES;
+  } catch { return false; }
 }

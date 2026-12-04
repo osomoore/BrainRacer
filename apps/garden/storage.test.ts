@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { createGarden, type GardenState } from './rules';
-import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, writeGarden } from './storage';
+import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, validGardenRecord, writeGarden } from './storage';
 import rawQuestions from '../../src/data/jbq.json';
+import bundledLayout from './default-layout-cclcmqrw-2.json';
 import type { GardenQuestion } from './questions';
+import type { PlannerLayout } from './world';
 
 const questions = rawQuestions as GardenQuestion[];
 let values: Map<string, string>;
@@ -89,6 +91,20 @@ describe('Garden profile storage', () => {
     state.progress[1] = { retryAttempts: [2, 3], quoteIndex: 4 };
     expect(writeGarden('p1', state)).toBe(true);
     expect(readGarden('p1')).toEqual(state);
+  });
+
+  it('accepts a garden carrying an island layout, which Family sync validates in its dense form', () => {
+    setup();
+    const state = changedGarden();
+    state.edition = 'phaser';
+    expect(writeGarden('p1', state, bundledLayout as unknown as PlannerLayout)).toBe(true);
+    // Sync reads the save back as a dense state with its layout attached and validates that,
+    // so the budget has to be measured on the packed record or the whole profile stops syncing.
+    const dense = readGarden('p1')!;
+    expect((dense as GardenState & { plannerLayout?: PlannerLayout }).plannerLayout).toBeDefined();
+    expect(new TextEncoder().encode(JSON.stringify(dense)).length).toBeGreaterThan(128 * 1024);
+    expect(validGardenRecord(dense)).toBe(true);
+    expect(validGardenRecord(JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).p1.state)).toBe(true);
   });
 
   it('returns no garden for hostile tuple data instead of throwing', () => {

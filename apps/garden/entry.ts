@@ -6,6 +6,7 @@ import { ensureProfiles } from '../../shared/profiles';
 import { familySync } from '../../shared/sync/runtime';
 import { GardenTitleScene } from './GardenTitleScene';
 import { GardenProfileScene } from './GardenProfileScene';
+import { GardenSetupScene } from './GardenSetupScene';
 import { GardenPlayScene } from './GardenPlayScene';
 import { GardenHudScene } from './GardenHudScene';
 import './style.css';
@@ -24,7 +25,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   input: { activePointers: 2 },
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-  scene: [new GardenTitleScene(devices), new GardenProfileScene(devices), new GardenPlayScene(devices), GardenHudScene],
+  scene: [new GardenTitleScene(devices), new GardenProfileScene(devices), new GardenSetupScene(devices), new GardenPlayScene(devices), GardenHudScene],
 });
 game.events.once(Phaser.Core.Events.DESTROY, () => devices.dispose());
 

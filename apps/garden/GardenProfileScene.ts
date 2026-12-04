@@ -7,6 +7,7 @@ import { familySync } from '../../shared/sync/runtime';
 import { LetterPicker, type PickerResult } from '../../shared/ui/menu/LetterPicker';
 import { FONT_HEAD } from '../../shared/ui/menu/style';
 import { gardenVista } from './gardenVista';
+import { readGarden } from './storage';
 
 const LAST_PROFILE = 'jbqGarden.lastProfile';
 
@@ -43,7 +44,7 @@ export class GardenProfileScene extends Phaser.Scene {
     this.clear();
     const w=this.scale.width,h=this.scale.height;
     this.backdrop(w,h);
-    this.add.text(w/2,Math.max(52,h*.11),'Choose a gardener',{fontFamily:'Georgia, serif',fontStyle:'bold',
+    this.add.text(w/2,Math.max(52,h*.11),'Choose a player',{fontFamily:'Georgia, serif',fontStyle:'bold',
       fontSize:Math.max(28,Math.min(59,w*.087)),color:'#ffedb9',stroke:'#173d32',strokeThickness:6}).setOrigin(.5).setName('profile-heading');
     const columns=w>850?Math.min(4,Math.max(1,Math.floor(w/270))):2;
     this.columns=columns;
@@ -75,7 +76,7 @@ export class GardenProfileScene extends Phaser.Scene {
     this.clear(); const w=this.scale.width,h=this.scale.height; this.backdrop(w,h);
     const wide=w>=570 && w>h*1.32;
     const heading=wide?w*.79:w/2;
-    this.add.text(heading,wide?h*.27:Math.max(37,h*.09),'Name your gardener',{fontFamily:'Georgia, serif',fontStyle:'bold',
+    this.add.text(heading,wide?h*.27:Math.max(37,h*.09),'Name your player',{fontFamily:'Georgia, serif',fontStyle:'bold',
       fontSize:wide?Math.max(24,Math.min(47,w*.037)):Math.max(26,Math.min(52,w*.078)),
       color:'#ffedb9',stroke:'#173d32',strokeThickness:6,align:'center',wordWrap:{width:wide?w*.34:w-24}}).setOrigin(.5);
     this.picker=new LetterPicker(this,wide?w*.31:w/2,wide?Math.max(16,h*.06):Math.max(66,h*.19),
@@ -115,7 +116,8 @@ export class GardenProfileScene extends Phaser.Scene {
     const current=getProfile(resolveActiveProfileId(profile.id));
     if(!current){this.leaving=false;this.profiles=listProfiles();this.moveCursor(0);return;}
     writeShared(LAST_PROFILE,current.id);
-    this.scene.start('GardenPlay',{profile:current});
+    if (readGarden(current.id)?.edition!=='phaser') this.scene.start('GardenSetup',{profile:current,mode:'first'});
+    else this.scene.start('GardenPlay',{profile:current});
   }
   private action(action:DeviceAction):void {
     if(this.creating){

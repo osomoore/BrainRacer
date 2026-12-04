@@ -28,7 +28,7 @@ import { ghostTap } from './ghosting';
 import { DEBUG_CONTROLS, setGhostAlpha, setDebugControlValue } from './debugControls';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden, effectivePlantFor,
-  setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
+  setAllowance, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
 } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenEditTime, readGardenLayout, writeGarden } from './storage';
 import { gardenWorldFromLayout,
@@ -415,7 +415,7 @@ export class GardenPlayScene extends Phaser.Scene {
   }
   private appearance(tile:GardenTile) {
     if (!tile.question) return undefined;
-    const plant=effectivePlantFor(this.state,tile.question);
+    const plant=effectivePlantFor(this.state,tile.question,QUESTIONS);
     if (!plant) return undefined;
     const kind=this.state.enabled.includes(tile.question.points) && !plant.kind.variety.startsWith('native-')
       ? plant.kind : this.native(tile);
@@ -538,9 +538,12 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!plant) return;
     const status=actionEligibility(this.state,question);
     const displaySpecies=plant.state==='wild'?this.native(tile).variety:plant.variety;
+    const locked=status.reason==='disabled';
     const actions: GardenChoice[] = [];
-    actions.push(choice('plant-seed','Replant',()=>this.confirmReplant(tile,question)));
-    const contextual=this.contextualAction(status.actions);
+    if (!locked) {
+      actions.push(choice('plant-seed','Replant',()=>this.confirmReplant(tile,question)));
+    }
+    const contextual=locked?undefined:this.contextualAction(status.actions);
     if (contextual) {
       const label={cultivate:'Cultivate',harvest:'Collect Seeds',water:'Water'}[contextual];
       actions.push(choice(contextual,label,()=>this.ask(tile,question,contextual)));
@@ -558,9 +561,10 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'tend',title:topic(question.region),
       plantName:gardenSpeciesName(displaySpecies),
       plantDetail:`${question.points} points · ${STATE[plant.state]}`,
-      body:status.reason==='disabled'?'Maintenance-free plant':undefined,status:statuses,choices:actions,
+      body:locked?`Locked to average region growth level. Enable ${question.points}-point questions in Settings to unlock this plant.`:undefined,
+      status:statuses,choices:actions,
       illustration:this.map.plantIllustration(tile),
-      onIllustration:contextual?()=>this.tendPlantArtwork(tile):undefined,
+      onIllustration:locked?undefined:contextual?()=>this.tendPlantArtwork(tile):undefined,
       effect,onBack:()=>this.zonePanel(question.region)});
   }
 
@@ -674,6 +678,7 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'settings',title:'Settings',choices:[
       choice('config','Config',()=>this.config()),
       choice('import-layout','Import map',()=>this.chooseGardenLayout()),
+      choice('rebuild-island','Rebuild island',()=>this.rebuildIsland()),
       choice('dev-mode',`Dev mode · ${devMode?'On':'Off'}`,()=>{
         writeShared(`jbqGarden.devMode.${this.profile.id}`,!devMode);
         this.settings(true);
@@ -711,13 +716,10 @@ export class GardenPlayScene extends Phaser.Scene {
     ];
     if (familySync.enabled) choices.push(choice('family','Family sync',()=>{this.close();openFamilySyncPanel();}));
     choices.push(
-      ...([20,30] as const).map(points=>{
+      ...POINTS.map(points=>{
         const enabled=this.state.enabled.includes(points);
-        return choice(`points:${points}`,`${CATEGORIES[points]} · ${points} pt · ${enabled?'On':'Off'}`,()=>{
-          setEnabledCategories(this.state,enabled?this.state.enabled.filter(p=>p!==points):[...this.state.enabled,points],QUESTIONS);
-          this.refreshStudyIds();
-          this.save();this.render();this.config(true);
-        },enabled?'accent':undefined);
+        return choice(`points:${points}`,`${CATEGORIES[points]} · ${points} pt · ${enabled?'On':'Off'}`,
+          ()=>this.confirmAllowanceChange(points,enabled),enabled?'accent':undefined);
       }),
       ...([['week','Weekly Focus'],['month','Monthly Focus'],['off','Off']] as const).map(([mode,label])=>
         choice(`focus-${mode}`,this.focusMode===mode?`${label} ✓`:label,()=>{
@@ -728,7 +730,28 @@ export class GardenPlayScene extends Phaser.Scene {
         },this.focusMode===mode?'accent':undefined)),
     );
     choices.push(choice('back','Back to Settings',()=>this.settings()));
-    this.show({id:'config',title:'Config',body:'Disabled categories turn into maintenance-free plants.',choices},keep);
+    this.show({id:'config',title:'Config',body:'Disabled question levels follow their region’s average growth.',choices},keep);
+  }
+  private confirmAllowanceChange(points:typeof POINTS[number],enabled:boolean) {
+    if (enabled && this.state.enabled.length<=1) {
+      this.show({id:'allowance-last',title:'Keep at least one question level on',
+        body:'At least one question level must stay on.',
+        choices:[choice('back','Back to Config',()=>this.config())],onBack:()=>this.config()});
+      return;
+    }
+    const next=enabled?this.state.enabled.filter(p=>p!==points):[...this.state.enabled,points];
+    const title=enabled?`Turn off ${CATEGORIES[points]} · ${points} pt?`:`Turn on ${CATEGORIES[points]} · ${points} pt?`;
+    const body=enabled
+      ?`${CATEGORIES[points]} lose their growth and their question progress. They become maintenance-free and follow their region’s average growth.`
+      :`${CATEGORIES[points]} start again as seedlings, and their question progress resets.`;
+    this.show({id:'allowance-confirm',title,body,onBack:()=>this.config(),choices:[
+      choice('confirm-allowance',enabled?'Turn off':'Turn on',()=>{
+        setAllowance(this.state,next,QUESTIONS);
+        this.refreshStudyIds();
+        this.save();this.render();this.config(true);
+      },enabled?'bad':'good'),
+      choice('cancel-allowance','Cancel',()=>this.config()),
+    ]});
   }
   private devMode() { return readShared(`jbqGarden.devMode.${this.profile.id}`,false); }
   /** Controls rendered in the HUD's map chrome while the plant dock is closed. */
@@ -758,6 +781,12 @@ export class GardenPlayScene extends Phaser.Scene {
       ?`${direction==='advance'?'Advanced':'Decreased'} ${changed} plant${changed===1?'':'s'}.`
       :`All plants are already ${direction==='advance'?'mature':'wild'}.`);
     if (this.hud?.tending) this.tend();
+  }
+  private rebuildIsland() {
+    if (this.leaving) return;
+    this.leaving=true;
+    this.scene.stop('GardenHud');
+    this.scene.start('GardenSetup',{profile:this.profile,mode:'rebuild'});
   }
   private chooseGardenLayout() {
     const input=document.createElement('input');

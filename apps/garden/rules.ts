@@ -64,14 +64,35 @@ export function nativeKind(seed: number, questionId: number): PlantKind {
 }
 
 function freshProgress(): QuestionProgress { return { quoteIndex: 0 }; }
-export function effectivePlant(state: GardenState, questionId: number, points?: Points): Plant | undefined {
+export function effectivePlant(state: GardenState, questionId: number, points?: Points, disabledStage: PlantState = 'mature'): Plant | undefined {
   const plant = state.plants[questionId];
   if (!plant) return undefined;
   const result = { ...plant, kind: cloneKind(plant.kind) };
-  if (points !== undefined && !state.enabled.includes(points)) { result.state = 'mature'; delete result.wiltedFrom; delete result.seedReady; }
+  if (points !== undefined && !state.enabled.includes(points)) { result.state = disabledStage; delete result.wiltedFrom; delete result.seedReady; }
   return result;
 }
-export function effectivePlantFor(state: GardenState, question: GardenQuestion): Plant | undefined {
+
+const STAGE_VALUE: Record<'wild' | 'seedling' | 'young' | 'mature', number> = { wild: 0, seedling: 1, young: 2, mature: 3 };
+
+/** Average growth across a region's enabled, planted questions, for plants whose
+ * point level is disabled (so a disabled level reads as "about where the region is"
+ * instead of forcing it to the top stage). A wilting plant counts at its prior
+ * healthy stage, capped below mature so wilting never reads as fully grown. */
+export function regionGrowthStage(state: GardenState, region: string, questions: readonly GardenQuestion[]): PlantState {
+  const plants = questions
+    .filter(q => q.region === region && state.enabled.includes(q.points) && !!state.plants[q.id])
+    .map(q => state.plants[q.id]);
+  if (!plants.length) return 'wild';
+  if (plants.every(p => p.state === 'mature')) return 'mature';
+  const valueOf = (p: Plant) => p.state === 'wilting' ? Math.min(2, STAGE_VALUE[p.wiltedFrom ?? 'mature']) : STAGE_VALUE[p.state];
+  const average = plants.reduce((sum, p) => sum + valueOf(p), 0) / plants.length;
+  return (['wild', 'seedling', 'young'] as const)[Math.min(2, Math.floor(average))];
+}
+
+export function effectivePlantFor(state: GardenState, question: GardenQuestion, questions: readonly GardenQuestion[]): Plant | undefined {
+  if (!state.enabled.includes(question.points)) {
+    return effectivePlant(state, question.id, question.points, regionGrowthStage(state, question.region, questions));
+  }
   return effectivePlant(state, question.id, question.points);
 }
 
@@ -104,7 +125,7 @@ export function unlockCompletedRegions(state: GardenState, questions: readonly G
   for (const region of regions) {
     const enabledQuestions = questions.filter(q => q.region === region && state.enabled.includes(q.points));
     if (!enabledQuestions.length) continue; // An all-disabled region is not vacuously complete.
-    if (enabledQuestions.every(q => { const p = effectivePlantFor(state, q); return !!p && healthy(p.state); }) && !state.unlocked.includes(region)) {
+    if (enabledQuestions.every(q => { const p = effectivePlantFor(state, q, questions); return !!p && healthy(p.state); }) && !state.unlocked.includes(region)) {
       state.unlocked.push(region); newly.push(region);
     }
   }
@@ -172,6 +193,33 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
 
 export function setEnabledCategories(state: GardenState, enabled: readonly Points[], questions: readonly GardenQuestion[]): void {
   state.enabled = [...new Set(enabled)].filter(pointsOkay);
+  unlockCompletedRegions(state, questions);
+}
+
+/** Change which question levels a player plays. Levels are independent: any
+ * non-empty subset of 10/20/30 is legal. Plants and progress for a level that
+ * stays on or stays off are left completely untouched; a level switching off
+ * resets to a fresh wild plant, and a level switching on starts fresh as a
+ * seedling. An empty requested set is a no-op. */
+export function setAllowance(state: GardenState, enabled: readonly Points[], questions: readonly GardenQuestion[]): void {
+  const normalized = [...new Set(enabled)].filter(pointsOkay);
+  if (!normalized.length) return;
+  const was = new Set(state.enabled);
+  const now = new Set(normalized);
+  for (const q of questions) {
+    const wasOn = was.has(q.points), nowOn = now.has(q.points);
+    if (wasOn === nowOn || !state.plants[q.id]) continue;
+    state.plants[q.id] = {
+      state: nowOn ? 'seedling' : 'wild',
+      kind: nativeKind(state.seed, q.id),
+      plantedDay: state.day,
+      lastCareDay: state.day,
+      matureCareCount: 0,
+      youngCareCount: 0,
+    };
+    state.progress[q.id] = freshProgress();
+  }
+  state.enabled = normalized;
   unlockCompletedRegions(state, questions);
 }
 
