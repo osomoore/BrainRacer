@@ -7,7 +7,8 @@ import { roundedTexture } from '../workshop/ui/style';
 import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
 import type { GardenAction } from './rules';
-import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
+import { gardenToolIcon } from './art';
+import { gardenIntegerFitScale, gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
 
 export interface GardenChoice {
   id: string;
@@ -56,6 +57,7 @@ export class GardenHudScene extends Phaser.Scene {
   private layout!: Phaser.GameObjects.Container;
   private panel?: GardenPanel;
   private quizPlant?: GardenPanel;
+  private wateringPrevious?: string;
   private info?: GardenHudInfo;
   private focus = 0;
   private visibleChoices: Phaser.GameObjects.Rectangle[] = [];
@@ -125,6 +127,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   show(panel: GardenPanel, retainFocus = false) {
     if (this.panel?.id === 'tend') this.quizPlant = this.panel;
+    this.wateringPrevious = panel.effect === 'water' ? this.quizPlant?.illustration : undefined;
     if (panel.id === 'tend' || panel.id === 'zone') this.quizPlant = undefined;
     const previous = retainFocus ? this.selectedChoice()?.id : undefined;
     this.panel = panel;
@@ -218,12 +221,23 @@ export class GardenHudScene extends Phaser.Scene {
     const face=this.add.rectangle(x,y,w,h,fill,0);
     this.layout.add(face);
     face.setName(choice.id);
-    const labelX=choice.swatch===undefined?x:x+10;
+    const tool = ({cultivate:'cultivate',water:'water',harvest:'harvest','plant-seed':'replant',replant:'replant'} as const)[choice.id as 'cultivate' | 'water' | 'harvest' | 'plant-seed' | 'replant'];
+    const labelX=tool ? x+w*.15 : choice.swatch===undefined?x:x+10;
+    if (tool) {
+      const key=`garden-tool-${tool}`;
+      if (!this.textures.exists(key)) {
+        const texture=this.textures.createCanvas(key,24,24)!;
+        gardenToolIcon(texture.context,tool); texture.refresh();
+      }
+      const icon=this.add.image(x-w*.32,y,key);
+      icon.setScale(Math.max(1,Math.floor(Math.min(h*.7,w*.28)/24)));
+      this.layout.add(icon);
+    }
     if (choice.swatch!==undefined) {
       const swatch=this.add.rectangle(x-w/2+20,y,15,15,choice.swatch).setStrokeStyle(1,0xffedc0,.85);
       this.layout.add(swatch);
     }
-    this.label(labelX,y,choice.label,size,{fontStyle:'bold',align:'center',wordWrap:{width:w-(choice.swatch===undefined?22:52),useAdvancedWrap:true}});
+    this.label(labelX,y,choice.label,size,{fontStyle:'bold',align:'center',wordWrap:{width:tool?w*.65:w-(choice.swatch===undefined?22:52),useAdvancedWrap:true}});
     if (choice.action) {
       face.setInteractive({useHandCursor:true});
       face.on('pointerover',()=>face.setStrokeStyle(3,0xffd481));
@@ -351,9 +365,10 @@ export class GardenHudScene extends Phaser.Scene {
       {fontStyle:'bold',align:'center',wordWrap:{width:g.summary.w-24}});
     if(panel.illustration && this.textures.exists(panel.illustration)) {
       const image=this.add.image(g.artwork.x+g.artwork.w/2,g.artwork.y+g.artwork.h/2,panel.illustration);
-      const scale=Math.min((g.artwork.w-28)/image.width,(g.artwork.h-20)/image.height);
+      const scale=gardenIntegerFitScale(image.width,image.height,g.artwork.w-28,g.artwork.h-20);
       image.setScale(scale); this.layout.add(image);
-      if(panel.effect && animateEffect)this.popIllustration(image,scale);
+      if(panel.effect === 'water' && animateEffect) this.sprinkleIllustration(image,panel.illustration,g.artwork);
+      else if(panel.effect && animateEffect)this.popIllustration(image);
     }
     if(panel.body) this.label(g.summary.x+g.summary.w/2,g.summary.y+g.summary.h*.8,panel.body,Math.min(22,height*.022),
       {align:'center',wordWrap:{width:g.summary.w-20},lineSpacing:2});
@@ -393,7 +408,7 @@ export class GardenHudScene extends Phaser.Scene {
       hex.fillStyle(0x345d45,1);hex.fillPoints(points,true);hex.lineStyle(4,0xe9b965,.95);hex.strokePoints(points,true);
       this.layout.add(hex);
       const image=this.add.image(cx,cy,item.texture,item.frame);
-      const scale=Math.min(radius*2.25/image.width,radius*2.25/image.height);
+      const scale=gardenIntegerFitScale(image.width,image.height,radius*2.25,radius*2.25);
       image.setScale(scale); this.layout.add(image);
       this.label(image.x,g.artwork.y+g.artwork.h*.9,['Flower','Bush','Tree'][index],Math.min(28,height*.027),{color:'#f7cf84',fontStyle:'bold'});
     });
@@ -492,10 +507,28 @@ export class GardenHudScene extends Phaser.Scene {
     const w=point.width ?? point.size*1.65;
     this.visibleChoices.push(this.control(point.x,point.y,w,point.size*.78,choice,Math.min(30,height*.028),choice===this.selectedChoice()));
   }
-  private popIllustration(illustration:Phaser.GameObjects.Image,scale:number) {
+  private sprinkleIllustration(image:Phaser.GameObjects.Image,updated:string,area:{x:number;y:number;w:number;h:number}) {
+    const previous=this.wateringPrevious;
+    this.wateringPrevious=undefined;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    this.tweens.add({targets:illustration,scaleX:{from:scale*.82,to:scale},scaleY:{from:scale*.82,to:scale},
-      alpha:{from:.65,to:1},duration:360,ease:'Back.Out'});
+    if (previous && this.textures.exists(previous)) image.setTexture(previous);
+    const cfg=GARDEN.wateringSprinkle;
+    for (let i=0;i<cfg.dropCount;i++) {
+      const x=area.x+area.w*(.18+((i*37)%65)/100);
+      const y=area.y+area.h*(.06+((i*23)%50)/100);
+      const drop=this.add.rectangle(Math.round(x),Math.round(y),cfg.dropSize,cfg.dropSize*2,
+        i%2 ? 0xb3d9d2 : 0xd4eddb);
+      this.layout.add(drop);
+      this.tweens.add({targets:drop,y:y+area.h*cfg.fallFraction,alpha:{from:1,to:0},
+        duration:cfg.durationMs,delay:(i%4)*cfg.durationMs*.05});
+    }
+    this.tweens.add({targets:image,alpha:1,duration:cfg.durationMs*cfg.swapFraction,
+      onComplete:()=>{ if (image.active) image.setTexture(updated); }});
+  }
+
+  private popIllustration(illustration:Phaser.GameObjects.Image) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.tweens.add({targets:illustration,alpha:{from:.65,to:1},duration:360,ease:'Quad.Out'});
   }
 
   private drawLandscapePanel(panel:GardenPanel,width:number,height:number,quiz:boolean) {

@@ -334,3 +334,23 @@ export function gardenCover(canvas: HTMLCanvasElement) {
   ];
   for(const [x,y,paint] of art){ctx.save();ctx.translate(x,y);paint();ctx.restore();}
 }
+
+/** Small, crisp tools for the plant action buttons, drawn on a 24-pixel canvas. */
+export function gardenToolIcon(ctx: Paint, tool: 'cultivate' | 'water' | 'harvest' | 'replant') {
+  const b=(color:string,x:number,y:number,w:number,h:number)=>box(ctx,color,x,y,w,h);
+  if (tool==='water') {
+    b('#345c69',3,9,13,10); b('#78b2bd',4,10,11,7); b('#b7d9cd',5,10,9,2);
+    b('#345c69',6,5,8,2); b('#345c69',5,6,2,4); b('#345c69',13,6,2,4);
+    b('#345c69',16,10,4,3); b('#78b2bd',19,8,3,3); b('#d4eddb',20,13,2,3);
+  } else if (tool==='harvest') {
+    b('#805b39',4,4,16,17); b('#e5c486',5,5,14,15); b('#f7dfaa',6,6,12,3);
+    b('#6b8d55',11,11,2,6); b('#8aac65',8,11,3,3); b('#8aac65',13,10,3,3);
+    b('#a57948',6,19,12,1);
+  } else if (tool==='replant') {
+    b('#72543b',4,17,16,3); b('#a57948',6,15,12,2); b('#456c46',11,8,2,8);
+    b('#79a961',7,7,4,3); b('#a6c878',5,6,4,2); b('#79a961',13,5,4,4); b('#a6c878',16,4,3,2);
+  } else {
+    b('#805b39',14,3,3,11); b('#bd9160',15,3,2,10); b('#4a5e59',11,12,7,3);
+    b('#889b91',10,15,9,4); b('#b9c9b7',11,15,5,2); b('#4a5e59',12,19,5,2);
+  }
+}

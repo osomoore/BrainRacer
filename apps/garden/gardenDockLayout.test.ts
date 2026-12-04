@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
+import { gardenDockLayout, gardenDockWidth, gardenIntegerFitScale, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
+
+describe('garden integer art scaling', () => {
+  it('uses the largest whole-number scale that fits both slot dimensions', () => {
+    expect(gardenIntegerFitScale(64, 64, 250, 220)).toBe(3);
+    expect(gardenIntegerFitScale(64, 32, 300, 100)).toBe(3);
+    expect(gardenIntegerFitScale(64, 64, 128, 128)).toBe(2);
+  });
+
+  it('keeps source art at scale one when the slot is smaller than the art', () => {
+    expect(gardenIntegerFitScale(64, 64, 32, 48)).toBe(1);
+  });
+});
 
 describe('garden world controls layout', () => {
   it('places the menu and clock together at upper-left with height-based sizing', () => {

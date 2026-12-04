@@ -23,6 +23,15 @@ export interface GardenWorldControlsLayout {
   devDecrease: DockPoint;
 }
 
+/** Largest whole-number scale that fits source art inside a screen-space slot. */
+export function gardenIntegerFitScale(sourceWidth: number, sourceHeight: number, slotWidth: number, slotHeight: number): number {
+  const sourceW = Number.isFinite(sourceWidth) ? Math.max(1, sourceWidth) : 1;
+  const sourceH = Number.isFinite(sourceHeight) ? Math.max(1, sourceHeight) : 1;
+  const widthScale = Number.isFinite(slotWidth) ? Math.max(0, slotWidth) / sourceW : 0;
+  const heightScale = Number.isFinite(slotHeight) ? Math.max(0, slotHeight) / sourceH : 0;
+  return Math.max(1, Math.floor(Math.min(widthScale, heightScale)));
+}
+
 /** Screen-space positions for world chrome. Centers and dimensions scale with screen height. */
 export function gardenWorldControlsLayout(
   screenWidth: number,
