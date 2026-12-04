@@ -31,8 +31,10 @@ export function plantArtKey(stage: PlantArtStage, tier: PlantAssetTier, axis: Pl
   return `garden/plant/${stage}/${tier}/${axis}/${species}/v${variant}`;
 }
 export function gardenAtlasKey(theme: Theme): string { return `garden/atlas/${theme}`; }
+/** Relative, not root-absolute: GitHub Pages serves the game from /BrainRacer/, so a
+ * leading slash resolves off the site root and 404s. Audio loads the same way. */
 export function gardenAtlasUrl(theme: Theme, extension: 'png' | 'json'): string {
-  return `/garden/atlases/${theme}.${extension}`;
+  return `garden/atlases/${theme}.${extension}`;
 }
 /** A missing variant uses v1; absent stage art returns undefined for procedural drawing. */
 export function resolvePlantArtKey(

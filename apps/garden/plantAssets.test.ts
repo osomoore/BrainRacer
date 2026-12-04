@@ -27,6 +27,17 @@ describe('garden plant art addressing', () => {
 
   it('addresses theme atlas sheets', () => {
     expect(gardenAtlasKey('meadow')).toBe('garden/atlas/meadow');
-    expect(gardenAtlasUrl('meadow','png')).toBe('/garden/atlases/meadow.png');
+    expect(gardenAtlasUrl('meadow','png')).toBe('garden/atlases/meadow.png');
+    expect(gardenAtlasUrl('meadow','json')).toBe('garden/atlases/meadow.json');
+  });
+
+  // GitHub Pages serves the game from a subpath (/BrainRacer/), so a root-absolute
+  // asset URL resolves off the site root and 404s, silently falling back to procedural art.
+  it('keeps atlas urls relative so they resolve under a base path', () => {
+    for (const extension of ['png','json'] as const) {
+      expect(gardenAtlasUrl('meadow',extension).startsWith('/')).toBe(false);
+      expect(new URL(gardenAtlasUrl('meadow',extension),'https://example.com/BrainRacer/garden.html').pathname)
+        .toBe(`/BrainRacer/garden/atlases/meadow.${extension}`);
+    }
   });
 });
