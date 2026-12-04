@@ -4,6 +4,35 @@ Point a new orchestrator conversation at this file. It is the whole brief for re
 so it meshes with the rendered plant art. Job specs are at the bottom; keep agent prompts short and
 reference the job id.
 
+## Outcome (2026-12-03) — G1-G4 complete
+
+All four jobs are done on `pkg/garden-ground`. Evidence is in
+`tools/garden/sprite-lab/ground-verify/` (`pairs.png`, `island.png`).
+
+**Passed:** repetition is gone — four variants per theme/state read as continuous terrain at island
+zoom, no tiling or banding. Ground drawing generates no colour in canvas. Bake count is bounded at
+7x2x4 plus wilting. Variant choice is seeded. typecheck and 2,044 unit tests pass.
+
+**Two known gaps, both accepted deliberately by the user rather than missed:**
+
+1. **`rocky` fails the 38 px state test.** Wild and cleared are both sage-grey and a child cannot tell
+   at a glance which rocky tiles still need tending (measured pair separation 34.9; round 3's brighter
+   green wild would have scored ~42 and passed, and those renders exist under
+   `renders/rocky/wild/r3/`). **Shipped as-is**: wild tiles carry no plant and cleared ones do, so
+   plant presence is a second cue the ground is not carrying alone. Revisit by repointing rocky's
+   wild picks at r3 if it proves confusing in play. `yard` is equally weak but cosmetic — the home
+   base is never tended.
+2. **Wilt marks do not read at 38 px** on any theme, and at 103 px the fixed offsets in `wiltCracks`
+   happen to form a smiley-like cluster. **Deferred** — to be fixed later, ideally together with the
+   plant-sprite wash in `objectTexture()` so wilting is designed once rather than twice.
+
+**Still unscheduled:** the six non-rocky themes' textures are flat — correct per-theme soil hues but
+almost no stone or mineral, because the gravel language in the captions lost to each theme's own
+vegetation and soil words. Five of the reviewer's 56 picks measure zero features. Fixing it means a
+caption re-render with the mineral clause made non-negotiable per theme and a **two-sided** gate
+(`4 <= largest feature <= 30`); the current gate had no lower bound, so flat textures scored as
+perfect.
+
 ## Status (2026-12-03)
 
 Work runs in worktree `.worktrees/garden-ground` on branch `pkg/garden-ground`, based on
