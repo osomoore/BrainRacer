@@ -57,7 +57,9 @@ export function hslToHex({ h, s, l }: HslColor): string {
  */
 export function applyVibrancy(hex: string, vibrancy: number): string {
   const { h, s, l } = hexToHsl(hex);
-  const boost = clamp01(vibrancy - 1);
+  // Scale the lightness pull by saturation: chroma is s * (1 - |2l - 1|), so on a grey there is no
+  // chroma to gain and moving l would only darken it. Greys must survive the slider untouched.
+  const boost = clamp01(vibrancy - 1) * clamp01(s);
   return hslToHex({ h, s: clamp01(s * vibrancy), l: l + (0.5 - l) * boost });
 }
 

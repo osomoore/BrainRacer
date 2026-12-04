@@ -419,12 +419,12 @@ export class PhaserGardenMap {
   }
 
   private regionOutlineTexture(style:'10'|'20'|'30'|'plaza'|'land') {
-    const {color,width}=GARDEN.regionGhosting.outlines[style];
+    const {color,width,scale}=GARDEN.regionGhosting.outlines[style];
     const vibrancy=getDebugControlValue('outlineVibrancy');
     const adjusted=applyVibrancy(color,vibrancy);
     return bake(this.scene,`garden-region-outline-${style}-${vibrancy}`,56,40,28,20,ctx=>{
       ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=adjusted;
-      HEX.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      HEX.forEach(([x,y],i)=>i?ctx.lineTo(x*scale,y*scale):ctx.moveTo(x*scale,y*scale));
       ctx.closePath();ctx.stroke();
     });
   }

@@ -5,17 +5,22 @@ export const GARDEN = {
   /** Visual treatment for the selected region in the map. */
   regionGhosting: {
     alpha: 0.4,
-    /** Multiplier for outline color saturation; 1 keeps the configured palette unchanged. */
-    outlineVibrancy: 1,
+    /** Vibrancy of the outline colors; below 1 washes them out, above 1 pushes toward pure hue. */
+    outlineVibrancy: 2,
     fadeMs: 360,
     overlayAlpha: 0.58,
     overlayDepthOffset: 50,
+    /**
+     * `scale` shrinks the drawn hex inside its tile. The feature (plaza) hex is deliberately small
+     * and grey so it reads as not-a-question among the coloured question outlines around it; grey
+     * has no saturation, so vibrancy leaves it alone however far the slider goes.
+     */
     outlines: {
-      10: {color:'#3dff7a',width:2},
-      20: {color:'#ffc400',width:3},
-      30: {color:'#ff3b5c',width:4},
-      plaza: {color:'#f4f0dc',width:3},
-      land: {color:'#fff1a8',width:1},
+      10: {color:'#3dff7a',width:2,scale:1},
+      20: {color:'#ffc400',width:3,scale:1},
+      30: {color:'#ff3b5c',width:4,scale:1},
+      plaza: {color:'#c4c4c4',width:2,scale:.58},
+      land: {color:'#fff1a8',width:1,scale:1},
     },
   },
   /** Number of distinct other questions required before a question can be retried. */
