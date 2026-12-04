@@ -7,7 +7,7 @@ import type { GardenPlayScene } from './GardenPlayScene';
 import type { GardenAction } from './rules';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { getDebugControlValue, fractionToControlValue, controlValueToFraction } from './debugControls';
-import { gardenDockLayout, gardenDockWidth } from './gardenDockLayout';
+import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout } from './gardenDockLayout';
 
 export interface GardenChoice {
   id: string;
@@ -55,6 +55,7 @@ export class GardenHudScene extends Phaser.Scene {
   private play!: GardenPlayScene;
   private layout!: Phaser.GameObjects.Container;
   private panel?: GardenPanel;
+  private quizPlant?: GardenPanel;
   private info?: GardenHudInfo;
   private focus = 0;
   private visibleChoices: Phaser.GameObjects.Rectangle[] = [];
@@ -121,6 +122,8 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   show(panel: GardenPanel, retainFocus = false) {
+    if (this.panel?.id === 'tend') this.quizPlant = this.panel;
+    if (panel.id === 'tend' || panel.id === 'zone') this.quizPlant = undefined;
     const previous = retainFocus ? this.selectedChoice()?.id : undefined;
     this.panel = panel;
     this.play.setDockOpen(panel.id==='tend' || panel.id==='zone' || this.play.zoneActive());
@@ -135,6 +138,7 @@ export class GardenHudScene extends Phaser.Scene {
   close() {
     if (!this.panel) return;
     this.panel = undefined;
+    this.quizPlant = undefined;
     this.play.setDockOpen(false);
     this.draw();
   }
@@ -149,7 +153,15 @@ export class GardenHudScene extends Phaser.Scene {
     if (!this.panel) return;
     const count = this.enabledChoices().length;
     if (!count) return;
-    const step = action==='up' ? -this.columns : action==='down' ? this.columns : action==='left' ? -1 : action==='right' ? 1 : 0;
+    if (this.panel.id==='quiz' && this.columns===2 && ['up','down','left','right'].includes(action)) {
+      const col=this.focus%2, row=Math.floor(this.focus/2);
+      const nextCol=action==='left'?Math.max(0,col-1):action==='right'?Math.min(1,col+1):col;
+      const nextRow=action==='up'?Math.max(0,row-1):action==='down'?Math.min(1,row+1):row;
+      this.focus=Math.min(count-1,nextRow*2+nextCol);
+      this.draw(false);
+      return;
+    }
+    let step = action==='up' ? -this.columns : action==='down' ? this.columns : action==='left' ? -1 : action==='right' ? 1 : 0;
     if (step) {
       this.focus = Phaser.Math.Clamp(this.focus + step, 0, count - 1);
       this.draw(false);
@@ -249,6 +261,12 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     const quiz=panel.id==='quiz' || panel.id==='answer';
+    if (quiz && this.quizPlant) {
+      this.drawMapHud(width,height,compact);
+      this.drawTendingPanel(this.quizPlant,width,height,false);
+      this.drawQuestionOverlay(panel,width,height);
+      return;
+    }
     const wide=width>height*1.32 && width>=570;
     if (wide && quiz) {
       this.drawLandscapePanel(panel,width,height,quiz);
@@ -379,6 +397,89 @@ export class GardenHudScene extends Phaser.Scene {
 
   private dockClose(panel:GardenPanel,point:{x:number;y:number;size:number}) {
     this.control(point.x,point.y,point.size,point.size,{id:'close',label:'X',action:()=>panel.onBack?panel.onBack():this.close()},Math.min(30,point.size*.36));
+  }
+
+  private drawQuestionOverlay(panel:GardenPanel,width:number,height:number) {
+    const inset=safeAreaInsets();
+    const dock=gardenDockWidth(width,true,inset.right);
+    const worldW=width-dock;
+    const pad=Math.max(18,Math.min(48,height*.035));
+    const questionParts=[
+      panel.caption ? {text:panel.caption,field:'caption'} : undefined,
+      {text:panel.title,field:'title'},
+      panel.quote ? {text:panel.quote,field:'quote'} : undefined,
+      panel.body ? {text:panel.body,field:'body'} : undefined,
+    ].filter((part):part is {text:string;field:string}=>!!part);
+    const questionSize=(field:string)=>field==='title'?Math.min(46,height*.048):Math.min(29,height*.03);
+    const questionStyle=(field:string)=>({
+      fontFamily:field==='title'?HEAD:BODY,
+      fontStyle:'bold' as const,
+      color:field==='caption'?'#f7cf84':INK,
+      align:'center' as const,
+      lineSpacing:3,
+    });
+    const qProbe=this.add.text(0,0,'',{fontFamily:BODY,fontSize:1,fontStyle:'bold',
+      wordWrap:{width:Math.max(1,worldW-pad*2),useAdvancedWrap:true},align:'center',lineSpacing:3}).setVisible(false);
+    const answerProbe=this.add.text(0,0,'',{fontFamily:BODY,fontSize:1,fontStyle:'bold',
+      wordWrap:{width:1,useAdvancedWrap:true},align:'center',lineSpacing:2}).setVisible(false);
+    let questionSizes=questionParts.map(part=>questionSize(part.field));
+    let answerSize=Math.min(38,height*.038);
+    let questionHeights:number[]=[];
+    let answerHeights:number[]=[];
+    let questionH=0;
+    let g=gardenQuestionLayout(width,height,dock,1,[1,1,1,1],inset.left,inset.top,0,inset.bottom);
+    const measure=()=>{
+      questionHeights=questionParts.map((part,index)=>{
+        const style=questionStyle(part.field);
+        qProbe.setStyle({...style,fontFamily:style.fontFamily,fontSize:questionSizes[index],
+          wordWrap:{width:g.question.w-pad,useAdvancedWrap:true}});
+        return qProbe.setText(part.text).height;
+      });
+      questionH=questionHeights.reduce((sum,value)=>sum+value,0)+Math.max(0,questionParts.length-1)*8;
+      answerHeights=panel.choices.map((choice,index)=>{
+        answerProbe.setStyle({fontFamily:BODY,fontSize:answerSize,fontStyle:'bold',align:'center',lineSpacing:2,
+          wordWrap:{width:Math.max(1,g.answers[index].w-22),useAdvancedWrap:true}});
+        return Math.max(height*.12,answerProbe.setText(choice.label).height+24);
+      });
+      g=gardenQuestionLayout(width,height,dock,questionH,answerHeights,inset.left,inset.top,0,inset.bottom);
+    };
+    measure();
+    while(questionH>g.question.h && questionSizes.some(size=>size>12)) {
+      questionSizes=questionSizes.map(size=>Math.max(12,size-1));
+      measure();
+    }
+    while(panel.choices.some((choice,index)=>{
+      answerProbe.setStyle({fontFamily:BODY,fontSize:answerSize,fontStyle:'bold',align:'center',lineSpacing:2,
+        wordWrap:{width:Math.max(1,g.answers[index].w-22),useAdvancedWrap:true}});
+      return answerProbe.setText(choice.label).height+24>g.answers[index].h;
+    }) && answerSize>14) {
+      answerSize--;
+      measure();
+    }
+    qProbe.destroy();answerProbe.destroy();
+    const shield=this.add.rectangle(g.world.x+g.world.w/2,g.world.y+g.world.h/2,g.world.w,g.world.h,0x000000,0)
+      .setInteractive();
+    this.layout.add(shield);
+    const dockShield=this.add.rectangle(width-dock/2,height/2,dock,height,0x000000,0).setInteractive();
+    this.layout.add(dockShield);
+    if(this.quizPlant) this.dockClose({...this.quizPlant,onBack:this.quizPlant.onBack},gardenDockLayout(width,height,inset.right,inset.top,inset.bottom).close);
+    const prompt=this.add.rectangle(g.question.x+g.question.w/2,g.question.y+g.question.h/2,g.question.w,g.question.h,DARK,.94)
+      .setStrokeStyle(3,GOLD,.95);
+    this.layout.add(prompt);
+    let y=g.question.y+Math.max(0,(g.question.h-questionH)/2);
+    questionParts.forEach((part,index)=>{
+      const style=questionStyle(part.field);
+      this.label(g.question.x+g.question.w/2,y+questionHeights[index]/2,part.text,questionSizes[index],{
+        fontFamily:style.fontFamily,fontStyle:style.fontStyle,color:style.color,align:style.align,
+        wordWrap:{width:g.question.w-pad,useAdvancedWrap:true},lineSpacing:style.lineSpacing});
+      y+=questionHeights[index]+8;
+    });
+    this.columns=2;
+    panel.choices.forEach((choice,index)=>{
+      const rect=g.answers[index];
+      this.visibleChoices.push(this.control(rect.x+rect.w/2,rect.y+rect.h/2,rect.w,rect.h,choice,
+        answerSize,choice===this.selectedChoice()));
+    });
   }
 
   private fixedAction(choice:GardenChoice,point:{x:number;y:number;size:number;width?:number},height:number) {

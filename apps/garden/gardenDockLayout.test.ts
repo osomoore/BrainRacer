@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gardenDockLayout, gardenDockWidth } from './gardenDockLayout';
+import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout } from './gardenDockLayout';
 
 describe('garden dock layout', () => {
   it('reserves no width while closed and clamps its open width to the screen', () => {
@@ -48,5 +48,44 @@ describe('garden dock layout', () => {
     const layout = gardenDockLayout(1920, 1080, 0, 40, 60);
     expect(layout.header.y).toBeGreaterThanOrEqual(40);
     expect(layout.actions.replant.y + layout.actions.replant.size / 2).toBeLessThanOrEqual(1020);
+  });
+});
+
+describe('garden question layout', () => {
+  it('reserves the dock and places a question above a 2 by 2 answer grid', () => {
+    const layout = gardenQuestionLayout(1920, 1080, 420, 120, [60, 80, 100, 90]);
+    expect(layout.world).toEqual({ x: 0, y: 0, w: 1500, h: 1080 });
+    expect(layout.question.y + layout.question.h).toBeLessThan(layout.answers[0].y);
+    expect(layout.answers[0].x).toBe(layout.answers[2].x);
+    expect(layout.answers[1].x).toBe(layout.answers[3].x);
+    expect(layout.answers[0].y).toBe(layout.answers[1].y);
+    expect(layout.answers[2].y).toBe(layout.answers[3].y);
+    for (const rect of [layout.question, ...layout.answers]) {
+      expect(rect.x).toBeGreaterThanOrEqual(layout.world.x);
+      expect(rect.x + rect.w).toBeLessThanOrEqual(layout.world.x + layout.world.w);
+      expect(rect.y).toBeGreaterThanOrEqual(layout.world.y);
+      expect(rect.y + rect.h).toBeLessThanOrEqual(layout.world.y + layout.world.h);
+    }
+  });
+
+  it('gives more height to the question or answer rows with more measured text', () => {
+    const shortQuestion = gardenQuestionLayout(1200, 800, 360, 40, [120, 120, 40, 40]);
+    const longQuestion = gardenQuestionLayout(1200, 800, 360, 240, [40, 40, 40, 40]);
+    expect(shortQuestion.question.h).toBeLessThan(shortQuestion.answers[0].h + shortQuestion.answers[2].h);
+    expect(shortQuestion.answers[0].h).toBeGreaterThan(shortQuestion.answers[2].h);
+    expect(longQuestion.question.h).toBeGreaterThan(longQuestion.answers[0].h + longQuestion.answers[2].h);
+  });
+
+  it('honors safe insets and stays nonnegative on a tiny viewport', () => {
+    const inset = gardenQuestionLayout(1000, 700, 300, 80, [40, 40, 40, 40], 20, 30, 10, 50);
+    expect(inset.world).toEqual({ x: 20, y: 30, w: 670, h: 620 });
+    const tiny = gardenQuestionLayout(100, 80, 120, 0, []);
+    expect(tiny.world.w).toBe(0);
+    expect(tiny.question.w).toBeGreaterThanOrEqual(0);
+    expect(tiny.question.h).toBeGreaterThanOrEqual(0);
+    for (const rect of tiny.answers) {
+      expect(rect.w).toBeGreaterThanOrEqual(0);
+      expect(rect.h).toBeGreaterThanOrEqual(0);
+    }
   });
 });

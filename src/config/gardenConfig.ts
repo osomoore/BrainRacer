@@ -63,6 +63,11 @@ export const GARDEN = {
     minControlSize: 64,
     maxControlSize: 104,
   },
+  /** World-space question and answer spacing; allocation uses Phaser-measured text heights. */
+  questionLayout: {
+    edgePadding: 24,
+    gap: 24,
+  },
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,
   sparkleScale: 1,

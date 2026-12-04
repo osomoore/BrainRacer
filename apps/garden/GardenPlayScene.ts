@@ -422,10 +422,9 @@ export class GardenPlayScene extends Phaser.Scene {
       const result=applyAnswer(this.state,question,correct,QUESTIONS,{action,native:this.native(tile),seed:seedChoice});
       this.save();
       if (!correct) {
-        this.show({id:'answer',title:'Try another plant first',caption:'THE CORRECT ANSWER',
-          body:`Come back after answering questions at ${GARDEN.cooldownOtherQuestions} other plants.`,
-          onBack:()=>this.tend(),
-          choices:[{id:'correct-answer',label:quiz.answer,tone:'good'},choice('continue','Back to the garden',()=>this.tend())]});
+        this.render();
+        this.tend();
+        this.notice(`Not quite. The answer was: ${quiz.answer}`);
         return;
       }
       this.render();
