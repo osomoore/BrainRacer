@@ -1,5 +1,6 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
+  mapPlantScale: {10:.5,20:1,30:2},
   walkPixelsPerSec: 116,
   walkTurnRadius: 7,
   /** Number of distinct other questions required before a question can be retried. */

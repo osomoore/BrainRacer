@@ -1,0 +1,1523 @@
+{
+  "engine": "RD Flow 64",
+  "customNodeRevision": "5ba5abd",
+  "assets": {
+    "bench": {
+      "selected": 3,
+      "variants": [
+        {
+          "file": "bench/v1.png",
+          "seed": 74215,
+          "batchSeed": 74215
+        },
+        {
+          "file": "bench/v2.png",
+          "seed": 74216,
+          "batchSeed": 74215
+        },
+        {
+          "file": "bench/v3.png",
+          "seed": 74217,
+          "batchSeed": 74215
+        },
+        {
+          "file": "bench/v4.png",
+          "seed": 74218,
+          "batchSeed": 74218
+        },
+        {
+          "file": "bench/v5.png",
+          "seed": 74219,
+          "batchSeed": 74218
+        },
+        {
+          "file": "bench/v6.png",
+          "seed": 74220,
+          "batchSeed": 74218
+        },
+        {
+          "file": "bench/v7.png",
+          "seed": 74221,
+          "batchSeed": 74218
+        },
+        {
+          "file": "bench/v8.png",
+          "seed": 74222,
+          "batchSeed": 74218
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A rustic golden oak garden bench with a slatted back and seat, deep olive cast iron legs and arm rests, compact and broad. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74215,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/bench"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A rustic golden oak garden bench with a slatted back and seat, deep olive cast iron legs and arm rests, compact and broad. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74218,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/bench"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 36,
+        "maxHeight": 26,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "birdbath": {
+      "selected": 8,
+      "variants": [
+        {
+          "file": "birdbath/v1.png",
+          "seed": 74286,
+          "batchSeed": 74286
+        },
+        {
+          "file": "birdbath/v2.png",
+          "seed": 74287,
+          "batchSeed": 74286
+        },
+        {
+          "file": "birdbath/v3.png",
+          "seed": 74288,
+          "batchSeed": 74286
+        },
+        {
+          "file": "birdbath/v4.png",
+          "seed": 74289,
+          "batchSeed": 74289
+        },
+        {
+          "file": "birdbath/v5.png",
+          "seed": 74290,
+          "batchSeed": 74289
+        },
+        {
+          "file": "birdbath/v6.png",
+          "seed": 74291,
+          "batchSeed": 74289
+        },
+        {
+          "file": "birdbath/v7.png",
+          "seed": 74292,
+          "batchSeed": 74289
+        },
+        {
+          "file": "birdbath/v8.png",
+          "seed": 74293,
+          "batchSeed": 74289
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A terracotta and cream pedestal birdbath, shallow blue-water dish and small caramel-brown sparrow perched on the rim, simple readable silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74286,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/birdbath"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A terracotta and cream pedestal birdbath, shallow blue-water dish and small caramel-brown sparrow perched on the rim, simple readable silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74289,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/birdbath"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 32,
+        "maxHeight": 32,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "fountain": {
+      "selected": 1,
+      "variants": [
+        {
+          "file": "fountain/v1.png",
+          "seed": 74144,
+          "batchSeed": 74144
+        },
+        {
+          "file": "fountain/v2.png",
+          "seed": 74145,
+          "batchSeed": 74144
+        },
+        {
+          "file": "fountain/v3.png",
+          "seed": 74146,
+          "batchSeed": 74144
+        },
+        {
+          "file": "fountain/v4.png",
+          "seed": 74147,
+          "batchSeed": 74147
+        },
+        {
+          "file": "fountain/v5.png",
+          "seed": 74148,
+          "batchSeed": 74147
+        },
+        {
+          "file": "fountain/v6.png",
+          "seed": 74149,
+          "batchSeed": 74147
+        },
+        {
+          "file": "fountain/v7.png",
+          "seed": 74150,
+          "batchSeed": 74147
+        },
+        {
+          "file": "fountain/v8.png",
+          "seed": 74151,
+          "batchSeed": 74147
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A circular pale limestone garden fountain, wide low stone basin filled with bright turquoise water and a little upright spray of white water, see the entire bowl and floor-level base. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74144,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/fountain"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A circular pale limestone garden fountain, wide low stone basin filled with bright turquoise water and a little upright spray of white water, see the entire bowl and floor-level base. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74147,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/fountain"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 38,
+        "maxHeight": 28,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "gazebo": {
+      "selected": 6,
+      "variants": [
+        {
+          "file": "gazebo/v1.png",
+          "seed": 74002,
+          "batchSeed": 74002
+        },
+        {
+          "file": "gazebo/v2.png",
+          "seed": 74003,
+          "batchSeed": 74002
+        },
+        {
+          "file": "gazebo/v3.png",
+          "seed": 74004,
+          "batchSeed": 74002
+        },
+        {
+          "file": "gazebo/v4.png",
+          "seed": 74005,
+          "batchSeed": 74005
+        },
+        {
+          "file": "gazebo/v5.png",
+          "seed": 74006,
+          "batchSeed": 74005
+        },
+        {
+          "file": "gazebo/v6.png",
+          "seed": 74007,
+          "batchSeed": 74005
+        },
+        {
+          "file": "gazebo/v7.png",
+          "seed": 74008,
+          "batchSeed": 74005
+        },
+        {
+          "file": "gazebo/v8.png",
+          "seed": 74009,
+          "batchSeed": 74005
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A small hexagonal cream-painted wooden garden gazebo, dark sage green peaked roof, open sides with four cream posts and clear railing, a tiny two-step entrance, simple strong silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74002,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/gazebo"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A small hexagonal cream-painted wooden garden gazebo, dark sage green peaked roof, open sides with four cream posts and clear railing, a tiny two-step entrance, simple strong silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74005,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/gazebo"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 44,
+        "maxHeight": 45,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "sculpture": {
+      "selected": 8,
+      "variants": [
+        {
+          "file": "sculpture/v1.png",
+          "seed": 74073,
+          "batchSeed": 74073
+        },
+        {
+          "file": "sculpture/v2.png",
+          "seed": 74074,
+          "batchSeed": 74073
+        },
+        {
+          "file": "sculpture/v3.png",
+          "seed": 74075,
+          "batchSeed": 74073
+        },
+        {
+          "file": "sculpture/v4.png",
+          "seed": 74076,
+          "batchSeed": 74076
+        },
+        {
+          "file": "sculpture/v5.png",
+          "seed": 74077,
+          "batchSeed": 74076
+        },
+        {
+          "file": "sculpture/v6.png",
+          "seed": 74078,
+          "batchSeed": 74076
+        },
+        {
+          "file": "sculpture/v7.png",
+          "seed": 74079,
+          "batchSeed": 74076
+        },
+        {
+          "file": "sculpture/v8.png",
+          "seed": 74080,
+          "batchSeed": 74076
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A pale warm limestone sculpture of a dove with uplifted wings, perched on a warm grey square cut-stone pedestal, compact readable silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74073,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/sculpture"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A pale warm limestone sculpture of a dove with uplifted wings, perched on a warm grey square cut-stone pedestal, compact readable silhouette. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74076,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/sculpture"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 40,
+        "maxHeight": 43,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "trellis": {
+      "selected": 5,
+      "variants": [
+        {
+          "file": "trellis/v1.png",
+          "seed": 74357,
+          "batchSeed": 74357
+        },
+        {
+          "file": "trellis/v2.png",
+          "seed": 74358,
+          "batchSeed": 74357
+        },
+        {
+          "file": "trellis/v3.png",
+          "seed": 74359,
+          "batchSeed": 74357
+        },
+        {
+          "file": "trellis/v4.png",
+          "seed": 74360,
+          "batchSeed": 74360
+        },
+        {
+          "file": "trellis/v5.png",
+          "seed": 74361,
+          "batchSeed": 74360
+        },
+        {
+          "file": "trellis/v6.png",
+          "seed": 74362,
+          "batchSeed": 74360
+        },
+        {
+          "file": "trellis/v7.png",
+          "seed": 74363,
+          "batchSeed": 74360
+        },
+        {
+          "file": "trellis/v8.png",
+          "seed": 74364,
+          "batchSeed": 74360
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A honey-brown wooden arched garden trellis with diamond-shaped lattice and pink climbing roses, two narrow feet on the same baseline. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74357,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/trellis"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A honey-brown wooden arched garden trellis with diamond-shaped lattice and pink climbing roses, two narrow feet on the same baseline. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74360,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/trellis"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 38,
+        "maxHeight": 42,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "seedling-flower": {
+      "selected": 8,
+      "variants": [
+        {
+          "file": "seedling-flower/v1.png",
+          "seed": 74428,
+          "batchSeed": 74428
+        },
+        {
+          "file": "seedling-flower/v2.png",
+          "seed": 74429,
+          "batchSeed": 74428
+        },
+        {
+          "file": "seedling-flower/v3.png",
+          "seed": 74430,
+          "batchSeed": 74428
+        },
+        {
+          "file": "seedling-flower/v4.png",
+          "seed": 74431,
+          "batchSeed": 74431
+        },
+        {
+          "file": "seedling-flower/v5.png",
+          "seed": 74432,
+          "batchSeed": 74431
+        },
+        {
+          "file": "seedling-flower/v6.png",
+          "seed": 74433,
+          "batchSeed": 74431
+        },
+        {
+          "file": "seedling-flower/v7.png",
+          "seed": 74434,
+          "batchSeed": 74431
+        },
+        {
+          "file": "seedling-flower/v8.png",
+          "seed": 74435,
+          "batchSeed": 74431
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One tiny flower seedling with two fresh spoon-shaped green cotyledons on a thin stem and one tiny round new leaf, no buds or flowers, clearly a newly planted sprout, long slender silhouette and a small wisp of earth at its foot. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74428,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-flower"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One tiny flower seedling with two fresh spoon-shaped green cotyledons on a thin stem and one tiny round new leaf, no buds or flowers, clearly a newly planted sprout, long slender silhouette and a small wisp of earth at its foot. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74431,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-flower"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 26,
+        "maxHeight": 20,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "seedling-bush": {
+      "selected": 4,
+      "variants": [
+        {
+          "file": "seedling-bush/v1.png",
+          "seed": 74499,
+          "batchSeed": 74499
+        },
+        {
+          "file": "seedling-bush/v2.png",
+          "seed": 74500,
+          "batchSeed": 74499
+        },
+        {
+          "file": "seedling-bush/v3.png",
+          "seed": 74501,
+          "batchSeed": 74499
+        },
+        {
+          "file": "seedling-bush/v4.png",
+          "seed": 74502,
+          "batchSeed": 74502
+        },
+        {
+          "file": "seedling-bush/v5.png",
+          "seed": 74503,
+          "batchSeed": 74502
+        },
+        {
+          "file": "seedling-bush/v6.png",
+          "seed": 74504,
+          "batchSeed": 74502
+        },
+        {
+          "file": "seedling-bush/v7.png",
+          "seed": 74505,
+          "batchSeed": 74502
+        },
+        {
+          "file": "seedling-bush/v8.png",
+          "seed": 74506,
+          "batchSeed": 74502
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One young garden shrub seedling with two low branching shoots and five fresh small oval leaves, squat spreading silhouette, very small dark soil footprint directly at its base, no blossoms. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74499,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-bush"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One young garden shrub seedling with two low branching shoots and five fresh small oval leaves, squat spreading silhouette, very small dark soil footprint directly at its base, no blossoms. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74502,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-bush"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 26,
+        "maxHeight": 19,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "seedling-tree": {
+      "selected": 6,
+      "variants": [
+        {
+          "file": "seedling-tree/v1.png",
+          "seed": 74570,
+          "batchSeed": 74570
+        },
+        {
+          "file": "seedling-tree/v2.png",
+          "seed": 74571,
+          "batchSeed": 74570
+        },
+        {
+          "file": "seedling-tree/v3.png",
+          "seed": 74572,
+          "batchSeed": 74570
+        },
+        {
+          "file": "seedling-tree/v4.png",
+          "seed": 74573,
+          "batchSeed": 74573
+        },
+        {
+          "file": "seedling-tree/v5.png",
+          "seed": 74574,
+          "batchSeed": 74573
+        },
+        {
+          "file": "seedling-tree/v6.png",
+          "seed": 74575,
+          "batchSeed": 74573
+        },
+        {
+          "file": "seedling-tree/v7.png",
+          "seed": 74576,
+          "batchSeed": 74573
+        },
+        {
+          "file": "seedling-tree/v8.png",
+          "seed": 74577,
+          "batchSeed": 74573
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One tiny deciduous tree seedling, a thin straight chestnut-brown woody stem with a little tuft of three spring green leaves high up, a clearly visible gap between canopy and base, no fruit, tiny patch of dark earth under it. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74570,
+              "batch_size": 3,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-tree"
+            }
+          }
+        },
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "One tiny deciduous tree seedling, a thin straight chestnut-brown woody stem with a little tuft of three spring green leaves high up, a clearly visible gap between canopy and base, no fruit, tiny patch of dark earth under it. A single complete centered object for a cozy 16-bit overhead farming game, seen from the front and slightly above, ortho 3/4. Late afternoon warm light from the upper left, dark brown or deep green contours and crisp clustered pixel shading. Leave clear space around the entire silhouette. Transparent background, no border, text, surrounding landscape, pot, tile or detached shadow.",
+              "seed": 74573,
+              "batch_size": 5,
+              "background": "transparent",
+              "steps": 16,
+              "guidance": 4.0,
+              "scale": 1,
+              "palette": ""
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                3
+              ],
+              "filename_prefix": "jbq-island/seedling-tree"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "64 ? 64 RGBA",
+        "alphaThreshold": 128,
+        "maxWidth": 20,
+        "maxHeight": 17,
+        "bottomRowExclusive": 58,
+        "resize": "nearest"
+      }
+    },
+    "water-sea": {
+      "selected": 7,
+      "variants": [
+        {
+          "file": "water-sea/v1.png",
+          "seed": 78211,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v2.png",
+          "seed": 78212,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v3.png",
+          "seed": 78213,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v4.png",
+          "seed": 78214,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v5.png",
+          "seed": 78215,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v6.png",
+          "seed": 78216,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v7.png",
+          "seed": 78217,
+          "batchSeed": 78211
+        },
+        {
+          "file": "water-sea/v8.png",
+          "seed": 78218,
+          "batchSeed": 78211
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A square seamless repeating pattern for a 16-bit overhead role playing game terrain tile. Seen from directly above, perpendicular to the surface. The repeating pattern consists of scattered, irregular pairs of bright-blue horizontal dashes from reflected light on a medium marine-blue base, with smaller broken dark blue marks under some ripples. Each detail is two to seven pixels wide. Crisp separated glints with a generous gap between each. About a dozen tiny clusters across the frame. Small pixel details are spread evenly across the whole square from edge to edge instead of forming a central motif. The edges continue naturally into the next identical tile. The drawing is an orthographic material study at 64 by 64 pixels, with carefully separated hard-edge clusters and relatively flat color. Each corner is the same material as the center.",
+              "seed": 78211,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#306994 #3879a5 #4488b0 #4f94ba #68a6c6 #82bdd0"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-island/refined/water-sea"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGB",
+        "trimBorder": 3,
+        "mirrorQuadrants": true
+      }
+    },
+    "water-lake": {
+      "selected": 3,
+      "variants": [
+        {
+          "file": "water-lake/v1.png",
+          "seed": 78282,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v2.png",
+          "seed": 78283,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v3.png",
+          "seed": 78284,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v4.png",
+          "seed": 78285,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v5.png",
+          "seed": 78286,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v6.png",
+          "seed": 78287,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v7.png",
+          "seed": 78288,
+          "batchSeed": 78282
+        },
+        {
+          "file": "water-lake/v8.png",
+          "seed": 78289,
+          "batchSeed": 78282
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A square seamless repeating pattern for a 16-bit overhead role playing game terrain tile. Seen from directly above, perpendicular to the surface. The repeating pattern consists of several scattered rows of thin pale-aqua open arc shapes and muted turquoise short streaks on a uniform teal-blue field. The six-pixel-wide strokes stand out as small surface ripples; beneath each is a dark blue dash. The lake sparkles where a little breeze stirs the calm freshwater. Small pixel details are spread evenly across the whole square from edge to edge instead of forming a central motif. The edges continue naturally into the next identical tile. The drawing is an orthographic material study at 64 by 64 pixels, with carefully separated hard-edge clusters and relatively flat color. Each corner is the same material as the center.",
+              "seed": 78282,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#246570 #2b7582 #378691 #4198a1 #57aab0 #7ac8c6 #b2e4d4"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-island/refined/water-lake"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGB",
+        "trimBorder": 3,
+        "mirrorQuadrants": true
+      }
+    },
+    "water-river": {
+      "selected": 8,
+      "variants": [
+        {
+          "file": "water-river/v1.png",
+          "seed": 78353,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v2.png",
+          "seed": 78354,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v3.png",
+          "seed": 78355,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v4.png",
+          "seed": 78356,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v5.png",
+          "seed": 78357,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v6.png",
+          "seed": 78358,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v7.png",
+          "seed": 78359,
+          "batchSeed": 78353
+        },
+        {
+          "file": "water-river/v8.png",
+          "seed": 78360,
+          "batchSeed": 78353
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A square seamless repeating pattern for a 16-bit overhead role playing game terrain tile. Seen from directly above, perpendicular to the surface. The repeating pattern consists of distinct pale turquoise and white foam streaks on a flat medium blue-green surface. Small staggered two-tone currents and cyan caustic shapes that suggest fast moving clear water. The bright flecks are five to ten pixels wide. Generous space between each glint so that several complete streaks fit on the small square. Water fills the entire frame. Small pixel details are spread evenly across the whole square from edge to edge instead of forming a central motif. The edges continue naturally into the next identical tile. The drawing is an orthographic material study at 64 by 64 pixels, with carefully separated hard-edge clusters and relatively flat color. Each corner is the same material as the center.",
+              "seed": 78353,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#286f84 #34899a #3f9da9 #50b2ba #75c8c8 #a6e1d7 #d3eee2"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-island/refined/water-river"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGB",
+        "trimBorder": 3,
+        "mirrorQuadrants": true
+      }
+    },
+    "water-shore": {
+      "selected": 4,
+      "variants": [
+        {
+          "file": "water-shore/v1.png",
+          "seed": 78424,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v2.png",
+          "seed": 78425,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v3.png",
+          "seed": 78426,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v4.png",
+          "seed": 78427,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v5.png",
+          "seed": 78428,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v6.png",
+          "seed": 78429,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v7.png",
+          "seed": 78430,
+          "batchSeed": 78424
+        },
+        {
+          "file": "water-shore/v8.png",
+          "seed": 78431,
+          "batchSeed": 78424
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A square seamless repeating pattern for a 16-bit overhead role playing game terrain tile. Seen from directly above, perpendicular to the surface. The repeating pattern consists of tiny scattered tan pebbles and pale cream grains dot a pale golden beach. Individual ochre grains and fragments are one or two pixels wide. Occasional loose clusters of contrasting warm ochre, light brown and ivory speckles. Sandy yellow fills the entire frame, with speckles in all four quarters and some clean spaces in between. Small pixel details are spread evenly across the whole square from edge to edge instead of forming a central motif. The edges continue naturally into the next identical tile. The drawing is an orthographic material study at 64 by 64 pixels, with carefully separated hard-edge clusters and relatively flat color. Each corner is the same material as the center.",
+              "seed": 78424,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#ac8c58 #c1a16c #cfb17b #ddc28c #ead099 #f2dca8 #f9e9bb"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-island/refined/water-shore"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGB",
+        "trimBorder": 3,
+        "mirrorQuadrants": true
+      }
+    }
+  }
+}

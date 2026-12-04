@@ -196,7 +196,7 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
     edges.push({a,b,water:waterKeys.has(a)||waterKeys.has(b),bridge:false,stream:false});
   }
   const origin={q:homeCenter.q,r:homeCenter.r};
-  markGardenStreams(tiles,edges);
+  // Planner layouts already place their waterways as connected inlet and lake cells.
   return {tiles,edges,waterCells,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
 }
 

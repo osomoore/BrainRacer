@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import type Phaser from 'phaser';
+import bundledLayout from '../../apps/garden/default-layout-cclcmqrw-2.json' with { type: 'json' };
 import rawQuestions from '../../src/data/jbq.json' with { type: 'json' };
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { localDateString } from '../../src/challenge/jbqScope';
 import { createGarden } from '../../apps/garden/rules';
 import type { GardenQuestion } from '../../apps/garden/questions';
 import type { GardenPlayScene } from '../../apps/garden/GardenPlayScene';
-import { findGardenRoute, generateGardenWorld } from '../../apps/garden/world';
+import { findGardenRoute, gardenWorldFromLayout, generateGardenWorld, hexDistance, type PlannerLayout } from '../../apps/garden/world';
 import { FakeFamilyServer } from '../../shared/sync/fake';
 import { installGamepadMock, setPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
@@ -17,6 +18,7 @@ declare global {
 
 const testDate='2026-12-02';
 const gardenUrl=`/garden.html?jbqDate=${testDate}`;
+const gardenSaveKey='jbq.garden.players.v2';
 
 function sceneActive(page:Page,key:string) {
   return page.waitForFunction(key=>window.__gardenGame?.scene.isActive(key)===true,key);
@@ -134,6 +136,46 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   expect(await snapshot(page)).toMatchObject({profile:'Sam',day:1,planted:0});
 });
 
+test('places the cottage and plaza art on the island and scales seedlings on the map',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const questions=rawQuestions as GardenQuestion[];
+  const state=createGarden(31,localDateString(new Date()),[10,20,30],questions);
+  state.edition='phaser';
+  state.worldLayout='regional';
+  const home=bundledLayout.cells.find(cell=>cell.homeCenter)!;
+  state.position=`${home.q},${home.r}`;
+  const seedlings=[10,20,30].map(points=>{
+    const cell=bundledLayout.cells.find(cell=>cell.type==='question' && cell.points===points)!;
+    state.plants[cell.questionId!].state='seedling';
+    return `${cell.q},${cell.r}`;
+  });
+  const plazas=bundledLayout.cells.filter(cell=>cell.type==='plaza').map(cell=>`${cell.q},${cell.r}`);
+  await page.addInitScript(({key,state})=>{
+    localStorage.setItem(key,JSON.stringify({p1:{updatedAt:1,state}}));
+  },{key:gardenSaveKey,state});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  const art=await page.evaluate(({home,plazas,seedlings})=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenPlay');
+    const sprite=(id:string)=>scene.children.getByName(`object:${id}`) as Phaser.GameObjects.Image;
+    return {
+      home:sprite(home)?.texture.key,
+      plazaArt:plazas.map(id=>sprite(id)?.texture.key),
+      seedlingArt:seedlings.map(id=>[sprite(id)?.texture.key,sprite(id)?.scaleX,sprite(id)?.scaleY]),
+    };
+  },{home:state.position,plazas,seedlings});
+  expect(art.home).toBe('garden-cottage');
+  expect(art.plazaArt.every(key=>key?.startsWith('garden/map/'))).toBe(true);
+  expect(new Set(art.plazaArt).size).toBe(6);
+  expect(art.seedlingArt).toEqual([
+    ['garden/map/seedling-flower',.5,.5],
+    ['garden/map/seedling-bush',1,1],
+    ['garden/map/seedling-tree',2,2],
+  ]);
+});
+
 test('wrong answers reveal the correct answer and return to a locked tending panel',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -195,24 +237,24 @@ test('plays a garden with a controller through the native menus',async({page})=>
   expect((await snapshot(page)).hud?.panel).toBeUndefined();
 });
 
-test('walks to a remote wild hex before opening its tending choices',async({page})=>{
+test('walks around the island waterways to a remote wild hex before opening its tending choices',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   const questions=rawQuestions as GardenQuestion[];
   const old=createGarden(31,localDateString(new Date()),[10,20,30],questions);
   old.edition='phaser';
   old.worldLayout='regional';
-  const world=generateGardenWorld({seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
+  const world=gardenWorldFromLayout(bundledLayout as PlannerLayout,{seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
   old.position=`${world.origin.q},${world.origin.r}`;
   let destination: {tile:typeof world.tiles[number];route:NonNullable<ReturnType<typeof findGardenRoute>>} | undefined;
   for(const tile of world.tiles) {
     if(!tile.question)continue;
     const route=findGardenRoute(world,world.origin,tile,cell=>cell.kind!=='decoration');
-    if(route && route.length>=4 && route.some(step=>step.bridge)) {destination={tile,route};break;}
+    if(route && route.length<=12 && route.length-1>hexDistance(world.origin,tile)) {destination={tile,route};break;}
   }
   if(!destination)throw new Error('Seeded garden has no reachable remote question hex');
-  await page.addInitScript(state=>{
-    localStorage.setItem('jbq.garden.players.v1',JSON.stringify({p1:{updatedAt:1,state}}));
-  },old);
+  await page.addInitScript(({key,state})=>{
+    localStorage.setItem(key,JSON.stringify({p1:{updatedAt:1,state}}));
+  },{key:gardenSaveKey,state:old});
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');

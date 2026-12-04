@@ -14,6 +14,7 @@ import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
 import { stepGardenMaturity } from './devMaturity';
 import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
+import { GARDEN_MAP_ART, gardenMapArtKey, gardenMapArtUrl } from './mapAssets';
 import { paletteForRegion, themeForRegion } from './palette';
 import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
@@ -75,6 +76,10 @@ export class GardenPlayScene extends Phaser.Scene {
 
   preload() {
     for (const [id,file] of Object.entries(SOUNDS)) this.load.audio(`garden-${id}`,`audio/workshop/${file}.ogg`);
+    for (const name of GARDEN_MAP_ART) {
+      const key=gardenMapArtKey(name);
+      if (!this.textures.exists(key)) this.load.image(key,gardenMapArtUrl(name));
+    }
     const themes=new Set(this.world.tiles.filter(tile=>tile.region).map(tile=>themeForRegion(tile.region)));
     if (!themes.size) themes.add('meadow');
     for (const theme of themes) {
@@ -106,8 +111,7 @@ export class GardenPlayScene extends Phaser.Scene {
     this.map=new PhaserGardenMap(this,this.world,{
       seed,start:this.state.position,
       plant:tile=>this.appearance(tile),
-      decoration:tile=>this.state.decorations[key(tile)],
-      isPlaza:tile=>this.plaza(tile),
+      decoration:tile=>this.plazaDecoration(tile),
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
       onSelect:id=>this.selectTile(id),
       onEdge:()=>{},
@@ -244,6 +248,9 @@ export class GardenPlayScene extends Phaser.Scene {
   }
   private plaza(tile:GardenTile) {
     return tile.kind==='decoration' && !!tile.region && this.state.unlocked.includes(tile.region);
+  }
+  private plazaDecoration(tile:GardenTile) {
+    return this.state.decorations[key(tile)] ?? TOPICS.get(tile.region ?? '');
   }
   private canWalk(tile:GardenTile) {
     return tile.kind!=='decoration' || this.plaza(tile);
@@ -507,13 +514,13 @@ export class GardenPlayScene extends Phaser.Scene {
   private decorate(tile:GardenTile) {
     const unlocked=new Set(this.state.unlocked.map(region=>TOPICS.get(region) ?? LEGACY_REWARDS.get(region)));
     const set=(value?:string)=>{
-      if (value) this.state.decorations[key(tile)]=value;
-      else delete this.state.decorations[key(tile)];
+      // Keep an explicit empty choice so a removed landmark stays gone after reload.
+      this.state.decorations[key(tile)]=value ?? '';
       this.save();this.close();this.render();this.sfx('plant');
     };
     this.show({id:'decorate',title:'Decorate this space',choices:[
       ...DECORATIONS.filter(item=>unlocked.has(item)).map(item=>choice(item,item,()=>set(item))),
-      ...(this.state.decorations[key(tile)]?[choice('remove','Remove decoration',()=>set())]:[]),
+      ...(this.plazaDecoration(tile)?[choice('remove','Remove decoration',()=>set())]:[]),
     ]});
   }
   private updateStudy() {
