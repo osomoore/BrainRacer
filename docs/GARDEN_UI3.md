@@ -85,7 +85,15 @@ Today a question is drawn inside the dock. Move it into the world area.
 
 ---
 
-## GU4 — Tool icons and the watering effect
+## GU4 — Tool icons, pixel-exact scaling, and the watering effect
+
+**Pixel-exact scaling.** There is no 256 px panel-tier art in the repo; the panel art is the 64 px
+atlas art scaled up, which the user has confirmed is the intended source. `pixelArt: true` is already
+set on the game, so the filtering is nearest-neighbour — but GU1 scales the panel and hero images by a
+fractional factor, which makes some source pixels land 3 screen pixels wide and others 4. Scale plant
+and hero artwork by an **integer** factor (the largest integer that fits the slot, minimum 1), so
+upscaled pixel art stays even. That is layout arithmetic: put it in `gardenDockLayout.ts` with a test.
+
 
 - Draw pixel-art tool icons for the plant-panel actions (Cultivate, Water, Collect Seeds, Replant)
   and use them on those buttons. Procedural pixel art in `apps/garden/art.ts` is the existing
