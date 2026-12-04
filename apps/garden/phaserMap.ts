@@ -78,6 +78,7 @@ export class PhaserGardenMap {
   private readonly objects = new Map<string,Phaser.GameObjects.Image>();
   private readonly seedReadyMarks = new Map<string,Phaser.GameObjects.Image>();
   private readonly sparkles = new Map<string,Phaser.GameObjects.Image[]>();
+  private readonly paths = new Map<string,Phaser.GameObjects.Rectangle[]>();
   private readonly sparkleTexture:string;
   private readonly landmarks = new Set<string>();
   private readonly cursor:Phaser.GameObjects.Image;
@@ -592,6 +593,24 @@ export class PhaserGardenMap {
     this.camera.centerOn(this.bounds.centerX,this.bounds.centerY);
   }
   editPaths(on:boolean) {this.landscaping=on;this.cursor.setTint(on?0xffc982:0xffffff);}
+
+  setPath(id:string,placed:boolean) {
+    const existing=this.paths.get(id);
+    if (existing) {
+      if (!placed) { existing.forEach(piece=>piece.destroy());this.paths.delete(id); }
+      return;
+    }
+    const side=this.sides.get(id);
+    if (!placed || !side || side.edge.water || side.edge.stream) return;
+    const {x1,y1,x2,y2}=side;
+    const x=(x1+x2)/2,y=(y1+y2)/2;
+    const length=Math.hypot(x2-x1,y2-y1)+3;
+    const rotation=Math.atan2(y2-y1,x2-x1);
+    const border=this.scene.add.rectangle(x,y,length,8,0x947d58).setRotation(rotation).setDepth(1001);
+    const dirt=this.scene.add.rectangle(x,y-1,length,5,0xdbbf8a).setRotation(rotation).setDepth(1002);
+    dirt.setName(`path:${id}`);
+    this.paths.set(id,[border,dirt]);
+  }
 
   act(id:string,action:string) {
     const tile=this.tiles.get(id),p=this.positions.get(id);
