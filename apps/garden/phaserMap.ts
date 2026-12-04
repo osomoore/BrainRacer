@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, fillGroundHex, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
-import { gardenAtlasKey, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
+import { PLANT_ILLUSTRATION_FRAME, gardenAtlasKey, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import { drawGroundAsset, groundArtKey, groundVariant, illustrationBakeKey } from './groundAssets';
 import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
@@ -286,13 +286,15 @@ export class PhaserGardenMap {
         variety:appearance.variety,color:appearance.color,seedReady:!!appearance.seedReady,detail,
         generatedKey,
       });
-      return bake(this.scene,cache,60,64,0,0,ctx=>{
+      // Leave room above the tile anchor for the full plant frame and its roots.
+      const x=36,y=60;
+      const id=bake(this.scene,cache,72,76,0,0,ctx=>{
         if (useAsset) {
           const frame=atlas.get(assetKey);
-          drawGroundAsset(ctx,frame.source.image as CanvasImageSource,6,25,frame.cutX,frame.cutY);
-          if (appearance.state==='wilting') { ctx.save();ctx.translate(30,41);wiltCracks(ctx,palette,detail);ctx.restore(); }
+          drawGroundAsset(ctx,frame.source.image as CanvasImageSource,x-24,y-16,frame.cutX,frame.cutY);
+          if (appearance.state==='wilting') { ctx.save();ctx.translate(x,y);wiltCracks(ctx,palette,detail);ctx.restore(); }
         } else {
-          ctx.save();ctx.translate(30,41);fillGroundHex(ctx,palette,stage!=='wild');
+          ctx.save();ctx.translate(x,y);fillGroundHex(ctx,palette,stage!=='wild');
           if (appearance.state==='wilting') wiltCracks(ctx,palette,detail);
           ctx.restore();
         }
@@ -302,11 +304,28 @@ export class PhaserGardenMap {
           // origin, on top of the freshly baked ground.
           const frame=generatedFrame;
           ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,64,64,
-            30-32,41-64*PLANT_ART_ANCHOR_Y,64,64);
+            x-32,y-64*PLANT_ART_ANCHOR_Y,64,64);
         } else {
-          ctx.save();ctx.translate(30,41);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore();
+          ctx.save();ctx.translate(x,y);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore();
         }
       });
+      const texture=this.scene.textures.get(id) as Phaser.Textures.CanvasTexture;
+      if (!texture.has(PLANT_ILLUSTRATION_FRAME)) {
+        const { width,height }=texture;
+        const pixels=texture.getContext().getImageData(0,0,width,height).data;
+        let left=width, right=-1, top=height, bottom=-1;
+        for (let y=0;y<height;y++) {
+          for (let x=0;x<width;x++) {
+            if (!pixels[(y*width+x)*4+3]) continue;
+            left=Math.min(left,x);
+            right=Math.max(right,x);
+            top=Math.min(top,y);
+            bottom=Math.max(bottom,y);
+          }
+        }
+        if (right>=left && bottom>=top) texture.add(PLANT_ILLUSTRATION_FRAME,0,left,top,right-left+1,bottom-top+1);
+      }
+      return id;
     }
     if (generatedKey && generatedFrame) {
       if (seedling && appearance.state!=='wilting') return seedling;

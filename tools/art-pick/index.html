@@ -34,6 +34,7 @@ main > * + *{margin-top:10px}
 .empty{padding:40px;color:var(--dim)}
 </style></head><body>
 <header>
+  <a id="pickerLink" href="/garden/">Garden icons</a>
   <span class="count" id="count">-</span>
   <button id="prev" title="Left arrow">&larr; Prev</button><button id="next" title="Right arrow">Next &rarr;</button>
   <label>Workshop <select id="fWs"></select></label>
@@ -56,11 +57,18 @@ main > * + *{margin-top:10px}
   <textarea id="comment" aria-describedby="commentHelp" placeholder="Optional feedback for this job"></textarea>
 </footer>
 <script>
+const garden = location.pathname.startsWith('/garden/');
+const base = garden ? '/garden' : '';
 const $ = (id) => document.getElementById(id);
 let index = { jobs: {} }, picks = {}, list = [], cur = 0, bgMode = 'checker';
 const status = (k) => { const p = picks[k]; if (!p || p.pick === 'pending') return 'none'; return p.pick === 'shape' ? 'shape' : p.pick === 'more' ? 'more' : 'seed'; };
+if (garden) {
+  $('pickerLink').href = '/';
+  $('pickerLink').textContent = 'Workshop';
+  document.title = 'JBQ Garden Art Picker';
+}
 const cache = Date.now();
-const imgUrl = (j, name) => '/cand/' + encodeURIComponent(j.file) + '/' + name + '?' + cache;
+const imgUrl = (j, name) => base + '/cand/' + encodeURIComponent(j.file) + '/' + name + '?' + cache;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function fillSelect(sel, values, label) {
@@ -128,7 +136,7 @@ async function render() {
   }
   if (!j) { main.innerHTML = '<div class="empty">No jobs match. Generate candidates with <code>npm run art:paint -- --candidates 4 --only "..."</code> or change the filters.</div>'; return; }
   const p = picks[j.key], st = status(j.key), z = Number($('zoom').value);
-  const stTxt = st === 'none' ? 'not voted' : st === 'shape' ? 'keep CODE SHAPE' : st === 'more' ? 'wants MORE candidates' : 'picked seed ' + p.pick;
+  const stTxt = st === 'none' ? 'not voted' : st === 'shape' ? 'keep CODE SHAPE' : st === 'more' ? 'wants MORE candidates' : (garden ? 'picked option ' : 'picked seed ') + p.pick;
   const bg = bgMode === 'checker' ? 'bg-checker' : 'bg-sky';
   const bb = bboxes[j.key];
   // show only the painted area (the texture has transparent padding); image offset inside a clipping box
@@ -138,7 +146,7 @@ async function render() {
     const preview = pattern
       ? '<details><summary>Pattern ' + esc(String(pattern.seed)) + '</summary><div class="pic ' + bg + '">' + frame(imgUrl(j, pattern.shape)) + '</div></details>'
       : '';
-    return '<div class="card cand ' + (p && p.pick === s ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>seed ' + s + '</h4><div class="pic ' + bg + '">' + frame(imgUrl(j, s + '.png')) + '</div>' + preview + '</div>';
+    return '<div class="card cand ' + (p && p.pick === s ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>' + (garden ? 'option ' : 'seed ') + s + '</h4><div class="pic ' + bg + '">' + frame(imgUrl(j, (garden ? 'v' : '') + s + '.png')) + '</div>' + preview + '</div>';
   }).join('');
   const shape = j.shape ? '<div class="card ' + (p && p.pick === 'shape' ? 'chosen' : '') + '"><h4><i>0</i>code shape</h4><div class="pic ' + bg + '">' + frame(imgUrl(j, j.shape)) + '</div></div>' : '';
   main.innerHTML = '<div class="title"><b>' + esc(j.part) + ' ' + esc(j.view || '') + '</b> &middot; ' + esc(j.workshop) + ' / ' + esc(j.aspect) + '<br>' + esc(j.key) + '</div>' +
@@ -150,7 +158,7 @@ async function render() {
   main.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => vote(b.dataset.a === 'clear' ? null : b.dataset.a); });
 }
 async function post(key, pick, comment) {
-  const r = await fetch('/api/pick', { method: 'POST', body: JSON.stringify({ key, pick, comment }) });
+  const r = await fetch(base + '/api/pick', { method: 'POST', body: JSON.stringify({ key, pick, comment }) });
   if (!r.ok) throw new Error('Could not save art feedback (' + r.status + ')');
   picks = await r.json();
 }
@@ -206,8 +214,8 @@ document.addEventListener('keydown', (e) => {
 ['fWs', 'fAsp', 'fPart', 'fView', 'fSt'].forEach((id) => { $(id).onchange = () => applyFilter(); });
 $('zoom').onchange = render; $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 (async () => {
-  index = await (await fetch('/api/index')).json();
-  picks = await (await fetch('/api/picks')).json();
+  index = await (await fetch(base + '/api/index')).json();
+  picks = await (await fetch(base + '/api/picks')).json();
   refreshFilters(); applyFilter();
 })();
 </script></body></html>

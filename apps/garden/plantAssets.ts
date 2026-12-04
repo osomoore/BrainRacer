@@ -2,6 +2,8 @@ import type { Theme } from './palette';
 
 export type PlantAssetTier = 'map' | 'panel';
 export type PlantArtStage = 'wild' | 'seedling' | 'young' | 'mature';
+export const PLANT_ILLUSTRATION_FRAME = 'specimen';
+
 export type PlantArtAxis = Theme | 'natural' | 'fall' | 'snow';
 
 /** Species currently selected by GardenWorld's native plant generator. */
@@ -12,6 +14,47 @@ export const GARDEN_PLANT_SPECIES = {
 } as const;
 export type GardenPlantCategory = keyof typeof GARDEN_PLANT_SPECIES;
 export type GardenPlantSpecies = (typeof GARDEN_PLANT_SPECIES)[GardenPlantCategory][number];
+
+// The display names match the original prompts in tools/garden/sprite-lab/render_catalog.py.
+export const GARDEN_PLANT_NAMES = {
+  'lilac': 'Lilac',
+  'forsythia': 'Forsythia',
+  'hydrangea': 'Hydrangea',
+  'rose': 'Rose',
+  'spirea': 'Spirea',
+  'butterfly-bush': 'Butterfly Bush',
+  'rhododendron': 'Rhododendron',
+  'smokebush': 'Smokebush',
+  'buttonbush': 'Buttonbush',
+  'bottlebrush': 'Bottlebrush',
+  'tiger-lily': 'Tiger Lily',
+  'sunflower': 'Sunflower',
+  'tulip': 'Tulip',
+  'daffodil': 'Daffodil',
+  'iris': 'Iris',
+  'bluebells': 'Bluebells',
+  'daisy': 'Daisy',
+  'morning-glory': 'Morning Glory',
+  'bleeding-heart': 'Bleeding Heart',
+  'foxglove': 'Foxglove',
+  'maple': 'Maple',
+  'oak': 'Oak',
+  'weeping-willow': 'Weeping Willow',
+  'birch': 'Birch',
+  'spruce': 'Spruce',
+  'pine': 'Pine',
+  'cherry-blossom': 'Cherry Blossom',
+  'magnolia': 'Magnolia',
+  'poplar': 'Poplar',
+  'palm': 'Palm',
+  'baobab': 'Baobab',
+} satisfies Record<GardenPlantSpecies, string>;
+
+export function gardenSpeciesName(species: string): string {
+  return Object.hasOwn(GARDEN_PLANT_NAMES,species)
+    ? GARDEN_PLANT_NAMES[species as GardenPlantSpecies]
+    : species.replaceAll('-',' ').replace(/\b\w/g,letter=>letter.toUpperCase());
+}
 
 const FLOWERING = new Set<string>([...GARDEN_PLANT_SPECIES.flower, ...GARDEN_PLANT_SPECIES.shrub, 'cherry-blossom', 'magnolia']);
 export function plantArtAxis(species: string, theme: Theme): PlantArtAxis {

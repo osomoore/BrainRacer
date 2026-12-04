@@ -1,0 +1,26 @@
+{
+  "settings": {
+    "file": "images/garden/ui-icons/settings.png",
+    "candidate": "settings-retry/v1.png"
+  },
+  "advance-day": {
+    "file": "images/garden/ui-icons/advance-day.png",
+    "candidate": "advance-day/v1.png"
+  },
+  "cultivate": {
+    "file": "images/garden/ui-icons/cultivate.png",
+    "candidate": "cultivate/v1.png"
+  },
+  "replant": {
+    "file": "images/garden/ui-icons/replant.png",
+    "candidate": "replant/v1.png"
+  },
+  "water": {
+    "file": "images/garden/ui-icons/water.png",
+    "candidate": "water/v2.png"
+  },
+  "collect-seeds": {
+    "file": "images/garden/ui-icons/collect-seeds.png",
+    "candidate": "collect-seeds/v2.png"
+  }
+}

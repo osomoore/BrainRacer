@@ -19,7 +19,9 @@ import { gardenDockWidth } from './gardenDockLayout';
 import { GARDEN_MAP_ART, gardenMapArtKey, gardenMapArtUrl } from './mapAssets';
 import { paletteForRegion, themeForRegion } from './palette';
 import { gardenAtlasKey, gardenAtlasUrl, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
-import { GARDEN_PLANT_SPECIES } from './plantAssets';
+import { GARDEN_PLANT_SPECIES, gardenSpeciesName } from './plantAssets';
+import { goToHub } from '../../shared/hub';
+import { GARDEN_FEATURES } from './featureMetadata';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
 import { ghostTap } from './ghosting';
@@ -62,7 +64,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private leaving = false;
   private migratedLayout = false;
   private dockOpen = false;
-  private overviewWhenViewportReady = false;
 
   constructor(private readonly devices: DeviceInput) { super('GardenPlay'); }
 
@@ -176,10 +177,6 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   update() {
-    if(this.overviewWhenViewportReady && this.cameras.main.width>=this.scale.width-1) {
-      this.overviewWhenViewportReady=false;
-      this.map.overview();
-    }
     for (const event of this.devices.poll()) if (event.type==='action') this.handle(event.action);
   }
 
@@ -198,10 +195,9 @@ export class GardenPlayScene extends Phaser.Scene {
   /** HUD hook: reserve a right-hand dock area while a plant panel is open. */
   setDockOpen(open:boolean) {
     this.dockOpen=open;
-    if(open) this.overviewWhenViewportReady=false;
     if (!this.map) return;
     const width=this.scale.width, height=this.scale.height;
-    const dock=gardenDockWidth(width,open,safeAreaInsets().right);
+    const dock=gardenDockWidth(width,open,safeAreaInsets().right,height);
     this.map.setViewport(0,0,Math.max(1,width-dock),height);
   }
 
@@ -212,7 +208,7 @@ export class GardenPlayScene extends Phaser.Scene {
       return;
     }
     switch (action) {
-      case 'menu': this.tools(); break;
+      case 'menu': this.hud.openWorldMenu(); break;
       case 'back':
         if (this.hud.zonePanelOpen) this.closeZone();
         else if (this.map.ghostedRegion()) this.closeZone();
@@ -230,6 +226,15 @@ export class GardenPlayScene extends Phaser.Scene {
     this.scene.stop('GardenHud');
     if (profile) this.scene.restart({profile});
     else this.scene.start('GardenProfiles');
+  }
+
+  /** Called by the garden world menu. */
+  switchProfile() { this.chooseScene(); }
+  /** Return to the shared game launcher from the garden world menu. */
+  exitGame() {
+    if (this.leaving) return;
+    this.leaving=true;
+    goToHub();
   }
 
   private refreshProfile() {
@@ -264,7 +269,8 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!tile.question) return undefined;
     const plant=effectivePlantFor(this.state,tile.question);
     if (!plant) return undefined;
-    const kind=this.state.enabled.includes(tile.question.points)?plant.kind:this.native(tile);
+    const kind=this.state.enabled.includes(tile.question.points) && !plant.kind.variety.startsWith('native-')
+      ? plant.kind : this.native(tile);
     const seedReady=plant.state==='mature' && plant.seedReady;
     return {state:plant.state,wiltedFrom:plant.wiltedFrom,seedReady,...kind};
   }
@@ -285,17 +291,30 @@ export class GardenPlayScene extends Phaser.Scene {
     if (result.type==='ghost') {
       this.map.ghost(result.region);
       this.map.focusRegion(result.region);
-      this.map.select(id);
-      this.selected=id;
-      this.render();
-      this.zonePanel(result.region);
+      if (this.tiles.get(id)?.kind==='decoration') {
+        this.selectTile(id);
+      } else {
+        this.map.select(id);
+        this.selected=id;
+        this.render();
+        this.zonePanel(result.region);
+      }
       return;
     }
     if (result.type==='dismiss') { this.closeZone();return; }
-    if (result.type==='open' || result.type==='open-direct') {
-      if (result.type==='open') this.selectTile(id);
-      else { this.map.ghost();this.selectTile(id); }
+    if (id===this.selected && this.hud?.tending && !this.hud.zonePanelOpen) {
+      const tile=this.tiles.get(id);
+      if (!tile) return;
+      if (tile.kind==='decoration') this.chooseFeature(tile);
+      else {
+        const question=tile.question && BY_ID.get(tile.question.id);
+        if (!question) return;
+        const action=this.contextualAction(actionEligibility(this.state,question).actions);
+        if (action) this.ask(tile,question,action);
+      }
+      return;
     }
+    this.selectTile(id);
   }
   private selectTile(id:string, show=true) {
     const tile=this.tiles.get(id);
@@ -318,12 +337,20 @@ export class GardenPlayScene extends Phaser.Scene {
     if (refreshMap) this.map.refresh();
   }
 
+  private contextualAction(actions: readonly GardenAction[]) {
+    return (['cultivate','harvest','water'] as const).find(action=>actions.includes(action));
+  }
+
+  private cooldownCopy(question:GardenQuestion) {
+    const remaining=GARDEN.cooldownOtherQuestions-(this.state.progress[question.id]?.retryAttempts?.length ?? 0);
+    return `Try ${remaining} other ${remaining===1?'question':'questions'} before retrying this one`;
+  }
+
   private tend(effect?: GardenAction) {
     const tile=this.tiles.get(this.selected)!;
     const question=tile.question && BY_ID.get(tile.question.id);
     if (!question) {
-      if (this.plaza(tile)) this.decorate(tile);
-      else if (tile.kind==='decoration') this.notice('Complete this region to decorate its plaza.');
+      if (tile.kind==='decoration') this.decorate(tile);
       return;
     }
     const plant=this.appearance(tile);
@@ -332,20 +359,22 @@ export class GardenPlayScene extends Phaser.Scene {
     const displaySpecies=plant.state==='wild'?this.native(tile).variety:plant.variety;
     const actions: GardenChoice[] = [];
     actions.push(choice('plant-seed','Replant',()=>this.confirmReplant(tile,question)));
-    if (status.actions.includes('cultivate')) actions.push(choice('cultivate','Cultivate',()=>this.ask(tile,question,'cultivate')));
-    else if (status.actions.includes('harvest')) actions.push(choice('harvest','Collect Seeds',()=>this.ask(tile,question,'harvest')));
-    else if (status.actions.includes('water')) actions.push(choice('water','Water',()=>this.ask(tile,question,'water')));
+    const contextual=this.contextualAction(status.actions);
+    if (contextual) {
+      const label={cultivate:'Cultivate',harvest:'Collect Seeds',water:'Water'}[contextual];
+      actions.push(choice(contextual,label,()=>this.ask(tile,question,contextual)));
+    }
     if (this.devMode()) {
       actions.push(
         choice('dev-plant-advance','Dev: Advance stage',()=>this.stepOnePlant(question.id,'advance')),
         choice('dev-plant-decrease','Dev: Decrease stage',()=>this.stepOnePlant(question.id,'decrease')),
       );
     }
-    const attemptsLeft=GARDEN.cooldownOtherQuestions-(this.state.progress[question.id]?.retryAttempts?.length ?? 0);
-    const detail=status.reason==='cooldown'?`Answer ${attemptsLeft} more ${attemptsLeft===1?'question':'questions'} at other plants first.`:
+    const detail=status.reason==='cooldown'?this.cooldownCopy(question):
       status.reason==='disabled'?'Maintenance-free plant':status.reason==='already-acted-today'?'Tended today':undefined;
-    this.show({id:'tend',title:CATEGORIES[question.points],
-      plantName:`${displaySpecies.replaceAll('-',' ')} | ${STATE[plant.state]} | ${question.points} points`,
+    this.show({id:'tend',title:topic(question.region),
+      plantName:gardenSpeciesName(displaySpecies),
+      plantDetail:`${question.points} points · ${STATE[plant.state]}`,
       body:detail ?? (plant.seedReady?'Seeds ready':undefined),choices:actions,
       illustration:this.map.plantIllustration(tile),
       effect,onBack:()=>this.zonePanel(question.region)});
@@ -358,7 +387,7 @@ export class GardenPlayScene extends Phaser.Scene {
           const eligibility=actionEligibility(this.state,question);
           if(eligibility.actions.includes('replant')) { this.chooseSeed(tile,question);return; }
           const message=eligibility.reason==='cooldown'
-            ?`Answer ${GARDEN.cooldownOtherQuestions} other plants first.`
+            ?this.cooldownCopy(question)
             :eligibility.reason==='already-acted-today'?'This plant has already been tended today.':'This plant cannot be replanted right now.';
           this.show({id:'replant-unavailable',title:'Replant not available',body:message,onBack:()=>this.tend(),
             choices:[choice('back-to-plant','Back to plant',()=>this.tend())]});
@@ -370,7 +399,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private closeZone() {
     this.map.ghost();
     this.hud?.close();
-    this.overviewWhenViewportReady=true;
     this.render(false);
   }
 
@@ -380,7 +408,7 @@ export class GardenPlayScene extends Phaser.Scene {
     const plants=questions.map(question=>this.state.plants[question.id]).filter(Boolean);
     const counts={planted:plants.filter(plant=>plant.state!=='wild').length,
       mature:plants.filter(plant=>plant.state==='mature').length,wilting:plants.filter(plant=>plant.state==='wilting').length};
-    const summary=`${counts.planted}/${questions.length} planted | ${counts.mature} mature | ${counts.wilting} need water`;
+    const stats=[`Planted: ${counts.planted} / ${questions.length}`,`Mature: ${counts.mature}`,`Need water: ${counts.wilting}`];
     const hero=([['flower',GARDEN_PLANT_SPECIES.flower[0]],['shrub',GARDEN_PLANT_SPECIES.shrub[0]],
       ['tree',GARDEN_PLANT_SPECIES.tree[0]]] as const).map(([kind,fallback])=>{
       const tile=regionTiles.find(item=>item.plant?.kind===kind);
@@ -392,19 +420,19 @@ export class GardenPlayScene extends Phaser.Scene {
       // the atlas yet, so use that loaded art for the hero specimen instead of an absent key.
       const frame=resolvePlantArtKey('mature','map',plantArtAxis(species,theme),species,
         tile?.question?.id?plantVariantForQuestion(tile.question.id):1,key=>atlas.has(key));
-      return frame?{texture:atlasKey,frame}:undefined;
-    }).filter((item):item is {texture:string;frame:string}=>!!item);
+      return frame?{texture:atlasKey,frame,label:gardenSpeciesName(species)}:undefined;
+    }).filter((item):item is {texture:string;frame:string;label:string}=>!!item);
     const gardenName=themeForRegion(region)[0].toUpperCase()+themeForRegion(region).slice(1);
-    this.show({id:'zone',title:gardenName,subtitle:topic(region),summary,hero,instruction:'Select a plant to tend it.',
+    this.show({id:'zone',title:topic(region),subtitle:gardenName,stats,hero,instruction:'Select a plant tile to tend it.',
       onBack:()=>this.closeZone(),choices:[]});
   }
 
   private chooseSeed(tile: GardenTile,question:GardenQuestion) {
     this.show({id:'planting',title:this.appearance(tile)?.state==='wild'?'Plant a seed':'Replant this hex',
       choices:[
-        choice('native',`Native ${this.native(tile).variety}`,()=>this.ask(tile,question,'replant')),
+        choice('native',`Native ${gardenSpeciesName(this.native(tile).variety)}`,()=>this.ask(tile,question,'replant')),
         ...this.state.seeds.filter(packet=>packet.points===question.points).map((packet,i)=>
-          ({...choice(`seed:${i}`,`${packet.kind.variety} ×${packet.count}`,()=>this.ask(tile,question,'replant',packet.kind)),swatch:packet.kind.color})),
+          ({...choice(`seed:${i}`,`${gardenSpeciesName(packet.kind.variety)} ×${packet.count}`,()=>this.ask(tile,question,'replant',packet.kind)),swatch:packet.kind.color})),
         choice('back','Back to plant',()=>this.tend()),
       ],onBack:()=>this.tend()});
   }
@@ -417,27 +445,28 @@ export class GardenPlayScene extends Phaser.Scene {
     const rng=new Rng(crypto.getRandomValues(new Uint32Array(1))[0]);
     const quiz=gardenQuiz(question,this.state.progress[question.id]?.quoteIndex ?? 0,QUESTIONS,rng);
     const caption=quiz.total>1?`${question.points} POINTS · ${question.ref ?? 'Quotation'} · ${quiz.index+1}/${quiz.total}`:`${question.points} POINTS`;
+    const closeQuestion=()=>this.zonePanel(question.region);
+    const prompt={caption,title:question.q,quote:quiz.prefix,
+      body:quiz.prefix?'Choose the next section.':undefined,onBack:closeQuestion};
     const pick=(value:string)=>{
       const correct=value===quiz.answer;
       const result=applyAnswer(this.state,question,correct,QUESTIONS,{action,native:this.native(tile),seed:seedChoice});
       this.save();
       if (!correct) {
-        this.render();
-        this.tend();
-        this.notice(`Not quite. The answer was: ${quiz.answer}`);
+        const correctIndex=quiz.choices.indexOf(quiz.answer);
+        this.show({...prompt,id:'answer',
+          choices:[choice(`answer:${correctIndex}`,quiz.answer,closeQuestion,'good')]});
         return;
       }
       this.render();
       this.tend(result.action);
       if (!result.action) return;
+      this.map.act(key(tile),result.action);
       this.sfx(result.action==='water'?'water':'plant');
       this.sfx('correct',.19);
-      this.map.act(key(tile),result.action);
       if (result.unlocked.length) this.notice(`Landscaping unlocked in ${result.unlocked.map(topic).join(', ')}`);
     };
-    this.show({id:'quiz',caption,title:question.q,quote:quiz.prefix,
-      body:quiz.prefix?'Choose the next section.':undefined,
-      choices:quiz.choices.map((option,i)=>choice(`answer:${i}`,option,()=>pick(option))),onBack:()=>this.tend()});
+    this.show({...prompt,id:'quiz',choices:quiz.choices.map((option,i)=>choice(`answer:${i}`,option,()=>pick(option)))});
   }
 
   journal() {
@@ -460,7 +489,6 @@ export class GardenPlayScene extends Phaser.Scene {
         this.settings(true);
       },devMode?'accent':undefined),
       choice('debug','Debug',()=>this.debugMenu()),
-      choice('switch-profile','Switch profile',()=>this.chooseScene()),
       choice('back','Back to garden',()=>this.close()),
     ]},keep);
   }
@@ -588,20 +616,37 @@ export class GardenPlayScene extends Phaser.Scene {
     const seeds=this.state.seeds;
     this.show({id:'seeds',title:'Seed collection',
       body:seeds.length?'Plant seeds at another question of the same point value.':'Water mature plants on separate days, then harvest when seeds are ready.',
-      choices:[...seeds.map((packet,i)=>({id:`seed:${i}`,label:`${packet.count} × ${packet.kind.variety} · ${CATEGORIES[packet.points]}`,swatch:packet.kind.color})),
+      choices:[...seeds.map((packet,i)=>({id:`seed:${i}`,label:`${packet.count} × ${gardenSpeciesName(packet.kind.variety)} · ${CATEGORIES[packet.points]}`,swatch:packet.kind.color})),
         choice('back','Back to garden',()=>this.close())]});
   }
   private decorate(tile:GardenTile) {
+    const current=this.plazaDecoration(tile);
+    const feature=GARDEN_FEATURES.find(item=>item.name===current);
+    this.show({id:'feature',title:feature?.name ?? 'Open plaza',
+      illustration:feature?.illustration,body:feature?.description ?? 'An open space for a garden feature.',
+      onBack:()=>tile.region?this.zonePanel(tile.region):this.close(),
+      choices:[choice('change-feature','Change Feature',()=>this.chooseFeature(tile))]});
+  }
+  private chooseFeature(tile:GardenTile) {
     const unlocked=new Set(this.state.unlocked.map(region=>TOPICS.get(region) ?? LEGACY_REWARDS.get(region)));
-    const set=(value?:string)=>{
-      // Keep an explicit empty choice so a removed landmark stays gone after reload.
-      this.state.decorations[key(tile)]=value ?? '';
-      this.save();this.close();this.render();this.sfx('plant');
+    const set=(name:string)=>{
+      this.state.decorations[key(tile)]=name;
+      this.save();
+      this.render();
+      this.decorate(tile);
+      this.sfx('plant');
     };
-    this.show({id:'decorate',title:'Decorate this space',choices:[
-      ...DECORATIONS.filter(item=>unlocked.has(item)).map(item=>choice(item,item,()=>set(item))),
-      ...(this.plazaDecoration(tile)?[choice('remove','Remove decoration',()=>set())]:[]),
-    ]});
+    const options:GardenChoice[]=GARDEN_FEATURES.map(item=>{
+      const available=unlocked.has(item.name);
+      return {id:`feature:${item.name.toLowerCase()}`,label:item.name,muted:!available,action:available?()=>set(item.name):()=>{
+        this.show({id:'feature-locked',title:`${item.name} is locked`,
+          body:'Complete a region that already contains this feature to unlock it.',
+          choices:[choice('back-to-features','Back to features',()=>this.chooseFeature(tile))],
+          onBack:()=>this.chooseFeature(tile)});
+      }};
+    });
+    if (this.plazaDecoration(tile)) options.push(choice('feature:remove','Remove feature',()=>set('')));
+    this.show({id:'feature-picker',title:'Change Feature',choices:options,onBack:()=>this.decorate(tile)});
   }
   private updateStudy() {
     const date=jbqToday();

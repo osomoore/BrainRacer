@@ -6,15 +6,22 @@ import { ScrollList } from './ui/ScrollList';
 import { roundedTexture } from '../workshop/ui/style';
 import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
+import { PLANT_ILLUSTRATION_FRAME } from './plantAssets';
 import type { GardenAction } from './rules';
-import { gardenToolIcon } from './art';
-import { gardenIntegerFitScale, gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
+import settingsIcon from '../../images/garden/ui-icons/settings.png';
+import advanceDayIcon from '../../images/garden/ui-icons/advance-day.png';
+import cultivateIcon from '../../images/garden/ui-icons/cultivate.png';
+import replantIcon from '../../images/garden/ui-icons/replant.png';
+import waterIcon from '../../images/garden/ui-icons/water.png';
+import collectSeedsIcon from '../../images/garden/ui-icons/collect-seeds.png';
+import { gardenIntegerFitScale, gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout, type DockRect } from './gardenDockLayout';
 
 export interface GardenChoice {
   id: string;
   label: string;
   action?: () => void;
   tone?: 'good' | 'bad' | 'accent';
+  muted?: boolean;
   swatch?: number;
 }
 export interface GardenPanel {
@@ -27,11 +34,11 @@ export interface GardenPanel {
   illustration?: string;
   effect?: GardenAction;
   subtitle?: string;
-  summary?: string;
-  hero?: Array<{ texture: string; frame: string }>;
+  hero?: Array<{ texture: string; frame: string; label?: string }>;
   instruction?: string;
-  category?: string;
   plantName?: string;
+  plantDetail?: string;
+  stats?: string[];
   onBack?: () => void;
 }
 export interface GardenHudInfo {
@@ -52,11 +59,21 @@ const EFFECT_LABEL: Record<GardenAction, string> = {
   cultivate: 'Planted', replant: 'Planted', water: 'Watered', harvest: 'Seeds collected',
 };
 
+const ICONS: Readonly<Record<string,string>> = {
+  'main-menu':'settings', 'advance-day':'advance-day',
+  cultivate:'cultivate', 'plant-seed':'replant', water:'water', harvest:'collect-seeds',
+};
+const ICON_ART = {
+  settings:settingsIcon, 'advance-day':advanceDayIcon, cultivate:cultivateIcon,
+  replant:replantIcon, water:waterIcon, 'collect-seeds':collectSeedsIcon,
+};
+
 export class GardenHudScene extends Phaser.Scene {
   private play!: GardenPlayScene;
   private layout!: Phaser.GameObjects.Container;
   private panel?: GardenPanel;
   private quizPlant?: GardenPanel;
+  private quizChoices?: GardenChoice[];
   private wateringPrevious?: string;
   private info?: GardenHudInfo;
   private focus = 0;
@@ -91,9 +108,17 @@ export class GardenHudScene extends Phaser.Scene {
 
   constructor() { super('GardenHud'); }
 
+  preload() {
+    for (const [id,url] of Object.entries(ICON_ART)) {
+      if (!this.textures.exists(`garden-icon:${id}`)) this.load.image(`garden-icon:${id}`,url);
+    }
+  }
+
   create(data: { play: GardenPlayScene }) {
     this.play = data.play;
     this.panel = undefined;
+    this.quizPlant = undefined;
+    this.quizChoices = undefined;
     this.info = undefined;
     this.focus = 0;
     this.layout = this.add.container();
@@ -116,8 +141,8 @@ export class GardenHudScene extends Phaser.Scene {
     this.play.readyHud(this);
   }
 
-  get modal() { return !!this.panel && this.panel.id !== 'tend' && this.panel.id !== 'zone'; }
-  get tending() { return this.panel?.id === 'tend' || this.panel?.id === 'zone'; }
+  get modal() { return !!this.panel && !['tend','zone','feature'].includes(this.panel.id); }
+  get tending() { return this.panel?.id === 'tend' || this.panel?.id === 'zone' || this.panel?.id === 'feature'; }
   get zonePanelOpen() { return this.panel?.id === 'zone'; }
 
   setInfo(info: GardenHudInfo) {
@@ -127,15 +152,16 @@ export class GardenHudScene extends Phaser.Scene {
 
   show(panel: GardenPanel, retainFocus = false) {
     if (this.panel?.id === 'tend') this.quizPlant = this.panel;
+    this.quizChoices = panel.id === 'quiz' ? panel.choices : panel.id === 'answer' ? this.quizChoices : undefined;
     this.wateringPrevious = panel.effect === 'water' ? this.quizPlant?.illustration : undefined;
     if (panel.id === 'tend' || panel.id === 'zone') this.quizPlant = undefined;
     const previous = retainFocus ? this.selectedChoice()?.id : undefined;
     this.panel = panel;
-    this.play.setDockOpen(panel.id==='tend' || panel.id==='zone' || this.play.zoneActive());
+    this.play.setDockOpen(panel.id==='tend' || panel.id==='zone' || panel.id==='feature' || this.play.zoneActive());
     const choices = this.enabledChoices();
     this.focus = Math.max(0, choices.findIndex(choice => choice.id === previous));
     this.draw();
-    if (!retainFocus && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!retainFocus && panel.id !== 'answer' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.tweens.add({ targets: this.layout, alpha: { from: .74, to: 1 }, duration: 140, ease: 'Quad.Out' });
     }
   }
@@ -144,6 +170,7 @@ export class GardenHudScene extends Phaser.Scene {
     if (!this.panel) return;
     this.panel = undefined;
     this.quizPlant = undefined;
+    this.quizChoices = undefined;
     this.play.setDockOpen(false);
     this.draw();
   }
@@ -154,6 +181,7 @@ export class GardenHudScene extends Phaser.Scene {
       else this.close();
       return;
     }
+    if (this.panel?.id==='answer' && action==='confirm') { this.panel.onBack?.(); return; }
     if (action === 'confirm') { this.selectedChoice()?.action?.(); return; }
     if (!this.panel) return;
     const count = this.enabledChoices().length;
@@ -177,7 +205,7 @@ export class GardenHudScene extends Phaser.Scene {
     this.banner?.destroy();
     this.bannerTimer?.remove();
     const { width, height } = this.scale;
-    const mapWidth=width-gardenDockWidth(width,this.tending,safeAreaInsets().right);
+    const mapWidth=width-gardenDockWidth(width,this.tending,safeAreaInsets().right,height);
     const font = width < 620 ? 16 : 23;
     const label = this.add.text(0,0,text,{ fontFamily: BODY, fontStyle:'bold',fontSize:font,color:INK,
       align:'center',wordWrap:{width:Math.min(width-48,720),useAdvancedWrap:true} }).setOrigin(.5);
@@ -192,7 +220,7 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   snapshot() {
-    return { panel: this.panel?.id, choices: this.panel?.choices.map(({id,label,tone})=>({id,label,tone})) ?? [],
+    return { panel: this.panel?.id, choices: this.panel?.choices.map(({id,label,tone,muted})=>({id,label,tone,muted})) ?? [],
       focused: this.selectedChoice()?.id, title: this.panel?.title, body: this.panel?.body };
   }
 
@@ -214,30 +242,27 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   private control(x:number,y:number,w:number,h:number,choice:GardenChoice,size:number,selected=false) {
-    const fill=choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535;
-    const border=choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
+    const fill=choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535;
+    const border=choice.muted&&!selected?0x69756d:choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
     const texture=roundedTexture(this,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),fill,{stroke:border,strokeW:2,radius:9,shadow:3,gloss:false});
     this.layout.add(this.add.image(x,y,texture));
     const face=this.add.rectangle(x,y,w,h,fill,0);
     this.layout.add(face);
     face.setName(choice.id);
-    const tool = ({cultivate:'cultivate',water:'water',harvest:'harvest','plant-seed':'replant',replant:'replant'} as const)[choice.id as 'cultivate' | 'water' | 'harvest' | 'plant-seed' | 'replant'];
-    const labelX=tool ? x+w*.15 : choice.swatch===undefined?x:x+10;
-    if (tool) {
-      const key=`garden-tool-${tool}`;
-      if (!this.textures.exists(key)) {
-        const texture=this.textures.createCanvas(key,24,24)!;
-        gardenToolIcon(texture.context,tool); texture.refresh();
+    face.setData('label',choice.label);
+    const icon=ICONS[choice.id];
+    if (icon) {
+      const extent=Math.floor(Math.min(w,h)*.88);
+      this.layout.add(this.add.image(x,y,`garden-icon:${icon}`).setDisplaySize(extent,extent));
+    } else {
+      if (choice.swatch!==undefined) {
+        const swatch=this.add.rectangle(x-w/2+20,y,15,15,choice.swatch).setStrokeStyle(1,0xffedc0,.85);
+        this.layout.add(swatch);
       }
-      const icon=this.add.image(x-w*.32,y,key);
-      icon.setScale(Math.max(1,Math.floor(Math.min(h*.7,w*.28)/24)));
-      this.layout.add(icon);
+      this.label(choice.swatch===undefined?x:x+10,y,choice.label,size,
+        {color:choice.muted?'#c0c6bf':INK,fontStyle:'bold',align:'center',
+          wordWrap:{width:Math.max(1,w-(choice.swatch===undefined?22:52)),useAdvancedWrap:true}});
     }
-    if (choice.swatch!==undefined) {
-      const swatch=this.add.rectangle(x-w/2+20,y,15,15,choice.swatch).setStrokeStyle(1,0xffedc0,.85);
-      this.layout.add(swatch);
-    }
-    this.label(labelX,y,choice.label,size,{fontStyle:'bold',align:'center',wordWrap:{width:tool?w*.65:w-(choice.swatch===undefined?22:52),useAdvancedWrap:true}});
     if (choice.action) {
       face.setInteractive({useHandCursor:true});
       face.on('pointerover',()=>face.setStrokeStyle(3,0xffd481));
@@ -272,50 +297,42 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     const panel=this.panel;
-    if (panel.id==='tend' || panel.id==='zone') {
+    if (panel.id==='tend' || panel.id==='zone' || panel.id==='feature') {
       this.drawMapHud(width,height);
       if (panel.id==='zone') this.drawZonePanel(panel,width,height);
+      else if (panel.id==='feature') this.drawFeaturePanel(panel,width,height);
       else this.drawTendingPanel(panel,width,height,animateEffect);
       this.raiseWorldChrome();
       return;
     }
-    const quiz=panel.id==='quiz' || panel.id==='answer';
-    if (quiz && this.quizPlant) {
-      this.drawMapHud(width,height);
-      this.drawTendingPanel(this.quizPlant,width,height,false);
-      this.drawQuestionOverlay(panel,width,height);
-      this.raiseWorldChrome();
-      return;
-    }
-    const wide=width>height*1.32 && width>=570;
-    if (wide && quiz) {
-      this.drawLandscapePanel(panel,width,height,quiz);
+    if (panel.id==='quiz' || panel.id==='answer') {
+      if (this.quizPlant) this.drawTendingPanel(this.quizPlant,width,height,false);
+      this.drawQuestionOverlay(panel,width,height,animateEffect);
       return;
     }
     const margin=compact?12:32;
-    const w=Math.min(width-margin*2,quiz?1030:760);
+    const w=Math.min(width-margin*2,760);
     const padding=compact?14:28;
     const x=width/2;
     const actionWidth=w-padding*2;
     const topText=(panel.caption?1:0);
     const clipHeight=height-2*margin;
-    const titleSize=compact?(quiz?22:29):(quiz?36:54);
+    const titleSize=compact?29:54;
     const title=this.label(x,0,panel.title,titleSize,{fontFamily:HEAD,fontStyle:'bold',align:'center',
       wordWrap:{width:actionWidth-(!compact?46:16),useAdvancedWrap:true}});
     const sections=[panel.quote,panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,compact?15:24,
       {align:'center',lineSpacing:2,wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}));
     const header=padding+title.height+topText*(compact?24:35)+sections.reduce((sum,line)=>sum+line.height+9,0)+12;
     const gap=compact?6:9;
-    let size=compact?(quiz?15:17):(quiz?25:30);
+    const size=compact?17:30;
     const minHeight=compact?45:58;
     const probe=this.add.text(0,0,'',{fontFamily:BODY,fontStyle:'bold',wordWrap:{width:actionWidth-22,useAdvancedWrap:true}}).setVisible(false);
     const heights=()=>{
       probe.setFontSize(size);
       return panel.choices.map(choice=>Math.max(minHeight,probe.setText(choice.label).height+12));
     };
-    let rows=heights();
+    const rows=heights();
     const sum=(start:number,end:number)=>rows.slice(start,end).reduce((total,row)=>total+row+gap,0);
-    while (quiz && header+sum(0,rows.length)+padding>clipHeight && size>(compact?12:18)) { size--;rows=heights(); }
     probe.destroy();
     const enabled=this.selectedChoice();
     const selectedIndex=enabled ? panel.choices.indexOf(enabled) : 0;
@@ -351,78 +368,129 @@ export class GardenHudScene extends Phaser.Scene {
     });
   }
 
+  private dockLabel(area:DockRect,text:string,size:number,style:Partial<Phaser.Types.GameObjects.Text.TextStyle>={}) {
+    const label=this.label(area.x+area.w/2,area.y+area.h/2,text,Math.floor(size),{
+      align:'center',wordWrap:{width:Math.max(1,area.w),useAdvancedWrap:true},...style,
+    });
+    while ((label.height>area.h || label.width>area.w) && size>10) label.setFontSize(Math.floor(--size));
+    return label;
+  }
+
+  private dockHeading(g:ReturnType<typeof gardenDockLayout>,title:string,size:number) {
+    const right=g.close.x-g.close.size/2-6;
+    const width=Math.max(1,Math.min(g.header.w,right-g.header.x));
+    this.dockLabel({...g.header,w:width},title,size,{fontFamily:HEAD,fontStyle:'bold'}).setName('dock-title');
+  }
+
   private drawTendingPanel(panel:GardenPanel,width:number,height:number,animateEffect:boolean) {
     const inset=safeAreaInsets();
     const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
     this.plate(g.dock.x+g.dock.w/2,height/2,g.dock.w,height,DARK,GOLD).setInteractive();
+    this.dockHeading(g,panel.title,Math.min(42,height*.055));
     this.dockClose(panel,g.close);
-    this.label(g.header.x+g.header.w/2,g.header.y+g.header.h*.32,panel.title,Math.min(44,height*.042),
-      {fontFamily:HEAD,fontStyle:'bold',align:'center',wordWrap:{width:g.header.w-72}});
-    if(panel.category) this.label(g.header.x+g.header.w/2,g.header.y+g.header.h*.72,panel.category,Math.min(34,height*.032),
-      {color:'#f7cf84',fontStyle:'bold',align:'center',wordWrap:{width:g.header.w-28}});
-    const name=panel.plantName ?? panel.caption;
-    if(name) this.label(g.summary.x+g.summary.w/2,g.summary.y+g.summary.h/2,name,Math.min(30,height*.029),
-      {fontStyle:'bold',align:'center',wordWrap:{width:g.summary.w-24}});
-    if(panel.illustration && this.textures.exists(panel.illustration)) {
-      const image=this.add.image(g.artwork.x+g.artwork.w/2,g.artwork.y+g.artwork.h/2,panel.illustration);
-      const scale=gardenIntegerFitScale(image.width,image.height,g.artwork.w-28,g.artwork.h-20);
-      image.setScale(scale); this.layout.add(image);
-      if(panel.effect === 'water' && animateEffect) this.sprinkleIllustration(image,panel.illustration,g.artwork);
-      else if(panel.effect && animateEffect)this.popIllustration(image);
+    const statusH=panel.body?Math.min(26,height*.07):0;
+    const summary=g.summary;
+    const nameH=summary.h*.46, detailH=summary.h-nameH;
+    if (panel.plantName) this.dockLabel({...summary,h:nameH},panel.plantName,Math.min(30,height*.051),{
+      fontStyle:'bold',color:'#f7cf84',
+    });
+    if (panel.plantDetail) this.dockLabel({...summary,y:summary.y+nameH,h:detailH},panel.plantDetail,Math.min(23,height*.042));
+    if (panel.body) {
+      this.dockLabel({...summary,y:summary.y+nameH+detailH,h:statusH},panel.body,Math.min(21,height*.036));
     }
-    if(panel.body) this.label(g.summary.x+g.summary.w/2,g.summary.y+g.summary.h*.8,panel.body,Math.min(22,height*.022),
-      {align:'center',wordWrap:{width:g.summary.w-20},lineSpacing:2});
-    if(panel.effect) this.label(g.instruction.x+g.instruction.w/2,g.instruction.y+g.instruction.h/2,EFFECT_LABEL[panel.effect],
-      Math.min(28,height*.027),{fontStyle:'bold',align:'center'});
-    const replant=panel.choices.find(choice=>choice.id==='plant-seed' || choice.id==='replant');
+
+    const art={...g.artwork,y:g.artwork.y+statusH,h:g.artwork.h-statusH+(panel.effect?0:g.instruction.h)};
+    if (panel.illustration && this.textures.exists(panel.illustration)) {
+      const image=this.add.image(art.x+art.w/2,art.y+art.h/2,panel.illustration,PLANT_ILLUSTRATION_FRAME).setName('plant-illustration');
+      const fitImage=()=>{
+        const fit=Math.min(art.w/image.width,art.h/image.height);
+        image.setScale(height<600 || fit<1 ? fit : gardenIntegerFitScale(image.width,image.height,art.w,art.h));
+      };
+      fitImage();
+      this.layout.add(image);
+      if (panel.effect==='water' && animateEffect) this.sprinkleIllustration(image,panel.illustration,art,fitImage);
+      else if (panel.effect && animateEffect) this.popIllustration(image);
+    }
+    if (panel.effect) this.dockLabel(g.instruction,EFFECT_LABEL[panel.effect],Math.min(28,height*.045),{fontStyle:'bold'});
+    const replant=panel.choices.find(choice=>choice.id==='plant-seed');
     const contextual=panel.choices.find(choice=>['cultivate','water','harvest'].includes(choice.id));
-    const dev=panel.choices.filter(choice=>choice.id.startsWith('dev-plant-'));
-    if(replant) this.fixedAction(replant,g.actions.replant,height);
-    if(contextual) this.fixedAction(contextual,g.actions.contextual,height);
-    dev.forEach((choice,index)=>this.fixedAction(choice,{x:index?g.actions.contextual.x:g.actions.replant.x,
-      y:g.actions.contextual.y-height*.085,size:g.actions.contextual.size*.72},height));
-    this.columns=1;
+    if (replant) this.fixedAction(replant,g.actions.replant,height);
+    if (contextual) this.fixedAction(contextual,g.actions.contextual,height);
+    if (height>=600) {
+      const dev=panel.choices.filter(choice=>choice.id.startsWith('dev-plant-'));
+      const gap=g.actions.contextual.x-g.actions.replant.x-(g.actions.replant.width ?? 0);
+      const size=Math.min(g.actions.replant.size*.58,gap/2-5);
+      dev.forEach((choice,index)=>{
+        const x=(g.actions.contextual.x+g.actions.replant.x)/2+(index===0?-1:1)*(size/2+3);
+        this.control(x,g.actions.replant.y,size,size,{...choice,label:index===0?'+':'?'},size*.58,choice===this.selectedChoice());
+      });
+    }
   }
 
   private drawZonePanel(panel:GardenPanel,width:number,height:number) {
     const inset=safeAreaInsets();
     const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
     this.plate(g.dock.x+g.dock.w/2,height/2,g.dock.w,height,DARK,GOLD).setInteractive();
+    this.dockHeading(g,panel.title,Math.min(44,height*.055));
     this.dockClose(panel,g.close);
-    this.label(g.header.x+g.header.w/2,g.header.y+g.header.h*.31,panel.title,Math.min(46,height*.044),
-      {fontFamily:HEAD,fontStyle:'bold',align:'center',wordWrap:{width:g.header.w-72}});
-    if(panel.subtitle) this.label(g.header.x+g.header.w/2,g.header.y+g.header.h*.72,panel.subtitle,Math.min(30,height*.029),
-      {color:'#f7cf84',fontStyle:'bold',align:'center',wordWrap:{width:g.header.w-24}});
-    if(panel.summary) this.label(g.summary.x+g.summary.w/2,g.summary.y+g.summary.h/2,panel.summary,Math.min(30,height*.029),
-      {align:'center',wordWrap:{width:g.summary.w-20},lineSpacing:2});
-    const hero=panel.hero ?? [];
-    const gap=Math.min(18,g.artwork.w*.04);
-    const itemW=(g.artwork.w-gap*2)/3;
-    hero.slice(0,3).forEach((item,index)=>{
-      if(!this.textures.exists(item.texture)) return;
-      const cx=g.artwork.x+itemW*(index+.5)+gap*index, cy=g.artwork.y+g.artwork.h*.53;
-      const radius=Math.min(itemW*.48,g.artwork.h*.24);
-      const points=Array.from({length:6},(_,i)=>new Phaser.Geom.Point(
-        cx+Math.cos((Math.PI/3)*i)*radius,cy+Math.sin((Math.PI/3)*i)*radius*.88));
-      const hex=this.add.graphics();
-      hex.fillStyle(0x345d45,1);hex.fillPoints(points,true);hex.lineStyle(4,0xe9b965,.95);hex.strokePoints(points,true);
-      this.layout.add(hex);
-      const image=this.add.image(cx,cy,item.texture,item.frame);
-      const scale=gardenIntegerFitScale(image.width,image.height,radius*2.25,radius*2.25);
-      image.setScale(scale); this.layout.add(image);
-      this.label(image.x,g.artwork.y+g.artwork.h*.9,['Flower','Bush','Tree'][index],Math.min(28,height*.027),{color:'#f7cf84',fontStyle:'bold'});
+
+    const stats=panel.stats ?? [];
+    const summaryExtra=height<600?height*.045:0;
+    const rowH=(g.summary.h+summaryExtra)/(stats.length+1);
+    if (panel.subtitle) this.dockLabel({...g.summary,h:rowH},panel.subtitle,Math.min(29,height*.044),{
+      fontStyle:'bold',color:'#f7cf84',
     });
-    this.label(g.instruction.x+g.instruction.w/2,g.instruction.y+g.instruction.h/2,panel.instruction ?? 'Select a plant to tend it.',
-      Math.min(32,height*.031),{fontStyle:'bold',align:'center',wordWrap:{width:g.instruction.w-20}});
+    stats.forEach((text,index)=>this.dockLabel({...g.summary,y:g.summary.y+rowH*(index+1),h:rowH},text,Math.min(23,height*.038)));
+
+    const artwork={...g.artwork,y:g.artwork.y+summaryExtra,h:g.artwork.h-summaryExtra+g.instruction.h*.7};
+    const columnW=artwork.w/3;
+    const nameH=Math.min(46,height*.094);
+    const size=Math.min(columnW*.93,(artwork.h-nameH)*.92);
+    for (const [index,item] of (panel.hero ?? []).entries()) {
+      const x=artwork.x+index*columnW;
+      const center=x+columnW/2;
+      const y=artwork.y+(artwork.h-nameH)/2;
+      const image=this.add.image(center,y,item.texture,item.frame);
+      image.setScale(size/Math.max(image.width,image.height));
+      this.layout.add(image);
+      if (item.label) this.dockLabel({x:x+2,y:y+size/2+3,w:columnW-4,h:nameH},item.label,
+        Math.min(22,height*.043),{fontStyle:'bold',color:'#f7cf84',
+          wordWrap:{width:Math.max(1,columnW-4),useAdvancedWrap:false}});
+    }
+
+    const instruction={...g.instruction,y:g.instruction.y+g.instruction.h*.5,h:g.instruction.h+g.actions.replant.size*.5};
+    this.dockLabel(instruction,panel.instruction ?? 'Select a plant tile to tend it.',Math.min(30,height*.048),{fontStyle:'bold'});
+  }
+
+  private drawFeaturePanel(panel:GardenPanel,width:number,height:number) {
+    const inset=safeAreaInsets();
+    const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
+    this.plate(g.dock.x+g.dock.w/2,height/2,g.dock.w,height,DARK,GOLD).setInteractive();
+    this.dockHeading(g,panel.title,Math.min(44,height*.054));
+    this.dockClose(panel,g.close);
+    if (panel.illustration && this.textures.exists(panel.illustration)) {
+      const y=g.summary.y, artH=g.instruction.y-y;
+      const image=this.add.image(g.artwork.x+g.artwork.w/2,y+artH/2,panel.illustration).setName('feature-illustration');
+      image.setScale(Math.min(g.artwork.w/image.width,artH/image.height));
+      this.layout.add(image);
+    }
+    if (panel.body) this.dockLabel(g.instruction,panel.body,Math.min(24,height*.042));
+    const action=panel.choices[0];
+    if (action) {
+      const w=Math.min(g.dock.w*.9,Math.max(135,height*.23));
+      this.fixedAction(action,{x:g.header.x+g.header.w-w/2,y:g.actions.contextual.y,size:g.actions.contextual.size,width:w},height);
+    }
   }
 
   private dockClose(panel:GardenPanel,point:{x:number;y:number;size:number}) {
     this.control(point.x,point.y,point.size,point.size,{id:'close',label:'X',action:()=>panel.onBack?panel.onBack():this.close()},Math.min(30,point.size*.36));
   }
 
-  private drawQuestionOverlay(panel:GardenPanel,width:number,height:number) {
+  private drawQuestionOverlay(panel:GardenPanel,width:number,height:number,animateEffect:boolean) {
+    const review=panel.id==='answer';
+    const choices=this.quizChoices ?? panel.choices;
     const inset=safeAreaInsets();
-    const dock=gardenDockWidth(width,true,inset.right);
+    const dock=gardenDockWidth(width,true,inset.right,height);
     const worldW=width-dock;
     const pad=Math.max(18,Math.min(48,height*.035));
     const questionParts=[
@@ -444,7 +512,7 @@ export class GardenHudScene extends Phaser.Scene {
     const answerProbe=this.add.text(0,0,'',{fontFamily:BODY,fontSize:1,fontStyle:'bold',
       wordWrap:{width:1,useAdvancedWrap:true},align:'center',lineSpacing:2}).setVisible(false);
     let questionSizes=questionParts.map(part=>questionSize(part.field));
-    let answerSize=Math.min(38,height*.038);
+    let answerSize=Math.min(40,height*.045);
     let questionHeights:number[]=[];
     let answerHeights:number[]=[];
     let questionH=0;
@@ -457,10 +525,10 @@ export class GardenHudScene extends Phaser.Scene {
         return qProbe.setText(part.text).height;
       });
       questionH=questionHeights.reduce((sum,value)=>sum+value,0)+Math.max(0,questionParts.length-1)*8;
-      answerHeights=panel.choices.map((choice,index)=>{
+      answerHeights=choices.map((choice,index)=>{
         answerProbe.setStyle({fontFamily:BODY,fontSize:answerSize,fontStyle:'bold',align:'center',lineSpacing:2,
           wordWrap:{width:Math.max(1,g.answers[index].w-22),useAdvancedWrap:true}});
-        return Math.max(height*.12,answerProbe.setText(choice.label).height+24);
+        return Math.max(height*.18,answerProbe.setText(choice.label).height+Math.min(24,height*.055));
       });
       g=gardenQuestionLayout(width,height,dock,questionH,answerHeights,inset.left,inset.top,0,inset.bottom);
     };
@@ -469,21 +537,21 @@ export class GardenHudScene extends Phaser.Scene {
       questionSizes=questionSizes.map(size=>Math.max(12,size-1));
       measure();
     }
-    while(panel.choices.some((choice,index)=>{
+    while(choices.some((choice,index)=>{
       answerProbe.setStyle({fontFamily:BODY,fontSize:answerSize,fontStyle:'bold',align:'center',lineSpacing:2,
         wordWrap:{width:Math.max(1,g.answers[index].w-22),useAdvancedWrap:true}});
-      return answerProbe.setText(choice.label).height+24>g.answers[index].h;
+      return answerProbe.setText(choice.label).height+Math.min(20,height*.05)>g.answers[index].h;
     }) && answerSize>14) {
       answerSize--;
       measure();
     }
     qProbe.destroy();answerProbe.destroy();
-    const shield=this.add.rectangle(g.world.x+g.world.w/2,g.world.y+g.world.h/2,g.world.w,g.world.h,0x000000,0)
-      .setInteractive();
+    const shield=this.add.rectangle(width/2,height/2,width,height,0x101e18,0).setInteractive();
     this.layout.add(shield);
-    const dockShield=this.add.rectangle(width-dock/2,height/2,dock,height,0x000000,0).setInteractive();
-    this.layout.add(dockShield);
-    if(this.quizPlant) this.dockClose({...this.quizPlant,onBack:this.quizPlant.onBack},gardenDockLayout(width,height,inset.right,inset.top,inset.bottom).close);
+    if (review) shield.on('pointerup',()=>panel.onBack?.());
+    const worldShade=this.add.rectangle(g.world.x+g.world.w/2,g.world.y+g.world.h/2,g.world.w,g.world.h,0x101e18,.84);
+    this.layout.add(worldShade);
+    this.dockClose(panel,gardenDockLayout(width,height,inset.right,inset.top,inset.bottom).close);
     const prompt=this.add.rectangle(g.question.x+g.question.w/2,g.question.y+g.question.h/2,g.question.w,g.question.h,DARK,.94)
       .setStrokeStyle(3,GOLD,.95);
     this.layout.add(prompt);
@@ -495,6 +563,24 @@ export class GardenHudScene extends Phaser.Scene {
         wordWrap:{width:g.question.w-pad,useAdvancedWrap:true},lineSpacing:style.lineSpacing});
       y+=questionHeights[index]+8;
     });
+    if (review && panel.choices[0]) {
+      const correct=panel.choices[0];
+      const start=g.answers[Math.max(0,choices.findIndex(choice=>choice.id===correct.id))];
+      const first=g.answers[0], last=g.answers[3];
+      const bounds={x:first.x,y:first.y,w:last.x+last.w-first.x,h:last.y+last.h-first.y};
+      const x=bounds.x+bounds.w/2, y=bounds.y+bounds.h/2;
+      const group=this.add.container(x,y);
+      const index=this.layout.length;
+      this.control(0,0,bounds.w,bounds.h,{...correct,action:undefined,tone:'good'},
+        Math.min(answerSize*1.45,height*.06));
+      while (this.layout.length>index) group.add(this.layout.getAt(index));
+      this.layout.add(group);
+      if (animateEffect && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        group.setPosition(start.x+start.w/2,start.y+start.h/2).setScale(start.w/bounds.w,start.h/bounds.h);
+        this.tweens.add({targets:group,x,y,scaleX:1,scaleY:1,duration:320,ease:'Cubic.Out'});
+      }
+      return;
+    }
     this.columns=2;
     panel.choices.forEach((choice,index)=>{
       const rect=g.answers[index];
@@ -505,13 +591,16 @@ export class GardenHudScene extends Phaser.Scene {
 
   private fixedAction(choice:GardenChoice,point:{x:number;y:number;size:number;width?:number},height:number) {
     const w=point.width ?? point.size*1.65;
-    this.visibleChoices.push(this.control(point.x,point.y,w,point.size*.78,choice,Math.min(30,height*.028),choice===this.selectedChoice()));
+    this.visibleChoices.push(this.control(point.x,point.y,w,point.size,choice,Math.min(28,height*.044),choice===this.selectedChoice()));
   }
-  private sprinkleIllustration(image:Phaser.GameObjects.Image,updated:string,area:{x:number;y:number;w:number;h:number}) {
+  private sprinkleIllustration(image:Phaser.GameObjects.Image,updated:string,area:DockRect,fitImage:()=>void) {
     const previous=this.wateringPrevious;
     this.wateringPrevious=undefined;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (previous && this.textures.exists(previous)) image.setTexture(previous);
+    if (previous && this.textures.exists(previous)) {
+      image.setTexture(previous,PLANT_ILLUSTRATION_FRAME);
+      fitImage();
+    }
     const cfg=GARDEN.wateringSprinkle;
     for (let i=0;i<cfg.dropCount;i++) {
       const x=area.x+area.w*(.18+((i*37)%65)/100);
@@ -523,7 +612,11 @@ export class GardenHudScene extends Phaser.Scene {
         duration:cfg.durationMs,delay:(i%4)*cfg.durationMs*.05});
     }
     this.tweens.add({targets:image,alpha:1,duration:cfg.durationMs*cfg.swapFraction,
-      onComplete:()=>{ if (image.active) image.setTexture(updated); }});
+      onComplete:()=>{
+        if (!image.active) return;
+        image.setTexture(updated,PLANT_ILLUSTRATION_FRAME);
+        fitImage();
+      }});
   }
 
   private popIllustration(illustration:Phaser.GameObjects.Image) {
@@ -531,85 +624,29 @@ export class GardenHudScene extends Phaser.Scene {
     this.tweens.add({targets:illustration,alpha:{from:.65,to:1},duration:360,ease:'Quad.Out'});
   }
 
-  private drawLandscapePanel(panel:GardenPanel,width:number,height:number,quiz:boolean) {
-    const narrow=height<530;
-    const margin=narrow?10:40;
-    const w=Math.min(width-margin*2,1280);
-    const h=Math.min(height-margin*2,730);
-    const x=(width-w)/2,y=(height-h)/2;
-    const padding=narrow?15:34;
-    const leftW=Math.round(w*.45);
-    const divider=x+leftW;
-    const dim=this.add.rectangle(width/2,height/2,width,height,0x101e18,.74).setInteractive();
-    this.layout.add(dim);
-    this.plate(width/2,height/2,w,h,DARK,GOLD);
-    this.layout.add(this.add.rectangle(divider,height/2,2,h-padding*2,0x66865c));
-    const center=x+leftW/2;
-    if (panel.caption) this.label(center,y+padding+9,panel.caption,narrow?13:21,{color:'#f7cf84',fontStyle:'bold'});
-    const promptY=y+padding+(panel.caption?(narrow?34:45):8);
-    const lines=[panel.title,panel.quote,panel.body].filter((text):text is string=>!!text);
-    const wrap={width:leftW-padding*2,useAdvancedWrap:true};
-    let titleFont=narrow?28:48;
-    const question=lines.map((line,i)=>this.label(center,0,line,i?narrow?16:24:titleFont,
-      {fontFamily:i?BODY:HEAD,fontStyle:i?'normal':'bold',align:'center',wordWrap:wrap,lineSpacing:2}));
-    const space=y+h-padding-promptY;
-    const gap=narrow?10:17;
-    const heightOfPrompt=()=>question.reduce((total,line)=>total+line.height,0)+gap*(question.length-1);
-    while(heightOfPrompt()>space && titleFont>14){
-      titleFont--;
-      question[0].setFontSize(titleFont);
-      for(let i=1;i<question.length;i++)question[i].setFontSize(Math.max(12,titleFont*.64));
-    }
-    let textY=promptY+Math.max(0,(space-heightOfPrompt())/2);
-    for (const block of question) {
-      block.setY(textY+block.height/2);
-      textY+=block.height+gap;
-    }
-
-    const rightW=w-leftW-padding*2;
-    const buttonTop=y+padding+37;
-    const rowGap=narrow?6:11;
-    const columns=!quiz&&panel.choices.length>4 ? 2 : 1;
-    this.columns=columns;
-    const count=Math.ceil(panel.choices.length/columns);
-    const buttonW=(rightW-(columns-1)*rowGap)/columns;
-    const rowHeight=Math.min(narrow?80:110,(y+h-padding-buttonTop-rowGap*(count-1))/Math.max(1,count));
-    const probe=this.add.text(0,0,'',{fontFamily:BODY,fontStyle:'bold',
-      wordWrap:{width:buttonW-22,useAdvancedWrap:true}}).setVisible(false);
-    const optionsHeight=()=>Math.max(...panel.choices.map(choice=>probe.setText(choice.label).height));
-    let size=narrow?18:28;
-    probe.setFontSize(size);
-    while (size>11 && optionsHeight()+10>rowHeight) { size--;probe.setFontSize(size); }
-    probe.destroy();
-    const rowsHeight=rowHeight*count+rowGap*(count-1);
-    const start=buttonTop+Math.max(0,(y+h-padding-buttonTop-rowsHeight)/2);
-    for (const [index,choice] of panel.choices.entries()) {
-      const right=divider+padding+buttonW/2+(index%columns)*(buttonW+rowGap);
-      const row=Math.floor(index/columns);
-      this.visibleChoices.push(this.control(right,start+row*(rowHeight+rowGap)+rowHeight/2,buttonW,rowHeight,
-        choice,size,choice===this.selectedChoice()));
-    }
-    this.control(x+w-27,y+24,40,39,{id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},24);
-  }
-
   private drawMapHud(width:number,height:number) {
     if (!this.info) return;
     const inset=safeAreaInsets();
-    const controls=gardenWorldControlsLayout(width,height,inset.left,inset.top,inset.right,inset.bottom);
+    const mobile=height<600;
+    const openDock=this.tending;
+    const dockWidth=gardenDockWidth(width,openDock,inset.right,height);
+    const worldWidth=width-dockWidth;
+    const controls=gardenWorldControlsLayout(worldWidth,height,inset.left,inset.top,openDock?0:inset.right,inset.bottom);
     const start=this.layout.length;
     this.control(controls.menu.x,controls.menu.y,controls.menu.size,controls.menu.size,
-      {id:'main-menu',label:'',action:()=>this.openWorldMenu()},1);
-    this.drawHamburger(controls.menu.x,controls.menu.y,controls.menu.size);
+      {id:'main-menu',label:'Garden menu',action:()=>this.openWorldMenu()},1);
     this.control(controls.advanceDay.x,controls.advanceDay.y,controls.advanceDay.size,controls.advanceDay.size,
-      {id:'advance-day',label:'',action:()=>this.confirmAdvanceDay()},1);
-    this.drawClock(controls.advanceDay.x,controls.advanceDay.y,controls.advanceDay.size);
-    if(!this.tending) this.play.mapDevChoices().forEach((choice,index)=>{
+      {id:'advance-day',label:'Advance Day',action:()=>this.confirmAdvanceDay()},1);
+    const devChoices=openDock&&mobile
+      ? this.panel?.choices.filter(choice=>choice.id.startsWith('dev-plant-')) ?? []
+      : !openDock ? this.play.mapDevChoices() : [];
+    devChoices.forEach((choice,index)=>{
       const point=index===0?controls.devGrow:controls.devDecrease;
       this.control(point.x,point.y,point.size,point.size,{...choice,label:index===0?'+':'-'},Math.max(22,point.size*.55));
     });
     this.worldChromeObjects=this.layout.list.slice(start);
     const pad=GARDEN.worldControls.edgePadding, left=inset.left+pad;
-    const compact=width<640 || height<560;
+    const compact=width<900 || height<560;
     const debug=this.play.debugControl();
     if (debug) {
       const cfg=GARDEN.debugSlider;
@@ -632,33 +669,16 @@ export class GardenHudScene extends Phaser.Scene {
 
   }
 
-  private drawHamburger(x:number,y:number,size:number) {
-    const icon=this.add.graphics();
-    icon.lineStyle(Math.max(3,size*.085),0xffedc0,1);
-    for (const offset of [-.22,0,.22]) icon.lineBetween(x-size*.25,y+size*offset,x+size*.25,y+size*offset);
-    this.layout.add(icon);
-  }
-
-  private drawClock(x:number,y:number,size:number) {
-    const icon=this.add.graphics();
-    const radius=size*.27;
-    icon.lineStyle(Math.max(3,size*.07),0xffedc0,1);
-    icon.strokeCircle(x,y,radius);
-    icon.lineBetween(x,y,x,y-radius*.62);
-    icon.lineBetween(x,y,x+radius*.48,y+radius*.26);
-    icon.fillStyle(0xffedc0,1);
-    icon.fillCircle(x,y,Math.max(2,size*.035));
-    this.layout.add(icon);
-  }
-
   private raiseWorldChrome() {
     this.worldChromeObjects.forEach(object=>this.layout.bringToTop(object));
   }
 
-  private openWorldMenu() {
+  openWorldMenu() {
     this.show({id:'world-menu',title:'Garden menu',choices:[
       {id:'menu-seeds',label:'Seeds',action:()=>this.play.seeds()},
       {id:'menu-settings',label:'Settings',action:()=>this.play.tools()},
+      {id:'switch-profile',label:'Switch Profile',action:()=>this.play.switchProfile()},
+      {id:'exit-game',label:'Exit Game',action:()=>this.play.exitGame()},
       {id:'menu-close',label:'Back to the garden',action:()=>this.close()},
     ]});
   }

@@ -67,32 +67,39 @@ export function gardenWorldControlsLayout(
 }
 
 /** Width reserved by the dock. Keep this shared by the map viewport and HUD drawing code. */
-export function gardenDockWidth(screenWidth: number, open: boolean, insetRight = 0): number {
+export function gardenDockWidth(screenWidth: number, open: boolean, insetRight = 0, screenHeight = 0): number {
   if (!open || screenWidth <= 0) return 0;
-  const target = Math.max(GARDEN.dockMinWidth, Math.min(GARDEN.dockMaxWidth, screenWidth * GARDEN.dockWidthFraction));
-  return Math.max(0, Math.min(screenWidth, target - Math.max(0, insetRight)));
+  const mobile = screenHeight > 0 && screenHeight < 600;
+  const target = mobile
+    ? Math.max(210, Math.min(276, screenWidth * 0.3))
+    : Math.max(GARDEN.dockMinWidth, Math.min(GARDEN.dockMaxWidth, screenWidth * GARDEN.dockWidthFraction));
+  return Math.min(screenWidth, target + Math.max(0, insetRight));
 }
 
 /** Shared screen-space zones for both garden panel modes. Control points are centers. */
 export function gardenDockLayout(screenWidth: number, screenHeight: number, insetRight = 0, insetTop = 0, insetBottom = 0): GardenDockLayout {
-  const width = gardenDockWidth(screenWidth, true, insetRight);
+  const width = gardenDockWidth(screenWidth, true, insetRight, screenHeight);
   const height = Math.max(0, screenHeight);
   const cfg = GARDEN.dockLayout;
   const x = screenWidth - width;
+  const safeRight = Math.max(x, screenWidth - Math.max(0, insetRight));
+  const contentWidth = safeRight - x;
   const topInset = Math.min(height, Math.max(0, insetTop));
   const bottomInset = Math.min(height - topInset, Math.max(0, insetBottom));
+  const mobile = height < 600;
   const safeTop = topInset;
   const safeBottom = height - bottomInset;
-  const pad = Math.min(cfg.edgePadding, width / 12, Math.max(0, (safeBottom - safeTop) / 12));
-  const control = (fraction: number) => Math.max(cfg.minControlSize, Math.min(cfg.maxControlSize, height * fraction));
+  const pad = Math.min(mobile ? 12 : cfg.edgePadding, contentWidth / 12, Math.max(0, (safeBottom - safeTop) / 12));
+  const control = (fraction: number) => Math.max(mobile ? 34 : cfg.minControlSize,
+    Math.min(mobile ? 64 : cfg.maxControlSize, height * fraction));
   const closeSize = control(cfg.closeSizeFraction);
-  const actionSize = control(cfg.actionSizeFraction);
+  const actionSize = Math.max(mobile ? 42 : 0, control(cfg.actionSizeFraction));
   const headerH = Math.min(height * cfg.headerHeightFraction, Math.max(0, height - 2 * pad));
   const summaryH = height * cfg.summaryHeightFraction;
   const instructionH = height * cfg.instructionHeightFraction;
-  const footerH = Math.max((safeBottom - safeTop) * cfg.footerHeightFraction, actionSize + 2 * pad);
+  const footerH = Math.max((safeBottom - safeTop) * (mobile ? 0.1 : cfg.footerHeightFraction), actionSize + 2 * pad);
   const top = safeTop + pad;
-  const header = { x: x + pad, y: top, w: Math.max(0, width - 2 * pad), h: headerH };
+  const header = { x: x + pad, y: top, w: Math.max(0, contentWidth - 2 * pad), h: headerH };
   const summary = { x: x + pad, y: header.y + header.h, w: header.w, h: summaryH };
   const instruction = { x: x + pad, y: safeBottom - pad - footerH - instructionH, w: header.w, h: instructionH };
   const artwork = {
@@ -105,11 +112,11 @@ export function gardenDockLayout(screenWidth: number, screenHeight: number, inse
   const actionWidth = actionSize * cfg.actionWidthFactor;
   return {
     dock: { x, y: 0, w: width, h: height },
-    close: { x: screenWidth - pad - closeSize / 2, y: top + closeSize / 2, size: closeSize },
+    close: { x: safeRight - pad - closeSize / 2, y: top + closeSize / 2, size: closeSize },
     header, summary, artwork, instruction,
     actions: {
       replant: { x: x + pad + actionWidth / 2, y: actionY, size: actionSize, width: actionWidth },
-      contextual: { x: screenWidth - pad - actionWidth / 2, y: actionY, size: actionSize, width: actionWidth },
+      contextual: { x: safeRight - pad - actionWidth / 2, y: actionY, size: actionSize, width: actionWidth },
     },
   };
 }
@@ -152,10 +159,11 @@ export function gardenQuestionLayout(
   const questionH = contentH * questionDemand / totalDemand;
   const answersTop = contentTop + questionH + innerGap;
   const answersH = Math.max(0, contentBottom - answersTop);
-  const firstRowH = answersH * rowDemands[0] / (rowDemands[0] + rowDemands[1]);
+  const rowGap = Math.min(gap * .45, answersH / 10);
+  const firstRowH = (answersH - rowGap) * rowDemands[0] / (rowDemands[0] + rowDemands[1]);
   const answerGap = Math.min(gap, contentW / 12);
   const answerW = Math.max(0, (contentW - answerGap) / 2);
-  const secondRowTop = answersTop + firstRowH;
+  const secondRowTop = answersTop + firstRowH + rowGap;
   const secondRowH = Math.max(0, contentBottom - secondRowTop);
   const question = { x: contentX, y: contentTop, w: contentW, h: questionH };
   const answers: [DockRect, DockRect, DockRect, DockRect] = [

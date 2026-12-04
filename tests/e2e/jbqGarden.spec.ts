@@ -4,10 +4,10 @@ import bundledLayout from '../../apps/garden/default-layout-cclcmqrw-2.json' wit
 import rawQuestions from '../../src/data/jbq.json' with { type: 'json' };
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { localDateString } from '../../src/challenge/jbqScope';
-import { createGarden } from '../../apps/garden/rules';
+import { createGarden, type GardenState } from '../../apps/garden/rules';
 import type { GardenQuestion } from '../../apps/garden/questions';
 import type { GardenPlayScene } from '../../apps/garden/GardenPlayScene';
-import { findGardenRoute, gardenWorldFromLayout, generateGardenWorld, hexDistance, type PlannerLayout } from '../../apps/garden/world';
+import { gardenWorldFromLayout, type PlannerLayout } from '../../apps/garden/world';
 import { FakeFamilyServer } from '../../shared/sync/fake';
 import { installGamepadMock, setPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
@@ -89,21 +89,73 @@ async function openProfile(page:Page,id:string,touch=false) {
   await tap(page,'GardenProfiles',`profile:${id}`,touch);
   await sceneActive(page,'GardenHud');
 }
-async function pickPlant(page:Page,excluded=new Set<number>()) {
-  await hud(page,'nearby');
-  const nearby=(await snapshot(page)).hud!.choices.find(option=>option.id.startsWith('question:') && option.label.endsWith('Wild') &&
-    !excluded.has(Number(option.id.slice('question:'.length))))!;
-  await hud(page,nearby.id);
-  await expect.poll(async()=>{
-    const state=await snapshot(page);
-    return state.hud?.panel==='tend' && state.position===state.selected && state.hud.choices.some(option=>option.id==='cultivate');
-  }).toBe(true);
+const questions=rawQuestions as GardenQuestion[];
+const firstPlant=bundledLayout.cells.find(cell=>cell.questionId===549)!;
+const home=bundledLayout.cells.find(cell=>cell.homeCenter)!;
+const tileId=(tile:{q:number;r:number})=>`${tile.q},${tile.r}`;
+const firstAnswer=(question:GardenQuestion)=>question.sections?.[0] ?? question.verse ?? question.a;
+
+async function saveGarden(page:Page,state:GardenState) {
+  await page.addInitScript(({key,state})=>{
+    if (sessionStorage.getItem('garden-fixture')) return;
+    localStorage.setItem(key,JSON.stringify({p1:{updatedAt:1,state}}));
+    sessionStorage.setItem('garden-fixture','1');
+  },{key:gardenSaveKey,state});
+}
+
+function gardenFixture(position=tileId(home)) {
+  return {...createGarden(31,localDateString(new Date()),[10,20,30],questions),
+    edition:'phaser' as const,worldLayout:'regional' as const,position};
+}
+
+async function tapHex(page:Page,id:string,touch=false) {
+  const point=await hexPoint(page,id);
+  if (touch) await page.touchscreen.tap(point.x,point.y);
+  else await page.mouse.click(point.x,point.y);
+}
+
+async function selectRegionTile(page:Page,id:string,touch=false) {
+  await tapHex(page,id,touch);
+  await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
+  await tapHex(page,id,touch);
+}
+
+async function pickPlant(page:Page) {
+  const id=tileId(firstPlant);
+  await selectRegionTile(page,id);
+  await expect.poll(()=>snapshot(page)).toMatchObject({selected:id,hud:{panel:'tend'}});
   await hud(page,'cultivate');
-  await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'quiz'}});
   const state=await snapshot(page);
-  const question=(rawQuestions as GardenQuestion[]).find(q=>q.id===state.questionId)!;
-  const answer=question.sections?.[0] ?? question.verse ?? question.a;
-  return {question,answer,options:state.hud!.choices};
+  expect(state.hud?.panel).toBe('quiz');
+  const question=questions.find(q=>q.id===state.questionId)!;
+  return {id,question,answer:firstAnswer(question),options:state.hud!.choices};
+}
+
+async function expectPlantArtworkFits(page:Page) {
+  const fit=await page.evaluate(()=>{
+    const game=window.__gardenGame!;
+    const world=game.scene.getScene('GardenPlay').cameras.main;
+    const hud=game.scene.getScene('GardenHud');
+    const layout=hud.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    const bounds=(id:string)=>{
+      const item=layout.getByName(id) as Phaser.GameObjects.Image | undefined;
+      return item?.getBounds();
+    };
+    const art=bounds('plant-illustration'), heading=bounds('dock-title'), close=bounds('close');
+    const tool=bounds('water') ?? bounds('cultivate') ?? bounds('harvest');
+    const intersects=(a:Phaser.Geom.Rectangle,b:Phaser.Geom.Rectangle)=>
+      a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+    return Boolean(art && heading && close && tool && art.left>=world.width-1 &&
+      art.right<=game.scale.width && art.top>=heading.bottom && art.bottom<=tool.top &&
+      !intersects(heading,close) && !intersects(art,tool));
+  });
+  expect(fit).toBe(true);
+}
+
+async function advanceDay(page:Page) {
+  await hud(page,'advance-day');
+  await hud(page,'confirm-advance-day');
+  await hud(page,'continue');
 }
 
 test('opens a shared profile, tends a plant in Phaser, and saves its growth',async({page})=>{
@@ -117,10 +169,8 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   const plant=await pickPlant(page);
   await hud(page,plant.options.find(option=>option.label===plant.answer)!.id);
   await expect.poll(()=>snapshot(page)).toMatchObject({planted:1,selectedState:'seedling',hud:{panel:'tend'}});
-  await hud(page,'tools');
-  await hud(page,'next-day');
-  await hud(page,'continue');
-  await hud(page,'tend');
+  await advanceDay(page);
+  await tapHex(page,plant.id);
   await hud(page,'water');
   const quiz=(await snapshot(page)).hud!;
   await hud(page,quiz.choices.find(option=>option.label===(plant.question.sections?.[1] ?? plant.answer))!.id);
@@ -129,8 +179,7 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   await titleToProfiles(page);
   await openProfile(page,'p1');
   expect(await snapshot(page)).toMatchObject({profile:'Robin',day:2,selectedState:'young'});
-  await hud(page,'tools');
-  await hud(page,'profiles');
+  await hud(page,'main-menu');
   await hud(page,'switch-profile');
   await openProfile(page,'p2');
   expect(await snapshot(page)).toMatchObject({profile:'Sam',day:1,planted:0});
@@ -176,27 +225,38 @@ test('places the cottage and plaza art on the island and scales seedlings on the
   ]);
 });
 
-test('wrong answers reveal the correct answer and return to a locked tending panel',async({page})=>{
+test('reveals only the correct answer, then returns to the region and enforces cooldown',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
   const plant=await pickPlant(page);
-  await hud(page,plant.options.find(option=>option.label!==plant.answer)!.id);
-  expect((await snapshot(page)).hud).toMatchObject({panel:'answer',choices:expect.arrayContaining([
-    expect.objectContaining({label:plant.answer,tone:'good'}),
-  ])});
-  await hud(page,'continue');
-  expect((await snapshot(page)).hud).toMatchObject({panel:'tend',body:'Answer 3 more questions at other plants first.'});
-  expect((await snapshot(page)).hud!.choices.map(option=>option.id)).not.toContain('cultivate');
+  await page.mouse.click(5,5);
+  expect((await snapshot(page)).hud?.panel).toBe('quiz');
   await hud(page,'close');
-  expect((await snapshot(page)).hud?.panel).toBeUndefined();
+  expect((await snapshot(page)).hud?.panel).toBe('zone');
+  await tapHex(page,plant.id);
+  await tapHex(page,plant.id);
+  const choices=(await snapshot(page)).hud!.choices;
+  await hud(page,choices.find(option=>option.label!==plant.answer)!.id);
+  expect((await snapshot(page)).hud).toMatchObject({panel:'answer',choices:[
+    expect.objectContaining({label:plant.answer,tone:'good'}),
+  ]});
+  await page.mouse.click(5,5);
+  expect((await snapshot(page)).hud?.panel).toBe('zone');
+  await tapHex(page,plant.id);
+  expect((await snapshot(page)).hud).toMatchObject({panel:'tend',body:'Try 3 other questions before retrying this one'});
+  expect((await snapshot(page)).hud!.choices.map(option=>option.id)).not.toContain('cultivate');
+  await tapHex(page,plant.id);
+  expect((await snapshot(page)).hud?.panel).toBe('tend');
 });
 
 test('plays a garden with a controller through the native menus',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await installGamepadMock(page,1);
+  await saveGarden(page,gardenFixture(tileId(firstPlant)));
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(gardenUrl);
   const sample=()=>page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   const press=async(index:number)=>{
@@ -209,74 +269,78 @@ test('plays a garden with a controller through the native menus',async({page})=>
   await sceneActive(page,'GardenProfiles');
   await press(0);
   await sceneActive(page,'GardenHud');
-  await press(2);
-  let view=await snapshot(page);
-  expect(view.hud?.panel).toBe('nearby');
-  const id=Number(view.hud?.focused?.split(':')[1]);
-  const question=(rawQuestions as GardenQuestion[]).find(q=>q.id===id)!;
   await press(0);
-  await expect.poll(async()=>{
-    const state=await snapshot(page);
-    return state.hud?.panel==='tend' && state.position===state.selected && state.hud.choices.some(option=>option.id==='cultivate');
-  }).toBe(true);
+  expect((await snapshot(page)).hud?.panel).toBe('zone');
   await press(0);
-  view=await snapshot(page);
-  const answer=question.sections?.[0] ?? question.verse ?? question.a;
+  const plant=await snapshot(page);
+  expect(plant.hud?.panel).toBe('tend');
+  const question=questions.find(q=>q.id===plant.questionId)!;
+  if (plant.hud?.focused!=='cultivate') await press(15);
+  expect((await snapshot(page)).hud?.focused).toBe('cultivate');
+  await press(0);
+  const view=await snapshot(page);
   expect(view.hud?.panel).toBe('quiz');
-  const index=view.hud!.choices.findIndex(option=>option.label===answer);
+  const index=view.hud!.choices.findIndex(option=>option.label===firstAnswer(question));
   expect(index).toBeGreaterThanOrEqual(0);
-  for(let i=0;i<index;i++)await press(13);
+  if (index>=2) await press(13);
+  if (index%2) await press(15);
   await press(0);
   await expect.poll(()=>snapshot(page)).toMatchObject({planted:1});
   await press(9);
-  expect((await snapshot(page)).hud?.panel).toBe('tools');
-  await press(13);
-  await press(0);
-  await expect.poll(()=>snapshot(page)).toMatchObject({day:2,hud:{panel:'day'}});
+  expect((await snapshot(page)).hud?.panel).toBe('world-menu');
   await press(1);
-  expect((await snapshot(page)).hud?.panel).toBeUndefined();
 });
 
-test('walks around the island waterways to a remote wild hex before opening its tending choices',async({page})=>{
+test('keeps pan and zoom when closing the region sidebar',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
-  const questions=rawQuestions as GardenQuestion[];
-  const old=createGarden(31,localDateString(new Date()),[10,20,30],questions);
-  old.edition='phaser';
-  old.worldLayout='regional';
-  const world=gardenWorldFromLayout(bundledLayout as PlannerLayout,{seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
-  old.position=`${world.origin.q},${world.origin.r}`;
-  let destination: {tile:typeof world.tiles[number];route:NonNullable<ReturnType<typeof findGardenRoute>>} | undefined;
-  for(const tile of world.tiles) {
-    if(!tile.question)continue;
-    const route=findGardenRoute(world,world.origin,tile,cell=>cell.kind!=='decoration');
-    if(route && route.length<=12 && route.length-1>hexDistance(world.origin,tile)) {destination={tile,route};break;}
-  }
-  if(!destination)throw new Error('Seeded garden has no reachable remote question hex');
-  await page.addInitScript(({key,state})=>{
-    localStorage.setItem(key,JSON.stringify({p1:{updatedAt:1,state}}));
-  },{key:gardenSaveKey,state:old});
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
-  const before=await snapshot(page);
-  expect(before.position).toBe(old.position);
-  const target=`${destination.tile.q},${destination.tile.r}`;
-  await page.evaluate(id=>{
-    const scene=window.__gardenGame!.scene.getScene('GardenPlay') as GardenPlayScene;
-    (scene as unknown as {map:{focus(id:string):void}}).map.focus(id);
-  },target);
-  await page.waitForTimeout(300);
-  const point=await hexPoint(page,target);
-  await page.mouse.click(point.x,point.y);
-  await expect.poll(()=>snapshot(page),{timeout:30_000}).toMatchObject({position:target,selected:target,hud:{panel:'tend'}});
-  const arrived=await snapshot(page);
-  expect(arrived.planted).toBe(0);
-  expect(arrived.hud!.choices.map(option=>option.id)).toContain('cultivate');
+  await tapHex(page,tileId(firstPlant));
+  await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
+  await page.mouse.move(280,300);
+  await page.mouse.wheel(0,-180);
+  await page.mouse.down();
+  await page.mouse.move(390,320,{steps:5});
+  await page.mouse.up();
+  const camera=()=>page.evaluate(()=>{
+    const view=window.__gardenGame!.scene.getScene('GardenPlay').cameras.main;
+    return {zoom:view.zoom,scrollX:view.scrollX,scrollY:view.scrollY};
+  });
+  const before=await camera();
+  await hud(page,'close');
+  expect((await snapshot(page)).hud?.panel).toBeUndefined();
+  expect(await camera()).toEqual(before);
+});
+
+test('opens feature details and explains locked feature choices',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  const plaza=bundledLayout.cells.find(cell=>cell.type==='plaza' && cell.region===firstPlant.region)!;
+  await tapHex(page,tileId(plaza));
+  const feature=(await snapshot(page)).hud;
+  expect(feature?.panel).toBe('feature');
+  expect(feature?.title).toBeTruthy();
+  expect(feature?.body).toBeTruthy();
+  await hud(page,'change-feature');
+  const locked=(await snapshot(page)).hud?.choices.find(choice=>choice.muted);
+  expect(locked).toBeDefined();
+  await hud(page,locked!.id);
+  await expect.poll(async()=> (await snapshot(page)).hud?.body).toMatch(/complete.*region/i);
+  await hud(page,'close');
+  await hud(page,'close');
+  expect((await snapshot(page)).hud?.panel).toBe('feature');
+  await tapHex(page,tileId(plaza));
+  expect((await snapshot(page)).hud?.choices.some(choice=>choice.muted)).toBe(true);
 });
 
 test.describe('landscape touch',()=>{
   test.use({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
-  test('creates a profile and answers from four visible choices in landscape',async({page})=>{
+  test('creates a profile and answers from four visible choices in landscape',async({page},info)=>{
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto('/');
     await page.getByRole('button',{name:'JBQ Garden',exact:true}).tap();
@@ -287,18 +351,10 @@ test.describe('landscape touch',()=>{
     await tap(page,'GardenProfiles','create-profile',true);
     await sceneActive(page,'GardenHud');
     expect(await snapshot(page)).toMatchObject({profile:'M',day:1});
-    await hud(page,'weekly',true);
-    const destination=(await snapshot(page)).selected;
-    const hex=await page.evaluate(id=>{
-      const game=window.__gardenGame!;
-      const scene=game.scene.getScene('GardenPlay');
-      const sprite=scene.children.getByName(`hex:${id}`) as Phaser.GameObjects.Image;
-      const camera=scene.cameras.main;
-      const canvas=game.canvas.getBoundingClientRect();
-      return {x:canvas.left+(sprite.x-camera.worldView.x)*camera.zoom*canvas.width/game.scale.width,
-        y:canvas.top+(sprite.y-camera.worldView.y)*camera.zoom*canvas.height/game.scale.height};
-    },destination);
-    await page.touchscreen.tap(hex.x,hex.y);
+    await tapHex(page,tileId(firstPlant),true);
+    await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
+    await page.screenshot({path:info.outputPath('mobile-zone.png')});
+    await tapHex(page,tileId(firstPlant),true);
     await hud(page,'cultivate',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
@@ -309,16 +365,45 @@ test.describe('landscape touch',()=>{
       const containers=scene.children.getAll().filter(object=>object.type==='Container') as Phaser.GameObjects.Container[];
       return containers.flatMap(group=>group.list).filter(object=>object.name.startsWith('answer:')).every(object=>{
         const box=(object as Phaser.GameObjects.Rectangle).getBounds();
-        return box.left>game.scale.width*.43 && box.right<game.scale.width && box.top>=0 && box.bottom<=game.scale.height;
+        return box.left>=0 && box.right<game.scale.width*.85 && box.top>=0 && box.bottom<=game.scale.height;
       }) && containers.flatMap(group=>group.list).filter(object=>object.name.startsWith('answer:')).length===4;
     });
     expect(visible).toBe(true);
+    await page.screenshot({path:info.outputPath('mobile-question.png')});
     const row=(rawQuestions as GardenQuestion[]).find(question=>question.id===state.questionId)!;
     const answer=row.sections?.[0] ?? row.verse ?? row.a;
     await hud(page,state.hud!.choices.find(option=>option.label===answer)!.id,true);
     await expect.poll(()=>snapshot(page)).toMatchObject({planted:1,hud:{panel:'tend'}});
     const arrived=await snapshot(page);
     expect(arrived.position).toBe(arrived.selected);
+  });
+
+  test('fits mature artwork and puts the selected plant dev controls in the world',async({page},info)=>{
+    await seedProfiles(page,{names:['Robin']});
+    const state=gardenFixture(tileId(firstPlant));
+    state.plants[firstPlant.questionId!].state='mature';
+    await saveGarden(page,state);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(gardenUrl);
+    await titleToProfiles(page,true);
+    await openProfile(page,'p1',true);
+    await hud(page,'main-menu',true);
+    await hud(page,'menu-settings',true);
+    await hud(page,'dev-mode',true);
+    await hud(page,'close',true);
+    await selectRegionTile(page,tileId(firstPlant),true);
+    await expectPlantArtworkFits(page);
+    const devInWorld=await page.evaluate(()=>{
+      const game=window.__gardenGame!;
+      const dockX=game.scene.getScene('GardenPlay').cameras.main.width;
+      const layout=game.scene.getScene('GardenHud').children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+      return ['dev-plant-advance','dev-plant-decrease'].every(id=>{
+        const object=layout.getByName(id) as Phaser.GameObjects.Rectangle | undefined;
+        return object && object.getBounds().right<=dockX;
+      });
+    });
+    expect(devInWorld).toBe(true);
+    await page.screenshot({path:info.outputPath('mobile-mature.png')});
   });
 });
 
@@ -351,27 +436,25 @@ test('migrates a legacy Phaser save to the regional map and preserves garden pro
   plant.lastCareDay=3;
   old.progress[question.id].quoteIndex=2;
   old.seeds.push({points:question.points,kind:{...plant.kind},count:4});
-  const world=generateGardenWorld({seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
-  await page.addInitScript(state=>{
-    localStorage.setItem('jbq.garden.players.v1',JSON.stringify({p1:{updatedAt:1,state}}));
-  },old);
+  const world=gardenWorldFromLayout(bundledLayout as PlannerLayout,{seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
+  await saveGarden(page,old);
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
   expect(await snapshot(page)).toMatchObject({profile:'Robin',day:1,planted:1,position:`${world.origin.q},${world.origin.r}`,
     seeds:[expect.objectContaining({points:question.points,count:4})]});
-  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('jbq.garden.players.v1') ?? '{}').p1.state);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('jbq.garden.players.v2') ?? '{}').p1.state);
   expect(saved.worldLayout).toBe('regional');
 });
 
-test('offers harvest immediately after the second distinct day of mature watering',async({page})=>{
+test('offers harvest immediately after the second distinct day of mature watering',async({page},info)=>{
   await seedProfiles(page,{names:['Robin']});
   const questions=rawQuestions as GardenQuestion[];
   const old=createGarden(31,localDateString(new Date()),[10,20,30],questions);
   old.edition='phaser';
   old.worldLayout='regional';
-  const world=generateGardenWorld({seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
-  const questionHex=world.tiles.find(tile=>tile.question)!;
+  const world=gardenWorldFromLayout(bundledLayout as PlannerLayout,{seed:old.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
+  const questionHex=world.tiles.find(tile=>tile.question?.id===firstPlant.questionId)!;
   old.position=`${questionHex.q},${questionHex.r}`;
   old.day=3;
   for(const question of questions) {
@@ -381,17 +464,15 @@ test('offers harvest immediately after the second distinct day of mature waterin
     plant.lastCareDay=old.day-1;
     old.progress[question.id].lastActionDay=old.day-1;
   }
-  await page.addInitScript(state=>{
-    localStorage.setItem('jbq.garden.players.v1',JSON.stringify({p1:{updatedAt:1,state}}));
-  },old);
+  await saveGarden(page,old);
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
-  await hud(page,'nearby');
-  const pick=(await snapshot(page)).hud!.choices.find(option=>option.id.startsWith('question:'))!;
-  await hud(page,pick.id);
-  await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'tend'}});
-  const question=questions.find(row=>row.id===Number(pick.id.slice('question:'.length)))!;
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await selectRegionTile(page,tileId(questionHex));
+  const question=questions.find(row=>row.id===questionHex.question?.id)!;
+  await expectPlantArtworkFits(page);
+  await page.screenshot({path:info.outputPath('desktop-mature.png')});
   await hud(page,'water');
   let quiz=(await snapshot(page)).hud!;
   await hud(page,quiz.choices.find(option=>option.label===(question.sections?.[0] ?? question.verse ?? question.a))!.id);
@@ -432,9 +513,7 @@ test('shares a new Phaser garden between linked devices', async ({browser,baseUR
     await source.getByRole('button',{name:'Close',exact:true}).click();
     const id=await source.evaluate(()=>JSON.parse(localStorage.getItem('hub.profiles') ?? '[]')[0].id as string);
     await openProfile(source,id);
-    await hud(source,'tools');
-    await hud(source,'next-day');
-    await hud(source,'continue');
+    await advanceDay(source);
     await expect.poll(async()=>{
       const response=await server.fetch('http://family.test/v1/family',{headers:{Authorization:`Family ${code}`}});
       const records=(await response.json()).profiles;

@@ -54,15 +54,15 @@ export const GARDEN = {
   /** Shared right dock geometry; dimensions scale from screen height for projector readability. */
   dockLayout: {
     edgePadding: 24,
-    closeSizeFraction: 0.075,
-    actionSizeFraction: 0.09,
+    closeSizeFraction: 0.06,
+    actionSizeFraction: 0.078,
     actionWidthFactor: 1.65,
-    headerHeightFraction: 0.14,
-    summaryHeightFraction: 0.12,
-    instructionHeightFraction: 0.07,
-    footerHeightFraction: 0.14,
-    minControlSize: 64,
-    maxControlSize: 104,
+    headerHeightFraction: 0.11,
+    summaryHeightFraction: 0.13,
+    instructionHeightFraction: 0.06,
+    footerHeightFraction: 0.08,
+    minControlSize: 46,
+    maxControlSize: 92,
   },
   /** World-space question and answer spacing; allocation uses Phaser-measured text heights. */
   questionLayout: {
@@ -71,12 +71,12 @@ export const GARDEN = {
   },
   /** Height-based world chrome controls in the upper-left and (in dev mode) lower-right. */
   worldControls: {
-    edgePadding: 24,
-    mainSizeFraction: 0.09,
-    devSizeFraction: 0.065,
-    mainGap: 8,
-    devGap: 8,
-    minControlSize: 64,
+    edgePadding: 18,
+    mainSizeFraction: 0.065,
+    devSizeFraction: 0.05,
+    mainGap: 6,
+    devGap: 6,
+    minControlSize: 48,
   },
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,

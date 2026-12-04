@@ -1,0 +1,85 @@
+[
+  {
+    "key": "settings",
+    "seed": 94200,
+    "caption": "A standalone pixel art game UI icon of three horizontal menu bars, evenly spaced, centered, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "5d390d6f-e158-4cf4-87a9-8101f6c7fd0a",
+    "candidates": [
+      "settings/v1.png",
+      "settings/v2.png",
+      "settings/v3.png",
+      "settings/v4.png"
+    ]
+  },
+  {
+    "key": "advance-day",
+    "seed": 94300,
+    "caption": "A standalone pixel art game UI icon of a small round clock face with two clear hands pointing to the next day, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "22b52210-632e-4409-8239-87fa08f3982d",
+    "candidates": [
+      "advance-day/v1.png",
+      "advance-day/v2.png",
+      "advance-day/v3.png",
+      "advance-day/v4.png"
+    ]
+  },
+  {
+    "key": "cultivate",
+    "seed": 94400,
+    "caption": "A standalone pixel art game UI icon of a short garden shovel blade pressed into a small mound of dark soil, handle angled upward, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "de3725e0-0c87-427a-ac2a-30f6a8e122cc",
+    "candidates": [
+      "cultivate/v1.png",
+      "cultivate/v2.png",
+      "cultivate/v3.png",
+      "cultivate/v4.png"
+    ]
+  },
+  {
+    "key": "replant",
+    "seed": 94500,
+    "caption": "A standalone pixel art game UI icon of a gardener's hand gently pulling a small leafy plant upward from a little patch of soil, roots visible, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "17caa725-b4a6-43dc-bc03-ef85fa5adc08",
+    "candidates": [
+      "replant/v1.png",
+      "replant/v2.png",
+      "replant/v3.png",
+      "replant/v4.png"
+    ]
+  },
+  {
+    "key": "water",
+    "seed": 94600,
+    "caption": "A standalone pixel art game UI icon of a classic watering can tilted with a short stream of water drops falling from its spout, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "ec7490eb-fa3a-4c09-bf22-d71c711b67f6",
+    "candidates": [
+      "water/v1.png",
+      "water/v2.png",
+      "water/v3.png",
+      "water/v4.png"
+    ]
+  },
+  {
+    "key": "collect-seeds",
+    "seed": 94700,
+    "caption": "A standalone pixel art game UI icon of a small open seed pouch with a few distinct seeds spilling out, simple bold icon. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "prompt_id": "1220e751-0a40-49be-b035-b3681cb8dee6",
+    "candidates": [
+      "collect-seeds/v1.png",
+      "collect-seeds/v2.png",
+      "collect-seeds/v3.png",
+      "collect-seeds/v4.png"
+    ]
+  },
+  {
+    "key": "settings-retry",
+    "seed": 94800,
+    "caption": "A standalone pixel art game UI icon of exactly three short, straight, thick horizontal golden yellow lines stacked vertically with equal spacing, each the same length, a clean hamburger menu symbol. nothing else in the image.. Centered and fully visible, occupying most of the square frame. Warm garden palette: leaf green, golden yellow, terracotta, dark soil brown, small cream highlights. Thick dark brown outlines, crisp hard-edged pixel shading, high contrast, no text, no letters, no border, transparent background.",
+    "candidates": [
+      "settings-retry/v1.png",
+      "settings-retry/v2.png",
+      "settings-retry/v3.png",
+      "settings-retry/v4.png"
+    ]
+  }
+]

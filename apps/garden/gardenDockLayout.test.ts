@@ -42,7 +42,19 @@ describe('garden dock layout', () => {
     expect(gardenDockWidth(1920, false)).toBe(0);
     expect(gardenDockWidth(1920, true)).toBeGreaterThan(0);
     expect(gardenDockWidth(240, true)).toBe(240);
-    expect(gardenDockWidth(1920, true, 30)).toBe(gardenDockWidth(1920, true) - 30);
+    expect(gardenDockWidth(1920, true, 30)).toBe(gardenDockWidth(1920, true) + 30);
+  });
+
+  it('uses a narrower sidebar in short landscape phone viewports', () => {
+    const phone844 = gardenDockLayout(844, 390);
+    const phone667 = gardenDockLayout(667, 375);
+    const desktop = gardenDockLayout(1920, 1080);
+    expect(phone844.dock.w).toBeLessThan(300);
+    expect(phone667.dock.w).toBeLessThan(300);
+    expect(phone844.artwork.h).toBeGreaterThan(0);
+    expect(phone667.artwork.h).toBeGreaterThan(0);
+    expect(desktop.artwork.h).toBeGreaterThan(500);
+    expect(desktop.dock.w).toBe(gardenDockLayout(1920, 900).dock.w);
   });
 
   it('keeps the dock flush right and all panel regions inside the screen', () => {
@@ -72,6 +84,13 @@ describe('garden dock layout', () => {
     expect(small.close.size).toBeLessThan(zone.close.size);
   });
 
+  it('keeps dock controls clear of a landscape display cutout', () => {
+    const layout = gardenDockLayout(844, 390, 47);
+    expect(layout.dock.x + layout.dock.w).toBe(844);
+    expect(layout.close.x + layout.close.size / 2).toBeLessThanOrEqual(797);
+    expect(layout.actions.contextual.x + layout.actions.contextual.width! / 2).toBeLessThanOrEqual(797);
+  });
+
   it('does not produce negative content geometry on a tiny viewport', () => {
     const layout = gardenDockLayout(180, 120);
     for (const rect of [layout.header, layout.summary, layout.artwork, layout.instruction]) {
@@ -96,6 +115,7 @@ describe('garden question layout', () => {
     expect(layout.answers[1].x).toBe(layout.answers[3].x);
     expect(layout.answers[0].y).toBe(layout.answers[1].y);
     expect(layout.answers[2].y).toBe(layout.answers[3].y);
+    expect(layout.answers[2].y).toBeGreaterThan(layout.answers[0].y + layout.answers[0].h);
     for (const rect of [layout.question, ...layout.answers]) {
       expect(rect.x).toBeGreaterThanOrEqual(layout.world.x);
       expect(rect.x + rect.w).toBeLessThanOrEqual(layout.world.x + layout.world.w);
