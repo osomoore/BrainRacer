@@ -34,6 +34,12 @@ export function stepPlantMaturity(plant: Plant, direction: MaturityDirection): b
   return true;
 }
 
+/** Applies a plant's native species before its first dev-mode growth step. */
+export function stepPlantMaturityWithNative(plant: Plant, direction: MaturityDirection, native?: PlantKind): boolean {
+  if (direction === 'advance' && plant.state === 'wild' && native) plant.kind = { ...native };
+  return stepPlantMaturity(plant, direction);
+}
+
 /** Steps every plant in `state.plants` one stage along the dev-mode chain.
  * Mutates the garden state in place (through the same `Plant` fields the normal
  * rules path uses, so a save written afterwards stays loadable) and returns how
@@ -41,11 +47,7 @@ export function stepPlantMaturity(plant: Plant, direction: MaturityDirection): b
 export function stepGardenMaturity(state: GardenState, direction: MaturityDirection, native?: (questionId: number) => PlantKind | undefined): number {
   let changed = 0;
   for (const [id, plant] of Object.entries(state.plants)) {
-    if (direction === 'advance' && plant.state === 'wild') {
-      const kind = native?.(Number(id));
-      if (kind) plant.kind = { ...kind };
-    }
-    if (stepPlantMaturity(plant, direction)) changed++;
+    if (stepPlantMaturityWithNative(plant, direction, native?.(Number(id)))) changed++;
   }
   return changed;
 }

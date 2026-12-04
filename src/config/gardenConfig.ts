@@ -23,6 +23,13 @@ export const GARDEN = {
    * `wilting` is deliberately excluded: it is a side-branch, not a growth stage.
    */
   devMaturityChain: ['wild', 'seedling', 'young', 'mature'] as readonly string[],
+  /**
+   * Right-hand detail dock. It meets the top, bottom and right screen edges; the map camera gets
+   * the rest of the canvas as its viewport, so these numbers decide both at once.
+   */
+  dockMinWidth: 300,
+  dockMaxWidth: 460,
+  dockWidthFraction: 0.32,
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,
   sparkleScale: 1,

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { DeviceAction, DeviceInput } from '../../shared/input/deviceInput';
 import { getProfile, resolveActiveProfileId, type PlayerProfile } from '../../shared/profiles';
+import { safeAreaInsets } from '../../shared/safeArea';
 import { readShared, writeShared } from '../../shared/storage';
 import { isAdminPanelOpen, openFamilySyncPanel } from '../../shared/sync/panel';
 import { familySync } from '../../shared/sync/runtime';
@@ -12,8 +13,8 @@ import bundledGardenLayout from './default-layout-cclcmqrw-2.json';
 import { JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPIC_RANGES } from '../../src/data/jbqGardenTopics';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
-import { stepGardenMaturity } from './devMaturity';
-import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
+import { stepGardenMaturity, stepPlantMaturityWithNative, type MaturityDirection } from './devMaturity';
+import { gardenDockWidth, GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
 import { GARDEN_MAP_ART, gardenMapArtKey, gardenMapArtUrl } from './mapAssets';
 import { paletteForRegion, themeForRegion } from './palette';
 import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
@@ -57,6 +58,7 @@ export class GardenPlayScene extends Phaser.Scene {
   private entering?: DaySummary;
   private leaving = false;
   private migratedLayout = false;
+  private dockOpen = false;
 
   constructor(private readonly devices: DeviceInput) { super('GardenPlay'); }
 
@@ -119,7 +121,7 @@ export class GardenPlayScene extends Phaser.Scene {
     });
     this.sound.setMute(!readShared('jbqGarden.soundOn',true));
     this.scene.launch('GardenHud',{play:this});
-    const resize=()=>this.map.resize(this.scale.width,this.scale.height);
+    const resize=()=>this.setDockOpen(this.dockOpen);
     resize();
     this.scale.on(Phaser.Scale.Events.RESIZE,resize);
     const remote=(id:string)=>{if(id===this.profile.id)this.refreshProfile();};
@@ -179,6 +181,15 @@ export class GardenPlayScene extends Phaser.Scene {
       questionId:this.tiles.get(this.selected)?.question?.id, selectedState:this.state.plants[this.tiles.get(this.selected)?.question?.id ?? 0]?.state,
       seeds:this.state.seeds.map(packet=>({...packet,kind:{...packet.kind}})),
       hud:this.hud?.snapshot() };
+  }
+
+  /** HUD hook: reserve a right-hand dock area while a plant panel is open. */
+  setDockOpen(open:boolean) {
+    this.dockOpen=open;
+    if (!this.map) return;
+    const width=this.scale.width, height=this.scale.height;
+    const dock=gardenDockWidth(width,open,safeAreaInsets().right);
+    this.map.setViewport(0,0,Math.max(1,width-dock),height);
   }
 
   private handle(action: DeviceAction) {
@@ -316,9 +327,15 @@ export class GardenPlayScene extends Phaser.Scene {
     const actions: GardenChoice[] = [];
     if (!this.moving && this.state.position===this.selected) {
       if (status.actions.includes('cultivate')) actions.push(choice('cultivate','Cultivate',()=>this.ask(tile,question,'cultivate')));
-      if (plant.state==='wild' && status.actions.includes('replant')) actions.push(choice('plant-seed','Plant Seed',()=>this.chooseSeed(tile,question)));
+      if (status.actions.includes('replant')) actions.push(choice('plant-seed',plant.state==='wild'?'Plant Seed':'Replace',()=>this.chooseSeed(tile,question)));
       if (status.actions.includes('water')) actions.push(choice('water','Water',()=>this.ask(tile,question,'water')));
       if (status.actions.includes('harvest')) actions.push(choice('harvest','Harvest',()=>this.ask(tile,question,'harvest')));
+    }
+    if (this.devMode()) {
+      actions.push(
+        choice('dev-plant-advance','Dev: Advance stage',()=>this.stepOnePlant(question.id,'advance')),
+        choice('dev-plant-decrease','Dev: Decrease stage',()=>this.stepOnePlant(question.id,'decrease')),
+      );
     }
     const attemptsLeft=GARDEN.cooldownOtherQuestions-(this.state.progress[question.id]?.retryAttempts?.length ?? 0);
     const detail=this.moving?'Walking…':status.reason==='cooldown'?`Answer ${attemptsLeft} more ${attemptsLeft===1?'question':'questions'} at other plants first.`:
@@ -379,30 +396,28 @@ export class GardenPlayScene extends Phaser.Scene {
       body:`${planted} planted   ·   ${mature} mature\n${wilting} need water   ·   ${this.state.unlocked.filter(region=>TOPICS.has(region)).length} regions unlocked`,
       choices:[choice('continue','Back to the garden',()=>this.close())]});
   }
-  tools() {
-    const tile=this.tiles.get(this.selected);
-    const question=tile?.question && BY_ID.get(tile.question.id);
-    const replant=tile && question && this.selected===this.state.position && !this.moving
-      && this.appearance(tile)?.state!=='wild' && actionEligibility(this.state,question).actions.includes('replant')
-      ? [choice('replant','Replant this hex',()=>this.chooseSeed(tile,question))] : [];
-    this.sfx('open',.16);
-    this.show({id:'tools',title:'Garden tools',choices:[
-      choice('resume','Resume garden',()=>this.close()),
-      choice('next-day','Next day',()=>this.nextDay()),
-      choice('journal','Garden journal',()=>this.journal()),
-      choice('settings','Settings',()=>this.settings()),
-      ...replant,
-    ]});
-  }
+  tools() { this.sfx('open',.16); this.settings(); }
   private settings(keep=false) {
+    const devMode=this.devMode();
+    this.show({id:'settings',title:'Settings',choices:[
+      choice('config','Config',()=>this.config()),
+      choice('import-layout','Import map',()=>this.chooseGardenLayout()),
+      choice('dev-mode',`Dev mode · ${devMode?'On':'Off'}`,()=>{
+        writeShared(`jbqGarden.devMode.${this.profile.id}`,!devMode);
+        this.settings(true);
+      },devMode?'accent':undefined),
+      choice('switch-profile','Switch profile',()=>this.chooseScene()),
+      choice('back','Back to garden',()=>this.close()),
+    ]},keep);
+  }
+  private config(keep=false) {
     const highlightWeek=readShared(`jbqGarden.highlightWeek.${this.profile.id}`,false);
     const highlightMonth=readShared(`jbqGarden.highlightMonth.${this.profile.id}`,false);
     const choices=[
-      choice('switch-profile','Switch profile',()=>this.chooseScene()),
       choice('sound',this.sound.mute?'Sound off':'Sound on',()=>{
         this.sound.setMute(!this.sound.mute);
         writeShared('jbqGarden.soundOn',!this.sound.mute);
-        this.settings(true);
+        this.config(true);
       }),
     ];
     if (familySync.enabled) choices.push(choice('family','Family sync',()=>{this.close();openFamilySyncPanel();}));
@@ -415,49 +430,49 @@ export class GardenPlayScene extends Phaser.Scene {
             this.selected=this.state.position=key(this.world.origin);
             this.map.focus(this.state.position);this.map.select(this.state.position);
           }
-          this.save();this.render();this.settings(true);
+          this.save();this.render();this.config(true);
         },enabled?'accent':undefined);
       }),
       choice('highlight-week',`Highlight this week's questions · ${highlightWeek?'On':'Off'}`,()=>{
         writeShared(`jbqGarden.highlightWeek.${this.profile.id}`,!highlightWeek);
-        this.settings(true);
+        this.config(true);
       },highlightWeek?'accent':undefined),
       choice('highlight-month',`Highlight this month's questions · ${highlightMonth?'On':'Off'}`,()=>{
         writeShared(`jbqGarden.highlightMonth.${this.profile.id}`,!highlightMonth);
-        this.settings(true);
+        this.config(true);
       },highlightMonth?'accent':undefined),
-      choice('import-layout','Import garden layout',()=>this.chooseGardenLayout()),
-      choice('seeds','Seed collection',()=>this.seeds()),
-      choice('games','All games',()=>location.assign('./')),
     );
-    // --- Dev mode (job D1): testing-only maturity stepper, never shown on the map itself. ---
-    const devModeKey=`jbqGarden.devMode.${this.profile.id}`;
-    const devMode=readShared(devModeKey,false);
-    choices.push(choice('dev-mode',`Dev mode · ${devMode?'On':'Off'}`,()=>{
-      writeShared(devModeKey,!devMode);
-      this.settings(true);
-    },devMode?'accent':undefined));
-    if (devMode) {
-      const stepAll=(direction:'advance'|'decrease')=>{
-        const changed=stepGardenMaturity(this.state,direction,id=>{
-          const tile=this.world.tiles.find(t=>t.question?.id===id);
-          return tile ? this.native(tile) : undefined;
-        });
-        this.save();this.render();
-        this.notice(changed
-          ?`${direction==='advance'?'Advanced':'Decreased'} ${changed} plant${changed===1?'':'s'}.`
-          :`All plants are already ${direction==='advance'?'mature':'wild'}.`);
-        this.settings(true);
-      };
-      choices.push(
-        choice('dev-advance','Advance maturity',()=>stepAll('advance')),
-        choice('dev-decrease','Decrease maturity',()=>stepAll('decrease')),
-      );
-    }
-    // --- end dev mode block ---
-    choices.push(choice('back','Garden tools',()=>this.tools()));
-    this.show({id:'settings',title:'Settings',
-      body:'Disabled categories turn into maintenance-free plants.',choices},keep);
+    choices.push(choice('back','Back to Settings',()=>this.settings()));
+    this.show({id:'config',title:'Config',body:'Disabled categories turn into maintenance-free plants.',choices},keep);
+  }
+  private devMode() { return readShared(`jbqGarden.devMode.${this.profile.id}`,false); }
+  /** Controls rendered in the HUD's map chrome while the plant dock is closed. */
+  mapDevChoices():GardenChoice[] {
+    if (!this.devMode()) return [];
+    return [choice('dev-advance','Grow all plants',()=>this.stepAllPlants('advance')),
+      choice('dev-decrease','Decrease all plants',()=>this.stepAllPlants('decrease'))];
+  }
+  private nativeForQuestion(id:number) {
+    const tile=this.world.tiles.find(t=>t.question?.id===id);
+    return tile ? this.native(tile) : undefined;
+  }
+  private stepDevPlant(id:number,direction:MaturityDirection) {
+    const plant=this.state.plants[id];
+    if (!plant) return false;
+    return stepPlantMaturityWithNative(plant,direction,this.nativeForQuestion(id));
+  }
+  private stepOnePlant(id:number,direction:MaturityDirection) {
+    const changed=Number(this.stepDevPlant(id,direction));
+    this.save();this.render();this.tend();
+    this.notice(changed?'Plant stage changed.':`Plant is already ${direction==='advance'?'mature':'wild'}.`);
+  }
+  private stepAllPlants(direction:MaturityDirection) {
+    const changed=stepGardenMaturity(this.state,direction,id=>this.nativeForQuestion(id));
+    this.save();this.render();
+    this.notice(changed
+      ?`${direction==='advance'?'Advanced':'Decreased'} ${changed} plant${changed===1?'':'s'}.`
+      :`All plants are already ${direction==='advance'?'mature':'wild'}.`);
+    if (this.hud?.tending) this.tend();
   }
   private chooseGardenLayout() {
     const input=document.createElement('input');
@@ -500,16 +515,12 @@ export class GardenPlayScene extends Phaser.Scene {
     },{once:true});
     input.click();
   }
-  private seeds(page=0) {
+  seeds() {
     const seeds=this.state.seeds;
-    const pageSize=5;
-    const first=page*pageSize;
-    this.show({id:'seeds',title:'Seed collection',caption:seeds.length>pageSize?`${page+1} / ${Math.ceil(seeds.length/pageSize)}`:undefined,
+    this.show({id:'seeds',title:'Seed collection',
       body:seeds.length?'Plant seeds at another question of the same point value.':'Water mature plants on separate days, then harvest when seeds are ready.',
-      choices:[...seeds.slice(first,first+pageSize).map((packet,i)=>({id:`seed:${first+i}`,label:`${packet.count} × ${packet.kind.variety} · ${CATEGORIES[packet.points]}`,swatch:packet.kind.color})),
-        ...(page>0?[choice('previous','Previous seeds',()=>this.seeds(page-1))]:[]),
-        ...(first+pageSize<seeds.length?[choice('next','More seeds',()=>this.seeds(page+1))]:[]),
-        choice('back','Back to settings',()=>this.settings())]});
+      choices:[...seeds.map((packet,i)=>({id:`seed:${i}`,label:`${packet.count} × ${packet.kind.variety} · ${CATEGORIES[packet.points]}`,swatch:packet.kind.color})),
+        choice('back','Back to garden',()=>this.close())]});
   }
   private decorate(tile:GardenTile) {
     const unlocked=new Set(this.state.unlocked.map(region=>TOPICS.get(region) ?? LEGACY_REWARDS.get(region)));

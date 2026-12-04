@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGarden, type GardenQuestion } from './rules';
-import { stepGardenMaturity, stepMaturityState } from './devMaturity';
+import { stepGardenMaturity, stepMaturityState, stepPlantMaturityWithNative } from './devMaturity';
 
 const qs: GardenQuestion[] = [
   { id: 1, points: 10, region: 'north' }, { id: 2, points: 20, region: 'north' },
@@ -59,6 +59,19 @@ describe('JBQ Garden dev-mode maturity stepping', () => {
     expect(s.plants[1].kind).toEqual(native);
     s.plants[1].kind = { variety: 'oak', color: 1 };
     stepGardenMaturity(s, 'advance', () => native);
+    expect(s.plants[1].kind.variety).toBe('oak');
+  });
+
+  it('shares native assignment for an individual first growth step', () => {
+    const s = fresh();
+    const native = { variety: 'tulip', color: 0xffaabb };
+    expect(stepPlantMaturityWithNative(s.plants[1], 'advance', native)).toBe(true);
+    expect(s.plants[1].state).toBe('seedling');
+    expect(s.plants[1].kind).toEqual(native);
+    expect(s.plants[1].kind).not.toBe(native);
+
+    s.plants[1].kind = { variety: 'oak', color: 1 };
+    expect(stepPlantMaturityWithNative(s.plants[1], 'advance', native)).toBe(true);
     expect(s.plants[1].kind.variety).toBe('oak');
   });
 

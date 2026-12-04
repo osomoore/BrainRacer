@@ -88,6 +88,7 @@ export class PhaserGardenMap {
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
   private walk?:Phaser.Tweens.Tween;
+  private viewportTween?:Phaser.Tweens.Tween;
   private readonly yardAtlas:string;
   private readonly yardTheme:ReturnType<typeof themeForRegion>;
 
@@ -559,7 +560,32 @@ export class PhaserGardenMap {
     this.scene.time.delayedCall(410,()=>{if (!this.walk)this.player.setTexture(this.gardenerTexture('standing'));});
   }
 
-  resize(width:number,height:number) { this.camera.setSize(width,height); }
+  /** Set the map's canvas-space viewport, keeping its centered world point in view. */
+  setViewport(x:number,y:number,width:number,height:number) {
+    const from={x:this.camera.x,y:this.camera.y,width:this.camera.width,height:this.camera.height};
+    this.camera.preRender();
+    const oldCenter=this.camera.getWorldPoint(from.x+from.width/2,from.y+from.height/2);
+    this.viewportTween?.stop();
+    this.viewportTween=undefined;
+    const zoom=this.camera.zoom;
+    const apply=(t:number)=>{
+      const nextX=Phaser.Math.Linear(from.x,x,t),nextY=Phaser.Math.Linear(from.y,y,t);
+      const nextWidth=Phaser.Math.Linear(from.width,width,t),nextHeight=Phaser.Math.Linear(from.height,height,t);
+      this.camera.setViewport(nextX,nextY,nextWidth,nextHeight);
+      this.camera.setScroll(oldCenter.x-nextWidth/2/zoom,oldCenter.y-nextHeight/2/zoom);
+    };
+    if (reduced()) {
+      apply(1);
+      return;
+    }
+    this.viewportTween=this.scene.tweens.addCounter({
+      from:0,to:1,duration:180,ease:'Sine.easeOut',
+      onUpdate:tween=>apply(tween.getValue() ?? 1),
+      onComplete:()=>{apply(1);this.viewportTween=undefined;},
+    });
+  }
+  /** Convenience for scenes whose map viewport begins at the canvas origin. */
+  resize(width:number,height:number) { this.setViewport(0,0,width,height); }
   destroy() {
     this.scene.input.off('pointerdown',this.down,this);
     this.scene.input.off('pointermove',this.pointerMove,this);
@@ -594,7 +620,15 @@ export class PhaserGardenMap {
     return closest;
   }
   private down(pointer:Phaser.Input.Pointer) {
-    if(this.opts.blocked()||this.drag)return;
+    if(this.opts.blocked()||!this.insideViewport(pointer.x,pointer.y))return;
+    if(this.drag) {
+      const a=this.scene.input.pointer1,b=this.scene.input.pointer2;
+      if(a?.isDown&&b?.isDown&&this.insideViewport(a.x,a.y)&&this.insideViewport(b.x,b.y)) {
+        this.pinch={x:(a.x+b.x)/2,y:(a.y+b.y)/2,length:distance(a,b)};
+        this.drag.length=99;
+      }
+      return;
+    }
     this.camera.panEffect.reset();
     this.drag={id:pointer.id,x:pointer.x,y:pointer.y,length:0};
   }
@@ -602,6 +636,11 @@ export class PhaserGardenMap {
     if (!this.drag || this.opts.blocked()) return;
     const a=this.scene.input.pointer1,b=this.scene.input.pointer2;
     if(a?.isDown && b?.isDown) {
+      if(!this.insideViewport(a.x,a.y)||!this.insideViewport(b.x,b.y)) {
+        this.pinch=undefined;
+        this.drag.length=99;
+        return;
+      }
       const next={x:(a.x+b.x)/2,y:(a.y+b.y)/2,length:distance(a,b)};
       if(this.pinch?.length && next.length) {
         const current=this.camera.getWorldPoint(this.pinch.x,this.pinch.y);
@@ -627,7 +666,7 @@ export class PhaserGardenMap {
     if(this.drag?.id!==pointer.id)return;
     const tap=this.drag.length<=6;
     this.cancel();
-    if(!tap||this.opts.blocked())return;
+    if(!tap||this.opts.blocked()||!this.insideViewport(pointer.x,pointer.y))return;
     const p=this.camera.getWorldPoint(pointer.x,pointer.y);
     if(this.landscaping) {
       const edge=this.nearestSide(p);
@@ -638,7 +677,11 @@ export class PhaserGardenMap {
     if(id)this.opts.onSelect(id);
   }
   private cancel(){this.drag=undefined;this.pinch=undefined;}
-  private wheel(_p:Phaser.Input.Pointer,_items:Phaser.GameObjects.GameObject[],_dx:number,dy:number){
-    if(dy && !this.opts.blocked())this.zoom(dy<0?1.14:1/1.14);
+  private insideViewport(x:number,y:number) {
+    return x>=this.camera.x && x<this.camera.x+this.camera.width
+      && y>=this.camera.y && y<this.camera.y+this.camera.height;
+  }
+  private wheel(pointer:Phaser.Input.Pointer,_items:Phaser.GameObjects.GameObject[],_dx:number,dy:number){
+    if(dy && !this.opts.blocked() && this.insideViewport(pointer.x,pointer.y))this.zoom(dy<0?1.14:1/1.14);
   }
 }
