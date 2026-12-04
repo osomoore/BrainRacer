@@ -8,7 +8,7 @@
  * plants untouched rather than silently curing or worsening them.
  */
 import { GARDEN } from '../../src/config/gardenConfig';
-import type { GardenState, Plant, PlantState } from './rules';
+import type { GardenState, Plant, PlantKind, PlantState } from './rules';
 
 export type MaturityDirection = 'advance' | 'decrease';
 
@@ -38,9 +38,13 @@ export function stepPlantMaturity(plant: Plant, direction: MaturityDirection): b
  * Mutates the garden state in place (through the same `Plant` fields the normal
  * rules path uses, so a save written afterwards stays loadable) and returns how
  * many plants actually changed. */
-export function stepGardenMaturity(state: GardenState, direction: MaturityDirection): number {
+export function stepGardenMaturity(state: GardenState, direction: MaturityDirection, native?: (questionId: number) => PlantKind | undefined): number {
   let changed = 0;
-  for (const plant of Object.values(state.plants)) {
+  for (const [id, plant] of Object.entries(state.plants)) {
+    if (direction === 'advance' && plant.state === 'wild') {
+      const kind = native?.(Number(id));
+      if (kind) plant.kind = { ...kind };
+    }
     if (stepPlantMaturity(plant, direction)) changed++;
   }
   return changed;

@@ -47,6 +47,21 @@ describe('JBQ Garden dev-mode maturity stepping', () => {
     expect(stepGardenMaturity(s, 'decrease')).toBe(0); // already wild
   });
 
+  it('uses the supplied native kind when cultivating wild plants, including after retreat', () => {
+    const s = fresh();
+    const native = { variety: 'tulip', color: 0xffaabb };
+    stepGardenMaturity(s, 'advance', () => native);
+    expect(s.plants[1].kind).toEqual(native);
+    expect(s.plants[1].kind).not.toBe(native);
+    s.plants[1].kind = { variety: 'oak', color: 1 };
+    stepGardenMaturity(s, 'decrease', () => native);
+    stepGardenMaturity(s, 'advance', () => native);
+    expect(s.plants[1].kind).toEqual(native);
+    s.plants[1].kind = { variety: 'oak', color: 1 };
+    stepGardenMaturity(s, 'advance', () => native);
+    expect(s.plants[1].kind.variety).toBe('oak');
+  });
+
   it('a wilting plant is skipped while its healthy siblings still step', () => {
     const s = fresh();
     s.plants[1].state = 'young';

@@ -81,9 +81,11 @@ export class PhaserGardenMap {
   private pinch?:{x:number;y:number;length:number};
   private walk?:Phaser.Tweens.Tween;
   private readonly yardAtlas:string;
+  private readonly yardTheme:ReturnType<typeof themeForRegion>;
 
   constructor(private readonly scene:Phaser.Scene, world:GardenWorld, private readonly opts:GardenMapOptions) {
-    this.yardAtlas=gardenAtlasKey(themeForRegion(world.tiles.find(tile=>tile.region)?.region));
+    this.yardTheme=themeForRegion(world.tiles.find(tile=>tile.region)?.region);
+    this.yardAtlas=gardenAtlasKey(this.yardTheme);
     this.camera=scene.cameras.main;
     this.selected=this.target=opts.start;
     this.tiles=new Map(world.tiles.map(tile=>[key(tile),tile]));
@@ -223,7 +225,8 @@ export class PhaserGardenMap {
     const points=tile.question?.points;
     if (!appearance || !points) return undefined;
     const detail=hash(key(tile))%28;
-    const theme=themeForRegion(tile.region);
+    const theme=tile.region ? themeForRegion(tile.region) : 'yard';
+    const atlas=this.scene.textures.get(theme==='yard'?this.yardAtlas:gardenAtlasKey(theme));
     const palette=paletteForRegion(tile.region);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
@@ -232,14 +235,13 @@ export class PhaserGardenMap {
     const matchesGeneratedArt=(stage==='mature' || stage==='young')
       && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'));
     const resolvedKey=matchesGeneratedArt
-      ? resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme),appearance.variety,
-          plantVariantForQuestion(tile.question!.id),key=>this.scene.textures.get(gardenAtlasKey(theme)).has(key))
+      ? resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme==='yard'?this.yardTheme:theme),appearance.variety,
+          plantVariantForQuestion(tile.question!.id),key=>atlas.has(key))
       : undefined;
     if (illustration) {
       const artState=stage==='wild'?'wild':'cleared';
       const variant=groundVariant(this.opts.seed,key(tile));
       const assetKey=groundArtKey(theme,artState,variant);
-      const atlas=this.scene.textures.get(gardenAtlasKey(theme));
       const useAsset=atlas.has(assetKey);
       const cache=illustrationBakeKey({
         theme,artState,variant,useAsset,points,state:appearance.state,stage,
@@ -260,7 +262,7 @@ export class PhaserGardenMap {
         if (resolvedKey) {
           // Composite the same generated specimen the map shows, anchored like the map's sprite
           // origin, on top of the freshly baked ground.
-          const frame=this.scene.textures.get(gardenAtlasKey(theme)).get(resolvedKey);
+          const frame=atlas.get(resolvedKey);
           ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,64,64,
             30-32,41-64*PLANT_ART_ANCHOR_Y,64,64);
         } else {
@@ -269,7 +271,7 @@ export class PhaserGardenMap {
       });
     }
     if (resolvedKey) {
-      const frame=this.scene.textures.get(gardenAtlasKey(theme)).get(resolvedKey);
+      const frame=atlas.get(resolvedKey);
       if (appearance.state==='wilting') {
         const wiltedKey=`${resolvedKey}/wilted`;
         return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{

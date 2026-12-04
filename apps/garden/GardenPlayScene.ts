@@ -429,7 +429,10 @@ export class GardenPlayScene extends Phaser.Scene {
     },devMode?'accent':undefined));
     if (devMode) {
       const stepAll=(direction:'advance'|'decrease')=>{
-        const changed=stepGardenMaturity(this.state,direction);
+        const changed=stepGardenMaturity(this.state,direction,id=>{
+          const tile=this.world.tiles.find(t=>t.question?.id===id);
+          return tile ? this.native(tile) : undefined;
+        });
         this.save();this.render();
         this.notice(changed
           ?`${direction==='advance'?'Advanced':'Decreased'} ${changed} plant${changed===1?'':'s'}.`
