@@ -28,12 +28,10 @@ export const GARDEN = {
   cooldownOtherQuestions: 3,
   /** Plants may start declining after this many days without care. */
   wiltAfterDays: 3,
-  /** Per-day wilt chance before the garden-size modifier. */
-  wiltChance: 0.1,
-  /** Chance halves after this many cultivated plants, with a floor for large gardens. */
-  wiltChanceFloor: 0.004,
-  wiltPlantsPerHalving: 48,
-  maxWiltsPerDay: 20,
+  /** Fraction of cultivated plants that wilt each day, bounded by the daily minimum and maximum. */
+  dailyWiltFraction: 0.2,
+  minWiltsPerDay: 5,
+  maxWiltsPerDay: 30,
   /** Seeds ripen after this many separate-day waterings of a mature plant. */
   matureWateringsForSeed: 2,
   seedColors: [0xe56a68, 0xf2ba45, 0x63b878, 0x65a9dc, 0xa77bd1] as readonly number[],

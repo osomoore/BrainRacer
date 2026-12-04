@@ -90,6 +90,7 @@ export class PhaserGardenMap {
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
   private viewportTween?:Phaser.Tweens.Tween;
+  private navigationVersion=0;
   private readonly yardAtlas:string;
   private readonly yardTheme:ReturnType<typeof themeForRegion>;
   private readonly regionMembership=new Map<string,string>();
@@ -151,7 +152,8 @@ export class PhaserGardenMap {
     this.select(opts.start);
     const startZoom=scene.scale.width<650?1.58:Math.min(2.15,scene.scale.height/470);
     this.camera.setZoom(startZoom);
-    this.focus(opts.start);
+    const start=this.positions.get(opts.start)!;
+    this.camera.centerOn(start.x,start.y);
     scene.input.on('pointerdown',this.down,this);
     scene.input.on('pointermove',this.pointerMove,this);
     scene.input.on('pointerup',this.up,this);
@@ -252,6 +254,13 @@ export class PhaserGardenMap {
 
   plantIllustration(tile: GardenTile) {
     return this.plantTexture(tile,true);
+  }
+
+  /** Existing feature art for the home cottage, decoration tiles, and landmarks. */
+  featureIllustration(tile:GardenTile): string | undefined {
+    const id=key(tile);
+    if (!(tile.kind==='decoration' || tile.kind==='house' && id===this.home || this.landmarks.has(id))) return undefined;
+    return this.objectTexture(tile);
   }
 
   private plantTexture(tile: GardenTile, illustration: boolean) {
@@ -487,13 +496,23 @@ export class PhaserGardenMap {
       }
     }
   }
-  focusRegion(region:string) {
+  focusRegion(region:string,zoom?:number) {
     const points=(this.regionIds.get(region) ?? []).map(id=>this.positions.get(id)!).filter(Boolean);
     if (!points.length) return;
     const x=points.reduce((sum,p)=>sum+p.x,0)/points.length,y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+    this.navigationVersion++;
     this.camera.stopFollow();
+    this.camera.panEffect.reset();
+    if (zoom!==undefined) this.camera.setZoom(Phaser.Math.Clamp(zoom,.18,3.3));
     if (reduced()) { this.camera.panEffect.reset();this.camera.centerOn(x,y); }
     else this.camera.pan(x,y,260,'Sine.easeOut',true);
+  }
+  /** Center on the question tile identified by its hex key and zoom for close inspection. */
+  focusQuestion(id:string,zoom=1.6) {
+    if (!this.tiles.get(id)?.question) return false;
+    this.camera.setZoom(Phaser.Math.Clamp(zoom,.18,3.3));
+    this.focus(id);
+    return true;
   }
   ghostedRegion() { return this.ghosted; }
   regionOf(id:string) { return this.regionMembership.get(id); }
@@ -560,11 +579,13 @@ export class PhaserGardenMap {
   focus(id:string) {
     const p=this.positions.get(id);
     if (!p) return;
+    this.navigationVersion++;
     this.camera.stopFollow();
+    this.camera.panEffect.reset();
     if (reduced()) this.camera.centerOn(p.x,p.y);
     else this.camera.pan(p.x,p.y,260,'Sine.easeOut',true);
   }
-  zoom(factor:number) { this.camera.setZoom(Phaser.Math.Clamp(this.camera.zoom*factor,.18,3.3)); }
+  zoom(factor:number) { this.navigationVersion++;this.camera.setZoom(Phaser.Math.Clamp(this.camera.zoom*factor,.18,3.3)); }
   overview() {
     this.camera.panEffect.reset();
     this.camera.setZoom(Math.min(this.camera.width/this.bounds.width,this.camera.height/this.bounds.height)*.93);
@@ -581,7 +602,9 @@ export class PhaserGardenMap {
     if(sprite && tile.question) {
       const scale=GARDEN.mapPlantScale[tile.question.points];
       this.scene.tweens.killTweensOf(sprite);
-      this.scene.tweens.add({targets:sprite,scaleY:{from:.62*scale,to:scale},duration:400,ease:'Back.Out'});
+      if (action==='water') this.scene.tweens.add({targets:sprite,scaleX:{from:scale,to:scale*1.06},
+        scaleY:{from:scale,to:scale*1.06},yoyo:true,duration:210,ease:'Sine.Out'});
+      else this.scene.tweens.add({targets:sprite,scaleY:{from:.62*scale,to:scale},duration:400,ease:'Back.Out'});
     }
     for(let i=0;i<7;i++) {
       const particle=this.scene.add.rectangle(p.x,p.y-10,2+(i%3),3,action==='water'?0xc3e8df:0xfbe0a3).setDepth(4000);
@@ -593,12 +616,21 @@ export class PhaserGardenMap {
   /** Set the map viewport without shifting the world. */
   setViewport(x:number,y:number,width:number,height:number) {
     const from={x:this.camera.x,y:this.camera.y,width:this.camera.width,height:this.camera.height};
+    if (!this.viewportTween && from.x===x && from.y===y && from.width===width && from.height===height) return;
+    const baseScroll={x:this.camera.scrollX,y:this.camera.scrollY};
+    const version=this.navigationVersion;
+    if (width>from.width) this.camera.panEffect.reset();
     this.viewportTween?.stop();
     this.viewportTween=undefined;
     const apply=(t:number)=>{
       const nextX=Phaser.Math.Linear(from.x,x,t),nextY=Phaser.Math.Linear(from.y,y,t);
       const nextWidth=Phaser.Math.Linear(from.width,width,t),nextHeight=Phaser.Math.Linear(from.height,height,t);
       this.camera.setViewport(nextX,nextY,nextWidth,nextHeight);
+      if (version===this.navigationVersion) {
+        // Phaser zooms around the viewport center. Compensate for a changed center to keep the map still.
+        this.camera.scrollX=baseScroll.x+(from.width-nextWidth)/2*(1-1/this.camera.zoomX);
+        this.camera.scrollY=baseScroll.y+(from.height-nextHeight)/2*(1-1/this.camera.zoomY);
+      }
     };
     if (reduced()) {
       apply(1);
@@ -636,6 +668,22 @@ export class PhaserGardenMap {
       if (x<=24 && Math.abs(point.y-p.y)<=16-x/3) return id;
     }
     return undefined;
+  }
+  private featureAt(point:Point) {
+    let selected:string|undefined;
+    let depth=-Infinity;
+    for (const [id,sprite] of this.objects) {
+      const tile=this.tiles.get(id);
+      if (!tile || !(tile.kind==='decoration' || tile.kind==='house' && id===this.home || this.landmarks.has(id))) continue;
+      const sx=sprite.scaleX,sy=sprite.scaleY;
+      if (!sx || !sy) continue;
+      const x=(point.x-(sprite.x-sprite.displayOriginX*sx))/sx;
+      const y=(point.y-(sprite.y-sprite.displayOriginY*sy))/sy;
+      if (x<0 || y<0 || x>=sprite.frame.width || y>=sprite.frame.height) continue;
+      const alpha=this.scene.textures.getPixelAlpha(Math.floor(x),Math.floor(y),sprite.texture.key,sprite.frame.name);
+      if (alpha>24 && sprite.depth>depth) { selected=id;depth=sprite.depth; }
+    }
+    return selected;
   }
   private nearestSide(p:Point) {
     let closest:GardenEdge|undefined,best=9;
@@ -702,7 +750,9 @@ export class PhaserGardenMap {
       return;
     }
     const id=this.tileAt(p);
-    if(id)this.opts.onSelect(id);
+    const feature=this.featureAt(p);
+    if(feature)this.opts.onSelect(feature);
+    else if(id)this.opts.onSelect(id);
     else this.opts.onDismiss();
   }
   private cancel(){this.drag=undefined;this.pinch=undefined;}

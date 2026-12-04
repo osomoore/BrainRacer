@@ -88,6 +88,7 @@ async function titleToProfiles(page:Page,touch=false) {
 async function openProfile(page:Page,id:string,touch=false) {
   await tap(page,'GardenProfiles',`profile:${id}`,touch);
   await sceneActive(page,'GardenHud');
+  await hud(page,'continue',touch);
 }
 const questions=rawQuestions as GardenQuestion[];
 const firstPlant=bundledLayout.cells.find(cell=>cell.questionId===549)!;
@@ -246,10 +247,88 @@ test('reveals only the correct answer, then returns to the region and enforces c
   await page.mouse.click(5,5);
   expect((await snapshot(page)).hud?.panel).toBe('zone');
   await tapHex(page,plant.id);
-  expect((await snapshot(page)).hud).toMatchObject({panel:'tend',body:'Try 3 other questions before retrying this one'});
+  expect((await snapshot(page)).hud).toMatchObject({panel:'tend',status:['Try 3 other questions before retrying this one']});
   expect((await snapshot(page)).hud!.choices.map(option=>option.id)).not.toContain('cultivate');
   await tapHex(page,plant.id);
   expect((await snapshot(page)).hud?.panel).toBe('tend');
+});
+
+test('cycles wilted plants, retries watering immediately, and explains an empty watering can',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const old=gardenFixture();
+  for (const id of [1,2]) {
+    old.plants[id].state='wilting';
+    old.plants[id].wiltedFrom='young';
+  }
+  await saveGarden(page,old);
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  await hud(page,'nav-water');
+  expect(await snapshot(page)).toMatchObject({questionId:1,hud:{panel:'tend'}});
+  await hud(page,'nav-water');
+  const first=(await snapshot(page)).hud!;
+  expect(first.panel).toBe('quiz');
+  const answer=questions.find(q=>q.id===1)!.a;
+  await hud(page,first.choices.find(option=>option.label!==answer)!.id);
+  await hud(page,(await snapshot(page)).hud!.choices[0].id);
+  await hud(page,(await snapshot(page)).hud!.choices.find(option=>option.label===answer)!.id);
+  expect(await snapshot(page)).toMatchObject({wilting:1,selectedState:'young'});
+  await hud(page,'nav-water');
+  expect(await snapshot(page)).toMatchObject({questionId:2,hud:{panel:'tend'}});
+  await hud(page,'nav-water');
+  const secondAnswer=questions.find(q=>q.id===2)!.a;
+  await hud(page,(await snapshot(page)).hud!.choices.find(option=>option.label===secondAnswer)!.id);
+  expect(await snapshot(page)).toMatchObject({wilting:0});
+  await hud(page,'nav-water');
+  expect((await snapshot(page)).hud).toMatchObject({panel:'watering-empty',title:'No plants need watering'});
+});
+
+test('marks focus questions until answered and keeps the camera steady when the sidebar closes',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  await hud(page,'main-menu');
+  await hud(page,'menu-settings');
+  await hud(page,'config');
+  await hud(page,'focus-week');
+  expect((await snapshot(page)).hud!.choices.filter(option=>option.id.startsWith('focus-') && option.tone==='accent')
+    .map(option=>option.id)).toEqual(['focus-week']);
+  await hud(page,'close');
+  await hud(page,'nav-focus');
+  expect((await snapshot(page)).hud).toMatchObject({panel:'focus-intro',title:'Weekly Focus'});
+  await hud(page,'continue');
+  const first=await snapshot(page);
+  expect(first).toMatchObject({questionId:145,hud:{panel:'tend'}});
+  const hasSparkle=(id:number)=>{
+    const cell=bundledLayout.cells.find(cell=>cell.questionId===id)!;
+    return page.evaluate(tile=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`sparkle:${tile}:0`),tileId(cell));
+  };
+  expect(await hasSparkle(145)).toBe(true);
+  await hud(page,'nav-focus');
+  const quiz=(await snapshot(page)).hud!;
+  expect(quiz.panel).toBe('quiz');
+  const answer=(rawQuestions as GardenQuestion[]).find(q=>q.id===145)!.a;
+  await hud(page,quiz.choices.find(option=>option.label===answer)!.id);
+  expect(await hasSparkle(145)).toBe(false);
+  expect(await hasSparkle(146)).toBe(true);
+  await hud(page,'nav-focus');
+  expect(await snapshot(page)).toMatchObject({questionId:146,hud:{panel:'tend'}});
+  const camera=()=>page.evaluate(()=>{
+    const view=window.__gardenGame!.scene.getScene('GardenPlay').cameras.main;
+    const {x,y}=view.getWorldPoint(200,200);
+    return {x,y,zoom:view.zoom};
+  });
+  const before=await camera();
+  await hud(page,'close');
+  const after=await camera();
+  expect(after.zoom).toBe(before.zoom);
+  expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(1);
+  await hud(page,'nav-prev');
+  expect(await snapshot(page)).toMatchObject({questionId:145,hud:{panel:'tend'}});
 });
 
 test('plays a garden with a controller through the native menus',async({page})=>{
@@ -270,10 +349,13 @@ test('plays a garden with a controller through the native menus',async({page})=>
   await press(0);
   await sceneActive(page,'GardenHud');
   await press(0);
-  expect((await snapshot(page)).hud?.panel).toBe('zone');
+  await press(2);
+  await press(0);
+  await press(0);
   await press(0);
   const plant=await snapshot(page);
   expect(plant.hud?.panel).toBe('tend');
+  expect(plant.questionId).toBe(481);
   const question=questions.find(q=>q.id===plant.questionId)!;
   if (plant.hud?.focused!=='cultivate') await press(15);
   expect((await snapshot(page)).hud?.focused).toBe('cultivate');
@@ -306,12 +388,15 @@ test('keeps pan and zoom when closing the region sidebar',async({page})=>{
   await page.mouse.up();
   const camera=()=>page.evaluate(()=>{
     const view=window.__gardenGame!.scene.getScene('GardenPlay').cameras.main;
-    return {zoom:view.zoom,scrollX:view.scrollX,scrollY:view.scrollY};
+    const {x,y}=view.getWorldPoint(200,200);
+    return {x,y,zoom:view.zoom};
   });
   const before=await camera();
   await hud(page,'close');
   expect((await snapshot(page)).hud?.panel).toBeUndefined();
-  expect(await camera()).toEqual(before);
+  const after=await camera();
+  expect(after.zoom).toBe(before.zoom);
+  expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(1);
 });
 
 test('opens feature details and explains locked feature choices',async({page})=>{
@@ -323,7 +408,7 @@ test('opens feature details and explains locked feature choices',async({page})=>
   const plaza=bundledLayout.cells.find(cell=>cell.type==='plaza' && cell.region===firstPlant.region)!;
   await tapHex(page,tileId(plaza));
   const feature=(await snapshot(page)).hud;
-  expect(feature?.panel).toBe('feature');
+  expect(feature).toMatchObject({panel:'feature',subtitle:'Locked',body:expect.stringMatching(/complete.*region/i)});
   expect(feature?.title).toBeTruthy();
   expect(feature?.body).toBeTruthy();
   await hud(page,'change-feature');
@@ -350,12 +435,19 @@ test.describe('landscape touch',()=>{
     await tap(page,'GardenProfiles','text:M',true);
     await tap(page,'GardenProfiles','create-profile',true);
     await sceneActive(page,'GardenHud');
+    await hud(page,'continue',true);
     expect(await snapshot(page)).toMatchObject({profile:'M',day:1});
     await tapHex(page,tileId(firstPlant),true);
     await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
     await page.screenshot({path:info.outputPath('mobile-zone.png')});
-    await tapHex(page,tileId(firstPlant),true);
-    await hud(page,'cultivate',true);
+    await hud(page,'nav-select',true);
+    await hud(page,'nav-points-20',true);
+    await hud(page,'nav-decade-290',true);
+    await hud(page,'nav-back',true);
+    await hud(page,'nav-decade-300',true);
+    await hud(page,'nav-question-300',true);
+    expect(await snapshot(page)).toMatchObject({questionId:300,hud:{panel:'tend'}});
+    await hud(page,'plant-illustration',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
     expect(state.hud?.choices).toHaveLength(4);

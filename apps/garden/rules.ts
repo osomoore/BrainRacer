@@ -39,7 +39,7 @@ export type GardenAction = 'cultivate' | 'water' | 'replant' | 'harvest';
 export interface AnswerOptions { action?: GardenAction; native?: PlantKind; seed?: PlantKind }
 export interface ActionEligibility { eligible: boolean; actions: GardenAction[]; reason?: 'disabled' | 'cooldown' | 'already-acted-today' | 'unavailable' }
 export interface DaySummary { fromDay: number; toDay: number; advanced: number; wilted: number[] }
-export type GardenTuning = Record<'wiltAfterDays' | 'wiltChance' | 'wiltChanceFloor' | 'wiltPlantsPerHalving' | 'maxWiltsPerDay', number>;
+export type GardenTuning = Record<'wiltAfterDays' | 'dailyWiltFraction' | 'minWiltsPerDay' | 'maxWiltsPerDay', number>;
 export interface AnswerSummary { correct: boolean; questionId: number; action?: GardenAction; plant?: Plant; quoteIndex: number; unlocked: string[] }
 
 const pointsOkay = (n: unknown): n is Points => n === 10 || n === 20 || n === 30;
@@ -79,11 +79,12 @@ function progressFor(state: GardenState, id: number): QuestionProgress { return 
 export function actionEligibility(state: GardenState, question: GardenQuestion): ActionEligibility {
   if (!state.enabled.includes(question.points)) return { eligible: false, actions: [], reason: 'disabled' };
   const p = state.progress[question.id];
-  if (p?.retryAttempts && p.retryAttempts.length < GARDEN.cooldownOtherQuestions) {
-    return { eligible: false, actions: [], reason: 'cooldown' };
-  }
   const plant = state.plants[question.id];
   if (!plant) return { eligible: false, actions: [], reason: 'unavailable' };
+  if (p?.retryAttempts && p.retryAttempts.length < GARDEN.cooldownOtherQuestions) {
+    if (plant.state === 'wilting' && p.lastActionDay !== state.day) return { eligible: true, actions: ['water'] };
+    return { eligible: false, actions: [], reason: 'cooldown' };
+  }
   const actions: GardenAction[] = [];
   if (p?.lastActionDay !== state.day) {
     if (plant.state === 'wild') actions.push('cultivate', 'replant');
@@ -116,6 +117,7 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
   const { actions } = actionEligibility(state, question);
   const action = options.action ?? actions[0];
   if (!action || !actions.includes(action)) return summary;
+  const wiltedWatering = action === 'water' && state.plants[question.id].state === 'wilting';
   const seed = action === 'replant' && options.seed ? matchingSeed(state, question.points, options.seed) : undefined;
   if (action === 'replant' && options.seed && !seed) return summary;
 
@@ -126,7 +128,7 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
     if (attempts.length >= GARDEN.cooldownOtherQuestions) delete progress.retryAttempts;
   }
   if (!correct) {
-    p.retryAttempts = [];
+    if (!wiltedWatering) p.retryAttempts = [];
     return summary;
   }
 
@@ -152,7 +154,9 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
   } else if (plant.state === 'seedling') {
     plant.state = 'young';
   } else if (plant.state === 'young') {
-    if (++plant.youngCareCount >= 2) plant.state = 'mature';
+    // Keep the legacy counter for saved gardens, but one young-stage watering matures the plant.
+    plant.youngCareCount++;
+    plant.state = 'mature';
   } else if (!plant.seedReady && ++plant.matureCareCount >= GARDEN.matureWateringsForSeed) {
     plant.seedReady = true;
   }
@@ -175,27 +179,33 @@ export function advanceGardenDay(state: GardenState, realDate: string, questions
   const fromDay = state.day, wilted: number[] = [];
   const count = Math.max(0, Math.floor(days));
   const cultivated = questions.filter(q => state.enabled.includes(q.points) && state.plants[q.id] && state.plants[q.id].state !== 'wild');
-  const active = cultivated.filter(q => healthy(state.plants[q.id].state));
-  const chance = Math.max(tuning.wiltChanceFloor, tuning.wiltChance * Math.pow(0.5, Math.floor(Math.max(0, cultivated.length - 1) / Math.max(1, tuning.wiltPlantsPerHalving))));
+  const dailyTarget = cultivated.length === 0 ? 0 : Math.min(
+    Math.max(0, tuning.maxWiltsPerDay),
+    Math.max(Math.max(0, tuning.minWiltsPerDay), Math.ceil(cultivated.length * tuning.dailyWiltFraction)),
+  );
+  if (dailyTarget === 0 || !cultivated.some(q => healthy(state.plants[q.id].state))) {
+    state.day += count;
+    state.realDate = realDate;
+    return { fromDay, toDay: state.day, advanced: state.day - fromDay, wilted };
+  }
   for (let elapsed = 0; elapsed < count; elapsed++) {
-    if (tuning.maxWiltsPerDay <= 0 || chance <= 0 || wilted.length === active.length) {
-      state.day += count - elapsed;
-      break;
-    }
     state.day++;
     const rng = new Rng((state.seed ^ Math.imul(state.day, 0x85ebca6b)) >>> 0);
-    const eligible = active.filter(q => {
+    const eligible = cultivated.filter(q => {
       const plant = state.plants[q.id];
       return healthy(plant.state) && state.day - plant.lastCareDay >= tuning.wiltAfterDays;
     });
-    const dailyCount = Math.min(tuning.maxWiltsPerDay, eligible.filter(() => rng.chance(chance)).length);
     const oldest = rng.shuffle(eligible).sort((a, b) => state.plants[a.id].lastCareDay - state.plants[b.id].lastCareDay);
-    for (const q of oldest.slice(0, dailyCount)) {
+    for (const q of oldest.slice(0, dailyTarget)) {
       const plant = state.plants[q.id];
       if (!healthy(plant.state)) continue;
       plant.wiltedFrom = plant.state;
       plant.state = 'wilting';
       wilted.push(q.id);
+    }
+    if (!cultivated.some(q => healthy(state.plants[q.id].state))) {
+      state.day += count - elapsed - 1;
+      break;
     }
   }
   state.realDate = realDate;
