@@ -127,6 +127,34 @@ Brickworks, Mushroom Island, Frozen Tundra, Volcano, Candyland, Castle, Airport,
 
 The Industrial at Night and Farm kickoff plans were carried out (sessions 1–4); see STATUS "Industrial at Night" and "Farm". Use them as the template for a new map: orchestrator sets contracts (RaceMap, tiles, layout types, TEX block, SfxName/MusicTrack), phase 1 = generator (Opus) + art + audio in parallel, phase 2 = renderer (Opus) + gameplay systems + traffic, then wiring, Setup row and e2e.
 
+## Someday (shelved, not scheduled)
+- **#55 JBQ Garden: turn the map one hex face per press.** Buttons that rotate the garden 60 degrees
+  so you can look at the board from another side. Tried and shelved 2026-12-04 as not important
+  enough to finish; the notes below exist so nobody re-derives them.
+
+  A camera rotation (`camera.setRotation`) is the WRONG approach and was rejected on sight: the
+  garden is drawn with a vertical squash, so rotating the finished image turns the squash axis too
+  and the hexes visibly change aspect as they turn. The test to satisfy is that **a bare hex grid
+  with no colour variation must look identical before and after a turn.**
+
+  The right approach is a lattice re-layout, not a camera move. `project(q,r) = (48q+24r, 24r)`
+  squashes the vertical axis: the six neighbour offsets are `(+/-48,0)` and `(+/-24,+/-24)`, lengths
+  48 and 33.94. Stretching y by `sqrt(3)` makes all six exactly 48 at exactly 0/+/-60/+/-120/180
+  degrees - a true regular hex lattice. So: unsquash y by `sqrt(3)`, rotate by k*60, squash back.
+  That maps the lattice exactly onto itself (verified numerically), so hexes keep their
+  orthographic aspect, the baked hex textures need no change (60 degrees is the hexagon's own
+  symmetry angle), and sprites stay upright for free because the camera never turns.
+
+  What makes it real work: every position derived from `project()` has to be re-laid out
+  (positions, bounds, sides, ground/objects/sparkles/overlays/cursor), `tileAt` must inverse-orient
+  the tapped point, `aim()` should step in oriented space so the D-pad follows the view, and the
+  baked water/shore/river layers are painted in world space so they must be re-baked per
+  orientation. Turns would have to SNAP, not tween: every intermediate angle is exactly the
+  stretched state being avoided, and re-baking terrain per frame is not affordable.
+
+  The rejected camera attempt is parked on the local branch `shelved/garden-rotation-camera`
+  (ae8267b) purely for reference; its approach should not be revived.
+
 ## Small cleanups
 - **#50** Police bump should use the actual colliding cruiser (add an npc reference to `vehicle:crash`).
 - **#51** Traffic right-of-way at junctions (optional).
