@@ -1518,6 +1518,192 @@
         "trimBorder": 3,
         "mirrorQuadrants": true
       }
+    },
+    "water-wet-sand": {
+      "selected": 4,
+      "variants": [
+        {
+          "file": "water-wet-sand/v1.png",
+          "seed": 81033,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v2.png",
+          "seed": 81034,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v3.png",
+          "seed": 81035,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v4.png",
+          "seed": 81036,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v5.png",
+          "seed": 81037,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v6.png",
+          "seed": 81038,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v7.png",
+          "seed": 81039,
+          "batchSeed": 81033
+        },
+        {
+          "file": "water-wet-sand/v8.png",
+          "seed": 81040,
+          "batchSeed": 81033
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A seamless overhead game texture of smooth wet amber-beige sand with irregular small clusters of slightly darker ochre grains where a tide has receded. Tiny mineral specks, sand grains, and little natural sandy patches, only one or two pixels tall. Even pale golden-brown from corner to corner with low contrast. Compact pixel clusters scattered through the whole tile. Entire square covered with sand. Retro 16-bit shore ground viewed perpendicular to the ground.",
+              "seed": 81033,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#a88561 #b79870 #c1a477 #c8af86 #ceb98d #d8c599 #e0d2a4"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-shore/wet-sand"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGB",
+        "trimBorder": 3,
+        "mirrorQuadrants": true
+      }
+    },
+    "water-foam": {
+      "selected": 5,
+      "variants": [
+        {
+          "file": "water-foam/v1.png",
+          "seed": 81104,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v2.png",
+          "seed": 81105,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v3.png",
+          "seed": 81106,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v4.png",
+          "seed": 81107,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v5.png",
+          "seed": 81108,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v6.png",
+          "seed": 81109,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v7.png",
+          "seed": 81110,
+          "batchSeed": 81104
+        },
+        {
+          "file": "water-foam/v8.png",
+          "seed": 81111,
+          "batchSeed": 81104
+        }
+      ],
+      "batches": [
+        {
+          "loader": {
+            "class_type": "RDFlow64Loader",
+            "inputs": {
+              "text_device": "auto",
+              "model_device": "auto",
+              "precision": "auto"
+            }
+          },
+          "generate": {
+            "class_type": "RDFlow64Generate",
+            "inputs": {
+              "rd_flow_64": [
+                "loader",
+                0
+              ],
+              "caption": "A seamless overhead texture of scattered pieces of white sea foam on a flat blue-green coastal water background. Each piece is a broken, thin, horizontal curled strand like lace, two or three pale pixels high and four to twelve pixels wide. Tiny white flecks are sprinkled near those strands. Seven to twelve sparse uneven strands and glints, lots of flat medium blue between them. Even spacing edge to edge, straight overhead view from a retro 16-bit top-down adventure game. Crisp distinct pixels.",
+              "seed": 81104,
+              "batch_size": 8,
+              "background": "opaque",
+              "steps": 20,
+              "guidance": 4.5,
+              "scale": 1,
+              "palette": "#508f9e #5f9aa6 #71a8b1 #8bbabe #a9ced0 #cce3dc #eaf3e4"
+            }
+          },
+          "save": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "generate",
+                0
+              ],
+              "filename_prefix": "jbq-shore/shore-foam"
+            }
+          }
+        }
+      ],
+      "publish": {
+        "format": "116 ? 116 RGBA",
+        "trimBorder": 3,
+        "mirrorQuadrants": true,
+        "alphaFromLuminance": {
+          "subtract": 165,
+          "multiply": 4,
+          "clamp": [
+            0,
+            255
+          ]
+        }
+      }
     }
   }
 }

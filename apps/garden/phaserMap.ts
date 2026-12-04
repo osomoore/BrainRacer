@@ -5,6 +5,7 @@ import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
 import { gardenAtlasKey, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import { drawGroundAsset, groundArtKey, groundVariant, illustrationBakeKey } from './groundAssets';
 import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
+import { paintShoreline, type ShoreEdge } from './shoreline';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -107,7 +108,7 @@ export class PhaserGardenMap {
       if (clearings.length>15) this.landmarks.add(key(clearings[2]));
     }
     const positions=[...this.positions.values(),...waterPositions.values()];
-    const left=Math.min(...positions.map(p=>p.x))-40, right=Math.max(...positions.map(p=>p.x))+40;
+    const left=Math.min(...positions.map(p=>p.x))-48, right=Math.max(...positions.map(p=>p.x))+48;
     const top=Math.min(...positions.map(p=>p.y))-45, bottom=Math.max(...positions.map(p=>p.y))+45;
     this.bounds=new Phaser.Geom.Rectangle(left,top,right-left,bottom-top);
     this.sides=new Map(world.edges.map(edge=>{
@@ -187,22 +188,21 @@ export class PhaserGardenMap {
         ctx.fill();
       }
 
-      // Exposed land gets a wider beach. Lake and channel edges get a narrow bank.
-      const sand=this.waterPattern(ctx,'water-shore');
-      for (const [bank,width] of [[false,24],[true,12]] as const) {
-        ctx.beginPath();
-        for (const tile of this.tiles.values()) {
-          const p=project(tile);
-          HEX_NEIGHBORS.forEach(([dq,dr],i)=>{
-            const adjacent=key({q:tile.q+dq,r:tile.r+dr});
-            if (this.tiles.has(adjacent) || waterIds.has(adjacent)!==bank) return;
-            const [x,y]=HEX[i], [u,v]=HEX[(i+1)%HEX.length];
-            stroke(ctx,p.x+x,p.y+y+2,p.x+u,p.y+v+2);
-          });
-        }
-        ctx.strokeStyle=bank?'#477d80':'#85b9ae';ctx.lineWidth=width+5;ctx.stroke();
-        ctx.strokeStyle=sand;ctx.lineWidth=width;ctx.stroke();
+      const coast:ShoreEdge[]=[], banks:ShoreEdge[]=[];
+      for (const tile of this.tiles.values()) {
+        const p=project(tile);
+        HEX_NEIGHBORS.forEach(([dq,dr],i)=>{
+          const adjacent=key({q:tile.q+dq,r:tile.r+dr});
+          if (this.tiles.has(adjacent)) return;
+          const [x,y]=HEX[i], [u,v]=HEX[(i+1)%HEX.length];
+          const edges=waterIds.has(adjacent)?banks:coast;
+          edges.push({from:{x:p.x+x,y:p.y+y+2},to:{x:p.x+u,y:p.y+v+2}});
+        });
       }
+      const materials={dry:this.waterPattern(ctx,'water-shore'),wet:this.waterPattern(ctx,'water-wet-sand'),
+        foam:this.waterPattern(ctx,'water-foam')};
+      paintShoreline(ctx,coast,materials,true);
+      paintShoreline(ctx,banks,materials,false);
     });
 
     const rivers=sides.filter(({edge})=>(edge.water||edge.stream) && !waterIds.has(edge.a) && !waterIds.has(edge.b));
