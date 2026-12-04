@@ -24,11 +24,11 @@ export interface GameInfo {
 }
 
 export const GAMES: readonly GameInfo[] = [
-  { id: 'racer', title: 'Brain Racer', page: 'racer.html', ready: true },
-  { id: 'workshop', title: workshopName, page: 'workshop.html', ready: true, beta: true },
+  { id: 'racer', title: 'Quiz Cruiser', page: 'racer.html', ready: true },
+  { id: 'workshop', title: workshopName, page: 'workshop.html', ready: true },
   { id: 'world', title: 'Adventure World', page: 'world.html', ready: true, beta: true },
-  { id: 'stunt', title: 'Math Stunt Racer', page: 'stunt.html', ready: true, beta: true },
-  { id: 'garden', title: 'JBQ Garden', page: 'garden.html', ready: true },
+  { id: 'stunt', title: 'Math Stunt Racer', page: 'stunt.html', ready: true },
+  { id: 'garden', title: 'JBQ Garden', page: 'garden.html', ready: true, beta: true },
 ];
 
 /** Launcher page, relative to the site root. */

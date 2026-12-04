@@ -10,11 +10,11 @@ describe('hub', () => {
     expect(gameUrl('racer', '?race=1')).toBe('racer.html?race=1');
     expect(gameUrl('garden')).toBe('garden.html');
   });
-  it('marks the Workshop, World and Stunt tiles as beta', () => {
-    expect(GAMES.filter((g) => g.beta).map((g) => g.id)).toEqual(['workshop', 'world', 'stunt']);
+  it('marks the Adventure World and JBQ Garden tiles as beta', () => {
+    expect(GAMES.filter((g) => g.beta).map((g) => g.id)).toEqual(['world', 'garden']);
   });
-  it('includes Math Stunt Racer as a ready beta tile', () => {
-    expect(GAMES.find((g) => g.id === 'stunt')).toMatchObject({ title: 'Math Stunt Racer', page: 'stunt.html', ready: true, beta: true });
+  it('includes Math Stunt Racer as a ready tile', () => {
+    expect(GAMES.find((g) => g.id === 'stunt')).toMatchObject({ title: 'Math Stunt Racer', page: 'stunt.html', ready: true });
   });
   it('shows the configured Workshop display name', () => {
     expect(GAMES.find((g) => g.id === 'workshop')?.title).toBe(workshopName);
