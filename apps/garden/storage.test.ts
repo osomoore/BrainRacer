@@ -27,6 +27,13 @@ function changedGarden(): GardenState {
 }
 
 describe('Garden profile storage', () => {
+  it('ignores the previous player key so rollout starts every profile fresh', () => {
+    setup();
+    values.set('jbq.garden.players.v1', JSON.stringify({ p1: { updatedAt: 1, state: changedGarden() } }));
+    expect(GARDEN_PLAYERS_KEY).toBe('jbq.garden.players.v2');
+    expect(readGarden('p1')).toBeUndefined();
+  });
+
   it('stores a compact independent save per profile and validates it on read', () => {
     setup();
     const state = changedGarden();

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import rawQuestions from '../../src/data/jbq.json';
+import bundledGardenLayout from './default-layout-cclcmqrw-2.json';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { createGarden, type GardenState } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenLayout, writeGarden } from './storage';
@@ -78,6 +79,19 @@ function progressedGarden(): GardenState {
 }
 
 describe('garden planner layout import', () => {
+  it('keeps the bundled default layout valid for the current JBQ question set', () => {
+    const parsed = parseGardenLayout(JSON.stringify(bundledGardenLayout), questions);
+    const world = gardenWorldFromLayout(parsed, { seed: 77, questions, schedule, date: new Date('2026-11-01T12:00:00Z') });
+    expect(parsed.cells.filter(cell => cell.type === 'question')).toHaveLength(576);
+    expect(world.tiles).toHaveLength(613);
+    expect(new Set(world.tiles.map(tile => tile.kind))).toEqual(new Set(['question', 'decoration', 'house']));
+    expect(world.tiles.filter(tile => tile.kind === 'question')).toHaveLength(576);
+    expect(world.tiles.filter(tile => tile.kind === 'decoration')).toHaveLength(30);
+    expect(world.tiles.filter(tile => tile.kind === 'house')).toHaveLength(7);
+    expect(world.tiles.some(tile => tile.kind === 'land')).toBe(false);
+    expect(world.waterCells).toHaveLength(46);
+  });
+
   it('parses and converts a planner layout into question, plaza, home, water tiles', () => {
     const fixture = plannerFixture();
     const parsed = parseGardenLayout(JSON.stringify(fixture), questions);

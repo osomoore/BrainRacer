@@ -8,6 +8,7 @@ import { jbqToday, localDateString } from '../../src/challenge/jbqScope';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { Rng } from '../../src/core/rng';
 import rawQuestions from '../../src/data/jbq.json';
+import bundledGardenLayout from './default-layout-cclcmqrw-2.json';
 import { JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPIC_RANGES } from '../../src/data/jbqGardenTopics';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
@@ -22,8 +23,8 @@ import {
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
 } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenEditTime, readGardenLayout, writeGarden } from './storage';
-import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, gardenWorldFromLayout,
-  type GardenRouteStep, type GardenTile, type GardenWorld, type Hex } from './world';
+import { currentWeekNewQuestions, findGardenRoute, gardenWorldFromLayout,
+  type GardenRouteStep, type GardenTile, type GardenWorld, type Hex, type PlannerLayout } from './world';
 
 const POINTS = [10, 20, 30] as const;
 const CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' };
@@ -67,7 +68,9 @@ export class GardenPlayScene extends Phaser.Scene {
     this.studyDate=jbqToday();
     const worldInput={seed,questions:QUESTIONS,schedule:JBQ_SCHEDULE,date:new Date(`${this.studyDate}T12:00:00`)};
     const layout=existing ? readGardenLayout(profile.id) : undefined;
-    this.world=layout ? gardenWorldFromLayout(layout,worldInput) : generateGardenWorld(worldInput);
+    // The JSON import widens `format` to string; gardenWorldFromLayout revalidates the
+    // layout anyway, and import.test.ts asserts the bundled map stays valid.
+    this.world=gardenWorldFromLayout(layout ?? bundledGardenLayout as unknown as PlannerLayout,worldInput);
   }
 
   preload() {

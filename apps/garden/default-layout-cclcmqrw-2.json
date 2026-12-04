@@ -1,0 +1,5080 @@
+{
+  "format": "jbq-garden-island-v1",
+  "seed": "cclcmqrw/2",
+  "settings": {
+    "seed": "cclcmqrw/2",
+    "aspect": 0.95,
+    "coast": 0.3,
+    "lakes": 3,
+    "inlets": 3,
+    "seams": 0.75,
+    "connect": true
+  },
+  "cells": [
+    {
+      "q": -13,
+      "r": 10,
+      "type": "plaza",
+      "region": "pentecost_and_the_spirit_s_work"
+    },
+    {
+      "q": -15,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 231,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 10,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 229,
+      "points": 10
+    },
+    {
+      "q": -15,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 232,
+      "points": 10
+    },
+    {
+      "q": -14,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 230,
+      "points": 10
+    },
+    {
+      "q": -15,
+      "r": 13,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 401,
+      "points": 20
+    },
+    {
+      "q": -14,
+      "r": 13,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 409,
+      "points": 20
+    },
+    {
+      "q": -10,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 402,
+      "points": 20
+    },
+    {
+      "q": -10,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 414,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 12,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 413,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 11,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 403,
+      "points": 20
+    },
+    {
+      "q": -15,
+      "r": 10,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 400,
+      "points": 20
+    },
+    {
+      "q": -13,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 408,
+      "points": 20
+    },
+    {
+      "q": -15,
+      "r": 12,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 405,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 406,
+      "points": 20
+    },
+    {
+      "q": -13,
+      "r": 12,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 398,
+      "points": 20
+    },
+    {
+      "q": -15,
+      "r": 11,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 415,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 8,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 407,
+      "points": 20
+    },
+    {
+      "q": -14,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 412,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 10,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 399,
+      "points": 20
+    },
+    {
+      "q": -14,
+      "r": 12,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 404,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 411,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 11,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 410,
+      "points": 20
+    },
+    {
+      "q": -14,
+      "r": 10,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 548,
+      "points": 30
+    },
+    {
+      "q": -13,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 554,
+      "points": 30
+    },
+    {
+      "q": -14,
+      "r": 11,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 553,
+      "points": 30
+    },
+    {
+      "q": -12,
+      "r": 9,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 550,
+      "points": 30
+    },
+    {
+      "q": -13,
+      "r": 11,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 551,
+      "points": 30
+    },
+    {
+      "q": -12,
+      "r": 10,
+      "type": "question",
+      "region": "pentecost_and_the_spirit_s_work",
+      "questionId": 552,
+      "points": 30
+    },
+    {
+      "q": -12,
+      "r": 4,
+      "type": "plaza",
+      "region": "temptation_and_the_armor_of_god"
+    },
+    {
+      "q": -12,
+      "r": 7,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 263,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 2,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 266,
+      "points": 10
+    },
+    {
+      "q": -14,
+      "r": 7,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 260,
+      "points": 10
+    },
+    {
+      "q": -13,
+      "r": 7,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 261,
+      "points": 10
+    },
+    {
+      "q": -12,
+      "r": 2,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 265,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 2,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 259,
+      "points": 10
+    },
+    {
+      "q": -13,
+      "r": 3,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 264,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 2,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 262,
+      "points": 10
+    },
+    {
+      "q": -14,
+      "r": 6,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 465,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 6,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 327,
+      "points": 20
+    },
+    {
+      "q": -10,
+      "r": 3,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 468,
+      "points": 20
+    },
+    {
+      "q": -13,
+      "r": 4,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 395,
+      "points": 20
+    },
+    {
+      "q": -13,
+      "r": 5,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 394,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 4,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 466,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 5,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 467,
+      "points": 20
+    },
+    {
+      "q": -13,
+      "r": 6,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 396,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 3,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 531,
+      "points": 30
+    },
+    {
+      "q": -11,
+      "r": 3,
+      "type": "question",
+      "region": "temptation_and_the_armor_of_god",
+      "questionId": 544,
+      "points": 30
+    },
+    {
+      "q": -9,
+      "r": 5,
+      "type": "plaza",
+      "region": "faith_and_wisdom"
+    },
+    {
+      "q": -9,
+      "r": 9,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 273,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 2,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 378,
+      "points": 20
+    },
+    {
+      "q": -9,
+      "r": 8,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 379,
+      "points": 20
+    },
+    {
+      "q": -8,
+      "r": 7,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 393,
+      "points": 20
+    },
+    {
+      "q": -9,
+      "r": 3,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 370,
+      "points": 20
+    },
+    {
+      "q": -8,
+      "r": 3,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 384,
+      "points": 20
+    },
+    {
+      "q": -11,
+      "r": 5,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 377,
+      "points": 20
+    },
+    {
+      "q": -10,
+      "r": 4,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 576,
+      "points": 30
+    },
+    {
+      "q": -11,
+      "r": 7,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 483,
+      "points": 30
+    },
+    {
+      "q": -9,
+      "r": 7,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 537,
+      "points": 30
+    },
+    {
+      "q": -11,
+      "r": 6,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 533,
+      "points": 30
+    },
+    {
+      "q": -8,
+      "r": 6,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 540,
+      "points": 30
+    },
+    {
+      "q": -8,
+      "r": 4,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 541,
+      "points": 30
+    },
+    {
+      "q": -10,
+      "r": 7,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 535,
+      "points": 30
+    },
+    {
+      "q": -8,
+      "r": 5,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 481,
+      "points": 30
+    },
+    {
+      "q": -9,
+      "r": 4,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 521,
+      "points": 30
+    },
+    {
+      "q": -10,
+      "r": 5,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 547,
+      "points": 30
+    },
+    {
+      "q": -10,
+      "r": 6,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 522,
+      "points": 30
+    },
+    {
+      "q": -9,
+      "r": 6,
+      "type": "question",
+      "region": "faith_and_wisdom",
+      "questionId": 529,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 2,
+      "type": "plaza",
+      "region": "prayer_praise_and_worship"
+    },
+    {
+      "q": -1,
+      "r": 5,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 285,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 0,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 284,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": 1,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 283,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 382,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 313,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": 4,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 425,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": 0,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 432,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 390,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 392,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": 1,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 423,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": 2,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 538,
+      "points": 30
+    },
+    {
+      "q": -1,
+      "r": 3,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 532,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 1,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 484,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 3,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 542,
+      "points": 30
+    },
+    {
+      "q": 1,
+      "r": 1,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 539,
+      "points": 30
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "type": "question",
+      "region": "prayer_praise_and_worship",
+      "questionId": 562,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": 6,
+      "type": "plaza",
+      "region": "following_jesus_and_loving_others"
+    },
+    {
+      "q": -7,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 282,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 2,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 267,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 8,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 270,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 6,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 254,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 274,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 3,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 357,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 375,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": 8,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 368,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": 8,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 387,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 369,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 389,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": 8,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 380,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": 3,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 374,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": 3,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 371,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": 6,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 388,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": 7,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 383,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": 6,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 376,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": 7,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 385,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 372,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 373,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 530,
+      "points": 30
+    },
+    {
+      "q": -3,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 524,
+      "points": 30
+    },
+    {
+      "q": -6,
+      "r": 7,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 519,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": 7,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 527,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 4,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 525,
+      "points": 30
+    },
+    {
+      "q": -6,
+      "r": 6,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 523,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 6,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 528,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 526,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 5,
+      "type": "question",
+      "region": "following_jesus_and_loving_others",
+      "questionId": 520,
+      "points": 30
+    },
+    {
+      "q": -3,
+      "r": 1,
+      "type": "plaza",
+      "region": "the_early_church_in_acts"
+    },
+    {
+      "q": -1,
+      "r": 0,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 238,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 2,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 233,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 3,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 253,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": -1,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 237,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 1,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 234,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 0,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 243,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 3,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 235,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 2,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 244,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 2,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 242,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 3,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 241,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 0,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 240,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 0,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 228,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 2,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 239,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 2,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 236,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 1,
+      "type": "question",
+      "region": "the_early_church_in_acts",
+      "questionId": 557,
+      "points": 30
+    },
+    {
+      "q": -3,
+      "r": -4,
+      "type": "plaza",
+      "region": "paul_s_mission_and_the_church_s_witness"
+    },
+    {
+      "q": 1,
+      "r": -1,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 245,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -1,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 272,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -2,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 246,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": -1,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 251,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": -6,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 247,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 252,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": -3,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 248,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -3,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 269,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": -2,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 419,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -6,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 420,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -4,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 416,
+      "points": 20
+    },
+    {
+      "q": 0,
+      "r": -4,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 417,
+      "points": 20
+    },
+    {
+      "q": 0,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 426,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -2,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 427,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 421,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 422,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": -4,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 424,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": -2,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 418,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 556,
+      "points": 30
+    },
+    {
+      "q": -2,
+      "r": -4,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 549,
+      "points": 30
+    },
+    {
+      "q": -3,
+      "r": -3,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 536,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": -5,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 560,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": -3,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 555,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": -4,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 561,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": -3,
+      "type": "question",
+      "region": "paul_s_mission_and_the_church_s_witness",
+      "questionId": 558,
+      "points": 30
+    },
+    {
+      "q": -1,
+      "r": -8,
+      "type": "plaza",
+      "region": "baptism_communion_and_giving"
+    },
+    {
+      "q": 0,
+      "r": -6,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 440,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -8,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 438,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -9,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 436,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": -8,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 433,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -7,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 429,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": -6,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 434,
+      "points": 20
+    },
+    {
+      "q": 0,
+      "r": -7,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 435,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": -9,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 428,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -6,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 431,
+      "points": 20
+    },
+    {
+      "q": 0,
+      "r": -9,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 437,
+      "points": 20
+    },
+    {
+      "q": 0,
+      "r": -8,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 439,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -7,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 559,
+      "points": 30
+    },
+    {
+      "q": -2,
+      "r": -8,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 564,
+      "points": 30
+    },
+    {
+      "q": -1,
+      "r": -7,
+      "type": "question",
+      "region": "baptism_communion_and_giving",
+      "questionId": 563,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": -10,
+      "type": "plaza",
+      "region": "jesus_return_and_the_last_things"
+    },
+    {
+      "q": -1,
+      "r": -13,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 170,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": -7,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 448,
+      "points": 20
+    },
+    {
+      "q": -8,
+      "r": -8,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 449,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -7,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 476,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -12,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 447,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -10,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 455,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": -11,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 479,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -9,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 446,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -12,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 450,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": -8,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 454,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -9,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 451,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -10,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 475,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -11,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 477,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -8,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 452,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -8,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 480,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": -11,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 453,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -8,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 458,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -11,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 478,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": -10,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 568,
+      "points": 30
+    },
+    {
+      "q": -6,
+      "r": -9,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 570,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": -9,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 567,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": -10,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 569,
+      "points": 30
+    },
+    {
+      "q": -5,
+      "r": -9,
+      "type": "question",
+      "region": "jesus_return_and_the_last_things",
+      "questionId": 566,
+      "points": 30
+    },
+    {
+      "q": -7,
+      "r": -5,
+      "type": "plaza",
+      "region": "death_resurrection_and_eternity"
+    },
+    {
+      "q": -4,
+      "r": -7,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 278,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": -5,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 470,
+      "points": 20
+    },
+    {
+      "q": -10,
+      "r": -4,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 463,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -3,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 471,
+      "points": 20
+    },
+    {
+      "q": -9,
+      "r": -6,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 459,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -4,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 464,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -7,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 386,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": -6,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 472,
+      "points": 20
+    },
+    {
+      "q": -9,
+      "r": -4,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 461,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -7,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 469,
+      "points": 20
+    },
+    {
+      "q": -8,
+      "r": -6,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 474,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -4,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 457,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -5,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 456,
+      "points": 20
+    },
+    {
+      "q": -8,
+      "r": -4,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 473,
+      "points": 20
+    },
+    {
+      "q": -7,
+      "r": -6,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 460,
+      "points": 20
+    },
+    {
+      "q": -9,
+      "r": -5,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 462,
+      "points": 20
+    },
+    {
+      "q": -6,
+      "r": -6,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 534,
+      "points": 30
+    },
+    {
+      "q": -8,
+      "r": -5,
+      "type": "question",
+      "region": "death_resurrection_and_eternity",
+      "questionId": 571,
+      "points": 30
+    },
+    {
+      "q": -10,
+      "r": -1,
+      "type": "plaza",
+      "region": "the_judges_saul_and_david"
+    },
+    {
+      "q": -7,
+      "r": -1,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 134,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": -3,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 139,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 0,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 135,
+      "points": 10
+    },
+    {
+      "q": -12,
+      "r": -1,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 122,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": -2,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 131,
+      "points": 10
+    },
+    {
+      "q": -12,
+      "r": 0,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 124,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": -3,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 121,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": -2,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 123,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 0,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 125,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": -3,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 138,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 0,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 133,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": -3,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 140,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": -2,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 130,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 0,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 126,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": -1,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 136,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": -1,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 137,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": -2,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 129,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": -1,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 127,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": -2,
+      "type": "question",
+      "region": "the_judges_saul_and_david",
+      "questionId": 132,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 11,
+      "type": "plaza",
+      "region": "wilderness_to_the_promised_land"
+    },
+    {
+      "q": -8,
+      "r": 15,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 119,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 14,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 114,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 11,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 117,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 9,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 107,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 14,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 103,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 10,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 112,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 9,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 108,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 9,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 116,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 13,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 113,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 12,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 111,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 11,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 101,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 10,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 110,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 13,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 109,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 11,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 120,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 12,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 115,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 12,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 102,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 10,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 105,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 10,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 118,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 12,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 106,
+      "points": 10
+    },
+    {
+      "q": -8,
+      "r": 11,
+      "type": "question",
+      "region": "wilderness_to_the_promised_land",
+      "questionId": 104,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 14,
+      "type": "plaza",
+      "region": "the_ten_commandments_and_israel_s_worship"
+    },
+    {
+      "q": -9,
+      "r": 16,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 92,
+      "points": 10
+    },
+    {
+      "q": -14,
+      "r": 14,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 128,
+      "points": 10
+    },
+    {
+      "q": -13,
+      "r": 13,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 91,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 15,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 90,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 16,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 94,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 12,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 85,
+      "points": 10
+    },
+    {
+      "q": -13,
+      "r": 14,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 88,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 14,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 97,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 16,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 96,
+      "points": 10
+    },
+    {
+      "q": -12,
+      "r": 13,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 98,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 12,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 89,
+      "points": 10
+    },
+    {
+      "q": -13,
+      "r": 15,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 95,
+      "points": 10
+    },
+    {
+      "q": -9,
+      "r": 13,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 99,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 13,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 93,
+      "points": 10
+    },
+    {
+      "q": -12,
+      "r": 15,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 87,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 15,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 100,
+      "points": 10
+    },
+    {
+      "q": -10,
+      "r": 15,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 86,
+      "points": 10
+    },
+    {
+      "q": -11,
+      "r": 13,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 348,
+      "points": 20
+    },
+    {
+      "q": -12,
+      "r": 14,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 574,
+      "points": 30
+    },
+    {
+      "q": -10,
+      "r": 14,
+      "type": "question",
+      "region": "the_ten_commandments_and_israel_s_worship",
+      "questionId": 573,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 14,
+      "type": "plaza",
+      "region": "exodus"
+    },
+    {
+      "q": -1,
+      "r": 14,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 73,
+      "points": 10
+    },
+    {
+      "q": -7,
+      "r": 15,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 79,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 78,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 72,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 14,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 74,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 14,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 84,
+      "points": 10
+    },
+    {
+      "q": -6,
+      "r": 15,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 80,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 15,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 76,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 83,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 75,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 15,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 69,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 15,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 71,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 81,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 13,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 82,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 14,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 70,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 14,
+      "type": "question",
+      "region": "exodus",
+      "questionId": 77,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": 10,
+      "type": "plaza",
+      "region": "jacob_and_joseph"
+    },
+    {
+      "q": 3,
+      "r": 7,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 65,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 13,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 56,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": 12,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 57,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 11,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 53,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": 8,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 67,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 8,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 59,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 12,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 64,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 12,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 66,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 10,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 60,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 10,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 54,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 9,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 58,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 9,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 55,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 11,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 61,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": 11,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 68,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": 9,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 63,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 11,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 62,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 10,
+      "type": "question",
+      "region": "jacob_and_joseph",
+      "questionId": 572,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 11,
+      "type": "plaza",
+      "region": "the_bible_and_its_authority"
+    },
+    {
+      "q": -1,
+      "r": 11,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 4,
+      "points": 10
+    },
+    {
+      "q": -4,
+      "r": 8,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 2,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 12,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 9,
+      "points": 10
+    },
+    {
+      "q": -5,
+      "r": 9,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 3,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": 10,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 10,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 8,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 1,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 12,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 290,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": 10,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 292,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": 12,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 294,
+      "points": 20
+    },
+    {
+      "q": -4,
+      "r": 12,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 293,
+      "points": 20
+    },
+    {
+      "q": -5,
+      "r": 11,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 381,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": 10,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 291,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": 9,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 289,
+      "points": 20
+    },
+    {
+      "q": -3,
+      "r": 10,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 295,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": 11,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 487,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 9,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 486,
+      "points": 30
+    },
+    {
+      "q": -3,
+      "r": 11,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 489,
+      "points": 30
+    },
+    {
+      "q": -4,
+      "r": 10,
+      "type": "question",
+      "region": "the_bible_and_its_authority",
+      "questionId": 485,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 7,
+      "type": "plaza",
+      "region": "books_of_the_old_testament"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 18,
+      "points": 10
+    },
+    {
+      "q": -3,
+      "r": 7,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 23,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 9,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 5,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 8,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 21,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 9,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 19,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": 5,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 11,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": 9,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 6,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 22,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": 7,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 297,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": 7,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 301,
+      "points": 20
+    },
+    {
+      "q": -2,
+      "r": 8,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 298,
+      "points": 20
+    },
+    {
+      "q": -1,
+      "r": 6,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 302,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": 6,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 491,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 8,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 493,
+      "points": 30
+    },
+    {
+      "q": -1,
+      "r": 8,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 490,
+      "points": 30
+    },
+    {
+      "q": 0,
+      "r": 6,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 494,
+      "points": 30
+    },
+    {
+      "q": -1,
+      "r": 7,
+      "type": "question",
+      "region": "books_of_the_old_testament",
+      "questionId": 492,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": 5,
+      "type": "plaza",
+      "region": "gospels_acts_and_the_letters"
+    },
+    {
+      "q": 5,
+      "r": 9,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 13,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": 3,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 20,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 4,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 17,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": 8,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 7,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 8,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 15,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 5,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 271,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": 3,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 8,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 4,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 12,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": 3,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 268,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": 7,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 249,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": 6,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 14,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 5,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 250,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 7,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 16,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": 4,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 304,
+      "points": 20
+    },
+    {
+      "q": 5,
+      "r": 6,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 299,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": 4,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 303,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": 7,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 296,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": 5,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 498,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": 4,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 497,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": 6,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 496,
+      "points": 30
+    },
+    {
+      "q": 6,
+      "r": 5,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 495,
+      "points": 30
+    },
+    {
+      "q": 6,
+      "r": 6,
+      "type": "question",
+      "region": "gospels_acts_and_the_letters",
+      "questionId": 488,
+      "points": 30
+    },
+    {
+      "q": 14,
+      "r": -5,
+      "type": "plaza",
+      "region": "beginnings"
+    },
+    {
+      "q": 15,
+      "r": -9,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 34,
+      "points": 10
+    },
+    {
+      "q": 14,
+      "r": -1,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 36,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -1,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 26,
+      "points": 10
+    },
+    {
+      "q": 14,
+      "r": -8,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 28,
+      "points": 10
+    },
+    {
+      "q": 15,
+      "r": -2,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 33,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -7,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 32,
+      "points": 10
+    },
+    {
+      "q": 15,
+      "r": -8,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 39,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -2,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 29,
+      "points": 10
+    },
+    {
+      "q": 15,
+      "r": -3,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 27,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -6,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 35,
+      "points": 10
+    },
+    {
+      "q": 16,
+      "r": -7,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 38,
+      "points": 10
+    },
+    {
+      "q": 15,
+      "r": -7,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 30,
+      "points": 10
+    },
+    {
+      "q": 16,
+      "r": -5,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 37,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -3,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 31,
+      "points": 10
+    },
+    {
+      "q": 16,
+      "r": -6,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 24,
+      "points": 10
+    },
+    {
+      "q": 15,
+      "r": -4,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 25,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": -5,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 344,
+      "points": 20
+    },
+    {
+      "q": 13,
+      "r": -4,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 347,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -2,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 397,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -7,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 343,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -3,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 441,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -6,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 318,
+      "points": 20
+    },
+    {
+      "q": 15,
+      "r": -6,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 311,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -4,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 345,
+      "points": 20
+    },
+    {
+      "q": 15,
+      "r": -5,
+      "type": "question",
+      "region": "beginnings",
+      "questionId": 346,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": 1,
+      "type": "plaza",
+      "region": "abraham_and_isaac"
+    },
+    {
+      "q": 12,
+      "r": -2,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 52,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": 4,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 40,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -1,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 43,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 3,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 47,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": 1,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 44,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 2,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 51,
+      "points": 10
+    },
+    {
+      "q": 13,
+      "r": 0,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 48,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": 3,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 49,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": 3,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 50,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": 2,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 42,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": 0,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 46,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": 1,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 45,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": 0,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 41,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": 2,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 323,
+      "points": 20
+    },
+    {
+      "q": 12,
+      "r": 1,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 322,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": 2,
+      "type": "question",
+      "region": "abraham_and_isaac",
+      "questionId": 430,
+      "points": 20
+    },
+    {
+      "q": 7,
+      "r": 1,
+      "type": "plaza",
+      "region": "jesus_miracles_healing_and_trust"
+    },
+    {
+      "q": 5,
+      "r": 3,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 160,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 194,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 1,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 159,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": 0,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 206,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": 2,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 209,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": 0,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 442,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": 1,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 443,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": 0,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 445,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": 2,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 444,
+      "points": 20
+    },
+    {
+      "q": 7,
+      "r": 2,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 510,
+      "points": 30
+    },
+    {
+      "q": 8,
+      "r": 1,
+      "type": "question",
+      "region": "jesus_miracles_healing_and_trust",
+      "questionId": 507,
+      "points": 30
+    },
+    {
+      "q": 10,
+      "r": -3,
+      "type": "plaza",
+      "region": "the_last_supper_cross_and_resurrection"
+    },
+    {
+      "q": 6,
+      "r": 0,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 215,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -6,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 213,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": 0,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 225,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": -1,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 217,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -2,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 214,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -1,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 223,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -5,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 212,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -3,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 227,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": -5,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 216,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -4,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 220,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -3,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 219,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": -4,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 211,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": -1,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 221,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": -2,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 218,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -1,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 224,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": -1,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 222,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": -4,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 226,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -2,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 337,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -4,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 340,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -3,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 339,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -3,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 338,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -2,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 511,
+      "points": 30
+    },
+    {
+      "q": 9,
+      "r": -2,
+      "type": "question",
+      "region": "the_last_supper_cross_and_resurrection",
+      "questionId": 565,
+      "points": 30
+    },
+    {
+      "q": 10,
+      "r": -12,
+      "type": "plaza",
+      "region": "who_god_is_and_who_jesus_is"
+    },
+    {
+      "q": 13,
+      "r": -12,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 281,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": -15,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 280,
+      "points": 10
+    },
+    {
+      "q": 12,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 255,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 307,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": -10,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 342,
+      "points": 20
+    },
+    {
+      "q": 12,
+      "r": -12,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 391,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": -12,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 310,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -14,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 341,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 312,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 314,
+      "points": 20
+    },
+    {
+      "q": 12,
+      "r": -13,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 308,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -13,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 317,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -14,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 306,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 316,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -11,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 315,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -13,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 309,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -12,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 504,
+      "points": 30
+    },
+    {
+      "q": 9,
+      "r": -12,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 506,
+      "points": 30
+    },
+    {
+      "q": 10,
+      "r": -13,
+      "type": "question",
+      "region": "who_god_is_and_who_jesus_is",
+      "questionId": 500,
+      "points": 30
+    },
+    {
+      "q": 8,
+      "r": -6,
+      "type": "plaza",
+      "region": "sin_and_repentance"
+    },
+    {
+      "q": 8,
+      "r": -9,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 256,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -3,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 275,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -8,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 286,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -3,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 257,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -4,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 349,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -5,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 359,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": -8,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 350,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -8,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 360,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": -4,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 351,
+      "points": 20
+    },
+    {
+      "q": 6,
+      "r": -6,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 362,
+      "points": 20
+    },
+    {
+      "q": 7,
+      "r": -7,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 352,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -6,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 361,
+      "points": 20
+    },
+    {
+      "q": 9,
+      "r": -7,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 545,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": -5,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 513,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": -6,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 517,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": -4,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 518,
+      "points": 30
+    },
+    {
+      "q": 8,
+      "r": -5,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 546,
+      "points": 30
+    },
+    {
+      "q": 8,
+      "r": -7,
+      "type": "question",
+      "region": "sin_and_repentance",
+      "questionId": 543,
+      "points": 30
+    },
+    {
+      "q": 12,
+      "r": -9,
+      "type": "plaza",
+      "region": "grace_and_salvation"
+    },
+    {
+      "q": 9,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 258,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": -5,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 276,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": -9,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 288,
+      "points": 10
+    },
+    {
+      "q": 10,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 277,
+      "points": 10
+    },
+    {
+      "q": 14,
+      "r": -11,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 287,
+      "points": 10
+    },
+    {
+      "q": 11,
+      "r": -6,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 366,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -9,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 353,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -6,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 358,
+      "points": 20
+    },
+    {
+      "q": 14,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 326,
+      "points": 20
+    },
+    {
+      "q": 13,
+      "r": -11,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 363,
+      "points": 20
+    },
+    {
+      "q": 12,
+      "r": -7,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 356,
+      "points": 20
+    },
+    {
+      "q": 13,
+      "r": -8,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 336,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -9,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 354,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 325,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -7,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 367,
+      "points": 20
+    },
+    {
+      "q": 10,
+      "r": -8,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 355,
+      "points": 20
+    },
+    {
+      "q": 12,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 364,
+      "points": 20
+    },
+    {
+      "q": 13,
+      "r": -10,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 365,
+      "points": 20
+    },
+    {
+      "q": 11,
+      "r": -7,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 512,
+      "points": 30
+    },
+    {
+      "q": 13,
+      "r": -9,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 482,
+      "points": 30
+    },
+    {
+      "q": 12,
+      "r": -8,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 499,
+      "points": 30
+    },
+    {
+      "q": 11,
+      "r": -9,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 503,
+      "points": 30
+    },
+    {
+      "q": 11,
+      "r": -8,
+      "type": "question",
+      "region": "grace_and_salvation",
+      "questionId": 502,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": -14,
+      "type": "plaza",
+      "region": "jesus_parables_and_teachings"
+    },
+    {
+      "q": 5,
+      "r": -15,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 207,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -11,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 198,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": -14,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 202,
+      "points": 10
+    },
+    {
+      "q": 9,
+      "r": -15,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 193,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -14,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 201,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -15,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 210,
+      "points": 10
+    },
+    {
+      "q": 7,
+      "r": -12,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 208,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -13,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 203,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -12,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 197,
+      "points": 10
+    },
+    {
+      "q": 8,
+      "r": -15,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 205,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -13,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 204,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -12,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 335,
+      "points": 20
+    },
+    {
+      "q": 7,
+      "r": -15,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 300,
+      "points": 20
+    },
+    {
+      "q": 8,
+      "r": -14,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 516,
+      "points": 30
+    },
+    {
+      "q": 6,
+      "r": -14,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 515,
+      "points": 30
+    },
+    {
+      "q": 7,
+      "r": -13,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 514,
+      "points": 30
+    },
+    {
+      "q": 6,
+      "r": -13,
+      "type": "question",
+      "region": "jesus_parables_and_teachings",
+      "questionId": 509,
+      "points": 30
+    },
+    {
+      "q": 1,
+      "r": -12,
+      "type": "plaza",
+      "region": "john_the_baptist_and_the_disciples"
+    },
+    {
+      "q": 2,
+      "r": -10,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 180,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -11,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 196,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": -12,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 195,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -14,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 185,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": -10,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 191,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -14,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 188,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -13,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 187,
+      "points": 10
+    },
+    {
+      "q": -1,
+      "r": -11,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 190,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -14,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 182,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -10,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 183,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -12,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 200,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -10,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 181,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -13,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 192,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -11,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 184,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -12,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 189,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -13,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 186,
+      "points": 10
+    },
+    {
+      "q": 0,
+      "r": -11,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 199,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -13,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 332,
+      "points": 20
+    },
+    {
+      "q": 1,
+      "r": -11,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 334,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": -12,
+      "type": "question",
+      "region": "john_the_baptist_and_the_disciples",
+      "questionId": 575,
+      "points": 30
+    },
+    {
+      "q": 4,
+      "r": -4,
+      "type": "plaza",
+      "region": "the_promised_messiah_and_jesus_early_life"
+    },
+    {
+      "q": 6,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 177,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -7,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 174,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -7,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 169,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -3,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 176,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 173,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 179,
+      "points": 10
+    },
+    {
+      "q": 4,
+      "r": -6,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 172,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -1,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 171,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -1,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 178,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -6,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 175,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -5,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 329,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 333,
+      "points": 20
+    },
+    {
+      "q": 4,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 320,
+      "points": 20
+    },
+    {
+      "q": 2,
+      "r": -3,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 328,
+      "points": 20
+    },
+    {
+      "q": 5,
+      "r": -3,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 324,
+      "points": 20
+    },
+    {
+      "q": 4,
+      "r": -5,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 330,
+      "points": 20
+    },
+    {
+      "q": 5,
+      "r": -5,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 319,
+      "points": 20
+    },
+    {
+      "q": 3,
+      "r": -4,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 321,
+      "points": 20
+    },
+    {
+      "q": 5,
+      "r": -4,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 331,
+      "points": 20
+    },
+    {
+      "q": 3,
+      "r": -2,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 508,
+      "points": 30
+    },
+    {
+      "q": 3,
+      "r": -3,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 501,
+      "points": 30
+    },
+    {
+      "q": 4,
+      "r": -3,
+      "type": "question",
+      "region": "the_promised_messiah_and_jesus_early_life",
+      "questionId": 505,
+      "points": 30
+    },
+    {
+      "q": 2,
+      "r": -7,
+      "type": "plaza",
+      "region": "exile_return_and_the_prophets"
+    },
+    {
+      "q": 1,
+      "r": -9,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 279,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -10,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 162,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -4,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 154,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -4,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 153,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -5,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 157,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -9,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 165,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -9,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 168,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -5,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 163,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -6,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 167,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -8,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 164,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -7,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 156,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -8,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 161,
+      "points": 10
+    },
+    {
+      "q": 1,
+      "r": -6,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 166,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": -7,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 155,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -5,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 158,
+      "points": 10
+    },
+    {
+      "q": 2,
+      "r": -6,
+      "type": "question",
+      "region": "exile_return_and_the_prophets",
+      "questionId": 305,
+      "points": 20
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "type": "plaza",
+      "region": "solomon_and_the_divided_kingdom"
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 143,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 142,
+      "points": 10
+    },
+    {
+      "q": 6,
+      "r": -1,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 148,
+      "points": 10
+    },
+    {
+      "q": 4,
+      "r": -1,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 144,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": -1,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 141,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 0,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 146,
+      "points": 10
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 150,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 1,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 145,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 151,
+      "points": 10
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 149,
+      "points": 10
+    },
+    {
+      "q": 3,
+      "r": 1,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 152,
+      "points": 10
+    },
+    {
+      "q": 4,
+      "r": 0,
+      "type": "question",
+      "region": "solomon_and_the_divided_kingdom",
+      "questionId": 147,
+      "points": 10
+    },
+    {
+      "q": -2,
+      "r": -2,
+      "type": "home",
+      "homeCenter": true
+    },
+    {
+      "q": -1,
+      "r": -2,
+      "type": "home"
+    },
+    {
+      "q": -1,
+      "r": -3,
+      "type": "home"
+    },
+    {
+      "q": -2,
+      "r": -3,
+      "type": "home"
+    },
+    {
+      "q": -3,
+      "r": -2,
+      "type": "home"
+    },
+    {
+      "q": -3,
+      "r": -1,
+      "type": "home"
+    },
+    {
+      "q": -2,
+      "r": -1,
+      "type": "home"
+    },
+    {
+      "q": 4,
+      "r": -15,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -14,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -13,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -12,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -11,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -10,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -9,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": -8,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 10,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 9,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 8,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 7,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 6,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 5,
+      "type": "inlet"
+    },
+    {
+      "q": 4,
+      "r": 4,
+      "type": "inlet"
+    },
+    {
+      "q": -12,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -11,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -10,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -9,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -8,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -7,
+      "r": 1,
+      "type": "inlet"
+    },
+    {
+      "q": -6,
+      "r": 0,
+      "type": "lake"
+    },
+    {
+      "q": -5,
+      "r": 0,
+      "type": "lake"
+    },
+    {
+      "q": -7,
+      "r": 0,
+      "type": "lake"
+    },
+    {
+      "q": -6,
+      "r": -1,
+      "type": "lake"
+    },
+    {
+      "q": -6,
+      "r": 1,
+      "type": "lake"
+    },
+    {
+      "q": -5,
+      "r": -1,
+      "type": "lake"
+    },
+    {
+      "q": -5,
+      "r": 1,
+      "type": "lake"
+    },
+    {
+      "q": 5,
+      "r": -9,
+      "type": "lake"
+    },
+    {
+      "q": 5,
+      "r": -10,
+      "type": "lake"
+    },
+    {
+      "q": 5,
+      "r": -8,
+      "type": "lake"
+    },
+    {
+      "q": 6,
+      "r": -10,
+      "type": "lake"
+    },
+    {
+      "q": 6,
+      "r": -9,
+      "type": "lake"
+    },
+    {
+      "q": 6,
+      "r": -8,
+      "type": "lake"
+    },
+    {
+      "q": 7,
+      "r": -10,
+      "type": "lake"
+    },
+    {
+      "q": 4,
+      "r": -7,
+      "type": "lake"
+    },
+    {
+      "q": 6,
+      "r": -11,
+      "type": "lake"
+    },
+    {
+      "q": 7,
+      "r": -9,
+      "type": "lake"
+    },
+    {
+      "q": 3,
+      "r": 5,
+      "type": "lake"
+    },
+    {
+      "q": 3,
+      "r": 6,
+      "type": "lake"
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "type": "lake"
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "type": "lake"
+    },
+    {
+      "q": 2,
+      "r": 6,
+      "type": "lake"
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "type": "lake"
+    },
+    {
+      "q": 2,
+      "r": 7,
+      "type": "lake"
+    },
+    {
+      "q": 2,
+      "r": 4,
+      "type": "lake"
+    }
+  ],
+  "stats": {
+    "questions": 576,
+    "plazas": 30,
+    "home": 7,
+    "water": 46,
+    "lakes": 3,
+    "inlets": 3,
+    "land": 613
+  },
+  "effectiveSeed": "cclcmqrw/2",
+  "colors": {}
+}

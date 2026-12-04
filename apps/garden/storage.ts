@@ -6,7 +6,7 @@ import { notifyProfileChanged } from '../../shared/sync/changes';
 import { parseGardenLayout, type PlannerLayout } from './world';
 
 /** Per-profile Garden saves. Values are sparse against generated defaults. */
-export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v1';
+export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v2';
 // Reserved value in the v2 mature-care slot. Former builds reset the count as soon as seeds ripened.
 const SEEDS_READY = 100_000_000;
 const MAX_GARDEN_BYTES = 128 * 1024;
