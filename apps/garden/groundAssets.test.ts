@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { groundArtKey, groundArtUrl, groundHexRow, groundVariant, illustrationBakeKey, GROUND_ART_VARIANTS } from './groundAssets';
+import { groundArtKey, groundHexRow, groundVariant, illustrationBakeKey, GROUND_ART_VARIANTS } from './groundAssets';
 
 describe('garden ground art', () => {
   it('builds bounded theme/state asset paths', () => {
     expect(groundArtKey('meadow','wild',2)).toBe('garden/ground/meadow/wild/v2');
-    expect(groundArtUrl('woodland','cleared',4)).toBe('/garden/ground/woodland/cleared/v4.png');
     expect(GROUND_ART_VARIANTS).toEqual([1,2,3,4]);
   });
 

@@ -10,7 +10,7 @@
 
 ## Render gallery and files
 
-The gallery and render records are in [theme-render/index.html](../tools/garden/sprite-lab/theme-render/index.html). It contains the candidate collections, selected v1 images, and manifests. The runtime assets are under `public/garden/plants/mature/{map,panel}/`; the loader and import helper are `apps/garden/plantAssets.ts` and `scripts/importGardenPlantAssets.py`.
+The gallery and render records are in [theme-render/index.html](../tools/garden/sprite-lab/theme-render/index.html). It contains the candidate collections, selected v1 images, and manifests. The plant masters are under `images/garden/plants/` and runtime atlases are under `public/garden/atlases/`; the loader and import helper are `apps/garden/plantAssets.ts` and `scripts/importGardenPlantAssets.py`.
 
 ## Verification
 

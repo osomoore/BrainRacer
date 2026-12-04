@@ -61,7 +61,7 @@ selection manifest, run `select_theme_art.py --mature-picks PATH_TO_MATURE_PICKS
 
 ## Packing atlases
 
-Run `npm run garden:pack-atlases` to build one Phaser JSON + PNG atlas per theme from `public/garden/plants/mature/map/`.
+Run `npm run garden:pack-atlases` to build one Phaser JSON + PNG atlas per theme from `images/garden/plants/` and `images/garden/ground/`.
 Masters are transparent 64x64 RGBA PNGs in `<axis>/<species>/vN.png`; natural, fall, and snow tree frames appear in each theme atlas.
-Runtime currently loads loose PNGs; generated atlases are packaged for future adoption.
+The runtime loads the generated theme atlases.
 

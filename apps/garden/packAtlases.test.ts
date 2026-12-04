@@ -85,6 +85,23 @@ describe('garden sprite atlas packer', () => {
     expect(pixel(69, 20)).toEqual([0, 255, 0, 255]);
   });
 
+  it('includes both growth stages and themed and yard ground in a theme sheet', async () => {
+    const { inputDir, outputDir } = await fixture();
+    const youngDir = path.join(inputDir, '..', 'young');
+    const groundDir = path.join(inputDir, '..', 'ground');
+    for (const file of ['young/meadow/rose/v1.png', 'ground/meadow/wild/v1.png', 'ground/yard/cleared/v1.png']) {
+      const dest = path.join(inputDir, '..', file);
+      await mkdir(path.dirname(dest), { recursive: true });
+      await writeFile(dest, solidPng([7, 8, 9, 255]));
+    }
+    await packAtlases({ inputDir, outputDir, youngDir, groundDir });
+    const json = JSON.parse(await readFile(path.join(outputDir, 'meadow.json'), 'utf8'));
+    expect(json.frames).toHaveProperty('garden/plant/mature/map/meadow/rose/v1');
+    expect(json.frames).toHaveProperty('garden/plant/young/map/meadow/rose/v1');
+    expect(json.frames).toHaveProperty('garden/ground/meadow/wild/v1');
+    expect(json.frames).toHaveProperty('garden/ground/yard/cleared/v1');
+  });
+
   it('produces byte-identical atlas files on repeated runs', async () => {
     const { inputDir, outputDir } = await fixture();
     await packAtlases({ inputDir, outputDir });

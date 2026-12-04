@@ -136,8 +136,8 @@ function frameInfo(file, mapRoot) {
   throw new Error(`${file}: expected <axis>/<species>.png or <axis>/<species>/vN.png`);
 }
 
-function frameKey(map, axis, species, variant) {
-  return `garden/plant/mature/${map}/${axis}/${species}/${variant}`;
+function frameKey(map, axis, species, variant, stage = 'mature') {
+  return `garden/plant/${stage}/${map}/${axis}/${species}/${variant}`;
 }
 
 function placeExtruded(target, atlasWidth, x, y, pixels) {
@@ -157,7 +157,7 @@ function placeExtruded(target, atlasWidth, x, y, pixels) {
  * Packs each map theme into one Phaser JSON-hash atlas. Natural and seasonal
  * tree axes are included in every theme atlas.
  */
-export async function packAtlases({ inputDir, outputDir, map = 'map' }) {
+export async function packAtlases({ inputDir, outputDir, map = 'map', stage = 'mature', youngDir, groundDir }) {
   if (!inputDir || !outputDir) throw new Error('inputDir and outputDir are required');
   const mapRoot = path.resolve(inputDir);
   const entries = await readdir(mapRoot, { withFileTypes: true });
@@ -173,12 +173,27 @@ export async function packAtlases({ inputDir, outputDir, map = 'map' }) {
 
   for (const theme of themes) {
     const themeFiles = (await imageFiles(path.join(mapRoot, theme))).map(file => frameInfo(file, mapRoot));
-    const frames = [...themeFiles, ...treeFiles].sort((a, b) =>
+    const frames = [...themeFiles, ...treeFiles].map(frame => ({ ...frame, stage }));
+    if (youngDir) {
+      const root = path.resolve(youngDir);
+      const files = (await Promise.all([theme, ...TREE_AXES].map(axis => imageFiles(path.join(root, axis))))).flat();
+      frames.push(...files.map(file => ({ ...frameInfo(file, root), stage: 'young' })));
+    }
+    if (groundDir) {
+      for (const groundTheme of [theme, 'yard']) {
+        for (const file of await imageFiles(path.join(groundDir, groundTheme))) {
+          const [state, filename] = path.relative(path.join(groundDir, groundTheme), file).split(path.sep);
+          frames.push({ axis: groundTheme, species: state, variant: path.basename(filename, '.png'), source: file,
+            key: `garden/ground/${groundTheme}/${state}/${path.basename(filename, '.png')}` });
+        }
+      }
+    }
+    frames.sort((a, b) =>
       compareNames(`${a.axis}/${a.species}/${a.variant}`, `${b.axis}/${b.species}/${b.variant}`));
     if (frames.length === 0) throw new Error(`No PNG masters found for theme ${theme} under ${mapRoot}`);
     const seen = new Set();
     for (const frame of frames) {
-      const key = frameKey(map, frame.axis, frame.species, frame.variant);
+      const key = frame.key ?? frameKey(map, frame.axis, frame.species, frame.variant, frame.stage);
       if (seen.has(key)) throw new Error(`Duplicate atlas frame: ${key}`);
       seen.add(key);
       frame.key = key;
@@ -229,6 +244,9 @@ function parseArgs(args) {
     if (args[i] === '--input') options.inputDir = args[++i];
     else if (args[i] === '--output') options.outputDir = args[++i];
     else if (args[i] === '--map') options.map = args[++i];
+    else if (args[i] === '--stage') options.stage = args[++i];
+    else if (args[i] === '--young') options.youngDir = args[++i];
+    else if (args[i] === '--ground') options.groundDir = args[++i];
     else if (args[i] === '--help' || args[i] === '-h') options.help = true;
     else throw new Error(`Unknown argument: ${args[i]}`);
   }
@@ -240,10 +258,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === thisFile) {
   try {
     const options = parseArgs(process.argv.slice(2));
     if (options.help) {
-      console.log('Usage: node packAtlases.mjs --input <mature/map> --output <atlases> [--map map]');
+      console.log('Usage: node packAtlases.mjs [--input <stage/map>] [--stage mature|young] [--young <young/map>] [--ground <ground>] [--output <atlases>] [--map map]');
     } else {
       const result = await packAtlases({
-        inputDir: options.inputDir ?? path.resolve('public/garden/plants/mature/map'),
+        inputDir: options.inputDir ?? path.resolve('images/garden/plants/mature/map'),
+        youngDir: options.youngDir ?? (options.inputDir ? undefined : path.resolve('images/garden/plants/young/map')),
+        groundDir: options.groundDir ?? (options.inputDir ? undefined : path.resolve('images/garden/ground')),
+        stage: options.stage ?? 'mature',
         outputDir: options.outputDir ?? path.resolve('public/garden/atlases'),
         map: options.map ?? 'map',
       });

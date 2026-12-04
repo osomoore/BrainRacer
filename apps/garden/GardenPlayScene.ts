@@ -13,8 +13,8 @@ import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
 import { stepGardenMaturity } from './devMaturity';
 import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
-import { paletteForRegion } from './palette';
-import { MATURE_PLANT_ART, YOUNG_PLANT_ART } from './plantAssets';
+import { paletteForRegion, themeForRegion } from './palette';
+import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
 import {
@@ -58,31 +58,40 @@ export class GardenPlayScene extends Phaser.Scene {
 
   constructor(private readonly devices: DeviceInput) { super('GardenPlay'); }
 
+  init({profile}: {profile: PlayerProfile}) {
+    this.profile=profile;
+    const saved=readGarden(profile.id);
+    const existing=saved?.edition==='phaser' ? saved : undefined;
+    const seed=existing?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
+    this.state=existing ?? {...createGarden(seed,today(),POINTS,QUESTIONS),edition:'phaser'};
+    this.studyDate=jbqToday();
+    const worldInput={seed,questions:QUESTIONS,schedule:JBQ_SCHEDULE,date:new Date(`${this.studyDate}T12:00:00`)};
+    const layout=existing ? readGardenLayout(profile.id) : undefined;
+    this.world=layout ? gardenWorldFromLayout(layout,worldInput) : generateGardenWorld(worldInput);
+  }
+
   preload() {
     for (const [id,file] of Object.entries(SOUNDS)) this.load.audio(`garden-${id}`,`audio/workshop/${file}.ogg`);
-    for (const art of [...MATURE_PLANT_ART, ...YOUNG_PLANT_ART]) {
-      if (!this.textures.exists(art.key)) this.load.image(art.key,art.url);
+    const themes=new Set(this.world.tiles.filter(tile=>tile.region).map(tile=>themeForRegion(tile.region)));
+    if (!themes.size) themes.add('meadow');
+    for (const theme of themes) {
+      const key=gardenAtlasKey(theme);
+      if (!this.textures.exists(key)) this.load.atlas(key,gardenAtlasUrl(theme,'png'),gardenAtlasUrl(theme,'json'));
     }
   }
 
   create({profile}: {profile: PlayerProfile}) {
-    this.profile=profile;
     this.leaving=false;
     this.hud=undefined;
     this.moving=false;
     const saved=readGarden(profile.id);
     const existing=saved?.edition==='phaser' ? saved : undefined;
     this.editTime=readGardenEditTime(profile.id);
-    const seed=existing?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
-    this.state=existing ?? {...createGarden(seed,today(),POINTS,QUESTIONS),edition:'phaser'};
+    const seed=this.state.seed;
     for (const plant of Object.values(this.state.plants)) {
       if (plant.state!=='wild') plant.kind.color=LEGACY_COLORS[plant.kind.color] ?? plant.kind.color;
     }
     for (const seed of this.state.seeds) seed.kind.color=LEGACY_COLORS[seed.kind.color] ?? seed.kind.color;
-    this.studyDate=jbqToday();
-    const worldInput={seed,questions:QUESTIONS,schedule:JBQ_SCHEDULE,date:new Date(`${this.studyDate}T12:00:00`)};
-    const layout=existing ? readGardenLayout(profile.id) : undefined;
-    this.world=layout ? gardenWorldFromLayout(layout,worldInput) : generateGardenWorld(worldInput);
     this.tiles=new Map(this.world.tiles.map(tile=>[key(tile),tile]));
     this.studyIds=new Set(this.world.newQuestionIds);
     this.migratedLayout=!!existing && existing.worldLayout!=='regional';

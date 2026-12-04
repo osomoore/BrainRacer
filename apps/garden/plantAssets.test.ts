@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plantArtAxis, plantArtKey, plantVariantForQuestion, resolvePlantArtKey, YOUNG_PLANT_ART } from './plantAssets';
+import { plantArtAxis, plantArtKey, plantVariantForQuestion, resolvePlantArtKey, gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 
 describe('garden plant art addressing', () => {
   it('hashes question IDs stably into variants 1 through 4', () => {
@@ -25,14 +25,8 @@ describe('garden plant art addressing', () => {
     expect(resolvePlantArtKey('young', 'map', 'meadow', 'daisy', 4, key => available.has(key))).toBeUndefined();
   });
 
-  it('preloads young map art on theme axes for flowering plants and natural for trees', () => {
-    expect(YOUNG_PLANT_ART).toContainEqual(expect.objectContaining({
-      key: 'garden/plant/young/map/meadow/daisy/v1',
-      url: '/garden/plants/young/map/meadow/daisy/v1.png',
-    }));
-    expect(YOUNG_PLANT_ART).toContainEqual(expect.objectContaining({
-      key: 'garden/plant/young/map/natural/maple/v1',
-      url: '/garden/plants/young/map/natural/maple/v1.png',
-    }));
+  it('addresses theme atlas sheets', () => {
+    expect(gardenAtlasKey('meadow')).toBe('garden/atlas/meadow');
+    expect(gardenAtlasUrl('meadow','png')).toBe('/garden/atlases/meadow.png');
   });
 });

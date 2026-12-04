@@ -9,10 +9,6 @@ export function groundArtKey(theme: GroundArtTheme, state: GroundArtState, varia
   return `garden/ground/${theme}/${state}/v${variant}`;
 }
 
-export function groundArtUrl(theme: GroundArtTheme, state: GroundArtState, variant: number) {
-  return `/garden/ground/${theme}/${state}/v${variant}.png`;
-}
-
 /** Stable per plot, bounded to the four authored ground tiles. */
 export function groundVariant(seed: number, id: string) {
   let value = 2166136261;
@@ -60,14 +56,14 @@ export function groundHexRow(y: number) {
 
 /** Copy the authored 64px ground card onto a hex-sized canvas and clear pixels outside the hex. */
 export function drawGroundAsset(
-  ctx: CanvasRenderingContext2D, source: CanvasImageSource, leftOffset = 2, topOffset = 2,
+  ctx: CanvasRenderingContext2D, source: CanvasImageSource, leftOffset = 2, topOffset = 2, sourceX = 0, sourceY = 0,
 ) {
   const { x, y, width, height } = GROUND_SOURCE_CROP;
   const canvas = ctx.canvas;
   ctx.save();
   ctx.resetTransform();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(source, x, y, width, height, leftOffset, topOffset, width, height);
+  ctx.drawImage(source, x + sourceX, y + sourceY, width, height, leftOffset, topOffset, width, height);
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   for (let py = 0; py < canvas.height; py++) {
     const localY = py - topOffset;

@@ -92,7 +92,7 @@ def import_manifest(manifest: Path, input_root: Path, output_root: Path) -> tupl
     stage, selected = load_manifest(manifest)
     # Build the complete replacement alongside the destination, validating all
     # sources before the existing map tree is moved.
-    stage_root = output_root / "public" / "garden" / "plants" / stage
+    stage_root = output_root / "images" / "garden" / "plants" / stage
     stage_root.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=".map-import-", dir=stage_root))
     replacement = temp / "map"
@@ -123,12 +123,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", nargs="+", type=Path, help="one or more selected manifest JSON files")
     parser.add_argument("--input-root", required=True, type=Path, help="sprite-lab theme-render root")
-    parser.add_argument("--output-root", required=True, type=Path, help="repository root receiving public/garden/plants")
+    parser.add_argument("--output-root", required=True, type=Path, help="repository root receiving images/garden/plants")
     args = parser.parse_args()
     try:
         for manifest in args.manifest:
             stage, count = import_manifest(manifest, args.input_root, args.output_root)
-            print(f"Imported {count} selected {stage} plant PNGs into public/garden/plants/{stage}/map.")
+            print(f"Imported {count} selected {stage} plant PNGs into images/garden/plants/{stage}/map.")
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"garden plant asset import failed: {exc}", file=sys.stderr)
         return 1
