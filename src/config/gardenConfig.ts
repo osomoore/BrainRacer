@@ -1,8 +1,20 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
   mapPlantScale: {10:.5,20:1,30:2},
-  walkPixelsPerSec: 116,
-  walkTurnRadius: 7,
+  /** Visual treatment for the selected region in the map. */
+  regionGhosting: {
+    alpha: 0.2,
+    fadeMs: 360,
+    overlayAlpha: 0.58,
+    overlayDepthOffset: 50,
+    outlines: {
+      10: {color:'#a8e6b1',width:2},
+      20: {color:'#ffd56a',width:3},
+      30: {color:'#ff8e7a',width:4},
+      plaza: {color:'#f4f0dc',width:3},
+      land: {color:'#fff1a8',width:1},
+    },
+  },
   /** Number of distinct other questions required before a question can be retried. */
   cooldownOtherQuestions: 3,
   /** Plants may start declining after this many days without care. */

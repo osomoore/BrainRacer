@@ -20,13 +20,14 @@ import { paletteForRegion, themeForRegion } from './palette';
 import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
+import { ghostTap } from './ghosting';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden, effectivePlantFor,
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
 } from './rules';
 import { GARDEN_PLAYERS_KEY, prepareGardenImport, readGarden, readGardenEditTime, readGardenLayout, writeGarden } from './storage';
-import { currentWeekNewQuestions, findGardenRoute, gardenWorldFromLayout,
-  type GardenRouteStep, type GardenTile, type GardenWorld, type Hex, type PlannerLayout } from './world';
+import { currentWeekNewQuestions, gardenWorldFromLayout,
+  type GardenTile, type GardenWorld, type Hex, type PlannerLayout } from './world';
 
 const POINTS = [10, 20, 30] as const;
 const CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' };
@@ -53,7 +54,6 @@ export class GardenPlayScene extends Phaser.Scene {
   private map!: PhaserGardenMap;
   private hud?: GardenHudScene;
   private selected = '';
-  private moving = false;
   private editTime?: number;
   private entering?: DaySummary;
   private leaving = false;
@@ -93,7 +93,6 @@ export class GardenPlayScene extends Phaser.Scene {
   create({profile}: {profile: PlayerProfile}) {
     this.leaving=false;
     this.hud=undefined;
-    this.moving=false;
     const saved=readGarden(profile.id);
     const existing=saved?.edition==='phaser' ? saved : undefined;
     this.editTime=readGardenEditTime(profile.id);
@@ -115,9 +114,9 @@ export class GardenPlayScene extends Phaser.Scene {
       plant:tile=>this.appearance(tile),
       decoration:tile=>this.plazaDecoration(tile),
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
-      onSelect:id=>this.selectTile(id),
+      onSelect:id=>this.tapTile(id),
       onEdge:()=>{},
-      blocked:()=>!!this.hud?.modal || this.moving || isAdminPanelOpen(),
+      blocked:()=>!!this.hud?.modal || isAdminPanelOpen(),
     });
     this.sound.setMute(!readShared('jbqGarden.soundOn',true));
     this.scene.launch('GardenHud',{play:this});
@@ -200,10 +199,13 @@ export class GardenPlayScene extends Phaser.Scene {
     }
     switch (action) {
       case 'menu': this.tools(); break;
-      case 'back': this.tools(); break;
-      case 'confirm': { if (!this.moving) this.selectTile(this.map.aimed()); break; }
+      case 'back':
+        if (this.map.ghostedRegion()) { this.map.ghost(); this.render(false); }
+        else this.tools();
+        break;
+      case 'confirm': this.tapTile(this.map.aimed()); break;
       case 'leftFace': case 'topFace': break;
-      default: if (!this.moving) this.map.aim(action);
+      default: this.map.aim(action);
     }
   }
 
@@ -263,74 +265,60 @@ export class GardenPlayScene extends Phaser.Scene {
   private plazaDecoration(tile:GardenTile) {
     return this.state.decorations[key(tile)] ?? TOPICS.get(tile.region ?? '');
   }
-  private canWalk(tile:GardenTile) {
-    return tile.kind!=='decoration' || this.plaza(tile);
-  }
-  private routeTo(tile:GardenTile) {
-    const from=this.tiles.get(this.state.position)!;
-    return findGardenRoute(this.world,from,tile,cell=>this.canWalk(cell));
-  }
-  private move(route:GardenRouteStep[], done:()=>void=()=>{}) {
-    this.moving=true;
-    this.render(false);
-    this.map.move(route,()=>{
-      if (this.leaving) return;
-      this.state.position=key(route[route.length-1]);
-      this.moving=false;
-      this.save();
+  private tapTile(id:string) {
+    const result=ghostTap({tileRegion:this.map.regionOf(id),ghostedRegion:this.map.ghostedRegion()});
+    if (result.type==='ghost') {
+      // A tap on the map while the Tend dock is open starts region browsing.
+      this.close();
+      this.map.ghost(result.region);
+      this.map.select(id);
+      this.selected=id;
       this.render();
-      done();
-    });
+      return;
+    }
+    if (result.type==='open' || result.type==='open-direct') {
+      this.map.ghost();
+      this.selectTile(id);
+    }
   }
   private selectTile(id:string, show=true) {
     const tile=this.tiles.get(id);
-    if (!tile || this.moving || this.leaving || this.hud?.modal) return;
+    if (!tile || this.leaving || this.hud?.modal) return;
     this.selected=id;
+    this.state.position=id;
     this.map.select(id);
-    const route=this.routeTo(tile);
-    if (!route) {
-      this.close();
-      this.notice(this.canWalk(tile)?'Use a bridge to cross the river.':'Complete this region to decorate its plaza.');
-      this.render(false);
-      return;
-    }
-    const then=()=>{if(show && !this.hud?.modal)this.tend();};
-    if (route.length>1) {
-      this.close();
-      this.move(route,then);
-      if (this.moving && show && tile.question) this.tend();
-      return;
-    }
+    this.save();
+    if (this.leaving) return;
     this.render(false);
-    then();
+    if(show && !this.hud?.modal)this.tend();
   }
 
   private render(refreshMap=true) {
     const tile=this.tiles.get(this.selected)!;
     const area=tile.region?topic(tile.region):'Garden cottage';
     this.hud?.setInfo({name:this.profile.name,day:this.state.day+1,area,
-      action:!this.moving && this.state.position===this.selected && (tile.question || this.plaza(tile))
+      action:!this.map.ghostedRegion() && (tile.question || this.plaza(tile))
         ? choice('tend',tile.question?'Tend':'Decorate',()=>this.tend()) : undefined});
     if (refreshMap) this.map.refresh();
   }
 
   private tend(effect?: GardenAction) {
+    if (this.map.ghostedRegion()) return;
     const tile=this.tiles.get(this.selected)!;
     const question=tile.question && BY_ID.get(tile.question.id);
     if (!question) {
       if (this.plaza(tile)) this.decorate(tile);
+      else if (tile.kind==='decoration') this.notice('Complete this region to decorate its plaza.');
       return;
     }
     const plant=this.appearance(tile);
     if (!plant) return;
     const status=actionEligibility(this.state,question);
     const actions: GardenChoice[] = [];
-    if (!this.moving && this.state.position===this.selected) {
-      if (status.actions.includes('cultivate')) actions.push(choice('cultivate','Cultivate',()=>this.ask(tile,question,'cultivate')));
-      if (status.actions.includes('replant')) actions.push(choice('plant-seed',plant.state==='wild'?'Plant Seed':'Replace',()=>this.chooseSeed(tile,question)));
-      if (status.actions.includes('water')) actions.push(choice('water','Water',()=>this.ask(tile,question,'water')));
-      if (status.actions.includes('harvest')) actions.push(choice('harvest','Harvest',()=>this.ask(tile,question,'harvest')));
-    }
+    if (status.actions.includes('cultivate')) actions.push(choice('cultivate','Cultivate',()=>this.ask(tile,question,'cultivate')));
+    if (status.actions.includes('replant')) actions.push(choice('plant-seed',plant.state==='wild'?'Plant Seed':'Replace',()=>this.chooseSeed(tile,question)));
+    if (status.actions.includes('water')) actions.push(choice('water','Water',()=>this.ask(tile,question,'water')));
+    if (status.actions.includes('harvest')) actions.push(choice('harvest','Harvest',()=>this.ask(tile,question,'harvest')));
     if (this.devMode()) {
       actions.push(
         choice('dev-plant-advance','Dev: Advance stage',()=>this.stepOnePlant(question.id,'advance')),
@@ -338,7 +326,7 @@ export class GardenPlayScene extends Phaser.Scene {
       );
     }
     const attemptsLeft=GARDEN.cooldownOtherQuestions-(this.state.progress[question.id]?.retryAttempts?.length ?? 0);
-    const detail=this.moving?'Walking…':status.reason==='cooldown'?`Answer ${attemptsLeft} more ${attemptsLeft===1?'question':'questions'} at other plants first.`:
+    const detail=status.reason==='cooldown'?`Answer ${attemptsLeft} more ${attemptsLeft===1?'question':'questions'} at other plants first.`:
       status.reason==='disabled'?'Maintenance-free plant':status.reason==='already-acted-today'?'Tended today':undefined;
     this.show({id:'tend',title:topic(question.region),caption:`${STATE[plant.state]} · ${question.points} points`,
       body:detail ?? (plant.seedReady?'Seeds ready':undefined),choices:actions,
@@ -356,7 +344,7 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   private ask(tile: GardenTile,question:GardenQuestion,action:GardenAction,seedChoice?:PlantKind) {
-    if (this.moving || this.state.position!==key(tile) || !actionEligibility(this.state,question).actions.includes(action)) {
+    if (!actionEligibility(this.state,question).actions.includes(action)) {
       this.tend();
       return;
     }
@@ -426,10 +414,6 @@ export class GardenPlayScene extends Phaser.Scene {
         const enabled=this.state.enabled.includes(points);
         return choice(`points:${points}`,`${CATEGORIES[points]} · ${points} pt · ${enabled?'On':'Off'}`,()=>{
           setEnabledCategories(this.state,enabled?this.state.enabled.filter(p=>p!==points):[...this.state.enabled,points],QUESTIONS);
-          if (!this.canWalk(this.tiles.get(this.state.position)!)) {
-            this.selected=this.state.position=key(this.world.origin);
-            this.map.focus(this.state.position);this.map.select(this.state.position);
-          }
           this.save();this.render();this.config(true);
         },enabled?'accent':undefined);
       }),
@@ -541,13 +525,12 @@ export class GardenPlayScene extends Phaser.Scene {
     this.studyIds=new Set(currentWeekNewQuestions(QUESTIONS,JBQ_SCHEDULE,new Date(`${date}T12:00:00`)).map(question=>question.id));
   }
   private checkDate() {
-    if (!this.hud || this.hud.modal || this.moving || this.leaving) return;
+    if (!this.hud || this.hud.modal || this.leaving) return;
     this.updateStudy();
     const summary=catchUpGarden(this.state,today(),QUESTIONS);
     if (summary.advanced) {this.save();this.render();this.showDay(summary);}
   }
   nextDay() {
-    if (this.moving) return;
     this.updateStudy();
     const days=catchUpGarden(this.state,today(),QUESTIONS);
     const extra=advanceGardenDay(this.state,this.state.realDate,QUESTIONS);

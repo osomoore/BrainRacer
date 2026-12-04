@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
-import { decoration, fillGroundHex, gardener, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
+import { decoration, fillGroundHex, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
 import { gardenAtlasKey, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import { drawGroundAsset, groundArtKey, groundVariant, illustrationBakeKey } from './groundAssets';
 import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
-import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
+import type { GardenEdge, GardenTile, GardenWorld, Hex } from './world';
+import { regionTileIds } from './ghosting';
 
 export interface GardenMapPlant {
   state:PlantStage | 'wilting'; variety:string; color:number;
@@ -46,7 +47,6 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function stroke(ctx:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
   ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
 }
-
 function traceHex(ctx:CanvasRenderingContext2D,p:Point) {
   HEX.forEach(([x,y],i)=>i?ctx.lineTo(p.x+x,p.y+y):ctx.moveTo(p.x+x,p.y+y));
   ctx.closePath();
@@ -77,7 +77,6 @@ export class PhaserGardenMap {
   private readonly sparkles = new Map<string,Phaser.GameObjects.Image[]>();
   private readonly sparkleTexture:string;
   private readonly landmarks = new Set<string>();
-  private readonly player:Phaser.GameObjects.Image;
   private readonly cursor:Phaser.GameObjects.Image;
   private readonly bounds:Phaser.Geom.Rectangle;
   private readonly home:string;
@@ -87,10 +86,13 @@ export class PhaserGardenMap {
   private landscaping=false;
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
-  private walk?:Phaser.Tweens.Tween;
   private viewportTween?:Phaser.Tweens.Tween;
   private readonly yardAtlas:string;
   private readonly yardTheme:ReturnType<typeof themeForRegion>;
+  private readonly regionMembership=new Map<string,string>();
+  private readonly regionIds:Map<string,string[]>;
+  private readonly regionOverlays:Phaser.GameObjects.Image[]=[];
+  private ghosted?:string;
 
   constructor(private readonly scene:Phaser.Scene, world:GardenWorld, private readonly opts:GardenMapOptions) {
     this.yardTheme=themeForRegion(world.tiles.find(tile=>tile.region)?.region);
@@ -112,6 +114,8 @@ export class PhaserGardenMap {
     const left=Math.min(...positions.map(p=>p.x))-48, right=Math.max(...positions.map(p=>p.x))+48;
     const top=Math.min(...positions.map(p=>p.y))-45, bottom=Math.max(...positions.map(p=>p.y))+45;
     this.bounds=new Phaser.Geom.Rectangle(left,top,right-left,bottom-top);
+    this.regionIds=regionTileIds(world.tiles);
+    for (const [region,ids] of this.regionIds) for (const id of ids) this.regionMembership.set(id,region);
     this.sides=new Map(world.edges.map(edge=>{
       const a=(this.positions.get(edge.a) ?? waterPositions.get(edge.a))!,b=(this.positions.get(edge.b) ?? waterPositions.get(edge.b))!;
       const shared=HEX.filter(([x,y])=>HEX.some(([xo,yo])=>a.x+x===b.x+xo && a.y+y===b.y+yo));
@@ -140,8 +144,6 @@ export class PhaserGardenMap {
       ctx.fillStyle='#ffffff';
       ctx.beginPath();ctx.arc(0,0,r*.3,0,Math.PI*2);ctx.fill();
     });
-    this.player=scene.add.image(0,0,this.gardenerTexture('standing')).setOrigin(.5,36/42).setName('gardener');
-    this.resetPlayer(opts.start);
     this.refresh();
     this.select(opts.start);
     const startZoom=scene.scale.width<650?1.58:Math.min(2.15,scene.scale.height/470);
@@ -226,12 +228,6 @@ export class PhaserGardenMap {
         ctx.fillStyle='#f2d28e';ctx.fillRect(-13,-6,26,1);
         ctx.restore();
       }
-    });
-  }
-
-  private gardenerTexture(frame:'standing'|'walk'|'water'|'plant') {
-    return bake(this.scene,`garden-gardener-${frame}`,42,42,21,36,ctx=>{
-      gardener(ctx,frame==='walk'?110:0,frame==='walk',frame==='water'?'water':frame==='plant'?'plant':undefined);
     });
   }
 
@@ -362,7 +358,7 @@ export class PhaserGardenMap {
       });
     const current=this.ground.get(id);
     if (current) { if (current.texture.key!==texture) current.setTexture(texture); }
-    else this.ground.set(id,this.scene.add.image(p.x,p.y,texture).setOrigin(.5,18/44).setDepth(p.y).setName(`hex:${id}`));
+    else this.ground.set(id,this.scene.add.image(p.x,p.y,texture).setAlpha(this.tileAlpha(id)).setOrigin(.5,18/44).setDepth(p.y).setName(`hex:${id}`));
   }
 
   private refreshTile(id:string,tile:GardenTile) {
@@ -378,7 +374,7 @@ export class PhaserGardenMap {
         sprite.setTexture(tex);
       }
       sprite.setOrigin(.5,this.landmarks.has(id)?70/80:PLANT_ART_ANCHOR_Y)
-        .setScale(scale).setDepth(OBJECT_DEPTH+p.y).setName(`object:${id}`);
+        .setScale(scale).setAlpha(this.tileAlpha(id)).setDepth(OBJECT_DEPTH+p.y).setName(`object:${id}`);
       if (!current) this.objects.set(id,sprite);
     }
     const appearance=tile.kind==='question'?this.opts.plant(tile):undefined;
@@ -392,7 +388,7 @@ export class PhaserGardenMap {
         ctx.fillStyle='#fff3c4';ctx.fillRect(-1,-1,2,2);
       });
       this.seedReadyMarks.set(id,this.scene.add.image(p.x+14*(scale-1),p.y+(37-64*PLANT_ART_ANCHOR_Y)*(scale-1),mark)
-        .setOrigin(.5,PLANT_ART_ANCHOR_Y).setDepth(OBJECT_DEPTH+p.y+1));
+        .setAlpha(this.tileAlpha(id)).setOrigin(.5,PLANT_ART_ANCHOR_Y).setDepth(OBJECT_DEPTH+p.y+1));
     } else if (!hasSeedMark && seedMark) {
       seedMark.destroy();this.seedReadyMarks.delete(id);
     }
@@ -402,25 +398,80 @@ export class PhaserGardenMap {
     this.sparkles.set(id,this.addSparkle(id,p));
   }
 
+  private tileAlpha(id:string) {
+    return this.ghosted && this.regionMembership.get(id)===this.ghosted ? GARDEN.regionGhosting.alpha : 1;
+  }
+
+  private regionOutlineTexture(style:'10'|'20'|'30'|'plaza'|'land') {
+    const {color,width}=GARDEN.regionGhosting.outlines[style];
+    return bake(this.scene,`garden-region-outline-${style}`,56,40,28,20,ctx=>{
+      ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=color;
+      HEX.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.closePath();ctx.stroke();
+    });
+  }
+
+  /** Ghost or restore one region. Unregioned tiles and neighboring regions stay fully visible. */
+  ghost(region?:string) {
+    const next=region && this.regionIds.has(region) ? region : undefined;
+    if (next===this.ghosted) return;
+    // Only the outgoing and incoming regions change alpha: fading every sprite on the board
+    // would tween thousands of objects on a tap.
+    const affected=new Set([...this.regionIds.get(this.ghosted ?? '') ?? [],...this.regionIds.get(next ?? '') ?? []]);
+    this.ghosted=next;
+    for (const id of affected) {
+      const ground=this.ground.get(id); if (ground) this.fadeTileSprite(id,ground);
+      const object=this.objects.get(id); if (object) this.fadeTileSprite(id,object);
+      const mark=this.seedReadyMarks.get(id); if (mark) this.fadeTileSprite(id,mark);
+      for (const sprite of this.sparkles.get(id) ?? []) this.restartSparkle(id,sprite);
+    }
+    for (const overlay of this.regionOverlays) { this.scene.tweens.killTweensOf(overlay);overlay.destroy(); }
+    this.regionOverlays.length=0;
+    if (next) {
+      for (const id of this.regionIds.get(next) ?? []) {
+        const tile=this.tiles.get(id)!,p=this.positions.get(id)!;
+        const style=tile.kind==='decoration'?'plaza':tile.kind==='land'?'land':String(tile.question?.points ?? 20) as '10'|'20'|'30';
+        const overlay=this.scene.add.image(p.x,p.y,this.regionOutlineTexture(style)).setDepth(
+          OBJECT_DEPTH+this.bounds.bottom+GARDEN.regionGhosting.overlayDepthOffset,
+        ).setAlpha(0).setName(`region-ghost:${next}:${id}`);
+        this.regionOverlays.push(overlay);
+        if (reduced()) overlay.setAlpha(GARDEN.regionGhosting.overlayAlpha);
+        else this.scene.tweens.add({targets:overlay,alpha:GARDEN.regionGhosting.overlayAlpha,duration:GARDEN.regionGhosting.fadeMs});
+      }
+    }
+  }
+  ghostedRegion() { return this.ghosted; }
+  regionOf(id:string) { return this.regionMembership.get(id); }
+
+  private fadeTileSprite(id:string,sprite:Phaser.GameObjects.Image) {
+    this.scene.tweens.killTweensOf(sprite);
+    const target=this.tileAlpha(id);
+    if (reduced()) sprite.setAlpha(target);
+    else this.scene.tweens.add({targets:sprite,alpha:target,duration:GARDEN.regionGhosting.fadeMs});
+  }
+
+  private restartSparkle(id:string,sprite:Phaser.GameObjects.Image) {
+    this.scene.tweens.killTweensOf(sprite);
+    const factor=this.tileAlpha(id);
+    if (reduced()) { sprite.setAlpha((GARDEN.sparkleMinAlpha+GARDEN.sparkleMaxAlpha)/2*factor); return; }
+    const low=GARDEN.sparkleMinAlpha*factor,high=GARDEN.sparkleMaxAlpha*factor;
+    sprite.setAlpha(low);
+    this.scene.tweens.add({targets:sprite,alpha:{from:low,to:high},
+      duration:Phaser.Math.Between(GARDEN.sparkleMinDurationMs,GARDEN.sparkleMaxDurationMs),
+      delay:Math.random()*GARDEN.sparkleMaxDurationMs,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  }
+
   /**
    * Sparkle-edge highlight for a question tile open this week: six twinkling glints sit on the
    * hex's border corners (the same HEX outline used by the aim cursor), each fading in and out on
    * its own cycle so the border reads as shimmering rather than a static shape. Every sparkle is a
-   * single baked texture with its alpha/scale tweened — no live Graphics redraw per frame.
+   * single baked texture with its alpha/scale tweened - no live Graphics redraw per frame.
    */
   private addSparkle(id:string,p:Point) {
-    const still=reduced();
     return HEX.map(([dx,dy],i)=>{
       const img=this.scene.add.image(p.x+dx,p.y+dy,this.sparkleTexture)
         .setScale(GARDEN.sparkleScale).setDepth(OBJECT_DEPTH+p.y+.5).setName(`sparkle:${id}:${i}`);
-      if (still) { img.setAlpha((GARDEN.sparkleMinAlpha+GARDEN.sparkleMaxAlpha)/2); return img; }
-      img.setAlpha(GARDEN.sparkleMinAlpha);
-      this.scene.tweens.add({
-        targets:img,alpha:{from:GARDEN.sparkleMinAlpha,to:GARDEN.sparkleMaxAlpha},
-        duration:Phaser.Math.Between(GARDEN.sparkleMinDurationMs,GARDEN.sparkleMaxDurationMs),
-        delay:Math.random()*GARDEN.sparkleMaxDurationMs,
-        yoyo:true,repeat:-1,ease:'Sine.easeInOut',
-      });
+      this.restartSparkle(id,img);
       return img;
     });
   }
@@ -466,83 +517,8 @@ export class PhaserGardenMap {
   }
   editPaths(on:boolean) {this.landscaping=on;this.cursor.setTint(on?0xffc982:0xffffff);}
 
-
-
-  move(route: readonly GardenRouteStep[],done:()=>void) {
-    const end=route.at(-1);
-    if (!end) { done(); return; }
-    this.walk?.stop();
-    if (route.length<=1 || reduced()) {
-      this.resetPlayer(key(end));
-      this.focus(key(end));
-      done();
-      return;
-    }
-    const points=route.map(project);
-    const segments:{from:Point;to:Point;via?:Point;start:number;duration:number}[]=[];
-    let elapsed=0;
-    let from=points[0];
-    const append=(to:Point,via?:Point)=>{
-      const length=via ? (distance(from,via)+distance(via,to))*.88 : distance(from,to);
-      if (!length) return;
-      const duration=length/GARDEN.walkPixelsPerSec*1000;
-      segments.push({from,to,via,start:elapsed,duration});
-      elapsed+=duration;
-      from=to;
-    };
-    const trim=(center:Point,neighbor:Point)=>{
-      const length=distance(center,neighbor);
-      if (!length) return center;
-      const fraction=Math.min(.25,GARDEN.walkTurnRadius/length);
-      return {x:Phaser.Math.Linear(center.x,neighbor.x,fraction),y:Phaser.Math.Linear(center.y,neighbor.y,fraction)};
-    };
-    for (let i=1;i<route.length;i++) {
-      const step=route[i], next=route[i+1];
-      const point=points[i];
-      if (!next || step.bridge || next.bridge) {
-        append(point);
-        continue;
-      }
-      // Cross the bridge deck in a straight line. Round the remaining turns.
-      append(trim(point,points[i-1]));
-      append(trim(point,points[i+1]),point);
-    }
-    if (!segments.length) { done(); return; }
-    this.camera.panEffect.reset();
-    this.camera.startFollow(this.player,true,.10,.10);
-    let segmentIndex=0;
-    this.walk=this.scene.tweens.addCounter({from:0,to:elapsed,duration:elapsed,ease:'Linear',
-      onUpdate:tween=>{
-        const moment=tween.getValue() ?? 0;
-        while (segmentIndex<segments.length-1 && moment>=segments[segmentIndex].start+segments[segmentIndex].duration) segmentIndex++;
-        const segment=segments[segmentIndex];
-        const t=Phaser.Math.Clamp((moment-segment.start)/segment.duration,0,1);
-        const x=segment.via
-          ? Phaser.Math.Interpolation.QuadraticBezier(t,segment.from.x,segment.via.x,segment.to.x)
-          : Phaser.Math.Linear(segment.from.x,segment.to.x,t);
-        const y=segment.via
-          ? Phaser.Math.Interpolation.QuadraticBezier(t,segment.from.y,segment.via.y,segment.to.y)
-          : Phaser.Math.Linear(segment.from.y,segment.to.y,t);
-        if (Math.abs(x-this.player.x)>.15) this.player.setFlipX(x<this.player.x);
-        this.setPlayer(x,y);
-        this.player.setTexture(this.gardenerTexture(Math.floor(moment/143)%2?'walk':'standing'));
-      },
-      onComplete:()=>{
-        this.camera.stopFollow();
-        this.resetPlayer(key(end));
-        this.walk=undefined;
-        done();
-      },
-    });
-  }
-  private setPlayer(x:number,y:number) {this.player.setPosition(x,y-1).setDepth(OBJECT_DEPTH+1+y);}
-  resetPlayer(id:string) {
-    const p=this.positions.get(id);
-    if (p) {this.setPlayer(p.x,p.y);this.player.setTexture(this.gardenerTexture('standing'));}
-  }
   act(id:string,action:string) {
-    const tile=this.tiles.get(id);
-    const p=this.positions.get(id);
+    const tile=this.tiles.get(id),p=this.positions.get(id);
     if(!tile || !p)return;
     this.refreshTile(id,tile);
     if(reduced())return;
@@ -554,10 +530,9 @@ export class PhaserGardenMap {
     }
     for(let i=0;i<7;i++) {
       const particle=this.scene.add.rectangle(p.x,p.y-10,2+(i%3),3,action==='water'?0xc3e8df:0xfbe0a3).setDepth(4000);
-      this.scene.tweens.add({targets:particle,x:p.x+Math.cos(i)*24,y:p.y+Math.sin(i)*14-14,alpha:0,duration:420+i*30,onComplete:()=>particle.destroy()});
+      this.scene.tweens.add({targets:particle,x:p.x+Math.cos(i)*24,y:p.y+Math.sin(i)*14-14,alpha:0,
+        duration:420+i*30,onComplete:()=>particle.destroy()});
     }
-    this.player.setTexture(this.gardenerTexture(action==='water'?'water':'plant'));
-    this.scene.time.delayedCall(410,()=>{if (!this.walk)this.player.setTexture(this.gardenerTexture('standing'));});
   }
 
   /** Set the map's canvas-space viewport, keeping its centered world point in view. */
@@ -592,6 +567,8 @@ export class PhaserGardenMap {
     this.scene.input.off('pointerup',this.up,this);
     this.scene.input.off('pointerupoutside',this.cancel,this);
     this.scene.input.off('wheel',this.wheel,this);
+    for (const overlay of this.regionOverlays) overlay.destroy();
+    this.regionOverlays.length=0;
     for (const mark of this.seedReadyMarks.values()) mark.destroy();
     this.seedReadyMarks.clear();
     for (const [id,sparkle] of this.sparkles) this.removeSparkle(id,sparkle);
