@@ -8,7 +8,6 @@ import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
 import { PLANT_ILLUSTRATION_FRAME } from './plantAssets';
 import type { GardenAction } from './rules';
-import settingsIcon from '../../images/garden/ui-icons/settings.png';
 import advanceDayIcon from '../../images/garden/ui-icons/advance-day.png';
 import cultivateIcon from '../../images/garden/ui-icons/cultivate.png';
 import replantIcon from '../../images/garden/ui-icons/replant.png';
@@ -64,7 +63,7 @@ const ICONS: Readonly<Record<string,string>> = {
   cultivate:'cultivate', 'plant-seed':'replant', water:'water', harvest:'collect-seeds',
 };
 const ICON_ART = {
-  settings:settingsIcon, 'advance-day':advanceDayIcon, cultivate:cultivateIcon,
+  'advance-day':advanceDayIcon, cultivate:cultivateIcon,
   replant:replantIcon, water:waterIcon, 'collect-seeds':collectSeedsIcon,
 };
 
@@ -115,6 +114,19 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   create(data: { play: GardenPlayScene }) {
+    if (!this.textures.exists('garden-icon:settings')) {
+      const menu=this.textures.createCanvas('garden-icon:settings',24,24)!;
+      const ctx=menu.getContext();
+      for (const y of [4,10,16]) {
+        ctx.fillStyle='#a96d32';
+        ctx.fillRect(3,y+1,18,4);
+        ctx.fillStyle='#e9b965';
+        ctx.fillRect(3,y,18,3);
+        ctx.fillStyle='#ffedc0';
+        ctx.fillRect(4,y,16,1);
+      }
+      menu.refresh();
+    }
     this.play = data.play;
     this.panel = undefined;
     this.quizPlant = undefined;
