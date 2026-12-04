@@ -68,6 +68,15 @@ export const GARDEN = {
     edgePadding: 24,
     gap: 24,
   },
+  /** Height-based world chrome controls in the upper-left and (in dev mode) lower-right. */
+  worldControls: {
+    edgePadding: 24,
+    mainSizeFraction: 0.09,
+    devSizeFraction: 0.065,
+    mainGap: 8,
+    devGap: 8,
+    minControlSize: 64,
+  },
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,
   sparkleScale: 1,

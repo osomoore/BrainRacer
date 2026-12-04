@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout } from './gardenDockLayout';
+import { gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout } from './gardenDockLayout';
+
+describe('garden world controls layout', () => {
+  it('places the menu and clock together at upper-left with height-based sizing', () => {
+    const controls = gardenWorldControlsLayout(1920, 1080);
+    expect(controls.menu.x).toBeLessThan(controls.advanceDay.x);
+    expect(controls.menu.y).toBe(controls.advanceDay.y);
+    expect(controls.menu.size).toBe(controls.advanceDay.size);
+    expect(controls.menu.x - controls.menu.size / 2).toBeGreaterThanOrEqual(0);
+    expect(controls.menu.y - controls.menu.size / 2).toBeGreaterThanOrEqual(0);
+    expect(controls.advanceDay.x + controls.advanceDay.size / 2).toBeLessThanOrEqual(1920);
+    const shorter = gardenWorldControlsLayout(1920, 720);
+    expect(shorter.menu.size).toBeLessThan(controls.menu.size);
+  });
+
+  it('keeps dev controls at lower-right within safe insets', () => {
+    const controls = gardenWorldControlsLayout(1920, 1080, 20, 40, 30, 60);
+    expect(controls.devGrow.x).toBeLessThan(controls.devDecrease.x);
+    expect(controls.devGrow.y).toBe(controls.devDecrease.y);
+    expect(controls.devDecrease.x + controls.devDecrease.size / 2).toBeLessThanOrEqual(1890);
+    expect(controls.devGrow.y + controls.devGrow.size / 2).toBeLessThanOrEqual(1020);
+    const tiny = gardenWorldControlsLayout(100, 80);
+    for (const point of Object.values(tiny)) expect(point.size).toBeGreaterThanOrEqual(0);
+  });
+});
 
 describe('garden dock layout', () => {
   it('reserves no width while closed and clamps its open width to the screen', () => {

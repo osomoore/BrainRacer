@@ -16,6 +16,46 @@ export interface GardenDockLayout {
   instruction: DockRect;
   actions: { replant: DockPoint; contextual: DockPoint };
 }
+export interface GardenWorldControlsLayout {
+  menu: DockPoint;
+  advanceDay: DockPoint;
+  devGrow: DockPoint;
+  devDecrease: DockPoint;
+}
+
+/** Screen-space positions for world chrome. Centers and dimensions scale with screen height. */
+export function gardenWorldControlsLayout(
+  screenWidth: number,
+  screenHeight: number,
+  insetLeft = 0,
+  insetTop = 0,
+  insetRight = 0,
+  insetBottom = 0,
+): GardenWorldControlsLayout {
+  const width = Math.max(0, screenWidth);
+  const height = Math.max(0, screenHeight);
+  const cfg = GARDEN.worldControls;
+  const left = Math.min(width, Math.max(0, insetLeft));
+  const right = Math.max(left, width - Math.max(0, insetRight));
+  const top = Math.min(height, Math.max(0, insetTop));
+  const bottom = Math.max(top, height - Math.max(0, insetBottom));
+  const pad = Math.min(cfg.edgePadding, Math.max(0, right - left) / 12, Math.max(0, bottom - top) / 12);
+  const availableW = Math.max(0, right - left - 2 * pad);
+  const availableH = Math.max(0, bottom - top - 2 * pad);
+  const controlSize = (fraction: number, count: number, gap: number) => Math.min(
+    availableH,
+    Math.max(0, (availableW - gap * (count - 1)) / count),
+    Math.max(cfg.minControlSize, height * fraction),
+  );
+  const mainSize = controlSize(cfg.mainSizeFraction, 2, cfg.mainGap);
+  const devSize = controlSize(cfg.devSizeFraction, 2, cfg.devGap);
+  const menu = { x: left + pad + mainSize / 2, y: top + pad + mainSize / 2, size: mainSize };
+  const advanceDay = { x: menu.x + mainSize + cfg.mainGap, y: menu.y, size: mainSize };
+  const devY = bottom - pad - devSize / 2;
+  const devDecrease = { x: right - pad - devSize / 2, y: devY, size: devSize };
+  const devGrow = { x: devDecrease.x - devSize - cfg.devGap, y: devY, size: devSize };
+  return { menu, advanceDay, devGrow, devDecrease };
+}
 
 /** Width reserved by the dock. Keep this shared by the map viewport and HUD drawing code. */
 export function gardenDockWidth(screenWidth: number, open: boolean, insetRight = 0): number {
