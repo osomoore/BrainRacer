@@ -23,7 +23,10 @@
     .candidate { min-width: 0; display: grid; place-items: center; gap: 6px; padding: 8px; background: #243328; border: 2px solid #465c49; border-radius: 8px; cursor: pointer; }
     .candidate.selected { border-color: #d4ef82; background: #304332; box-shadow: 0 0 0 2px #d4ef8240; }
     .candidate:disabled { cursor: not-allowed; opacity: .72; }
-    .candidate canvas { display: block; width: 103px; height: 69px; image-rendering: pixelated; background-color: #303c35; background-image: linear-gradient(45deg,#3a473c 25%,transparent 25%),linear-gradient(-45deg,#3a473c 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#3a473c 75%),linear-gradient(-45deg,transparent 75%,#3a473c 75%); background-size: 12px 12px; background-position: 0 0,0 6px,6px -6px,-6px 0; }
+    /* Hex mask via clip-path, not getImageData: reading pixels back taints the canvas
+       under file://, which threw before the card could be enabled and left every
+       candidate unclickable. */
+    .candidate canvas { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: block; width: 103px; height: 69px; image-rendering: pixelated; background-color: #303c35; background-image: linear-gradient(45deg,#3a473c 25%,transparent 25%),linear-gradient(-45deg,#3a473c 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#3a473c 75%),linear-gradient(-45deg,transparent 75%,#3a473c 75%); background-size: 12px 12px; background-position: 0 0,0 6px,6px -6px,-6px 0; }
     .candidate .small-view { width: 38px; height: 26px; }
     .candidate .number { font-weight: 700; }
     .candidate .metric { color: #cfe9a0; font-size: 12px; }
@@ -99,26 +102,23 @@
         const src = `renders/${theme}/${state}/${round === 'r1' ? '' : `${round}/`}${String(number).padStart(2, '0')}.png`;
         const image = new Image();
         image.onload = () => {
+          // Drawing must never be able to leave a loaded candidate unpickable, so enabling
+          // happens in finally regardless of what the canvas work does.
+          try {
           card.querySelectorAll('canvas').forEach(canvas => {
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = false;
             ctx.clearRect(0, 0, 48, 32);
             // Center crop: 48x32 from the middle of the 64x64 source, drawn 1:1.
             ctx.drawImage(image, 8, 16, 48, 32, 0, 0, 48, 32);
-            // Apply a binary pixel-grid mask: integer alpha only, with no antialiased edge blending.
-            const pixels = ctx.getImageData(0, 0, 48, 32);
-            for (let y = 0; y < 32; y++) {
-              const cy = y + 0.5;
-              const inset = cy < 8 ? 24 - cy * 3 : cy > 24 ? 24 - (32 - cy) * 3 : 0;
-              for (let x = 0; x < 48; x++) {
-                const cx = x + 0.5;
-                if (cx < inset || cx > 48 - inset) pixels.data[(y * 48 + x) * 4 + 3] = 0;
-              }
-            }
-            ctx.putImageData(pixels, 0, 0);
+            // The hex mask is CSS clip-path on the canvas (see the stylesheet). Masking by
+            // getImageData taints the canvas under file:// and throws, which is what used to
+            // stop every card from being enabled.
           });
-          card.dataset.available = 'true';
-          card.disabled = false;
+          } finally {
+            card.dataset.available = 'true';
+            card.disabled = false;
+          }
         };
         image.onerror = () => {
           card.querySelector('.missing').hidden = false;
