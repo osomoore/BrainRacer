@@ -50,6 +50,19 @@ export const GARDEN = {
   dockMinWidth: 300,
   dockMaxWidth: 460,
   dockWidthFraction: 0.32,
+  /** Shared right dock geometry; dimensions scale from screen height for projector readability. */
+  dockLayout: {
+    edgePadding: 24,
+    closeSizeFraction: 0.075,
+    actionSizeFraction: 0.09,
+    actionWidthFactor: 1.65,
+    headerHeightFraction: 0.14,
+    summaryHeightFraction: 0.12,
+    instructionHeightFraction: 0.07,
+    footerHeightFraction: 0.14,
+    minControlSize: 64,
+    maxControlSize: 104,
+  },
   /** Sparkle-edge highlight marking a question tile open this week (border twinkle, not a flag). */
   sparkleSize: 13,
   sparkleScale: 1,
