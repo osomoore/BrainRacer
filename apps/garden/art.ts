@@ -63,38 +63,27 @@ function terrainFeature(ctx: Paint, palette: Palette, detail: number) {
   }
 }
 
-/**
- * A hex of ground. Cultivated hexes fill with plain region-soil (no green edging) so neighbouring
- * cultivated hexes read as one continuous garden; wild hexes keep natural terrain texture.
- */
-export function ground(ctx: Paint, detail: number, palette: Palette, cultivated: boolean, border: boolean, wilting = false) {
-  // Cultivated plots share one quiet fill so a whole region reads as a connected bed.
-  // Wild ground keeps only an occasional shade shift, avoiding a checkerboard.
-  const top = cultivated ? palette.soil : (detail % 7 === 0 ? palette.wildShade : palette.wild);
-  const upperFace = cultivated ? palette.soilLight : palette.wild;
-  const riser = cultivated ? palette.soilShade : palette.wildShade;
-  polygon(ctx,riser,[[24,6],[24,10],[0,18],[-24,10],[-24,6],[0,14]]);
-  polygon(ctx,riser,[[-24,7],[0,15],[0,18],[-24,10]]);
-  polygon(ctx,top,HEX);
-  polygon(ctx,upperFace,[[0,-16],[24,-8],[1,0],[-24,-8]]);
-  polygon(ctx,`${cultivated ? palette.soilLight : palette.wild}40`,[[-24,-8],[0,-16],[24,-8],[0,-14]]);
-  if (cultivated) {
-    // A rare pair of faint soil marks adds texture without breaking the solid bed.
-    if (detail % 11 === 0) {
-      box(ctx,`${palette.soilShade}30`,-15 + (detail % 7),3,3,1);
-      box(ctx,`${palette.soilLight}35`,7 - (detail % 5),-4,3,1);
-    }
-  } else {
-    terrainFeature(ctx, palette, detail);
+/** Solid palette fallback used only while authored ground art is unavailable. */
+export function fillGroundHex(ctx: Paint, palette: Palette, cultivated: boolean) {
+  ctx.fillStyle=cultivated?palette.soil:palette.wild;
+  for(let row=0;row<32;row++) {
+    const inset=Math.max(0,Math.ceil((Math.abs(row+0.5-16)-8)*3));
+    ctx.fillRect(-24+inset,-16+row,48-inset*2,1);
   }
-  if (wilting) polygon(ctx,'#bf313d88',HEX);
-  if (border) {
-    ctx.beginPath();
-    HEX.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-    ctx.closePath();
-    ctx.strokeStyle = cultivated ? `${palette.soilShade}46` : '#4f74413b';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+}
+
+/** Compatibility wrapper for small title illustrations; map ground uses authored assets. */
+export function ground(ctx: Paint, detail: number, palette: Palette, cultivated: boolean, _border: boolean, wilting = false) {
+  fillGroundHex(ctx,palette,cultivated);
+  if(wilting) wiltCracks(ctx,palette,detail);
+}
+
+/** Dry soil cracks mark wilted plots without tinting or alpha compositing the ground. */
+export function wiltCracks(ctx: Paint, palette: Palette, detail: number) {
+  const x = detail % 5 - 2;
+  for (const [dx,dy] of [[-7,2],[-5,4],[-3,6],[-3,4],[-1,4],[5,0],[3,2],[3,4]] as const) {
+    ctx.fillStyle=palette.soilLight;
+    ctx.fillRect(x+dx,dy,2,2);
   }
 }
 
@@ -330,7 +319,7 @@ export function gardenCover(canvas: HTMLCanvasElement) {
     if (Math.abs(q+r)>3) continue;
     const x=72+q*48+r*24,y=91+r*24;
     ctx.save();ctx.translate(x,y);
-    ground(ctx,hash(`${q},${r}`)%14,q<0?left:right,true,true);
+    fillGroundHex(ctx,q<0?left:right,true);
     ctx.restore();
   }
   const art: [number,number,()=>void][] = [

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
-import { decoration, gardener, ground, hash, HEX, house, landmark, plant, type PlantStage } from './art';
-import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
+import { decoration, fillGroundHex, gardener, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
+import { paletteForRegion, themeForRegion, THEMES, YARD_PALETTE } from './palette';
 import { plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
+import { drawGroundAsset, groundArtKey, groundArtUrl, groundVariant } from './groundAssets';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -77,6 +78,7 @@ export class PhaserGardenMap {
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
   private walk?:Phaser.Tweens.Tween;
+  private groundLoadComplete=()=>this.refresh();
 
   constructor(private readonly scene:Phaser.Scene, world:GardenWorld, private readonly opts:GardenMapOptions) {
     this.camera=scene.cameras.main;
@@ -112,6 +114,7 @@ export class PhaserGardenMap {
       }
     });
     scene.add.tileSprite(this.bounds.centerX,this.bounds.centerY,this.bounds.width+460,this.bounds.height+380,meadow).setDepth(-10000);
+    this.loadGroundAssets();
     for (const [id,tile] of this.tiles) this.refreshGround(id,tile);
     this.waterName=`garden-rivers-${opts.seed}`;
     this.water=this.makeLayer(this.waterName,1000);
@@ -144,6 +147,18 @@ export class PhaserGardenMap {
     scene.input.on('pointerup',this.up,this);
     scene.input.on('pointerupoutside',this.cancel,this);
     scene.input.on('wheel',this.wheel,this);
+  }
+
+  private loadGroundAssets() {
+    const loader=this.scene.load;
+    for (const theme of [...THEMES,'yard'] as const) for (const state of ['wild','cleared'] as const) for (let variant=1;variant<=4;variant++) {
+      const id=groundArtKey(theme,state,variant);
+      if (!this.scene.textures.exists(id)) loader.image(id,groundArtUrl(theme,state,variant));
+    }
+    if (loader.list.size || loader.isLoading()) {
+      loader.once(Phaser.Loader.Events.COMPLETE,this.groundLoadComplete,this);
+      if (!loader.isLoading()) loader.start();
+    }
   }
 
   private makeLayer(name:string,depth:number) {
@@ -222,6 +237,24 @@ export class PhaserGardenMap {
     const palette=paletteForRegion(tile.region);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
+    if (illustration) {
+      const artState=stage==='wild'?'wild':'cleared';
+      const variant=groundVariant(this.opts.seed,key(tile));
+      const assetKey=groundArtKey(theme,artState,variant);
+      const useAsset=this.scene.textures.exists(assetKey);
+      const cache=`garden-ground-illustration-${theme}-${artState}-v${variant}-asset${Number(useAsset)}-${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-seed${Number(appearance.seedReady)}`;
+      return bake(this.scene,cache,60,64,0,0,ctx=>{
+        if (useAsset) {
+          drawGroundAsset(ctx,this.scene.textures.get(assetKey).getSourceImage() as CanvasImageSource,6,25);
+          if (appearance.state==='wilting') { ctx.save();ctx.translate(30,41);wiltCracks(ctx,palette,detail);ctx.restore(); }
+        } else {
+          ctx.save();ctx.translate(30,41);fillGroundHex(ctx,palette,stage!=='wild');
+          if (appearance.state==='wilting') wiltCracks(ctx,palette,detail);
+          ctx.restore();
+        }
+        if (stage!=='wild') { ctx.save();ctx.translate(30,41);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore(); }
+      });
+    }
     // Use generated young and mature specimens when available, keeping procedural
     // drawing as a fallback and the existing wilt wash for mature art.
     if ((stage==='mature' || stage==='young') && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'))) {
@@ -244,7 +277,6 @@ export class PhaserGardenMap {
       : `${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;
     const name=`garden-${illustration?'illustration':'growth'}-${style}`;
     return bake(this.scene,name,illustration?60:108,illustration?64:95,illustration?30:54,illustration?41:84,ctx=>{
-      if (illustration) ground(ctx,detail,palette,stage!=='wild',false,appearance.state==='wilting');
       if (!illustration || stage!=='wild') {
         plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);
       }
@@ -258,19 +290,20 @@ export class PhaserGardenMap {
     const cultivated=tile.kind==='house' || this.opts.isPlaza(tile) || (!!appearance && appearance.state!=='wild');
     const palette=tile.region ? paletteForRegion(tile.region) : YARD_PALETTE;
     const theme=tile.region ? themeForRegion(tile.region) : 'yard';
-    const detail=hash(`${this.opts.seed}:${id}`)%14;
-    const border=tile.kind!=='house';
+    const variant=groundVariant(this.opts.seed,id);
+    const detail=variant;
     const wilting=appearance?.state==='wilting';
-    const wildPlot=isQuestion && !cultivated;
-    const texture=bake(this.scene,`garden-ground-${theme}-${detail}-${Number(cultivated)}-${Number(wilting)}-${Number(wildPlot)}`,52,44,26,18,
+    const state=cultivated?'cleared':'wild';
+    const assetKey=groundArtKey(theme,state,variant);
+    const useAsset=this.scene.textures.exists(assetKey);
+    const texture=bake(this.scene,`garden-ground-${theme}-${state}-v${variant}-asset${Number(useAsset)}-wilt${Number(wilting)}`,52,44,0,0,
       ctx=>{
-        ground(ctx,detail,palette,cultivated,border,wilting);
-        if (wildPlot) {
-          // Three pale stones mark a tendable plot among the surrounding wild land.
-          for (const [x,y] of [[-4,6],[0,7],[4,6]]) {
-            ctx.fillStyle='#254330a0';ctx.fillRect(x-1,y,4,3);
-            ctx.fillStyle='#f5e4b9';ctx.fillRect(x,y,2,2);
-          }
+        if (useAsset && assetKey) {
+          drawGroundAsset(ctx,this.scene.textures.get(assetKey).getSourceImage() as CanvasImageSource);
+          if (wilting) { ctx.save();ctx.translate(26,18);wiltCracks(ctx,palette,detail);ctx.restore(); }
+        } else {
+          ctx.save();ctx.translate(26,18);fillGroundHex(ctx,palette,cultivated);
+          if (wilting) wiltCracks(ctx,palette,detail);ctx.restore();
         }
       });
     const current=this.ground.get(id);
@@ -467,6 +500,7 @@ export class PhaserGardenMap {
 
   resize(width:number,height:number) { this.camera.setSize(width,height); }
   destroy() {
+    this.scene.load.off(Phaser.Loader.Events.COMPLETE,this.groundLoadComplete,this);
     this.scene.input.off('pointerdown',this.down,this);
     this.scene.input.off('pointermove',this.pointerMove,this);
     this.scene.input.off('pointerup',this.up,this);
