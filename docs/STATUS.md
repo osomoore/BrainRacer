@@ -8,7 +8,7 @@ Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [
 
 Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. Tap a region to bring its hexes into view, then select a plant. Tapping the plant artwork in its sidebar starts its contextual action. Select a garden feature to see its artwork and unlock status.
 
-Drag to pan and pinch to zoom. The bottom-left arrows browse in numerical book order. The **#** button jumps to a question by point value and decade. The watering can finds wilted plants and pulses after the garden status popup if any need care. The sparkle finds questions from **Weekly Focus** or **Monthly Focus**, selected under **Settings ? Config**. Press either button again on its selected plant to start the question. A focus tile stops sparkling after you submit an answer and can sparkle again in a new session.
+Drag to pan and pinch to zoom. The bottom-left arrows browse in numerical book order, and the **#** button jumps by point value and decade. The large watering can (or **Space** on a keyboard) starts the selected plant's action. Turn on **Wilted Plants** or **Focus Sparkle** to alternate between finding a plant and starting its question with the can. Wilted plants come first when both toggles are on, and **Wilted Plants** switches off once every plant is restored. Choose **Weekly Focus** or **Monthly Focus** in the Config menu under Settings. A focus tile stops sparkling after you submit an answer and can sparkle again in a new session.
 
 **Settings ? Debug** can show a live **Ghost alpha** or **Outline vibrancy** slider. These settings save per profile. Use the world menu to switch profiles. Garden progress saves by profile and travels through Family Sync when set up.
 

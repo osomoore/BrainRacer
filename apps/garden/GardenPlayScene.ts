@@ -40,6 +40,7 @@ const STATE = { wild: 'Wild', seedling: 'Seedling', young: 'Young', wilting: 'Wi
 // Legacy saves stored an index into the original Garden bloom palette.
 const LEGACY_COLORS = [0xdb6977, 0xebae53, 0xb78bd7, 0xf7df8d, 0xed9572, 0xe9b0cb, 0xc3d96a, 0xa1cbd4];
 type FocusMode = 'week' | 'month' | 'off';
+type WateringGuide = 'wilted' | 'focus';
 const QUESTIONS = [...rawQuestions as GardenQuestion[]].sort((a,b)=>a.id-b.id);
 const BY_ID = new Map(QUESTIONS.map(question => [question.id, question]));
 const TOPICS = new Map(Object.keys(JBQ_GARDEN_TOPICS).map((id,i)=>[id,DECORATIONS[i % DECORATIONS.length]]));
@@ -62,8 +63,11 @@ export class GardenPlayScene extends Phaser.Scene {
   private studyDate = '';
   private focusMode: FocusMode = 'off';
   private explainedFocus = false;
-  private waterCursor?: number;
-  private focusCursor?: number;
+  private wiltedActive = false;
+  private focusActive = false;
+  private guideCursors: Partial<Record<WateringGuide,number>> = {};
+  private guideTarget?: {guide:WateringGuide; id:number};
+  private wateringRetry?: number;
   private pulseWater = false;
   private map!: PhaserGardenMap;
   private hud?: GardenHudScene;
@@ -112,7 +116,11 @@ export class GardenPlayScene extends Phaser.Scene {
     this.dockOpen=false;
     this.explainedFocus=false;
     this.reviewedIds.clear();
-    this.waterCursor=undefined;
+    this.wiltedActive=false;
+    this.focusActive=false;
+    this.guideCursors={};
+    this.guideTarget=undefined;
+    this.wateringRetry=undefined;
     this.pulseWater=false;
     const saved=readGarden(profile.id);
     const existing=saved?.edition==='phaser' ? saved : undefined;
@@ -197,7 +205,10 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   update() {
-    for (const event of this.devices.poll()) if (event.type==='action') this.handle(event.action);
+    for (const event of this.devices.poll()) if (event.type==='action') {
+      // Space is the first keyboard layout's only confirm key.
+      this.handle(event.action,event.device.kind==='kb' && event.device.layout===1);
+    }
   }
 
   snapshot() {
@@ -221,8 +232,9 @@ export class GardenPlayScene extends Phaser.Scene {
     this.map.setViewport(0,0,Math.max(1,width-dock),height);
   }
 
-  private handle(action: DeviceAction) {
+  private handle(action: DeviceAction,spaceLayout:boolean) {
     if (!this.hud || this.leaving || isAdminPanelOpen()) return;
+    if (spaceLayout && action==='confirm' && !this.hud.modal) { this.useWateringCan();return; }
     if (this.hud.handleNavigation(action)) return;
     if (this.hud.modal || this.hud.tending && !this.hud.zonePanelOpen && action !== 'menu') {
       this.hud.handle(action);
@@ -300,6 +312,12 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   selectQuestion(id:number) {
+    this.guideTarget=undefined;
+    this.wateringRetry=undefined;
+    this.showQuestion(id);
+  }
+
+  private showQuestion(id:number) {
     const tile=this.questionTiles.get(id);
     if (!tile || !this.hud || this.hud.modal || this.leaving || isAdminPanelOpen()) return;
     this.map.ghost(tile.region);
@@ -307,22 +325,21 @@ export class GardenPlayScene extends Phaser.Scene {
     this.map.focusQuestion(key(tile));
   }
 
-  waterNext() {
+  toggleWilted() {
     if (this.hud?.modal || this.leaving || isAdminPanelOpen()) return;
-    this.pulseWater=false;
-    this.render(false);
-    const wilted=this.wiltedQuestions();
-    if (!wilted.length) {
+    if (!this.wiltedQuestions().length) {
       const back=this.returnToWorld();
       this.show({id:'watering-empty',title:'No plants need watering',
         body:'There are no wilted plants in your garden right now.',onBack:back,
         choices:[choice('continue','Back to the garden',back)]});
       return;
     }
-    this.cycleQuestions(wilted,'waterCursor','water');
+    this.wiltedActive=!this.wiltedActive;
+    this.guideTarget=undefined;
+    this.render(false);
   }
 
-  focusNext() {
+  toggleFocus() {
     if (this.hud?.modal || this.leaving || isAdminPanelOpen()) return;
     const mode=this.focusMode;
     if (mode==='off') {
@@ -332,40 +349,62 @@ export class GardenPlayScene extends Phaser.Scene {
         onBack:back,choices:[choice('continue','Back to the garden',back)]});
       return;
     }
-    const run=()=>this.cycleQuestions(this.book.filter(q=>this.studyIds.has(q.id)),'focusCursor');
-    if (this.explainedFocus) { run(); return; }
+    this.focusActive=!this.focusActive;
+    if (this.guideTarget?.guide==='focus') this.guideTarget=undefined;
+    this.render(false);
+    if (!this.focusActive || this.explainedFocus) return;
     this.explainedFocus=true;
     const back=this.returnToWorld();
-    const proceed=()=>{back();run();};
     this.show({id:'focus-intro',title:mode==='week'?'Weekly Focus':'Monthly Focus',
-      body:`You’re studying this ${mode}'s focus questions. Press the sparkle to find and answer them.`,
+      body:`You’re studying this ${mode}'s focus questions. Use the watering can to find and answer them.`,
       onBack:back,
-      choices:[choice('continue','Start studying',proceed,'accent')]});
+      choices:[choice('continue','Start studying',back,'accent')]});
   }
 
-  private cycleQuestions(questions:GardenQuestion[],cursor:'waterCursor'|'focusCursor',action?:GardenAction) {
-    if (!questions.length) {
-      this.notice('There are no focus questions in your enabled categories.');
+  useWateringCan() {
+    if (!this.hud || this.hud.modal || this.leaving || isAdminPanelOpen()) return;
+    if (this.pulseWater) {
+      this.pulseWater=false;
+      this.render(false);
+    }
+    const tile=this.tiles.get(this.selected);
+    const selected=tile?.question && BY_ID.get(tile.question.id);
+    if (tile && selected && selected.id===this.wateringRetry && actionEligibility(this.state,selected).actions.includes('water')) {
+      this.ask(tile,selected,'water');
       return;
     }
-    const current=this.tiles.get(this.selected)?.question?.id;
-    const start=this[cursor];
-    let index=start===undefined ? questions.findIndex(q=>q.id===current) : questions.findIndex(q=>q.id>=start);
-    if (index<0) index=0;
-    const target=questions[index];
-    if (this.hud?.tending && !this.hud.zonePanelOpen && target.id===current) {
-      const tile=this.questionTiles.get(current)!;
-      const {actions}=actionEligibility(this.state,target);
-      const nextAction=action ? actions.find(candidate=>candidate===action) : this.contextualAction(actions);
-      if (nextAction) {
-        this[cursor]=target.id+1;
-        this.ask(tile,target,nextAction);
+    const wilted=this.wiltedActive?this.wiltedQuestions().filter(q=>actionEligibility(this.state,q).actions.includes('water')):[];
+    if (wilted.length) {
+      this.advanceGuide('wilted',wilted);
+    } else if (this.focusActive) {
+      const questions=this.book.filter(q=>this.studyIds.has(q.id) && this.plantAction(q));
+      if (questions.length) this.advanceGuide('focus',questions);
+      else this.notice('No focus questions are ready to tend.');
+    } else if (this.wiltedActive) {
+      this.notice('No wilted plants are ready to water.');
+    } else if (tile && selected) {
+      if (!this.hud.plantPanelOpen) this.tend();
+      this.tendPlantArtwork(tile);
+    } else {
+      this.notice('Select a plant to tend it.');
+    }
+  }
+
+  private advanceGuide(guide:WateringGuide,questions:GardenQuestion[]) {
+    const pending=this.guideTarget;
+    if (pending?.guide===guide && this.hud?.plantPanelOpen && this.tiles.get(this.selected)?.question?.id===pending.id) {
+      const target=questions.find(q=>q.id===pending.id);
+      const action=target && (guide==='wilted'?'water':this.plantAction(target));
+      if (target && action) {
+        this.ask(this.questionTiles.get(target.id)!,target,action);
         return;
       }
-      index=(index+1)%questions.length;
     }
-    this[cursor]=questions[index].id;
-    this.selectQuestion(questions[index].id);
+    const cursor=this.guideCursors[guide] ?? 0;
+    const next=questions.find(q=>q.id>=cursor) ?? questions[0];
+    this.guideCursors[guide]=next.id+1;
+    this.showQuestion(next.id);
+    this.guideTarget={guide,id:next.id};
   }
 
   private returnToWorld() {
@@ -415,6 +454,10 @@ export class GardenPlayScene extends Phaser.Scene {
       this.map.ghost(result.region);
       this.map.focusRegion(result.region);
       this.map.select(id);
+      if (id!==this.selected) {
+        this.guideTarget=undefined;
+        this.wateringRetry=undefined;
+      }
       this.selected=id;
       this.render();
       this.zonePanel(result.region);
@@ -430,6 +473,10 @@ export class GardenPlayScene extends Phaser.Scene {
   private selectTile(id:string, show=true) {
     const tile=this.tiles.get(id);
     if (!tile || this.leaving || this.hud?.modal && !this.hud?.zonePanelOpen) return;
+    if (id!==this.selected) {
+      this.guideTarget=undefined;
+      this.wateringRetry=undefined;
+    }
     this.selected=id;
     this.state.position=id;
     this.map.select(id);
@@ -442,9 +489,14 @@ export class GardenPlayScene extends Phaser.Scene {
   private render(refreshMap=true) {
     const tile=this.tiles.get(this.selected)!;
     const area=tile.region?topic(tile.region):'Garden cottage';
+    const hasWilted=this.wiltedQuestions().length>0;
+    if (!hasWilted) {
+      this.wiltedActive=false;
+      if (this.guideTarget?.guide==='wilted') this.guideTarget=undefined;
+    }
     this.hud?.setInfo({name:this.profile.name,day:this.state.day+1,area,
       navigation:{questionId:tile.question?.id,questionIds:this.book.map(q=>q.id),
-        hasWilted:this.wiltedQuestions().length>0,pulseWater:this.pulseWater},
+        hasWilted,pulseWater:this.pulseWater,wiltedActive:this.wiltedActive,focusActive:this.focusActive},
       action:!this.map.ghostedRegion() && (tile.question || this.plaza(tile))
         ? choice('tend',tile.question?'Tend':'Decorate',()=>this.tend()) : undefined});
     if (refreshMap) this.map.refresh();
@@ -454,10 +506,14 @@ export class GardenPlayScene extends Phaser.Scene {
     return (['cultivate','harvest','water'] as const).find(action=>actions.includes(action));
   }
 
+  private plantAction(question:GardenQuestion) {
+    return this.contextualAction(actionEligibility(this.state,question).actions);
+  }
+
   private tendPlantArtwork(tile:GardenTile) {
     const question=tile.question && BY_ID.get(tile.question.id);
     if (!question) return;
-    const action=this.contextualAction(actionEligibility(this.state,question).actions);
+    const action=this.plantAction(question);
     if (action) this.ask(tile,question,action);
   }
 
@@ -578,12 +634,14 @@ export class GardenPlayScene extends Phaser.Scene {
       body:quiz.prefix?'Choose the next section.':undefined,onBack:closeQuestion};
     const pick=(value:string)=>{
       const correct=value===quiz.answer;
+      const retry=!correct && action==='water' && this.state.plants[question.id]?.state==='wilting';
       const result=applyAnswer(this.state,question,correct,QUESTIONS,{action,native:this.native(tile),seed:seedChoice});
+      this.wateringRetry=retry?question.id:undefined;
+      if (!retry && this.guideTarget?.id===question.id) this.guideTarget=undefined;
       this.reviewedIds.add(question.id);
       this.save();
       if (!correct) {
         if (this.studyIds.has(question.id)) this.map.refresh();
-        const retry=action==='water' && this.state.plants[question.id]?.state==='wilting';
         const correctIndex=quiz.choices.indexOf(quiz.answer);
         this.show({...prompt,id:'answer',retryAnswer:retry,onBack:retry?()=>this.tend():closeQuestion,
           body:retry?'Tap the correct answer to retry watering.':prompt.body,
@@ -786,10 +844,11 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'feature-picker',title:'Change Feature',choices:options,onBack:()=>this.decorate(tile)});
   }
   private refreshStudyIds() {
-    this.focusCursor=undefined;
+    delete this.guideCursors.focus;
+    if (this.guideTarget?.guide==='focus') this.guideTarget=undefined;
     const mode=this.focusMode;
     this.studyIds.clear();
-    if (mode==='off') return;
+    if (mode==='off') { this.focusActive=false;return; }
     for (const points of this.state.enabled) {
       const {from,to}=jbqRange(points,mode,this.studyDate);
       for (const q of this.book) if (q.points===points && q.id>=from && q.id<=to) this.studyIds.add(q.id);
@@ -820,7 +879,9 @@ export class GardenPlayScene extends Phaser.Scene {
   private showDay(summary:DaySummary) {
     if (summary.advanced) this.sfx('day',.22);
     this.pulseWater=false;
-    this.waterCursor=undefined;
+    delete this.guideCursors.wilted;
+    this.guideTarget=undefined;
+    this.wateringRetry=undefined;
     const needs=this.wiltedQuestions().length;
     const done=()=>{
       this.pulseWater=needs>0;

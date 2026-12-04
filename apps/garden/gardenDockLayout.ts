@@ -63,13 +63,18 @@ export function gardenWorldControlsLayout(
   const menu = { x: left + pad + mainSize / 2, y: top + pad + mainSize / 2, size: mainSize };
   const advanceDay = { x: menu.x + mainSize + cfg.mainGap, y: menu.y, size: mainSize };
   const navGap = Math.min(mobile ? cfg.mobileNavGap : cfg.navGap, availableW / 12);
-  const navSize = Math.min(mobile ? cfg.mobileNavSize : cfg.navSize, availableH, (availableW - 4 * navGap) / 5);
-  const navigation = Array.from({length:5}, (_,index)=>({
-    x:left+pad+navSize/2+index*(navSize+navGap),y:bottom-pad-navSize/2,size:navSize,
-  }));
-  const navWidth = 5 * navSize + 4 * navGap;
+  const navSize = Math.min(mobile ? cfg.mobileNavSize : cfg.navSize, availableH / 2, (availableW - 5 * navGap) / 7);
+  const canSize=2*navSize;
+  const navY=bottom-pad-canSize/2;
+  const navigation = [
+    {x:left+pad+canSize/2,y:navY,size:canSize},
+    ...Array.from({length:5},(_,index)=>({
+      x:left+pad+canSize+navGap+navSize/2+index*(navSize+navGap),y:navY,size:navSize,
+    })),
+  ];
+  const navWidth = canSize + 5 * (navSize + navGap);
   const devWidth = 2 * devSize + cfg.devGap;
-  const devY = bottom - pad - devSize / 2 - (navWidth + devWidth > availableW ? navSize + navGap : 0);
+  const devY = bottom - pad - devSize / 2 - (navWidth + devWidth > availableW ? canSize + navGap : 0);
   const devDecrease = { x: right - pad - devSize / 2, y: devY, size: devSize };
   const devGrow = { x: devDecrease.x - devSize - cfg.devGap, y: devY, size: devSize };
   return { menu, advanceDay, devGrow, devDecrease, navigation };

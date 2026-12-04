@@ -259,7 +259,7 @@ test('reveals only the correct answer, then returns to the region and enforces c
   expect((await snapshot(page)).hud?.panel).toBe('tend');
 });
 
-test('cycles wilted plants, retries watering immediately, and explains an empty watering can',async({page})=>{
+test('prioritizes wilted plants, retains retries, and resumes focus with Space or the watering can',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await page.emulateMedia({reducedMotion:'reduce'});
   const old=gardenFixture();
@@ -268,26 +268,46 @@ test('cycles wilted plants, retries watering immediately, and explains an empty 
     old.plants[id].wiltedFrom='young';
   }
   await saveGarden(page,old);
+  await page.addInitScript(()=>localStorage.setItem('hub.jbqGarden.focus.p1',JSON.stringify('week')));
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
-  await hud(page,'nav-water');
-  expect(await snapshot(page)).toMatchObject({questionId:1,hud:{panel:'tend'}});
+  const pressed=()=>page.evaluate(()=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenHud');
+    const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    return ['nav-wilted','nav-focus'].map(id=>layout.getByName(id).getData('pressed'));
+  });
+  expect(await pressed()).toEqual([false,false]);
+  await hud(page,'nav-focus');
+  await hud(page,'continue');
+  await hud(page,'nav-wilted');
+  expect(await pressed()).toEqual([true,true]);
+  await page.keyboard.press('Space');
+  await expect.poll(()=>snapshot(page)).toMatchObject({questionId:1,hud:{panel:'tend'}});
   await hud(page,'nav-water');
   const first=(await snapshot(page)).hud!;
   expect(first.panel).toBe('quiz');
   const answer=questions.find(q=>q.id===1)!.a;
   await hud(page,first.choices.find(option=>option.label!==answer)!.id);
-  await hud(page,(await snapshot(page)).hud!.choices[0].id);
+  await hud(page,'close');
+  await page.keyboard.press('Space');
+  await expect.poll(()=>snapshot(page)).toMatchObject({questionId:1,hud:{panel:'quiz'}});
   await hud(page,(await snapshot(page)).hud!.choices.find(option=>option.label===answer)!.id);
   expect(await snapshot(page)).toMatchObject({wilting:1,selectedState:'young'});
+  await hud(page,'nav-next');
+  expect(await snapshot(page)).toMatchObject({questionId:2,hud:{panel:'tend'}});
   await hud(page,'nav-water');
   expect(await snapshot(page)).toMatchObject({questionId:2,hud:{panel:'tend'}});
   await hud(page,'nav-water');
   const secondAnswer=questions.find(q=>q.id===2)!.a;
   await hud(page,(await snapshot(page)).hud!.choices.find(option=>option.label===secondAnswer)!.id);
   expect(await snapshot(page)).toMatchObject({wilting:0});
-  await hud(page,'nav-water');
+  expect(await pressed()).toEqual([false,true]);
+  await page.keyboard.press('Space');
+  await expect.poll(()=>snapshot(page)).toMatchObject({questionId:145,hud:{panel:'tend'}});
+  await hud(page,'nav-focus');
+  expect(await pressed()).toEqual([false,false]);
+  await hud(page,'nav-wilted');
   expect((await snapshot(page)).hud).toMatchObject({panel:'watering-empty',title:'No plants need watering'});
 });
 
@@ -307,6 +327,7 @@ test('marks focus questions until answered and keeps the camera steady when the 
   await hud(page,'nav-focus');
   expect((await snapshot(page)).hud).toMatchObject({panel:'focus-intro',title:'Weekly Focus'});
   await hud(page,'continue');
+  await hud(page,'nav-water');
   const first=await snapshot(page);
   expect(first).toMatchObject({questionId:145,hud:{panel:'tend'}});
   const hasSparkle=(id:number)=>{
@@ -314,14 +335,14 @@ test('marks focus questions until answered and keeps the camera steady when the 
     return page.evaluate(tile=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`sparkle:${tile}:0`),tileId(cell));
   };
   expect(await hasSparkle(145)).toBe(true);
-  await hud(page,'nav-focus');
+  await hud(page,'nav-water');
   const quiz=(await snapshot(page)).hud!;
   expect(quiz.panel).toBe('quiz');
   const answer=(rawQuestions as GardenQuestion[]).find(q=>q.id===145)!.a;
   await hud(page,quiz.choices.find(option=>option.label===answer)!.id);
   expect(await hasSparkle(145)).toBe(false);
   expect(await hasSparkle(146)).toBe(true);
-  await hud(page,'nav-focus');
+  await hud(page,'nav-water');
   expect(await snapshot(page)).toMatchObject({questionId:146,hud:{panel:'tend'}});
   const camera=()=>page.evaluate(()=>{
     const view=window.__gardenGame!.scene.getScene('GardenPlay').cameras.main;
@@ -458,11 +479,12 @@ test.describe('landscape touch',()=>{
       const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
       const bounds=(id:string)=>(layout.getByName(id) as Phaser.GameObjects.Rectangle).getBounds();
       const number=layout.getByName('nav-select-label') as Phaser.GameObjects.Text;
-      return {aligned:bounds('main-menu').left===bounds('nav-prev').left, size:bounds('nav-prev').width,
+      return {aligned:bounds('main-menu').left===bounds('nav-water').left, size:bounds('nav-prev').width,
+        canSize:bounds('nav-water').width,
         plantSize:bounds('cultivate').height, lines:number.getWrappedText().length, label:number.text};
     });
-    expect(chrome).toEqual({aligned:true,size:48,plantSize:48,lines:1,label:'#300'});
-    await hud(page,'plant-illustration',true);
+    expect(chrome).toEqual({aligned:true,size:40,canSize:80,plantSize:48,lines:1,label:'#300'});
+    await hud(page,'nav-water',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
     expect(state.hud?.choices).toHaveLength(4);
@@ -605,7 +627,7 @@ test('offers harvest immediately after the second distinct day of mature waterin
   });
   expect(await illustrationGeometry()).toEqual(before);
   expect((await snapshot(page)).hud!.choices.map(option=>option.id)).toContain('harvest');
-  await hud(page,'harvest');
+  await hud(page,'nav-water');
   expect((await snapshot(page)).hud?.panel).toBe('quiz');
   quiz=(await snapshot(page)).hud!;
   const answer=question.sections?.[1] ?? question.verse ?? question.a;

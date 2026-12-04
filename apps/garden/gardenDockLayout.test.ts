@@ -38,13 +38,18 @@ describe('garden world controls layout', () => {
     }
   });
 
-  it('aligns both mobile rows flush to the safe edge with larger navigation targets', () => {
+  it('aligns the large watering can and five smaller controls to the safe edge', () => {
     const controls=gardenWorldControlsLayout(574,390,47,0,0,21);
     const first=controls.navigation[0];
     expect(first.x-first.size/2).toBe(50);
     expect(controls.menu.x-controls.menu.size/2).toBe(50);
     expect(controls.menu.y-controls.menu.size/2).toBe(3);
-    expect(first.size).toBe(48);
+    expect(controls.navigation).toHaveLength(6);
+    expect(first.size).toBe(80);
+    for (const point of controls.navigation.slice(1)) {
+      expect(point.size).toBe(first.size/2);
+      expect(point.y).toBe(first.y);
+    }
     expect(first.y+first.size/2).toBe(366);
   });
 });

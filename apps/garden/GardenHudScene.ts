@@ -22,6 +22,7 @@ export interface GardenChoice {
   action?: () => void;
   tone?: 'good' | 'bad' | 'accent';
   muted?: boolean;
+  pressed?: 'wilted' | 'focus';
   swatch?: number;
 }
 export interface GardenPanel {
@@ -50,7 +51,8 @@ export interface GardenHudInfo {
   area: string;
   detail?: string;
   action?: GardenChoice;
-  navigation?: { questionId?: number; questionIds: readonly number[]; hasWilted: boolean; pulseWater: boolean };
+  navigation?: { questionId?: number; questionIds: readonly number[]; hasWilted: boolean; pulseWater: boolean;
+    wiltedActive: boolean; focusActive: boolean };
 }
 
 const INK = '#ffedc0';
@@ -66,7 +68,7 @@ const EFFECT_LABEL: Record<GardenAction, string> = {
 const ICONS: Readonly<Record<string,string>> = {
   'main-menu':'settings', 'advance-day':'advance-day',
   cultivate:'cultivate', 'plant-seed':'replant', water:'water', harvest:'collect-seeds',
-  'nav-prev':'nav-prev', 'nav-next':'nav-next', 'nav-water':'water', 'nav-focus':'nav-sparkle',
+  'nav-prev':'nav-prev', 'nav-next':'nav-next', 'nav-water':'water', 'nav-wilted':'nav-wilted', 'nav-focus':'nav-sparkle',
 };
 const ICON_ART = {
   'advance-day':advanceDayIcon, cultivate:cultivateIcon,
@@ -92,7 +94,7 @@ export class GardenHudScene extends Phaser.Scene {
   private sliderBounds?: {left:number;width:number};
   private sliderKnob?: Phaser.GameObjects.Image;
   private sliderLabel?: Phaser.GameObjects.Text;
-  private hudFocus=2;
+  private hudFocus=3;
   private navFocused=false;
   private selectorFocus=3;
   private selector?: { stage:'decades'|'questions'; points:number; decade?:number };
@@ -143,6 +145,17 @@ export class GardenHudScene extends Phaser.Scene {
       ctx.fillStyle='#ffe3a0';ctx.beginPath();ctx.moveTo(16,1);ctx.lineTo(19,12);ctx.lineTo(31,16);ctx.lineTo(19,20);ctx.lineTo(16,31);ctx.lineTo(13,20);ctx.lineTo(1,16);ctx.lineTo(13,12);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff4cc';ctx.fillRect(15,4,2,24);ctx.fillRect(4,15,24,2);sparkle.refresh();
     }
+    if (!this.textures.exists('garden-icon:nav-wilted')) {
+      const wilted=this.textures.createCanvas('garden-icon:nav-wilted',32,32)!;
+      const ctx=wilted.getContext();
+      ctx.lineWidth=3;
+      ctx.lineCap='round';
+      ctx.strokeStyle='#e9cf96';
+      ctx.beginPath();ctx.moveTo(13,27);ctx.quadraticCurveTo(6,6,15,7);ctx.quadraticCurveTo(21,7,22,13);ctx.stroke();
+      ctx.fillStyle='#d9b779';
+      ctx.beginPath();ctx.moveTo(19,9);ctx.quadraticCurveTo(31,10,25,27);ctx.quadraticCurveTo(15,21,19,9);ctx.fill();
+      wilted.refresh();
+    }
     for (const direction of ['prev','next']) {
       const key=`garden-icon:nav-${direction}`;
       if (this.textures.exists(key)) continue;
@@ -163,7 +176,7 @@ export class GardenHudScene extends Phaser.Scene {
     this.quizChoices = undefined;
     this.info = undefined;
     this.focus = 0;
-    this.hudFocus=2;
+    this.hudFocus=3;
     this.navFocused=false;
     this.selector=undefined;
     this.layout = this.add.container();
@@ -188,6 +201,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   get modal() { return !!this.selector || (!!this.panel && !['tend','zone','feature'].includes(this.panel.id)); }
   get tending() { return this.panel?.id === 'tend' || this.panel?.id === 'zone' || this.panel?.id === 'feature'; }
+  get plantPanelOpen() { return this.panel?.id === 'tend'; }
   get zonePanelOpen() { return this.panel?.id === 'zone'; }
   get featurePanelOpen() { return this.panel?.id === 'feature'; }
 
@@ -263,12 +277,13 @@ export class GardenHudScene extends Phaser.Scene {
       return true;
     }
     if (this.panel && !this.tending) return false;
-    if (action==='leftFace') { this.navFocused=!this.navFocused;this.hudFocus=2;this.draw();return true; }
+    if (action==='leftFace') { this.navFocused=!this.navFocused;this.hudFocus=3;this.draw();return true; }
     if (!this.navFocused) return false;
     if (action==='back'||action==='menu') { this.navFocused=false;this.draw();return true; }
-    if (action==='left') { this.hudFocus=(this.hudFocus+4)%5;this.draw();return true; }
-    if (action==='right') { this.hudFocus=(this.hudFocus+1)%5;this.draw();return true; }
-    if (action==='confirm') { this.activateHudControl();return true; }
+    const controls=this.navigationChoices();
+    if (action==='left') { this.hudFocus=(this.hudFocus+controls.length-1)%controls.length;this.draw();return true; }
+    if (action==='right') { this.hudFocus=(this.hudFocus+1)%controls.length;this.draw();return true; }
+    if (action==='confirm') { controls[this.hudFocus]?.action?.();return true; }
     return false;
   }
 
@@ -315,18 +330,22 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   private control(x:number,y:number,w:number,h:number,choice:GardenChoice,size:number,selected=false) {
-    const fill=choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535;
-    const border=choice.muted&&!selected?0x69756d:choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
+    const active=choice.pressed==='wilted'?{fill:0x255552,border:0x9cddd5}
+      :choice.pressed==='focus'?{fill:0x684922,border:0xf7cc78}:undefined;
+    const fill=active?.fill ?? (choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535);
+    const border=active?(selected?0xfff3cf:active.border)
+      :choice.muted&&!selected?0x69756d:choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
     const texture=roundedTexture(this,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),fill,{stroke:border,strokeW:2,radius:9,shadow:3,gloss:false});
     this.layout.add(this.add.image(x,y,texture));
     const face=this.add.rectangle(x,y,w,h,fill,0);
     this.layout.add(face);
     face.setName(choice.id);
     face.setData('label',choice.label);
+    if (choice.id==='nav-wilted' || choice.id==='nav-focus') face.setData('pressed',!!active);
     const icon=ICONS[choice.id];
     if (icon) {
       const extent=Math.floor(Math.min(w,h)*.88);
-      const image=this.add.image(x,y,`garden-icon:${icon}`).setDisplaySize(extent,extent);
+      const image=this.add.image(x,y+(active?2:0),`garden-icon:${icon}`).setDisplaySize(extent,extent);
       this.layout.add(image);
     } else {
       if (choice.swatch!==undefined) {
@@ -773,12 +792,17 @@ export class GardenHudScene extends Phaser.Scene {
     this.worldChromeObjects.forEach(object=>this.layout.bringToTop(object));
   }
 
-  private activateHudControl() {
-    if (this.hudFocus===0) this.play.navigateQuestion(-1);
-    else if (this.hudFocus===1) this.play.navigateQuestion(1);
-    else if (this.hudFocus===2) this.openQuestionSelector();
-    else if (this.hudFocus===3) this.play.waterNext();
-    else this.play.focusNext();
+  private navigationChoices():GardenChoice[] {
+    const nav=this.info?.navigation;
+    return [
+      {id:'nav-water',label:'Tend plant',tone:'accent',action:()=>this.play.useWateringCan()},
+      {id:'nav-prev',label:'←',action:()=>this.play.navigateQuestion(-1)},
+      {id:'nav-next',label:'→',action:()=>this.play.navigateQuestion(1)},
+      {id:'nav-select',label:`#${nav?.questionId ?? 'X'}`,action:()=>this.openQuestionSelector()},
+      {id:'nav-wilted',label:'Wilted plants',muted:!nav?.hasWilted,pressed:nav?.wiltedActive?'wilted':undefined,
+        action:()=>this.play.toggleWilted()},
+      {id:'nav-focus',label:'Focus questions',pressed:nav?.focusActive?'focus':undefined,action:()=>this.play.toggleFocus()},
+    ];
   }
 
   private openQuestionSelector() {
@@ -836,22 +860,15 @@ export class GardenHudScene extends Phaser.Scene {
 
   private drawNavigationControls(controls:GardenWorldControlsLayout) {
     const nav=this.info?.navigation;
-    const choices:GardenChoice[]=[
-      {id:'nav-prev',label:'←',action:()=>this.play.navigateQuestion(-1)},
-      {id:'nav-next',label:'→',action:()=>this.play.navigateQuestion(1)},
-      {id:'nav-select',label:`#${nav?.questionId ?? 'X'}`,action:()=>this.openQuestionSelector()},
-      {id:'nav-water',label:'Wilted plants',muted:!nav?.hasWilted,action:()=>this.play.waterNext()},
-      {id:'nav-focus',label:'Focus questions',action:()=>this.play.focusNext()},
-    ];
-    choices.forEach((choice,index)=>{
+    this.navigationChoices().forEach((choice,index)=>{
       const {x,y,size}=controls.navigation[index];
       const first=this.layout.length;
       this.control(x,y,size,size,choice,Math.max(1,size*.42),index===this.hudFocus&&this.navFocused);
-      if (choice.id!=='nav-water' && choice.id!=='nav-focus') return;
+      if (choice.id!=='nav-water' && choice.id!=='nav-wilted' && choice.id!=='nav-focus') return;
       const icon=this.layout.getAt(first+2) as Phaser.GameObjects.Image;
       if (choice.muted) icon.setAlpha(.48);
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (choice.id==='nav-focus' || (nav?.hasWilted && nav.pulseWater)) {
+      if ((choice.id==='nav-focus' && nav?.focusActive) || (choice.id==='nav-water' && nav?.hasWilted && nav.pulseWater)) {
         this.tweens.add({targets:icon,alpha:{from:1,to:.48},ease:'Sine.InOut',
           duration:850,yoyo:true,repeat:-1});
       }
