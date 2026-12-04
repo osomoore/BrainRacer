@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import '../../shared/offline';
 import { createDeviceInput } from '../../shared/input/deviceInput';
+import { installMobileShell } from '../../shared/mobile';
 import { ensureProfiles } from '../../shared/profiles';
 import { familySync } from '../../shared/sync/runtime';
 import { GardenTitleScene } from './GardenTitleScene';
@@ -11,6 +12,9 @@ import './style.css';
 
 ensureProfiles();
 familySync.start();
+// Landscape-only like every other game: rotate prompt, plus fullscreen and orientation lock on the
+// first tap. The garden reads as a wide map with a docked panel, so portrait is never a target.
+installMobileShell();
 
 const devices = createDeviceInput();
 const game = new Phaser.Game({
