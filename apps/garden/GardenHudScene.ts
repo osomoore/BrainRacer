@@ -6,6 +6,7 @@ import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
 import type { GardenAction } from './rules';
 import { GARDEN } from '../../src/config/gardenConfig';
+import { ghostAlpha, fractionToControlValue, controlValueToFraction } from './debugControls';
 
 export interface GardenChoice {
   id: string;
@@ -65,6 +66,27 @@ export class GardenHudScene extends Phaser.Scene {
   private lists: ScrollList[] = [];
   private banner?: Phaser.GameObjects.Container;
   private bannerTimer?: Phaser.Time.TimerEvent;
+  private sliderPointer?: number;
+  private sliderBounds?: {left:number;width:number};
+  private sliderKnob?: Phaser.GameObjects.Image;
+  private sliderLabel?: Phaser.GameObjects.Text;
+  get sliderDragging() { return this.sliderPointer !== undefined; }
+  /** Move the knob and retitle in place: a full draw() per pointermove would rebuild the whole HUD. */
+  private sliderMove(pointer:Phaser.Input.Pointer) {
+    if (pointer.id!==this.sliderPointer || !this.sliderBounds) return;
+    const control=this.play.debugControl();
+    if (!control) return;
+    const {left,width}=this.sliderBounds;
+    const value=fractionToControlValue(control,(pointer.x-left)/width);
+    this.play.setDebugValue(value);
+    if (this.sliderKnob?.active) this.sliderKnob.setX(left+width*controlValueToFraction(control,value));
+    if (this.sliderLabel?.active) this.sliderLabel.setText(`${control.label}  ${control.format(value)}`);
+  }
+  private sliderEnd(pointer:Phaser.Input.Pointer) {
+    // Clear on the next tick so the map's pointerup, which runs after this one, still sees the
+    // drag as blocking and does not read the release as a tap that ghosts the region underneath.
+    if (pointer.id===this.sliderPointer) this.time.delayedCall(0,()=>{this.sliderPointer=undefined;});
+  }
 
   constructor() { super('GardenHud'); }
 
@@ -76,9 +98,17 @@ export class GardenHudScene extends Phaser.Scene {
     this.layout = this.add.container();
     this.banner = undefined;
     this.bannerTimer = undefined;
+    this.sliderPointer=undefined;
+    this.input.on('pointermove',this.sliderMove,this);
+    this.input.on('pointerup',this.sliderEnd,this);
+    this.input.on('pointerupoutside',this.sliderEnd,this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.draw, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.draw, this);
+      this.input.off('pointermove',this.sliderMove,this);
+      this.input.off('pointerup',this.sliderEnd,this);
+      this.input.off('pointerupoutside',this.sliderEnd,this);
+      this.sliderPointer=undefined;
       this.bannerTimer?.remove();
       this.lists.forEach(list=>list.destroy());
     });
@@ -203,6 +233,9 @@ export class GardenHudScene extends Phaser.Scene {
     this.lists.forEach(list=>list.destroy());
     this.lists=[];
     this.layout.removeAll(true);
+    this.sliderBounds=undefined;
+    this.sliderKnob=undefined;
+    this.sliderLabel=undefined;
     this.visibleChoices=[];
     this.columns=1;
     const { width,height } = this.scale;
@@ -411,6 +444,25 @@ export class GardenHudScene extends Phaser.Scene {
     if(mapW>440) this.label(mapW/2,top+h/2,this.info.area,compact?18:24,{fontFamily:HEAD,fontStyle:'bold',align:'center',stroke:'#132c23',strokeThickness:5,wordWrap:{width:Math.max(100,mapW-320)}});
     const bottom=height-inset.bottom-pad-h/2;
     this.control(left+50,bottom,100,h,{id:'seeds',label:'Seeds',action:()=>this.play.seeds()},size);
+    const debug=this.play.debugControl();
+    if (debug) {
+      const cfg=GARDEN.debugSlider;
+      const trackW=Math.max(1,Math.min(cfg.width,mapW-left-pad-cfg.knob));
+      const trackLeft=left+cfg.knob/2, trackY=bottom-h/2-cfg.gap-cfg.knob/2;
+      this.sliderBounds={left:trackLeft,width:trackW};
+      const value=ghostAlpha();
+      const label=this.label(trackLeft,trackY-cfg.knob/2-cfg.gap,`${debug.label}  ${debug.format(value)}`,compact?cfg.compactLabelSize:cfg.labelSize,{fontStyle:'bold',stroke:'#132c23',strokeThickness:4});
+      label.setOrigin(0,1);
+      const track=roundedTexture(this,Math.round(trackW),cfg.height,cfg.track,{stroke:cfg.border,strokeW:2,radius:9,shadow:0,gloss:false});
+      const knob=roundedTexture(this,cfg.knob,cfg.knob,cfg.knobColor,{stroke:cfg.border,strokeW:2,radius:cfg.knob/2,shadow:0,gloss:false});
+      this.layout.add(this.add.image(trackLeft+trackW/2,trackY,track));
+      this.sliderKnob=this.add.image(trackLeft+trackW*controlValueToFraction(debug,value),trackY,knob);
+      this.sliderLabel=label;
+      this.layout.add(this.sliderKnob);
+      const hit=this.add.rectangle(trackLeft+trackW/2,trackY,trackW+cfg.knob,cfg.knob,0,0).setInteractive();
+      this.layout.add(hit);
+      hit.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{this.sliderPointer=pointer.id;this.sliderMove(pointer);});
+    }
     if(!this.tending) this.play.mapDevChoices().forEach((choice,index)=>{
       this.control(mapW-inset.right-pad-80,bottom-index*(h+6),160,h,choice,size);
     });

@@ -1,6 +1,7 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
   mapPlantScale: {10:.5,20:1,30:2},
+  debugSlider: {width:320, height:18, knob:30, gap:12, labelSize:40, compactLabelSize:20, track:0x254535, border:0x739567, knobColor:0xe9b965},
   /** Visual treatment for the selected region in the map. */
   regionGhosting: {
     alpha: 0.2,

@@ -8,6 +8,7 @@ import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
 import type { GardenEdge, GardenTile, GardenWorld, Hex } from './world';
 import { regionTileIds } from './ghosting';
+import { ghostAlpha } from './debugControls';
 
 export interface GardenMapPlant {
   state:PlantStage | 'wilting'; variety:string; color:number;
@@ -399,7 +400,20 @@ export class PhaserGardenMap {
   }
 
   private tileAlpha(id:string) {
-    return this.ghosted && this.regionMembership.get(id)===this.ghosted ? GARDEN.regionGhosting.alpha : 1;
+    return this.ghosted && this.regionMembership.get(id)===this.ghosted ? ghostAlpha() : 1;
+  }
+
+  /** Apply the current debug alpha immediately to the visible ghost, bypassing its transition. */
+  reapplyGhostAlpha() {
+    if (!this.ghosted) return;
+    for (const id of this.regionIds.get(this.ghosted) ?? []) {
+      for (const sprite of [this.ground.get(id),this.objects.get(id),this.seedReadyMarks.get(id)]) {
+        if (!sprite) continue;
+        this.scene.tweens.killTweensOf(sprite);
+        sprite.setAlpha(this.tileAlpha(id));
+      }
+      for (const sprite of this.sparkles.get(id) ?? []) this.restartSparkle(id,sprite);
+    }
   }
 
   private regionOutlineTexture(style:'10'|'20'|'30'|'plaza'|'land') {

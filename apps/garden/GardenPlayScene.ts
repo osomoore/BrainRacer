@@ -21,6 +21,7 @@ import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
 import { ghostTap } from './ghosting';
+import { DEBUG_CONTROLS, setGhostAlpha } from './debugControls';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden, effectivePlantFor,
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
@@ -91,6 +92,7 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   create({profile}: {profile: PlayerProfile}) {
+    setGhostAlpha(readShared(`jbqGarden.debug.ghostAlpha.${profile.id}`,GARDEN.regionGhosting.alpha));
     this.leaving=false;
     this.hud=undefined;
     const saved=readGarden(profile.id);
@@ -116,7 +118,7 @@ export class GardenPlayScene extends Phaser.Scene {
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
       onSelect:id=>this.tapTile(id),
       onEdge:()=>{},
-      blocked:()=>!!this.hud?.modal || isAdminPanelOpen(),
+      blocked:()=>!!this.hud?.modal || !!this.hud?.sliderDragging || isAdminPanelOpen(),
     });
     this.sound.setMute(!readShared('jbqGarden.soundOn',true));
     this.scene.launch('GardenHud',{play:this});
@@ -394,9 +396,26 @@ export class GardenPlayScene extends Phaser.Scene {
         writeShared(`jbqGarden.devMode.${this.profile.id}`,!devMode);
         this.settings(true);
       },devMode?'accent':undefined),
+      choice('debug','Debug',()=>this.debugMenu()),
       choice('switch-profile','Switch profile',()=>this.chooseScene()),
       choice('back','Back to garden',()=>this.close()),
     ]},keep);
+  }
+  debugControl() {
+    const id=readShared<string>(`jbqGarden.debugControl.${this.profile.id}`,'none');
+    return DEBUG_CONTROLS.find(control=>control.id===id);
+  }
+  setDebugValue(value:number) {
+    const current=setGhostAlpha(value);
+    writeShared(`jbqGarden.debug.ghostAlpha.${this.profile.id}`,current);
+    this.map.reapplyGhostAlpha();
+  }
+  private debugMenu(keep=false) {
+    const active=this.debugControl()?.id ?? 'none';
+    const entries=[{id:'none',label:'None'},...DEBUG_CONTROLS];
+    this.show({id:'debug',title:'Debug',choices:[...entries.map(entry=>choice(entry.id,entry.label,()=>{
+      writeShared(`jbqGarden.debugControl.${this.profile.id}`,entry.id);this.debugMenu(true);
+    },entry.id===active?'accent':undefined)),choice('back','Back to Settings',()=>this.settings())]},keep);
   }
   private config(keep=false) {
     const highlightWeek=readShared(`jbqGarden.highlightWeek.${this.profile.id}`,false);

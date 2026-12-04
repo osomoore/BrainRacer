@@ -10,6 +10,8 @@ Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. The ti
 
 Play in landscape. The question and its choices sit side by side. On a phone, drag to pan, pinch to zoom, and tap a plant twice (once for its region, once for the plant) to open its actions. Tap your name and day to open the journal. **Tools** opens study categories, the next day, and landscaping. On a controller, the D-pad or left stick selects a hex, **A** confirms, **B** backs out or opens tools, **X** lists nearby plants, **Y** locates study hexes, and **Start** opens tools.
 
+**Settings → Debug** chooses a tuning control to show on the play screen: **Ghost alpha** draws a live slider at the bottom left, **None** draws nothing. Dragging it re-alphas a ghosted region immediately, so the look can be tuned by eye without a rebuild. The chosen control and its value are saved per profile; `GARDEN.regionGhosting.alpha` remains the shipped default.
+
 Choose an existing family profile or create one with the in-game letter picker. Use **Tools → Profiles & settings → Switch profile** to choose another. The Phaser edition starts each profile with a fresh garden. New progress saves by profile and travels through Family Sync when set up. The shared Family Sync settings panel remains available from the title and profiles.
 
 Correct answers let you cultivate, water, restore or replant. Turn off flowers (10 points), bushes (20 points), or trees (30 points) to turn those into maintenance-free plants. Tending progress is retained if you turn a category back on. The garden saves in the current browser and advances on local calendar days or with **Next day**. Maintenance defaults and tunables are in `src/config/gardenConfig.ts`.
