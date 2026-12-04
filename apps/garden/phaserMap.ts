@@ -8,7 +8,8 @@ import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
 import type { GardenEdge, GardenTile, GardenWorld, Hex } from './world';
 import { regionTileIds } from './ghosting';
-import { ghostAlpha } from './debugControls';
+import { ghostAlpha, getDebugControlValue } from './debugControls';
+import { applyVibrancy } from './color';
 
 export interface GardenMapPlant {
   state:PlantStage | 'wilting'; variety:string; color:number;
@@ -24,6 +25,7 @@ export interface GardenMapOptions {
   decoration:(tile:GardenTile)=>string|undefined;
   isCurrent:(tile:GardenTile)=>boolean;
   onSelect:(key:string)=>void;
+  onDismiss:()=>void;
   onEdge:(edge:GardenEdge)=>void;
   blocked:()=>boolean;
 }
@@ -418,10 +420,22 @@ export class PhaserGardenMap {
 
   private regionOutlineTexture(style:'10'|'20'|'30'|'plaza'|'land') {
     const {color,width}=GARDEN.regionGhosting.outlines[style];
-    return bake(this.scene,`garden-region-outline-${style}`,56,40,28,20,ctx=>{
-      ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=color;
+    const vibrancy=getDebugControlValue('outlineVibrancy');
+    const adjusted=applyVibrancy(color,vibrancy);
+    return bake(this.scene,`garden-region-outline-${style}-${vibrancy}`,56,40,28,20,ctx=>{
+      ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=adjusted;
       HEX.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
       ctx.closePath();ctx.stroke();
+    });
+  }
+
+  reapplyOutlineVibrancy() {
+    if (!this.ghosted) return;
+    const ids=this.regionIds.get(this.ghosted) ?? [];
+    ids.forEach((id,index)=>{
+      const tile=this.tiles.get(id)!;
+      const style=tile.kind==='decoration'?'plaza':tile.kind==='land'?'land':String(tile.question?.points ?? 20) as '10'|'20'|'30';
+      this.regionOverlays[index]?.setTexture(this.regionOutlineTexture(style));
     });
   }
 
@@ -453,6 +467,14 @@ export class PhaserGardenMap {
         else this.scene.tweens.add({targets:overlay,alpha:GARDEN.regionGhosting.overlayAlpha,duration:GARDEN.regionGhosting.fadeMs});
       }
     }
+  }
+  focusRegion(region:string) {
+    const points=(this.regionIds.get(region) ?? []).map(id=>this.positions.get(id)!).filter(Boolean);
+    if (!points.length) return;
+    const x=points.reduce((sum,p)=>sum+p.x,0)/points.length,y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+    this.camera.stopFollow();
+    if (reduced()) { this.camera.panEffect.reset();this.camera.centerOn(x,y); }
+    else this.camera.pan(x,y,260,'Sine.easeOut',true);
   }
   ghostedRegion() { return this.ghosted; }
   regionOf(id:string) { return this.regionMembership.get(id); }
@@ -549,19 +571,15 @@ export class PhaserGardenMap {
     }
   }
 
-  /** Set the map's canvas-space viewport, keeping its centered world point in view. */
+  /** Set the map viewport without shifting the world. */
   setViewport(x:number,y:number,width:number,height:number) {
     const from={x:this.camera.x,y:this.camera.y,width:this.camera.width,height:this.camera.height};
-    this.camera.preRender();
-    const oldCenter=this.camera.getWorldPoint(from.x+from.width/2,from.y+from.height/2);
     this.viewportTween?.stop();
     this.viewportTween=undefined;
-    const zoom=this.camera.zoom;
     const apply=(t:number)=>{
       const nextX=Phaser.Math.Linear(from.x,x,t),nextY=Phaser.Math.Linear(from.y,y,t);
       const nextWidth=Phaser.Math.Linear(from.width,width,t),nextHeight=Phaser.Math.Linear(from.height,height,t);
       this.camera.setViewport(nextX,nextY,nextWidth,nextHeight);
-      this.camera.setScroll(oldCenter.x-nextWidth/2/zoom,oldCenter.y-nextHeight/2/zoom);
     };
     if (reduced()) {
       apply(1);
@@ -666,6 +684,7 @@ export class PhaserGardenMap {
     }
     const id=this.tileAt(p);
     if(id)this.opts.onSelect(id);
+    else this.opts.onDismiss();
   }
   private cancel(){this.drag=undefined;this.pinch=undefined;}
   private insideViewport(x:number,y:number) {

@@ -21,7 +21,7 @@ import { gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
 import { ghostTap } from './ghosting';
-import { DEBUG_CONTROLS, setGhostAlpha } from './debugControls';
+import { DEBUG_CONTROLS, setGhostAlpha, setDebugControlValue } from './debugControls';
 import {
   actionEligibility, advanceGardenDay, applyAnswer, catchUpGarden, createGarden, effectivePlantFor,
   setEnabledCategories, unlockCompletedRegions, type DaySummary, type GardenAction, type GardenState, type PlantKind,
@@ -93,6 +93,7 @@ export class GardenPlayScene extends Phaser.Scene {
 
   create({profile}: {profile: PlayerProfile}) {
     setGhostAlpha(readShared(`jbqGarden.debug.ghostAlpha.${profile.id}`,GARDEN.regionGhosting.alpha));
+    setDebugControlValue('outlineVibrancy',readShared(`jbqGarden.debug.outlineVibrancy.${profile.id}`,GARDEN.regionGhosting.outlineVibrancy));
     this.leaving=false;
     this.hud=undefined;
     const saved=readGarden(profile.id);
@@ -117,6 +118,7 @@ export class GardenPlayScene extends Phaser.Scene {
       decoration:tile=>this.plazaDecoration(tile),
       isCurrent:tile=>!!tile.question && this.studyIds.has(tile.question.id),
       onSelect:id=>this.tapTile(id),
+      onDismiss:()=>{ if (this.map.ghostedRegion()) { this.map.ghost();this.render(false); } },
       onEdge:()=>{},
       blocked:()=>!!this.hud?.modal || !!this.hud?.sliderDragging || isAdminPanelOpen(),
     });
@@ -273,11 +275,13 @@ export class GardenPlayScene extends Phaser.Scene {
       // A tap on the map while the Tend dock is open starts region browsing.
       this.close();
       this.map.ghost(result.region);
+      this.map.focusRegion(result.region);
       this.map.select(id);
       this.selected=id;
       this.render();
       return;
     }
+    if (result.type==='dismiss') { this.map.ghost();this.render(false);return; }
     if (result.type==='open' || result.type==='open-direct') {
       this.map.ghost();
       this.selectTile(id);
@@ -406,9 +410,12 @@ export class GardenPlayScene extends Phaser.Scene {
     return DEBUG_CONTROLS.find(control=>control.id===id);
   }
   setDebugValue(value:number) {
-    const current=setGhostAlpha(value);
-    writeShared(`jbqGarden.debug.ghostAlpha.${this.profile.id}`,current);
-    this.map.reapplyGhostAlpha();
+    const id=this.debugControl()?.id;
+    if (!id) return;
+    const current=setDebugControlValue(id,value);
+    writeShared(`jbqGarden.debug.${id}.${this.profile.id}`,current);
+    if (id==='ghostAlpha') this.map.reapplyGhostAlpha();
+    else if (id==='outlineVibrancy') this.map.reapplyOutlineVibrancy();
   }
   private debugMenu(keep=false) {
     const active=this.debugControl()?.id ?? 'none';

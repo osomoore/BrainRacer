@@ -25,7 +25,11 @@ describe('ghostTap', () => {
     expect(ghostTap({ tileRegion: 'south', ghostedRegion: 'north' })).toEqual({ type: 'ghost', region: 'south' });
   });
 
-  it('opens unregional tiles directly', () => {
-    expect(ghostTap({ ghostedRegion: 'north' })).toEqual({ type: 'open-direct' });
+  it('opens unregional tiles directly when no region is ghosted', () => {
+    expect(ghostTap({})).toEqual({ type: 'open-direct' });
+  });
+
+  it('dismisses a ghost when an unregional tile is tapped', () => {
+    expect(ghostTap({ tileRegion: undefined, ghostedRegion: 'north' })).toEqual({ type: 'dismiss' });
   });
 });

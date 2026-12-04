@@ -6,7 +6,7 @@ import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
 import type { GardenAction } from './rules';
 import { GARDEN } from '../../src/config/gardenConfig';
-import { ghostAlpha, fractionToControlValue, controlValueToFraction } from './debugControls';
+import { getDebugControlValue, fractionToControlValue, controlValueToFraction } from './debugControls';
 
 export interface GardenChoice {
   id: string;
@@ -450,7 +450,7 @@ export class GardenHudScene extends Phaser.Scene {
       const trackW=Math.max(1,Math.min(cfg.width,mapW-left-pad-cfg.knob));
       const trackLeft=left+cfg.knob/2, trackY=bottom-h/2-cfg.gap-cfg.knob/2;
       this.sliderBounds={left:trackLeft,width:trackW};
-      const value=ghostAlpha();
+      const value=getDebugControlValue(debug.id);
       const label=this.label(trackLeft,trackY-cfg.knob/2-cfg.gap,`${debug.label}  ${debug.format(value)}`,compact?cfg.compactLabelSize:cfg.labelSize,{fontStyle:'bold',stroke:'#132c23',strokeThickness:4});
       label.setOrigin(0,1);
       const track=roundedTexture(this,Math.round(trackW),cfg.height,cfg.track,{stroke:cfg.border,strokeW:2,radius:9,shadow:0,gloss:false});

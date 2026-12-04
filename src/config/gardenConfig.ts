@@ -4,14 +4,16 @@ export const GARDEN = {
   debugSlider: {width:320, height:18, knob:30, gap:12, labelSize:40, compactLabelSize:20, track:0x254535, border:0x739567, knobColor:0xe9b965},
   /** Visual treatment for the selected region in the map. */
   regionGhosting: {
-    alpha: 0.2,
+    alpha: 0.4,
+    /** Multiplier for outline color saturation; 1 keeps the configured palette unchanged. */
+    outlineVibrancy: 1,
     fadeMs: 360,
     overlayAlpha: 0.58,
     overlayDepthOffset: 50,
     outlines: {
-      10: {color:'#a8e6b1',width:2},
-      20: {color:'#ffd56a',width:3},
-      30: {color:'#ff8e7a',width:4},
+      10: {color:'#3dff7a',width:2},
+      20: {color:'#ffc400',width:3},
+      30: {color:'#ff3b5c',width:4},
       plaza: {color:'#f4f0dc',width:3},
       land: {color:'#fff1a8',width:1},
     },

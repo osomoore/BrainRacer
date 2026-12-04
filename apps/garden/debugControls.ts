@@ -21,6 +21,15 @@ export const DEBUG_CONTROLS: readonly DebugControl[] = [
     defaultValue: GARDEN.regionGhosting.alpha,
     format: value => value.toFixed(2),
   },
+  {
+    id: 'outlineVibrancy',
+    label: 'Outline vibrancy',
+    min: 0,
+    max: 2,
+    step: 0.05,
+    defaultValue: GARDEN.regionGhosting.outlineVibrancy,
+    format: value => value.toFixed(2),
+  },
 ];
 
 /** Convert normalized slider progress to a bounded, step-aligned control value. */
@@ -46,18 +55,31 @@ export function snapControlValue(control: Pick<DebugControl, 'min' | 'max' | 'st
   return Number(clamp(snapped, control.min, control.max).toFixed(precision));
 }
 
-const GHOST_ALPHA = DEBUG_CONTROLS[0];
-let ghostAlphaOverride = GHOST_ALPHA.defaultValue;
+const values = new Map(DEBUG_CONTROLS.map(control => [control.id, control.defaultValue]));
+
+/** Current developer override for any registered Garden debug control. */
+export function getDebugControlValue(id: string): number {
+  const control = DEBUG_CONTROLS.find(item => item.id === id);
+  return control ? values.get(id) ?? control.defaultValue : 0;
+}
+
+/** Set a registered developer control, returning its bounded and step-aligned value. */
+export function setDebugControlValue(id: string, value: number): number {
+  const control = DEBUG_CONTROLS.find(item => item.id === id);
+  if (!control) return 0;
+  const snapped = snapControlValue(control, value);
+  values.set(id, snapped);
+  return snapped;
+}
 
 /** Current developer override for the region ghost opacity. */
 export function ghostAlpha(): number {
-  return ghostAlphaOverride;
+  return getDebugControlValue('ghostAlpha');
 }
 
 /** Set the developer override, returning the bounded and step-aligned value. */
 export function setGhostAlpha(value: number): number {
-  ghostAlphaOverride = snapControlValue(GHOST_ALPHA, value);
-  return ghostAlphaOverride;
+  return setDebugControlValue('ghostAlpha', value);
 }
 
 function clamp(value: number, min: number, max: number): number {
