@@ -3,7 +3,7 @@ import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, fillGroundHex, gardener, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
 import { paletteForRegion, themeForRegion, THEMES, YARD_PALETTE } from './palette';
 import { plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
-import { drawGroundAsset, groundArtKey, groundArtUrl, groundVariant } from './groundAssets';
+import { drawGroundAsset, groundArtKey, groundArtUrl, groundVariant, illustrationBakeKey } from './groundAssets';
 import type { GardenEdge, GardenRouteStep, GardenTile, GardenWorld, Hex } from './world';
 
 export interface GardenMapPlant {
@@ -35,6 +35,8 @@ const shifts:Record<Direction,readonly [number,number][]> = {
   left:[[-48,0]],right:[[48,0]],up:[[24,-24],[-24,-24]],down:[[-24,24],[24,24]],
 };
 const OBJECT_DEPTH=2100;
+/** Bottom-anchor fraction for 64px generated plant art, matching the map layer's sprite origin. */
+const PLANT_ART_ANCHOR_Y=84/95;
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -237,12 +239,24 @@ export class PhaserGardenMap {
     const palette=paletteForRegion(tile.region);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
+    // Use generated young and mature specimens when available, keeping procedural
+    // drawing as a fallback and the existing wilt wash for mature art.
+    const matchesGeneratedArt=(stage==='mature' || stage==='young')
+      && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'));
+    const resolvedKey=matchesGeneratedArt
+      ? resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme),appearance.variety,
+          plantVariantForQuestion(tile.question!.id),key=>this.scene.textures.exists(key))
+      : undefined;
     if (illustration) {
       const artState=stage==='wild'?'wild':'cleared';
       const variant=groundVariant(this.opts.seed,key(tile));
       const assetKey=groundArtKey(theme,artState,variant);
       const useAsset=this.scene.textures.exists(assetKey);
-      const cache=`garden-ground-illustration-${theme}-${artState}-v${variant}-asset${Number(useAsset)}-${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-seed${Number(appearance.seedReady)}`;
+      const cache=illustrationBakeKey({
+        theme,artState,variant,useAsset,points,state:appearance.state,stage,
+        variety:appearance.variety,color:appearance.color,seedReady:!!appearance.seedReady,detail,
+        generatedKey:resolvedKey,
+      });
       return bake(this.scene,cache,60,64,0,0,ctx=>{
         if (useAsset) {
           drawGroundAsset(ctx,this.scene.textures.get(assetKey).getSourceImage() as CanvasImageSource,6,25);
@@ -252,26 +266,28 @@ export class PhaserGardenMap {
           if (appearance.state==='wilting') wiltCracks(ctx,palette,detail);
           ctx.restore();
         }
-        if (stage!=='wild') { ctx.save();ctx.translate(30,41);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore(); }
+        if (stage==='wild') return;
+        if (resolvedKey) {
+          // Composite the same generated specimen the map shows, anchored like the map's sprite
+          // origin, on top of the freshly baked ground.
+          ctx.drawImage(this.scene.textures.get(resolvedKey).getSourceImage() as CanvasImageSource,
+            30-32,41-64*PLANT_ART_ANCHOR_Y,64,64);
+        } else {
+          ctx.save();ctx.translate(30,41);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore();
+        }
       });
     }
-    // Use generated young and mature specimens when available, keeping procedural
-    // drawing as a fallback and the existing wilt wash for mature art.
-    if ((stage==='mature' || stage==='young') && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'))) {
-      const variant=plantVariantForQuestion(tile.question!.id);
-      const resolvedKey=resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme),appearance.variety,variant,key=>this.scene.textures.exists(key));
-      if (resolvedKey) {
-        if (!illustration && appearance.state==='wilting') {
-          const wiltedKey=`${resolvedKey}/wilted`;
-          return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{
-            ctx.drawImage(this.scene.textures.get(resolvedKey).getSourceImage() as CanvasImageSource,0,0,64,64);
-            ctx.globalCompositeOperation='source-atop';
-            ctx.fillStyle='#bf313d88';ctx.fillRect(0,0,64,64);
-            ctx.globalCompositeOperation='source-over';
-          });
-        }
-        return resolvedKey;
+    if (resolvedKey) {
+      if (appearance.state==='wilting') {
+        const wiltedKey=`${resolvedKey}/wilted`;
+        return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{
+          ctx.drawImage(this.scene.textures.get(resolvedKey).getSourceImage() as CanvasImageSource,0,0,64,64);
+          ctx.globalCompositeOperation='source-atop';
+          ctx.fillStyle='#bf313d88';ctx.fillRect(0,0,64,64);
+          ctx.globalCompositeOperation='source-over';
+        });
       }
+      return resolvedKey;
     }
     const style=appearance.state==='wild' ? `wild-${theme}-${detail}`
       : `${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;

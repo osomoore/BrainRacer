@@ -288,10 +288,13 @@ export class GardenHudScene extends Phaser.Scene {
     const innerW=panelW-pad*2;
     let cursor=y-panelH/2+pad+button+10;
     if (panel.illustration && this.textures.exists(panel.illustration)) {
-      // Mature plant panels use the dedicated 256px transparent art. Give it a
-      // larger slot on ordinary landscape displays while keeping the compact
-      // height cap for short screens so the action buttons remain reachable.
-      const maturePlantArt=panel.illustration.startsWith('garden/plant/mature/map/');
+      // Mature plant panels composite the generated mature specimen onto the ground bake; the
+      // bake's cache key embeds that generated art key (garden/plant/mature/map/...) whenever one
+      // was used, so this is a reliable signal even though `illustration` is now always a
+      // `garden-ground-illustration-...` bake key rather than the generated key itself. Give it a
+      // larger slot on ordinary landscape displays while keeping the compact height cap for short
+      // screens so the action buttons remain reachable.
+      const maturePlantArt=panel.illustration.includes('garden/plant/mature/map/');
       const maxImageH=landscape && !shortLandscape && maturePlantArt
         ? Math.min(panelH*.32,compact?150:220)
         : Math.min(panelH*.2,compact?90:130);

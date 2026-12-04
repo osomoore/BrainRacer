@@ -21,6 +21,37 @@ export function groundVariant(seed: number, id: string) {
   return (value >>> 0) % GROUND_ART_VARIANTS.length + 1;
 }
 
+export interface IllustrationBakeKeyInput {
+  theme: GroundArtTheme;
+  artState: GroundArtState;
+  variant: number;
+  useAsset: boolean;
+  points: number;
+  state: string;
+  stage: string;
+  variety: string;
+  color: number;
+  seedReady: boolean;
+  /** Bounded per-tile hash (0-27) driving the wilt-crack pattern and procedural plant fallback. */
+  detail: number;
+  /** The resolved generated-art key composited on top, when one resolves. */
+  generatedKey?: string;
+}
+
+/**
+ * Stable, bounded cache key for a plot's detail-panel composite (new ground plus the generated
+ * or procedural plant drawn on top). Everything that changes what gets baked must be represented
+ * here or two different plots can share a wrong composite; everything in the input is itself
+ * bounded (small enums, a mod-28 hash, or one of a fixed set of asset paths), so the key space
+ * stays bounded even though it is keyed per plot content rather than per tile id.
+ */
+export function illustrationBakeKey(input: IllustrationBakeKeyInput): string {
+  const { theme, artState, variant, useAsset, points, state, stage, variety, color, seedReady, detail, generatedKey } = input;
+  const gen = generatedKey ? `-${generatedKey}` : '';
+  return `garden-ground-illustration-${theme}-${artState}-v${variant}-asset${Number(useAsset)}` +
+    `-${points}-${state}-${stage}-${variety}-${color}-seed${Number(seedReady)}-d${detail}${gen}`;
+}
+
 /** Integer scanline extents for a 48 by 32 pointy hex, with no antialiased edge pixels. */
 export function groundHexRow(y: number) {
   const inset = Math.max(0, Math.ceil((Math.abs(y + 0.5 - 16) - 8) * 3));
