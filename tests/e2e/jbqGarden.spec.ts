@@ -423,47 +423,6 @@ test('opens feature details and explains locked feature choices',async({page})=>
   expect((await snapshot(page)).hud?.choices.some(choice=>choice.muted)).toBe(true);
 });
 
-test('finds nearby plants and saves a path drawn on a completed region',async({page})=>{
-  await seedProfiles(page,{names:['Robin']});
-  await page.emulateMedia({reducedMotion:'reduce'});
-  const fixture=gardenFixture(tileId(firstPlant));
-  const world=gardenWorldFromLayout(bundledLayout as PlannerLayout,
-    {seed:fixture.seed,questions,schedule:JBQ_SCHEDULE,date:new Date(`${testDate}T12:00:00`)});
-  const tiles=new Map(world.tiles.map(tile=>[tileId(tile),tile]));
-  const edge=world.edges.find(edge=>!edge.water && !edge.stream
-    && [edge.a,edge.b].includes(fixture.position)
-    && tiles.get(edge.a)?.region===firstPlant.region && tiles.get(edge.b)?.region===firstPlant.region)!;
-  fixture.unlocked=[firstPlant.region!];
-  await saveGarden(page,fixture);
-  await page.goto(gardenUrl);
-  await titleToProfiles(page);
-  await openProfile(page,'p1');
-  await hud(page,'main-menu');
-  await hud(page,'menu-nearby');
-  await hud(page,`question:${firstPlant.questionId}`);
-  expect(await snapshot(page)).toMatchObject({questionId:firstPlant.questionId,hud:{panel:'tend'}});
-  await hud(page,'main-menu');
-  await hud(page,'menu-map-tools');
-  await hud(page,'edit-paths');
-  const path=[edge.a,edge.b].sort().join('|');
-  const pathVisible=()=>page.evaluate(id=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`path:${id}`),path);
-  const tapEdge=async()=>{
-    const [a,b]=await Promise.all([hexPoint(page,edge.a),hexPoint(page,edge.b)]);
-    await page.mouse.click((a.x+b.x)/2,(a.y+b.y)/2);
-  };
-  await tapEdge();
-  await expect.poll(pathVisible).toBe(true);
-  await page.reload();
-  await titleToProfiles(page);
-  await openProfile(page,'p1');
-  expect(await pathVisible()).toBe(true);
-  await hud(page,'main-menu');
-  await hud(page,'menu-map-tools');
-  await hud(page,'edit-paths');
-  await tapEdge();
-  await expect.poll(pathVisible).toBe(false);
-});
-
 test.describe('landscape touch',()=>{
   test.use({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   test('creates a profile and answers from four visible choices in landscape',async({page},info)=>{

@@ -16,8 +16,6 @@ Correct answers let you cultivate, water, restore or replant. One successful wat
 
 Water mature plants on two separate garden days to collect reusable seeds. Complete a region's enabled questions with healthy plants to unlock its feature. For a different study date, open `/garden.html?jbqDate=2027-02-14`.
 
-The Garden menu opens Nearby plants, the journal, and Landscaping & map. Use Edit paths to place or remove a path along a land edge in a completed region. On a controller, select the two adjacent hexes with **A** and press **B** to finish editing. The **Y** button opens the current study focus.
-
 ## New worlds
 
 | World | Quick-launch map | Boss | Race features | Music |

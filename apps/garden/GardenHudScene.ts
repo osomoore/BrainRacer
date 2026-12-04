@@ -48,7 +48,6 @@ export interface GardenHudInfo {
   name: string;
   day: number;
   area: string;
-  pathMode: boolean;
   detail?: string;
   action?: GardenChoice;
   navigation?: { questionId?: number; questionIds: readonly number[]; hasWilted: boolean; pulseWater: boolean };
@@ -716,10 +715,6 @@ export class GardenHudScene extends Phaser.Scene {
       {id:'main-menu',label:'Garden menu',action:()=>this.openWorldMenu()},1);
     this.control(controls.advanceDay.x,controls.advanceDay.y,controls.advanceDay.size,controls.advanceDay.size,
       {id:'advance-day',label:'Advance Day',action:()=>this.confirmAdvanceDay()},1);
-    if (this.info.pathMode) {
-      this.control(worldWidth/2,controls.menu.y,Math.min(190,worldWidth*.48),controls.menu.size,
-        {id:'path-mode',label:'Editing paths'},Math.max(12,Math.min(20,height*.032)));
-    }
     const devChoices=openDock&&mobile
       ? this.panel?.choices.filter(choice=>choice.id.startsWith('dev-plant-')) ?? []
       : !openDock ? this.play.mapDevChoices() : [];
@@ -888,9 +883,6 @@ export class GardenHudScene extends Phaser.Scene {
   openWorldMenu() {
     this.show({id:'world-menu',title:'Garden menu',choices:[
       {id:'menu-seeds',label:'Seeds',action:()=>this.play.seeds()},
-      {id:'menu-nearby',label:'Nearby plants',action:()=>this.play.nearby()},
-      {id:'menu-journal',label:'Garden journal',action:()=>this.play.journal()},
-      {id:'menu-map-tools',label:'Landscaping & map',action:()=>this.play.mapTools()},
       {id:'menu-settings',label:'Settings',action:()=>this.play.tools()},
       {id:'switch-profile',label:'Switch Profile',action:()=>this.play.switchProfile()},
       {id:'exit-game',label:'Exit Game',action:()=>this.play.exitGame()},
