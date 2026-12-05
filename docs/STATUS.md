@@ -6,7 +6,7 @@ Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [
 
 ## JBQ Garden
 
-Open **JBQ Garden** on the web launcher or go directly to `/garden.html`. Tap a region to bring its hexes into view, then select a plant. Tapping the plant artwork in its sidebar starts its contextual action. Select a garden feature to see its artwork and unlock status.
+Open **JBQ Garden** from the blank tile immediately after Math Stunt Racer on the web launcher, or go directly to `/garden.html`. Tap a region to bring its hexes into view, then select a plant. Tapping the plant artwork in its sidebar starts its contextual action. Select a garden feature to see its artwork and unlock status.
 
 Drag to pan and pinch to zoom. The bottom-left arrows browse in numerical book order, and the **#** button jumps by point value and decade. The large watering can (or **Space** on a keyboard) starts the selected plant's action. Turn on **Wilted Plants** or **Focus Sparkle** to alternate between finding a plant and starting its question with the can. Wilted plants come first when both toggles are on, and **Wilted Plants** switches off once every plant is restored. Choose **Weekly Focus** or **Monthly Focus** in the Config menu under Settings. A focus tile stops sparkling after you submit an answer and can sparkle again in a new session.
 
@@ -81,20 +81,11 @@ Chosen by listening (A/B kit, 2026-11-23): seconds: race, underwater, dino (thei
 
 In dev, open `/?dev=AudioTest` to audition every track at the default game volume. The engine preview starts off. Use `/?race=1&map=tundra&questions=math&every=5` to hear the mix transition in a race. Change the map to `city` or `volcano` to compare.
 
-## Question types: Math, Reading, JBQ (2026-11-22)
+## Question types: Math and Reading
 
-- On the **Join screen**, each player picks a racer, car, and buddy. The **Questions** button opens that racer's submenu. Left/right moves between the **Math**, **Reading**, and **JBQ** chips, and confirm toggles the focused chip. At least one stays on. **Done** or Back returns to the same signup choices. Changes save to the racer profile right away.
+- On the **Join screen**, each player picks a racer, car, and buddy. The **Questions** button opens that racer's submenu. Left/right moves between the **Math** and **Reading** chips, and confirm toggles the focused chip. At least one stays on. **Done** or Back returns to the same signup choices. Changes save to the racer profile right away.
 - **Math** is addition on Easy, Easy+, and Normal, and multiplication on Hard. **Reading** is the picture/word spelling questions (place-word questions are Reading only). Older saves carry forward: Addition or Multiplication becomes Math, and Spelling becomes Reading.
-- Turning on **JBQ (Junior Bible Quiz)** reveals the points (**Basics / 10 / 20 / 30 pts**) and scope (**Week / Month / All**) controls in the Questions submenu. The scope row shows the current question numbers, such as "Week 145–168".
-  - **Basics** = the fixed set Q1–144 (10-point questions; `JbqLevel` 'basics', `Challenge.jbq.points` stays 10). The scope row is hidden (Join and Admin), the pool never grows beyond 144, wrong answers still come from the 10-point level.
-  - **Player limits** come from `jbqAllowed` in `src/challenge/jbqScope.ts` and `raceQuestionTypes` in `src/challenge/jbqRules.ts`. Basics, 10 and 20 pts work with 1–2 players. The 30-point level takes one player. At race start the game disables JBQ for that race when the player count exceeds the limit, falling back to Math and Reading whenever JBQ was the sole enabled type. In the Questions submenu, the chip is crossed out and the caption shows the limit. The caption updates as players join and leave.
-  - Point levels: 10s = Q1–288, 20s = Q289–480, 30s = Q481–576. Data: `src/data/jbq.json`, built by `npm run jbq:data` from the cleaned CSV `data/jbq/Junior_Bible_Quiz_2016_MASTER_fixed.csv` (text fixes are listed in `data/jbq/FIXES.md`).
-  - Schedule: `src/data/jbqSchedule.ts` (Nov 2026 – Mar 2027). **Week** = the latest schedule row on or before today (review and meet weeks give the review range). **Month** = the next REVIEW or MEET row on or after today. **All** = the whole level. After the schedule ends, Week and Month mean All.
-  - **Pool growth:** each racer's correct answers per question are saved in localStorage `brainracer.jbq.v1`. When every question in the pool has been answered correctly `CHALLENGE.jbqMasteredCorrect` (2) times, the previous week's chunk is added, and so on. Not-yet-learned questions come up `jbqUnmasteredWeight` (4×) as often. Quick races without a profile keep progress in memory only.
-  - **Missed questions:** a missed JBQ question returns after that player sees two other questions, even across driving breaks. The answer choices are shuffled, and each miss schedules another review until the player answers correctly.
-  - **Answers:** 4 options. The wrong ones come from the whole point level, the same question type first, preferring similar length (`jbqLengthRatio`). Quote questions show 4 verse answers: the reference in bold blue, then as much verse as fits, ending in "…".
-  - **Panel:** question card on top, four full-width answer rows (slot order top to bottom, with the button badge on the left). Fonts fit the card: 40–76 px in 1–2 player views, down to 26 px in 4-player quadrants for the longest verses (`HUD.jbq`). Dev preview: `?dev=JbqPanelTest` (`V` view count, `N` sample, `C` correct, `X` wrong).
-  - Test another date with `&jbqDate=2026-12-10` (also changes the Join screen ranges).
+- Saved JBQ-only selections fall back to Math and Reading. Existing Math or Reading selections carry forward.
 - **Wrong answer reveal (all question types):** after the short wrong shake, the correct answer turns green and grows to fill the answer area for `CHALLENGE.wrongRevealSec` (2 s), then the next question comes.
 - **While Driving is retired:** the Answer mode row is gone and a saved "drive" style loads as Stop & Answer. The drive code still compiles but is unused.
 
@@ -158,7 +149,7 @@ Plan and decisions: [docs/FOUR_PLAYERS.md](FOUR_PLAYERS.md).
 
 ## How the game plays now
 - **Menus:** The bottom face button joins (up to 2 players) and confirms. In Setup, use left/right to change options and Confirm on any option to start. Moving up from the first row wraps to the last row.
-  Setup includes per-player racer, question types (**Math**, **Reading**, **JBQ**, see above), car, and companion. The map is shared. Questions are always **Stop & Answer**. Round length, question interval, and volumes also support launch options.
+  Setup includes per-player racer, question types (**Math** and **Reading**, see above), car, and companion. The map is shared. Questions are always **Stop & Answer**. Round length, question interval, and volumes also support launch options.
 - **Multiplication** uses factors from 1 through 3 on Easy, 5 on Easy+, 9 on Normal, and 12 on Hard (level 4). Any combination of enabled types works in both answer modes. Older Words, Math, and Mix settings carry forward as Spelling, Addition, and both, respectively.
 - **Camera:** facing-up. Each player's view rotates so their car points up (car at 52% height). 2 players = always split screen.
 - **Question breaks (default "Stop & Answer"):** shared team timer. Every ~10 s of driving the world freezes for everyone, but the round clock keeps counting down. The four answer positions match the face-button diamond. Xbox shows Y/X/B/A (top/left/right/bottom), and Switch Pro shows X/Y/A/B for the same positions. Answer with face buttons, D-pad buttons, WASD/arrows, 1–4 (P1) or `, . / M` (P2). Wrong → sad sound + new question. Right → ✓ (2P waits for teammate). All right during the race → "GO!" → turbo + boost jump for everyone.

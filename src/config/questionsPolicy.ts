@@ -40,6 +40,14 @@ export function normalizeQuestionTypes(raw: unknown, mode?: ChallengeSetting): Q
   return Object.values(types).some(Boolean) ? types : questionTypesForMode(mode);
 }
 
+/** Cruise Quizzers accepts Math and Reading. JBQ-only saves fall back to both. */
+export function normalizeRacerQuestionTypes(raw: unknown, mode?: ChallengeSetting): QuestionTypes {
+  const types = normalizeQuestionTypes(raw, mode);
+  if (!types.jbq) return types;
+  if (!types.math && !types.reading) return questionTypesForMode('mixed');
+  return { ...types, jbq: false };
+}
+
 const JBQ_LEVELS: readonly JbqLevel[] = ['basics', 10, 20, 30];
 const JBQ_SCOPES: readonly JbqScope[] = ['week', 'month', 'all'];
 
@@ -80,7 +88,7 @@ export function resolveRaceQuestions(
     challengeMode,
     players: saved.players.map(player => ({
       ...player,
-      questionTypes: normalizeQuestionTypes(
+      questionTypes: normalizeRacerQuestionTypes(
         override && override !== 'off' ? undefined : player.questionTypes,
         challengeMode,
       ),

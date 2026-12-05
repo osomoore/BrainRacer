@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { AGE_BANDS, bandDifficulty, bandRoundSec, difficultyBand } from '../core/ageBands';
 import { ageLabel } from '../ui/menu/newRacerLogic';
-import { changeJbq, jbqPointsLabel, jbqScopeLabel, ROW_POINTS, ROW_SCOPE } from '../ui/menu/questionPick';
 import { ENGINE_LEVELS, getTuning, resetTuning, setTuning, type DeviceTuning, type GasMode } from '../config/deviceTuning';
 import { DEFAULT_SETTINGS, GAME_HEIGHT, GAME_WIDTH, PLAYER_COLORS, RACER_ROUND_SEC } from '../config/gameConfig';
 import { audioDiagnostics } from '../audio';
@@ -81,7 +80,6 @@ const CONTENT_PAGES = [
 const PROFILE_TYPES: readonly { type: QuestionType; label: string }[] = [
   { type: 'math', label: 'Math' },
   { type: 'reading', label: 'Reading' },
-  { type: 'jbq', label: 'JBQ' },
 ];
 const PROFILES_PER_PAGE = 2;
 const CONTENT_OVERRIDES = [undefined, true, false] as const;
@@ -378,20 +376,6 @@ export class ConfigScene extends Phaser.Scene {
           p.questionTypes[type] = on;
         });
         this.subRows.push({ selectable: row, refresh: () => row.setValue(settings().questionTypes[type] ? 'On' : 'Off'), change: toggle, activate: toggle, bump: d => row.bump(d) });
-      }
-      for (const [label, rowId] of [['JBQ points', ROW_POINTS], ['JBQ scope', ROW_SCOPE]] as const) {
-        // Basics is a fixed set (Q1-144), so the scope row does not apply.
-        if (rowId === ROW_SCOPE && settings().jbq.points === 'basics') continue;
-        const row = new OptionRow(this, x, rowY(), label, { ...opts, valueX: 115, arrowSpan: 150 });
-        panel.add(row);
-        const change = (dir: 1 | -1) => {
-          const was = settings().jbq.points === 'basics';
-          save(id, p => { p.jbq = changeJbq(p.jbq, rowId, dir); });
-          // Entering or leaving Basics adds or removes the scope row: rebuild the page after this input.
-          if (was !== (settings().jbq.points === 'basics')) this.time.delayedCall(0, () => this.showProfiles(this.profilePage, this.cursor));
-        };
-        const text = () => { const j = settings().jbq; return rowId === ROW_POINTS ? jbqPointsLabel(j.points) : jbqScopeLabel(j.points, j.scope); };
-        this.subRows.push({ selectable: row, refresh: () => row.setValue(text()), change, activate: () => change(1), bump: d => row.bump(d) });
       }
       const time = new OptionRow(this, x, rowY(), 'Race time', { ...opts, valueX: 150, arrowSpan: 105 });
       panel.add(time);

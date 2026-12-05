@@ -11,10 +11,10 @@ export interface JoinPanelDependencies {
   carPreview(scene: Phaser.Scene, kind: CarKind, x: number, y: number, scale: number): Phaser.GameObjects.Container;
   deviceLabel(device: InputDevice, family?: ControllerFamily): string;
   isMobile(): boolean;
-  jbqSetup: { chipWidths: readonly number[]; chipGap: number; chipHeight: number };
+  questionSetup: { chipWidths: readonly number[]; chipGap: number; chipHeight: number };
   chipKeys: readonly string[];
   chipLabels: Readonly<Record<string, string>>;
-  rows: { RACER: number; CAR: number; GUIDE: number; QUESTIONS: number; POINTS: number; SCOPE: number; DONE: number };
+  rows: { RACER: number; CAR: number; GUIDE: number; QUESTIONS: number; DONE: number };
 }
 export { drawJoinPanelFrame } from './style';
 
@@ -24,12 +24,12 @@ export const joinPanelX = (i: number): number => 15 + JOIN_PANEL.w / 2 + i * (JO
 
 /** Y offsets (from the panel top) of the Join panel rows. */
 const Y = { racerCap: 160, racer: 205, car: 390, buddy: 557, questions: 716,
-  qCap: 350, chips: 420, points: 508, scope: 596, done: 716 } as const;
+  qCap: 350, chips: 420, done: 716 } as const;
 const LOADOUT_LAYOUT = { rowOffset: 82, width: 200, height: 96 } as const;
 const PICK_ART_X = 96;
 const PICK_LABEL_X = -104;
 
-/** Math / Reading / JBQ toggle chips. On = filled in the player color, off = dim outline; the focused chip gets a white ring. */
+/** Math and Reading toggle chips. On = filled in the player color, off = dim outline; the focused chip gets a white ring. */
 class QuestionChips extends Phaser.GameObjects.Container {
   private readonly gfx: Phaser.GameObjects.Graphics;
   private readonly labels: Phaser.GameObjects.Text[];
@@ -41,7 +41,7 @@ class QuestionChips extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, x: number, y: number, private readonly color: number, deps: JoinPanelDependencies) {
     super(scene, x, y);
-    this.ws = deps.jbqSetup.chipWidths; this.gap = deps.jbqSetup.chipGap; this.chipHeight = deps.jbqSetup.chipHeight;
+    this.ws = deps.questionSetup.chipWidths; this.gap = deps.questionSetup.chipGap; this.chipHeight = deps.questionSetup.chipHeight;
     const total = this.ws.reduce((a, b) => a + b, 0) + this.gap * (this.ws.length - 1);
     let cx = -total / 2;
     this.ws.forEach((w) => { this.xs.push(cx + w / 2); cx += w + this.gap; });
@@ -60,7 +60,7 @@ class QuestionChips extends Phaser.GameObjects.Container {
   }
 
   /** `focus` = chip with the ring, or -1 when the row is not selected. */
-  set(on: readonly boolean[], focus: number, struck = -1) {
+  set(on: readonly boolean[], focus: number) {
     const h = this.chipHeight, g = this.gfx;
     g.clear();
     if (focus >= 0) g.fillStyle(this.color, 0.35).fillRoundedRect(-215, -h / 2 - 7, 430, h + 14, 24);
@@ -70,11 +70,6 @@ class QuestionChips extends Phaser.GameObjects.Container {
       else g.fillStyle(0x000000, 0.3).fillRoundedRect(x, -h / 2, w, h, 18).lineStyle(3, 0xffffff, 0.35).strokeRoundedRect(x, -h / 2, w, h, 18);
       if (i === focus) g.lineStyle(6, 0xffffff, 1).strokeRoundedRect(x - 3, -h / 2 - 3, w + 6, h + 6, 20);
       this.labels[i].setColor(isOn ? '#0b1329' : MENU.dim);
-      if (i === struck) {   // not allowed with this many players: kept on, but crossed out
-        g.fillStyle(0x000000, 0.45).fillRoundedRect(x, -h / 2, w, h, 18);
-        g.lineStyle(7, 0xff6b6b, 1).lineBetween(x + 8, h / 2 - 8, x + w - 8, -h / 2 + 8);
-        this.labels[i].setColor('#ffb4b4');
-      }
     });
   }
 }
@@ -98,12 +93,6 @@ export interface PanelView {
 interface QuestionView {
   chipsOn: readonly boolean[];
   chipFocus: number;
-  jbqPoints: string;
-  jbqScope: string;
-  /** Basics has no scope row. */
-  jbqBasics: boolean;
-  /** Short note when the chosen JBQ level isn't allowed with this many players (else null). */
-  jbqLimit: string | null;
   cursor: number;
 }
 
@@ -114,15 +103,11 @@ export class JoinPanel extends Phaser.GameObjects.Container {
   readonly racerRow: OptionRow;
   readonly carRow: OptionRow;
   readonly guideRow: OptionRow;
-  readonly pointsRow: OptionRow;
-  readonly scopeRow: OptionRow;
   readonly chips: QuestionChips;
-  private readonly qCap: Phaser.GameObjects.Text;
   private readonly questionsBtn: MenuButton;
   private readonly doneBtn: MenuButton;
   private readonly loadoutGroup: Phaser.GameObjects.Container;
   private readonly questionsGroup: Phaser.GameObjects.Container;
-  private readonly jbqGroup: Phaser.GameObjects.Container;
   private readonly carGroup: Phaser.GameObjects.Container;
   private readonly guideGroup: Phaser.GameObjects.Container;
   readonly hint: Phaser.GameObjects.Text;
@@ -146,7 +131,7 @@ export class JoinPanel extends Phaser.GameObjects.Container {
   ready = false;
   /** Tap/click on a row or button (dir 0 = the body, -1/+1 = an arrow). */
   onRowTap?: (row: number, dir: -1 | 0 | 1) => void;
-  /** Tap on one of the Math / Reading / JBQ chips (0..2). */
+  /** Tap on one of the question chips. */
   onChipTap?: (chip: number) => void;
 
   constructor(scene: Phaser.Scene, readonly slot: number, colorHex: string, deps: JoinPanelDependencies) {
@@ -173,13 +158,9 @@ export class JoinPanel extends Phaser.GameObjects.Container {
     const racerCap = cap(Y.racerCap, 'RACER');
     this.racerRow = new OptionRow(scene, 0, top + Y.racer, '', opts);
     this.hint = cap(270, 'Make your racer!');
-    this.qCap = cap(Y.qCap, 'QUESTION TYPES');
+    const qCap = cap(Y.qCap, 'QUESTION TYPES');
     this.chips = new QuestionChips(scene, 0, top + Y.chips, this.color, deps);
     this.chips.onTap = (i) => this.onChipTap?.(i);
-    const jbqOpts = { ...opts, height: 56 };
-    this.pointsRow = new OptionRow(scene, 0, top + Y.points, '', jbqOpts);
-    this.scopeRow = new OptionRow(scene, 0, top + Y.scope, '', jbqOpts);
-    this.jbqGroup = scene.add.container(0, 0, [this.pointsRow, this.scopeRow]);
     const carCap = cap(0, 'CAR').setPosition(PICK_LABEL_X, 0);
     this.carRow = new OptionRow(scene, 0, LOADOUT_LAYOUT.rowOffset, '', opts);
     this.carGroup = scene.add.container(0, top + Y.car, [carCap, this.carRow]);
@@ -197,15 +178,13 @@ export class JoinPanel extends Phaser.GameObjects.Container {
     this.questionsBtn = button(Y.questions, 'Questions', this.rows.QUESTIONS);
     this.doneBtn = button(Y.done, 'Done', this.rows.DONE);
     this.loadoutGroup = scene.add.container(0, 0, [this.carGroup, this.guideGroup, this.questionsBtn]);
-    this.questionsGroup = scene.add.container(0, 0, [this.qCap, this.chips, this.jbqGroup, this.doneBtn]);
+    this.questionsGroup = scene.add.container(0, 0, [qCap, this.chips, this.doneBtn]);
     this.rowsGroup = scene.add.container(0, 0, [racerCap, this.racerRow, this.hint, this.loadoutGroup, this.questionsGroup]);
 
     const tapDir = { left: -1, body: 0, right: 1 } as const;
     this.racerRow.makeTappable((z) => this.onRowTap?.(this.rows.RACER, tapDir[z]));
     this.carRow.makeTappable((z) => this.onRowTap?.(this.rows.CAR, tapDir[z]), 60);
     this.guideRow.makeTappable((z) => this.onRowTap?.(this.rows.GUIDE, tapDir[z]), 60);
-    this.pointsRow.makeTappable((z) => this.onRowTap?.(this.rows.POINTS, tapDir[z]), 76);
-    this.scopeRow.makeTappable((z) => this.onRowTap?.(this.rows.SCOPE, tapDir[z]), 76);
     this.chips.makeTappable(this.questionsGroup, top + Y.chips);
 
     const askY = top + h - 32;
@@ -252,16 +231,7 @@ export class JoinPanel extends Phaser.GameObjects.Container {
     this.guideRow.setValue(v.guide);
     const q = v.questions;
     this.questionsGroup.setVisible(!!q);
-    if (q) {
-      const jbqOn = q.chipsOn[2];
-      const limited = jbqOn && !!q.jbqLimit;
-      this.qCap.setText(limited ? q.jbqLimit! : 'QUESTION TYPES').setColor(limited ? '#ffb4b4' : MENU.dim);
-      this.chips.set(q.chipsOn, q.cursor === this.rows.QUESTIONS ? q.chipFocus : -1, limited ? 2 : -1);
-      this.jbqGroup.setVisible(jbqOn);
-      this.scopeRow.setVisible(!q.jbqBasics);
-      this.pointsRow.setValue(q.jbqPoints);
-      this.scopeRow.setValue(q.jbqScope);
-    }
+    if (q) this.chips.set(q.chipsOn, q.cursor === this.rows.QUESTIONS ? q.chipFocus : -1);
     const layout = LOADOUT_LAYOUT;
     this.guideObj.setTexture(this.deps.guideArt(v.guideKind));
     this.guideObj.setScale(Math.min(layout.height / this.guideObj.height, layout.width / this.guideObj.width));
@@ -281,8 +251,6 @@ export class JoinPanel extends Phaser.GameObjects.Container {
     this.carRow.setSelected(!v.ready && !q && v.cursor === this.rows.CAR, this.color);
     this.guideRow.setSelected(!v.ready && !q && v.cursor === this.rows.GUIDE, this.color);
     this.questionsBtn.setSelected(!v.ready && !q && v.cursor === this.rows.QUESTIONS);
-    this.pointsRow.setSelected(q?.cursor === this.rows.POINTS, this.color);
-    this.scopeRow.setSelected(q?.cursor === this.rows.SCOPE, this.color);
     this.doneBtn.setSelected(q?.cursor === this.rows.DONE);
     this.readyBanner.setVisible(v.ready);
     this.askBanner.setVisible(!q && !v.ready && !(this.deps.isMobile() && v.device.type === 'touch')); // phone: NEXT is tapped

@@ -26,7 +26,6 @@ describe('per-player question settings', () => {
   const jbq = { math: false, reading: false, jbq: true };
   const spelling = { math: false, reading: true, jbq: false };
   const addition = { math: true, reading: false, jbq: false };
-  const multiplication = jbq;   // any distinct non-default selection
 
   it('migrates the old presets when player choices are missing or invalid', () => {
     expect(normalizeQuestionTypes(undefined, 'words')).toEqual(spelling);
@@ -51,16 +50,26 @@ describe('per-player question settings', () => {
   it('keeps each player’s selection when there is no launch override', () => {
     const saved = {
       challengeMode: 'words' as const,
-      players: [{ ...player, questionTypes: multiplication }, { ...player, questionTypes: spelling }],
+      players: [{ ...player, questionTypes: addition }, { ...player, questionTypes: spelling }],
     };
     expect(resolveRaceQuestions(saved, null, undefined, false)).toEqual(saved);
     const race = resolveRaceQuestions(saved, 'math', 'off', true);
     expect(race.players.map(p => p.questionTypes)).toEqual([addition, addition]);
-    expect(saved.players.map(p => p.questionTypes)).toEqual([multiplication, spelling]);
+    expect(saved.players.map(p => p.questionTypes)).toEqual([addition, spelling]);
+  });
+
+  it('drops JBQ from saved race selections and falls back to both subjects for JBQ-only players', () => {
+    const saved = {
+      challengeMode: 'words' as const,
+      players: [{ ...player, questionTypes: jbq }, { ...player, questionTypes: { ...spelling, jbq: true } }],
+    };
+    expect(resolveRaceQuestions(saved, null, undefined, false).players.map(p => p.questionTypes))
+      .toEqual([{ ...addition, reading: true }, spelling]);
+    expect(saved.players.map(p => p.questionTypes.jbq)).toEqual([true, true]);
   });
 
   it('keeps per-player choices when the build rejects the off override', () => {
-    const saved = { challengeMode: 'words' as const, players: [{ ...player, questionTypes: multiplication }] };
+    const saved = { challengeMode: 'words' as const, players: [{ ...player, questionTypes: addition }] };
     expect(resolveRaceQuestions(saved, 'off', undefined, false)).toEqual(saved);
     expect(resolveRaceQuestions(saved, 'off', undefined, true).challengeMode).toBe('off');
   });

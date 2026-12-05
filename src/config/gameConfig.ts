@@ -1194,10 +1194,9 @@ export const ADMIN_GATE = {
   key: { w: 200, h: 112, gap: 16, firstY: 440 },
 } as const;
 
-// ── Package jbq-setup: Join screen question rows ──
-export const JBQ_SETUP = {
-  /** Width of the Math / Reading / JBQ chips (together = one panel row, with `chipGap` between). */
-  chipWidths: [108, 190, 108] as readonly number[],
+// ── Join screen question chips ──
+export const QUESTION_SETUP = {
+  chipWidths: [168, 190] as readonly number[],
   chipGap: 7,
   chipHeight: 56,
 } as const;

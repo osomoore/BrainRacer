@@ -11,7 +11,7 @@ import { allReady, canAdvance, claimSlot, duplicateProfileSlots, isLocked, leave
 import { JoinPanel, type PanelView } from '../ui/menu/JoinPanel';
 import { AdminGate, ensureGearTexture } from '../ui/menu/AdminGate';
 import { MenuButton } from '../ui/menu/MenuButton';
-import { changeJbq, CHIP_KEYS, jbqLimitNote, jbqPointsLabel, jbqScopeLabel, moveChip, moveRow, ROW_CAR, ROW_DONE, ROW_GUIDE, ROW_POINTS, ROW_QUESTIONS, ROW_RACER, ROW_SCOPE, toggleChip, visibleRow } from '../ui/menu/questionPick';
+import { CHIP_KEYS, moveChip, ROW_CAR, ROW_DONE, ROW_GUIDE, ROW_QUESTIONS, ROW_RACER, toggleChip } from '../ui/menu/questionPick';
 import { NewRacerPanel } from '../ui/menu/NewRacerPanel';
 import { bigText, carName, FONT_HEAD, guideName, hexNum, MENU } from '../ui/menu/style';
 import { isMobile } from '../../shared/device';
@@ -38,7 +38,7 @@ export class SetupScene extends Phaser.Scene {
   private slots: JoinSlot[] = [];
   private cursors: number[] = [];
   private questionCursors: (number | undefined)[] = [];
-  /** Focused Math / Reading / JBQ chip per player. */
+  /** Focused Math or Reading chip per player. */
   private chipFocus: number[] = [];
   private isNew: boolean[] = [];
   private panels: JoinPanel[] = [];
@@ -290,7 +290,6 @@ export class SetupScene extends Phaser.Scene {
       const p = c.players[i];
       const { car, guide } = this.loadout(i);
       const qCursor = this.questionCursors[i];
-      const basics = p.jbq.points === 'basics';
       const view: PanelView = {
         device: s.device,
         family: s.device.type === 'gamepad' ? services.input.controllerFamily?.(s.device) : undefined,
@@ -298,9 +297,7 @@ export class SetupScene extends Phaser.Scene {
         car: carName(car), guide: guideName(guide), carKind: car, guideKind: guide,
         questions: qCursor === undefined ? undefined : {
           chipsOn: CHIP_KEYS.map((k) => p.questionTypes[k]), chipFocus: this.chipFocus[i],
-          jbqPoints: jbqPointsLabel(p.jbq.points), jbqScope: jbqScopeLabel(p.jbq.points, p.jbq.scope), jbqBasics: basics,
-          jbqLimit: jbqLimitNote(p.jbq.points, this.slots.length),
-          cursor: visibleRow(qCursor, p.questionTypes.jbq, basics),
+          cursor: qCursor,
         },
         cursor: this.cursors[i], ready: s.ready,
         newProfile: this.isNew[i],
@@ -403,12 +400,6 @@ export class SetupScene extends Phaser.Scene {
     if (this.leaving || this.gate || this.newPanel || p >= this.slots.length || isLocked(this.slots, p)) return;
     if (this.questionCursors[p] !== undefined) {
       if (row === ROW_DONE) this.showQuestions(p, false);
-      else if (row === ROW_POINTS || row === ROW_SCOPE) {
-        const { questionTypes, jbq } = this.cfg.players[p];
-        if (visibleRow(row, questionTypes.jbq, jbq.points === 'basics') !== row) return;
-        this.questionCursors[p] = row;
-        this.changeQuestion(p, row, dir || 1);
-      }
       return;
     }
     if (row > ROW_QUESTIONS) return;
@@ -419,12 +410,12 @@ export class SetupScene extends Phaser.Scene {
     this.change(p, row, dir || 1);
   }
 
-  /** Tap on a Math / Reading / JBQ chip: focus it and flip it. */
+  /** Tap on a Math or Reading chip: focus it and flip it. */
   private tapChip(p: PlayerId, chip: number) {
     if (this.leaving || this.gate || this.newPanel || this.questionCursors[p] === undefined) return;
     this.questionCursors[p] = ROW_QUESTIONS;
     this.chipFocus[p] = chip;
-    this.changeQuestion(p, ROW_QUESTIONS, 0);
+    this.changeQuestion(p, 0);
   }
 
   /** Mobile NEXT: a new profile opens the name flow first, otherwise the card counts as Ready and we go on. */
@@ -441,41 +432,31 @@ export class SetupScene extends Phaser.Scene {
     this.refreshAll();
   }
 
-  private handleQuestions(p: PlayerId, inp: ReturnType<typeof services.input.get>, cursor: number) {
-    const { questionTypes, jbq } = this.cfg.players[p];
-    const basics = jbq.points === 'basics';
-    const row = visibleRow(cursor, questionTypes.jbq, basics);
+  private handleQuestions(p: PlayerId, inp: ReturnType<typeof services.input.get>, row: number) {
     if (inp.back || (inp.confirm && row === ROW_DONE)) {
       this.showQuestions(p, false);
       return;
     }
     if (inp.navY) {
-      this.questionCursors[p] = moveRow(row, inp.navY > 0 ? 1 : -1, questionTypes.jbq, basics);
+      this.questionCursors[p] = row === ROW_DONE ? ROW_QUESTIONS : ROW_DONE;
       services.audio.sfx('menuMove');
       this.refreshAll();
     } else if (inp.navX && row !== ROW_DONE) {
-      this.changeQuestion(p, row, inp.navX > 0 ? 1 : -1);
+      this.changeQuestion(p, inp.navX > 0 ? 1 : -1);
     } else if (inp.confirm && row === ROW_QUESTIONS) {
-      this.changeQuestion(p, row, 0);
+      this.changeQuestion(p, 0);
     }
   }
 
-  private changeQuestion(p: PlayerId, row: number, dir: -1 | 0 | 1) {
-    const ps = this.cfg.players[p];
-    if (row === ROW_QUESTIONS) {
-      if (dir) this.chipFocus[p] = moveChip(this.chipFocus[p], dir);
-      else {
-        const next = toggleChip(ps.questionTypes, this.chipFocus[p]);
-        if (next !== ps.questionTypes) {
-          ps.questionTypes = next;
-          this.saveQuestions(p);
-        }
+  private changeQuestion(p: PlayerId, dir: -1 | 0 | 1) {
+    if (dir) this.chipFocus[p] = moveChip(this.chipFocus[p], dir);
+    else {
+      const ps = this.cfg.players[p];
+      const next = toggleChip(ps.questionTypes, this.chipFocus[p]);
+      if (next !== ps.questionTypes) {
+        ps.questionTypes = next;
+        this.saveQuestions(p);
       }
-    } else if (dir && (row === ROW_POINTS || row === ROW_SCOPE)) {
-      ps.jbq = changeJbq(ps.jbq, row, dir);
-      this.saveQuestions(p);
-      const panel = this.panels[p];
-      (row === ROW_POINTS ? panel.pointsRow : panel.scopeRow).bump(dir);
     }
     services.audio.sfx('menuMove');
     this.refreshAll();

@@ -44,10 +44,10 @@ describe('racerProfiles', () => {
     expect(playerRacer({ profile: c }, 0)).toBe(a);
   });
 
-  it('applies saved settings onto the player', () => {
+  it('applies saved settings onto the player with JBQ disabled', () => {
     const [a] = seed('Robin');
-    const s = withRacerProfile({}, a, { difficulty: 'easyPlus', questionTypes: q(true, false, true), roundSec: 240, jbq: { points: 30, scope: 'month' } });
-    expect(applyRacerProfile({ ...base, profile: a }, 0, s)).toMatchObject({ profile: a, difficulty: 'easyPlus', questionTypes: q(true, false, true), jbq: { points: 30, scope: 'month' } });
+    const s = { racerProfiles: { [a]: { difficulty: 'easyPlus', questionTypes: q(true, false, true), roundSec: 240, jbq: { points: 30, scope: 'month' } } } } as const;
+    expect(applyRacerProfile({ ...base, profile: a }, 0, s)).toMatchObject({ profile: a, difficulty: 'easyPlus', questionTypes: q(true, false, false), jbq: { points: 30, scope: 'month' } });
   });
 
   it('race length is the longest time among the racers', () => {
@@ -61,7 +61,7 @@ describe('racerProfiles', () => {
   it('creates a shared profile plus its settings, ids opaque and never reused', () => {
     const r = createRacer({}, { name: 'Robin', ageBand: '8-9', questionTypes: q(true, false, true) })!;
     expect(listProfiles().map(p => p.name)).toEqual(['Robin']);
-    expect(r.patch.racerProfiles![r.id]).toEqual({ difficulty: 'normal', questionTypes: q(true, false, true), roundSec: 300, jbq: J });
+    expect(r.patch.racerProfiles![r.id]).toEqual({ difficulty: 'normal', questionTypes: q(true, false, false), roundSec: 300, jbq: J });
     expect(racerSettingsOf(r.patch, r.id).roundSec).toBe(300);
     const old = createRacer(r.patch, { name: 'Sam', ageBand: '10+', questionTypes: q(true, false, true) })!;
     expect(old.patch.racerProfiles![old.id]!.roundSec).toBe(180);

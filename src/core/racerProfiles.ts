@@ -4,7 +4,7 @@
  * (`Settings.racerProfiles`, keyed by the shared profile id).
  */
 import { NEW_RACER_DEFAULTS } from '../config/gameConfig';
-import { normalizeJbq, normalizeQuestionTypes } from '../config/questionsPolicy';
+import { normalizeJbq, normalizeRacerQuestionTypes } from '../config/questionsPolicy';
 import { bandDifficulty, bandRoundSec, type AgeBand } from './ageBands';
 import { createProfile, deleteProfile, getProfile, listProfiles, renameProfile, resolveProfileId, validProfileName } from '../../shared/profiles';
 import type { Difficulty, JbqSettings, PlayerSettings, QuestionTypes, RacerProfile, RacerProfileId, Settings } from './types';
@@ -22,7 +22,7 @@ function normalizeProfile(raw: unknown, fallback: RacerProfile): RacerProfile {
   const q = r.questionTypes && typeof r.questionTypes === 'object' ? r.questionTypes as unknown as Record<string, unknown> : undefined;
   // A saved selection with nothing on (or garbage) falls back to the defaults, not to a legacy preset.
   const picked = !!q && Object.values(q).some(v => v === true);
-  const questionTypes = picked ? normalizeQuestionTypes(q) : { ...fallback.questionTypes };
+  const questionTypes = picked ? normalizeRacerQuestionTypes(q) : { ...fallback.questionTypes };
   const roundSec = typeof r.roundSec === 'number' && Number.isFinite(r.roundSec) && r.roundSec >= 30 && r.roundSec <= 3600
     ? Math.round(r.roundSec) : fallback.roundSec;
   return { difficulty, questionTypes, roundSec, jbq: normalizeJbq(r.jbq, fallback.jbq) };

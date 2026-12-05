@@ -42,11 +42,7 @@ test('gamepads: two players customize and receive different questions', async ({
   await page.screenshot({ path: 'test-results/menus-setup.png' });
 
   await tapPad(page, 0, PAD_RIGHT); // P1 starts as Robin; right goes to Kim (hard, multiplication + spelling).
-  const state = () => page.evaluate(() => {
-    const setup = window.__game.scene.getScene('Setup') as any;
-    return setup.cfg.players.map((p: any) => ({ q: p.questionTypes, jbq: p.jbq, profile: p.profile }));
-  });
-  // P1 (Kim): open Questions, then switch on JBQ.
+  // P1 (Kim): open Questions and leave Math as the only subject.
   await tapPad(page, 0, PAD_UP);
   await tapPad(page, 0, BTN_A);
   await expect.poll(() => page.evaluate(() => {
@@ -54,21 +50,11 @@ test('gamepads: two players customize and receive different questions', async ({
     return panels.slice(0, 2).map((p: any) => [p.loadoutGroup.visible, p.questionsGroup.visible, p.ready]);
   })).toEqual([[false, true, false], [true, false, false]]);
   await tapPad(page, 0, PAD_RIGHT);
-  await tapPad(page, 0, PAD_RIGHT);
-  await tapPad(page, 0, BTN_A);
-  let st = await state();
-  expect(st[0].q).toEqual({ math: true, reading: true, jbq: true });
-  expect(st[1].q.jbq).toBe(false);
-  await tapPad(page, 0, PAD_DOWN);   // points row
-  await tapPad(page, 0, PAD_RIGHT);  // 10 -> 20
-  await tapPad(page, 0, PAD_DOWN);   // scope row
-  await tapPad(page, 0, PAD_RIGHT);  // week -> month
-  st = await state();
-  expect(st[0].jbq).toEqual({ points: 20, scope: 'month' });
-  // The change is saved to Kim's racer profile right away.
-  const savedProfiles = await page.evaluate(() => (window.__game.registry.get('settings') as any).racerProfiles);
-  expect(savedProfiles.p3.questionTypes.jbq).toBe(true);
-  expect(savedProfiles.p3.jbq).toEqual({ points: 20, scope: 'month' });
+  await tapPad(page, 0, BTN_A); // Reading off
+  await tapPad(page, 0, PAD_RIGHT); // Wrap back to Math
+  await tapPad(page, 0, BTN_A); // Math stays on because it is the only subject
+  const savedProfiles = await page.evaluate(() => (window.__game.registry.get('settings') as Settings).racerProfiles);
+  expect(savedProfiles?.p3?.questionTypes).toEqual({ math: true, reading: false, jbq: false });
   await tapPad(page, 0, PAD_DOWN); // Done
   await tapPad(page, 0, BTN_A);    // back to Questions on the main card
   await tapPad(page, 0, PAD_UP);   // Buddy
@@ -122,7 +108,7 @@ test('gamepads: two players customize and receive different questions', async ({
   expect(s.players[1].device).toEqual({ type: 'gamepad', index: 1 });
   expect(s.players[0].car).not.toEqual(s.players[1].car);
   const questionTypes: QuestionTypes[] = [
-    { math: true, reading: true, jbq: true },
+    { math: true, reading: false, jbq: false },
     { math: true, reading: true, jbq: false },
   ];
   expect(s.players.map((p) => p.questionTypes)).toEqual(questionTypes);
@@ -132,8 +118,8 @@ test('gamepads: two players customize and receive different questions', async ({
   expect(s.questionStyle).toBe('pause');
   await page.waitForFunction(() => [0, 1].every((p) => (window as any).__challenge?.current(p)));
   const kinds = await page.evaluate(() => [0, 1].map((p) => ((window as any).__challenge.current(p) as Challenge).kind));
-  expect(kinds[0]).not.toBe('math');            // Kim: multiplication + spelling
-  expect(kinds[1]).not.toBe('multiplication');  // Sam: addition + spelling
+  expect(kinds[0]).toBe('multiplication');     // Kim: hard Math only
+  expect(['math', 'picToWord', 'wordToPic']).toContain(kinds[1]); // Sam: Math and Reading
   expect(errors).toEqual([]);
 });
 
