@@ -10,18 +10,19 @@ import { gardenVista } from './gardenVista';
 import { generateRandomIsland, starterQuestions } from './islandGenerator';
 import type { GardenQuestion } from './questions';
 import { createGarden, setAllowance, unlockCompletedRegions, type GardenState, type Points } from './rules';
-import { prepareGardenImport, readGarden, writeGarden } from './storage';
+import { prepareGardenImport, readGarden, readGardenLayout, writeGarden } from './storage';
 import { gardenWorldFromLayout, nativeGardenPlant, type PlannerLayout } from './world';
+import { assignRegionTerrains, paletteForTheme, themeForRegion, type Theme } from './palette';
 
 const QUESTIONS = [...rawQuestions as GardenQuestion[]].sort((a, b) => a.id - b.id);
 const POINTS: readonly Points[] = [10, 20, 30];
 const STARTER_STAGES = ['seedling', 'seedling', 'seedling', 'young', 'young', 'mature'] as const;
 const today = () => localDateString(new Date());
 
-const POINT_COLOR: Record<Points, number> = { 10: 0xb7d88e, 20: 0xf4bd72, 30: 0xb7a7df };
 const PLAZA_COLOR = 0xefd98c;
 const HOME_COLOR = 0xf4a06b;
 const WATER_COLOR = 0x6fa8c8;
+const PREVIEW_EDGES = [[1,-1], [1,0], [0,1], [-1,1], [-1,0], [0,-1]] as const;
 
 type SetupMode = 'first' | 'rebuild';
 
@@ -51,9 +52,11 @@ function hexCorners(cx: number, cy: number, s: number): Array<[number, number]> 
   return points;
 }
 
-function colorForCell(cell: PlannerLayout['cells'][number]): number {
-  if (cell.type === 'question') return POINT_COLOR[cell.points];
-  if (cell.type === 'plaza') return PLAZA_COLOR;
+function colorForCell(cell: PlannerLayout['cells'][number], terrain?: Record<string, Theme>): number {
+  if (cell.type === 'question' || cell.type === 'plaza') {
+    const color = paletteForTheme(terrain?.[cell.region] ?? themeForRegion(cell.region)).wild;
+    return Number.parseInt(color.slice(1), 16);
+  }
   if (cell.type === 'home') return HOME_COLOR;
   return WATER_COLOR;
 }
@@ -98,7 +101,7 @@ export class GardenSetupScene extends Phaser.Scene {
 
   create(): void {
     if (qaFixedIsland()) {
-      this.layout = BUNDLED_LAYOUT;
+      this.layout = this.withTerrain(BUNDLED_LAYOUT);
       this.bakePreviewTexture();
       this.draw();
     } else this.newIsland();
@@ -129,17 +132,27 @@ export class GardenSetupScene extends Phaser.Scene {
   private newIsland(): void {
     const fresh = this.generateFreshLayout();
     if (fresh) {
-      this.layout = fresh;
+      this.layout = this.withTerrain(fresh);
       this.previewMessage = '';
       this.bakePreviewTexture();
     } else if (!this.layout) {
       // Guaranteed fallback so the screen always has something to show.
-      this.layout = BUNDLED_LAYOUT;
+      this.layout = this.withTerrain(BUNDLED_LAYOUT);
       this.bakePreviewTexture();
     } else {
       this.previewMessage = 'Could not build a new island. Keeping the current one.';
     }
     this.draw();
+  }
+
+  private withTerrain(layout: PlannerLayout): PlannerLayout {
+    const regions = [...new Set(layout.cells.flatMap(cell => 'region' in cell ? [cell.region] : []))];
+    const old = this.mode === 'rebuild' ? readGardenLayout(this.profile.id) : undefined;
+    // Preserve the displayed terrain of every established region, including legacy layouts.
+    const prior = this.mode === 'rebuild'
+      ? Object.fromEntries(regions.map(region => [region, old?.terrain?.[region] ?? themeForRegion(region)]))
+      : undefined;
+    return { ...layout, terrain: assignRegionTerrains(layout, layout.effectiveSeed, prior) };
   }
 
   private bakePreviewTexture(): void {
@@ -158,13 +171,26 @@ export class GardenSetupScene extends Phaser.Scene {
     const height = Math.max(1, Math.ceil(maxY - minY));
     const graphics = this.add.graphics();
     for (const { cell, x, y } of positioned) {
-      graphics.fillStyle(colorForCell(cell), 1);
+      graphics.fillStyle(colorForCell(cell, this.layout.terrain), 1);
       const corners = hexCorners(x - minX, y - minY, radius * 0.96);
       graphics.beginPath();
       graphics.moveTo(corners[0][0], corners[0][1]);
       for (let i = 1; i < corners.length; i++) graphics.lineTo(corners[i][0], corners[i][1]);
       graphics.closePath();
       graphics.fillPath();
+    }
+    const regions = new Map(this.layout.cells.flatMap(cell => 'region' in cell ? [[`${cell.q},${cell.r}`,cell.region] as const] : []));
+    graphics.lineStyle(1.4,0xffedbc,.8);
+    for (const {cell,x,y} of positioned) {
+      if (!('region' in cell)) continue;
+      const corners=hexCorners(x-minX,y-minY,radius);
+      PREVIEW_EDGES.forEach(([dq,dr],index)=>{
+        const neighbor=regions.get(`${cell.q+dq},${cell.r+dr}`);
+        if (neighbor && neighbor!==cell.region) {
+          const from=corners[index], to=corners[(index+1)%corners.length];
+          graphics.lineBetween(from[0],from[1],to[0],to[1]);
+        }
+      });
     }
     const key = `garden-setup-preview-${this.previewSerial++}`;
     graphics.generateTexture(key, width, height);

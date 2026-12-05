@@ -9,7 +9,6 @@ export function gardenHelpPanel(
   page: number,
   goTo: (page: number) => void,
   done: () => void,
-  onboarding: boolean,
 ): GardenPanel {
   const pages = [
     {
@@ -18,7 +17,7 @@ export function gardenHelpPanel(
     },
     {
       title: 'Plant and grow',
-      body: 'Choose a wild plot to plant a seedling. Water it on a later day to help it grow. In Quiz mode, answer correctly to finish each task.',
+      body: 'Choose a wild plot to plant a seedling. Water it on a later day to help it grow. To move ahead now, press the Advance Day clock button.',
     },
     {
       title: 'Care for your plants',
@@ -30,30 +29,19 @@ export function gardenHelpPanel(
     },
     {
       title: 'Sparkles and features',
-      body: 'In Settings → Config, choose Weekly Focus or Monthly Focus to make practice questions sparkle. Answer them to clear their sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
+      body: 'In User Settings, choose Weekly Focus or Monthly Focus to make practice questions sparkle. Answer them to clear their sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
     },
     {
       title: 'Collect and plant seeds',
-      body: 'Water a mature plant on two different days to make seeds ready. Choose Collect Seeds, then use a seed on another question with the same point value. Your seeds can be planted again!',
+      body: 'Water a mature plant on two different days, then choose Collect Seeds. Plant any type of seed on any enabled question, so your favorite roses and trees can grow anywhere on the island.',
     },
   ];
   const current = Math.max(0, Math.min(pages.length - 1, Math.floor(page)));
-  const isFirst = current === 0;
-  const isLast = current === pages.length - 1;
   const choices: GardenChoice[] = [];
-
-  if (!isFirst) choices.push({ id: 'help-previous', label: 'Back a page', action: () => goTo(current - 1) });
-  if (isLast) {
-    choices.push({
-      id: 'help-done',
-      label: onboarding ? 'Choose play mode' : 'Back to menu',
-      action: done,
-      tone: 'accent',
-    });
-  } else {
+  if (current < pages.length - 1) {
     choices.push({ id: 'help-next', label: 'Next', action: () => goTo(current + 1), tone: 'accent' });
-    if (isFirst) choices.push({ id: 'help-skip', label: onboarding ? 'Skip to play mode' : 'Back to menu', action: done });
   }
+  choices.push({ id: 'help-dismiss', label: 'Dismiss', action: done });
 
   return {
     id: 'garden-help',
@@ -61,6 +49,7 @@ export function gardenHelpPanel(
     caption: `GARDEN GUIDE  ·  ${current + 1} OF ${pages.length}`,
     body: pages[current].body,
     choices,
-    onBack: isFirst ? done : () => goTo(current - 1),
+    hideClose: true,
+    onBack: done,
   };
 }

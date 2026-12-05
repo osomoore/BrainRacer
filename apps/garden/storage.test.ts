@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { createGarden, type GardenState } from './rules';
-import { GARDEN_PLAYERS_KEY, readGarden, readGardenEditTime, validGardenRecord, writeGarden } from './storage';
+import { deleteGarden, GARDEN_PLAYERS_KEY, readGarden, readGardenDeletedAt, readGardenEditTime, validGardenRecord, writeGarden } from './storage';
 import rawQuestions from '../../src/data/jbq.json';
 import bundledLayout from './default-layout-cclcmqrw-2.json';
 import type { GardenQuestion } from './questions';
@@ -49,6 +49,20 @@ describe('Garden profile storage', () => {
     expect(readGarden('p1')).toBeUndefined();
   });
 
+  it('deletes only the selected garden, keeps a sync tombstone, and allows a newer garden to be recreated', () => {
+    setup();
+    writeGarden('p1', changedGarden()); writeGarden('p2', changedGarden());
+    const deletedAt = deleteGarden('p1');
+    expect(deletedAt).toBeTypeOf('number');
+    expect(readGarden('p1')).toBeUndefined();
+    expect(readGarden('p2')).toBeDefined();
+    expect(readGardenDeletedAt('p1')).toBe(deletedAt);
+    expect(writeGarden('p1', changedGarden())).toBe(true);
+    expect(readGarden('p1')).toBeDefined();
+    expect(readGardenDeletedAt('p1')).toBeUndefined();
+    expect(JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).p1).toHaveProperty('updatedAt');
+  });
+
   it('keeps even a fully customized garden within the compact storage budget and advances edit time', () => {
     setup();
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
@@ -88,7 +102,7 @@ describe('Garden profile storage', () => {
     plant.wiltedFrom = 'mature';
     plant.matureCareCount = GARDEN.matureWateringsForSeed;
     plant.seedReady = true;
-    state.progress[1] = { retryAttempts: [2, 3], quoteIndex: 4 };
+    state.progress[1] = { retryAttempts: [2, 3], lastHarvestDay: 0, quoteIndex: 4 };
     expect(writeGarden('p1', state)).toBe(true);
     expect(readGarden('p1')).toEqual(state);
   });

@@ -12,7 +12,7 @@ import { readShared, writeShared } from '../storage';
 import { migrateLegacyRacers } from '../../src/core/legacyRacers';
 import { COLLECTIBLES, UNLOCK_GUIDE_IDS, UNLOCK_VEHICLE_IDS } from '../../src/config/collectibles';
 import { RACE_MAPS } from '../../src/core/progression';
-import { GARDEN_PLAYERS_KEY, packGardenRecord, readGardenEditTime, unpackGardenRecord, validGardenRecord } from '../../apps/garden/storage';
+import { GARDEN_PLAYERS_KEY, packGardenRecord, readGardenDeletedAt, readGardenEditTime, unpackGardenRecord, validGardenRecord } from '../../apps/garden/storage';
 import type { GardenState } from '../../apps/garden/rules';
 
 export interface RacerSnapshot {
@@ -28,6 +28,7 @@ export interface ProfileSnapshot {
   workshop: PlayerSave | null;
   garden?: GardenState;
   gardenUpdatedAt?: number;
+  gardenDeletedAt?: number;
 }
 
 /** Upgrade legacy Workshop saves before using them in family sync. */
@@ -164,10 +165,18 @@ export function profileSnapshot(profile: PlayerProfile, read: (key: string) => u
     if (parsedLoadout?.loadout) racer.loadout = parsedLoadout.loadout;
   }
   const saves = record(read(WORKSHOP_PLAYERS_KEY));
-  const gardenSave = gardenRecordFrom(read(GARDEN_PLAYERS_KEY), id);
+  const gardens = read(GARDEN_PLAYERS_KEY);
+  const gardenSave = gardenRecordFrom(gardens, id);
   const garden = gardenSave && unpackGardenRecord(gardenSave.state);
+  const gardenDeletedAt = readGardenDeletedValue(gardens, id);
   return { profile, racer, workshop: migrateWorkshopSnapshot((saves?.[id] as PlayerSave | undefined) ?? null),
-    ...(garden ? { garden, gardenUpdatedAt: gardenSave!.updatedAt } : {}) };
+    ...(garden ? { garden, gardenUpdatedAt: gardenSave!.updatedAt }
+      : gardenDeletedAt !== undefined ? { gardenDeletedAt } : {}) };
+}
+
+function readGardenDeletedValue(value: unknown, id: string): number | undefined {
+  const map = record(value), entry = record(map?.[id]), stamp = entry?.deletedAt;
+  return Number.isSafeInteger(stamp) && (stamp as number) >= 0 ? stamp as number : undefined;
 }
 
 function gardenRecordFrom(value: unknown, id: string): { updatedAt: number; state: unknown } | undefined {
@@ -192,12 +201,18 @@ export function applyLocalProfile(snapshot: ProfileSnapshot): void {
     if (racer.loadout) writeJson(LOADOUTS_KEY, { ...(record(readJson(LOADOUTS_KEY)) ?? {}), [p.id]: racer.loadout });
   }
   if (snapshot.workshop) writeJson(WORKSHOP_PLAYERS_KEY, { ...(record(readJson(WORKSHOP_PLAYERS_KEY)) ?? {}), [p.id]: snapshot.workshop });
-  if (snapshot.garden && Number.isSafeInteger(snapshot.gardenUpdatedAt)) {
-    const current = readGardenEditTime(p.id) ?? -1;
-    if ((snapshot.gardenUpdatedAt ?? 0) >= current) {
+  const gardenDeletedAt = Number.isSafeInteger(snapshot.gardenDeletedAt) ? snapshot.gardenDeletedAt! : -1;
+  if (snapshot.garden && Number.isSafeInteger(snapshot.gardenUpdatedAt) && snapshot.gardenUpdatedAt! > gardenDeletedAt) {
+    const current = Math.max(readGardenEditTime(p.id) ?? -1, readGardenDeletedAt(p.id) ?? -1);
+    if (snapshot.gardenUpdatedAt! >= current) {
       const map = record(readJson(GARDEN_PLAYERS_KEY)) ?? {};
       writeJson(GARDEN_PLAYERS_KEY, { ...map, [p.id]: { updatedAt: snapshot.gardenUpdatedAt, state: packGardenRecord(snapshot.garden) } });
     }
+  }
+  if (gardenDeletedAt >= 0 && gardenDeletedAt >= (snapshot.gardenUpdatedAt ?? -1)
+    && gardenDeletedAt >= Math.max(readGardenEditTime(p.id) ?? -1, readGardenDeletedAt(p.id) ?? -1)) {
+    const map = record(readJson(GARDEN_PLAYERS_KEY)) ?? {};
+    writeJson(GARDEN_PLAYERS_KEY, { ...map, [p.id]: { deletedAt: gardenDeletedAt } });
   }
   const profiles = listProfiles();
   writeShared('profiles', profiles.some(x => x.id === p.id)

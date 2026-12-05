@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, fillGroundHex, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
-import { paletteForRegion, themeForRegion, YARD_PALETTE } from './palette';
-import { PLANT_ILLUSTRATION_FRAME, gardenAtlasKey, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
+import { paletteForTheme, themeForRegion, YARD_PALETTE } from './palette';
+import { PLANT_ILLUSTRATION_FRAME, gardenAtlasKey, gardenPlantPoints, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import { drawGroundAsset, groundArtKey, groundVariant, illustrationBakeKey } from './groundAssets';
 import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
@@ -99,7 +99,8 @@ export class PhaserGardenMap {
   private ghosted?:string;
 
   constructor(private readonly scene:Phaser.Scene, world:GardenWorld, private readonly opts:GardenMapOptions) {
-    this.yardTheme=themeForRegion(world.tiles.find(tile=>tile.region)?.region);
+    const firstRegionTile=world.tiles.find(tile=>tile.region);
+    this.yardTheme=firstRegionTile?.theme ?? themeForRegion(firstRegionTile?.region);
     this.yardAtlas=gardenAtlasKey(this.yardTheme);
     this.camera=scene.cameras.main;
     this.selected=this.target=opts.start;
@@ -246,8 +247,9 @@ export class PhaserGardenMap {
     }
     if (this.landmarks.has(key(tile))) {
       const detail=hash(key(tile))%8;
-      return bake(this.scene,`garden-landmark-${themeForRegion(tile.region)}-${detail}`,88,80,44,70,
-        ctx=>landmark(ctx,paletteForRegion(tile.region),detail));
+      const theme=tile.theme ?? themeForRegion(tile.region);
+      return bake(this.scene,`garden-landmark-${theme}-${detail}`,88,80,44,70,
+        ctx=>landmark(ctx,paletteForTheme(theme),detail));
     }
     return this.plantTexture(tile,false);
   }
@@ -265,12 +267,12 @@ export class PhaserGardenMap {
 
   private plantTexture(tile: GardenTile, illustration: boolean) {
     const appearance=this.opts.plant(tile);
-    const points=tile.question?.points;
-    if (!appearance || !points) return undefined;
+    if (!appearance || !tile.question) return undefined;
+    const points=gardenPlantPoints(appearance.variety,tile.question.points);
     const detail=hash(key(tile))%28;
-    const theme=tile.region ? themeForRegion(tile.region) : 'yard';
+    const theme=tile.region ? tile.theme ?? themeForRegion(tile.region) : 'yard';
     const atlas=this.scene.textures.get(theme==='yard'?this.yardAtlas:gardenAtlasKey(theme));
-    const palette=paletteForRegion(tile.region);
+    const palette=paletteForTheme(theme==='yard'?this.yardTheme:theme);
     const stage:PlantStage=appearance.state==='wilting' ? appearance.wiltedFrom ?? 'mature' : appearance.state;
     if (!illustration && stage==='wild') return undefined;
     const seedlingKey=gardenMapArtKey(SEEDLING_ART[points]);
@@ -367,8 +369,8 @@ export class PhaserGardenMap {
     const isQuestion=tile.kind==='question';
     const appearance=isQuestion ? this.opts.plant(tile) : undefined;
     const cultivated=tile.kind==='house' || tile.kind==='decoration' || (!!appearance && appearance.state!=='wild');
-    const palette=tile.region ? paletteForRegion(tile.region) : YARD_PALETTE;
-    const theme=tile.region ? themeForRegion(tile.region) : 'yard';
+    const theme=tile.region ? tile.theme ?? themeForRegion(tile.region) : 'yard';
+    const palette=theme==='yard' ? YARD_PALETTE : paletteForTheme(theme);
     const variant=groundVariant(this.opts.seed,id);
     const detail=variant;
     const wilting=appearance?.state==='wilting';
@@ -395,7 +397,9 @@ export class PhaserGardenMap {
   private refreshTile(id:string,tile:GardenTile) {
     const p=this.positions.get(id)!;
     const tex=this.objectTexture(tile);
-    const scale=tile.question ? GARDEN.mapPlantScale[tile.question.points] : 1;
+    const appearance=tile.question ? this.opts.plant(tile) : undefined;
+    const scale=appearance && tile.question
+      ? GARDEN.mapPlantScale[gardenPlantPoints(appearance.variety,tile.question.points)] : 1;
     const current=this.objects.get(id);
     if (!tex && current) { current.destroy();this.objects.delete(id); }
     if (tex && current?.texture.key!==tex) {
@@ -411,7 +415,6 @@ export class PhaserGardenMap {
         .setScale(scale).setAlpha(this.tileAlpha(id)).setDepth(OBJECT_DEPTH+p.y).setName(`object:${id}`);
       if (!current) this.objects.set(id,sprite);
     }
-    const appearance=tile.kind==='question'?this.opts.plant(tile):undefined;
     const hasSeedMark=tex?.startsWith('garden/plant/mature/map/') && appearance?.seedReady;
     const seedMark=this.seedReadyMarks.get(id);
     if (hasSeedMark && !seedMark) {

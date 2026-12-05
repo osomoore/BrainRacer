@@ -167,16 +167,16 @@ describe('JBQ Garden pure rules', () => {
     });
   });
 
-  it('replants only with an explicit action and consumes the selected matching seed', () => {
+  it('uses the selected seed on a different point level and consumes it once', () => {
     const s = fresh();
     const packet = { points: 10 as const, kind: { variety: 'rose', color: 0xff0000 }, count: 1 };
     s.seeds.push(packet); s.plants[1].state = 'mature';
-    expect(applyAnswer(s, qs[1], true, qs, { action: 'replant', seed: packet.kind }).action).toBeUndefined();
-    const result = applyAnswer(s, qs[0], true, qs, { action: 'replant', seed: packet.kind });
+    const result = applyAnswer(s, qs[1], true, qs, { action: 'replant', seed: packet.kind });
     expect(result.action).toBe('replant');
     expect(result.plant?.state).toBe('seedling');
     expect(result.plant?.kind).toEqual(packet.kind);
     expect(s.seeds).toHaveLength(0);
+    expect(applyAnswer(s, qs[0], true, qs, { action: 'replant', seed: packet.kind }).action).toBeUndefined();
   });
 
   it('unlocks only regions whose enabled questions are all healthy; all-disabled is not complete', () => {

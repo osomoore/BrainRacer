@@ -51,9 +51,13 @@ export function listManagedProfiles() {
 export function combineProfileRecords(source: ProfileRecord, target: ProfileRecord): ProfileRecord {
   const merged = mergeProfile({ deleted: false, data: source }, { deleted: false, data: target });
   if (merged.deleted) throw new Error(UNREADABLE_SAVE);
-  const gardenOwner = target.garden ? target : source;
-  return { ...merged.data, profile: target.profile, identityUpdatedAt: target.identityUpdatedAt,
-    ...(gardenOwner.garden ? { garden: gardenOwner.garden, gardenUpdatedAt: gardenOwner.gardenUpdatedAt } : { garden: undefined, gardenUpdatedAt: undefined }) };
+  const owner = target.garden || target.gardenDeletedAt !== undefined ? target : source;
+  const deletedAt = owner.gardenDeletedAt ?? -1;
+  const { garden: _garden, gardenUpdatedAt: _gardenUpdatedAt, gardenDeletedAt: _gardenDeletedAt, ...mergedWithoutGarden } = merged.data;
+  return { ...mergedWithoutGarden, profile: target.profile, identityUpdatedAt: target.identityUpdatedAt,
+    ...(owner.garden && (owner.gardenUpdatedAt ?? -1) > deletedAt
+      ? { garden: owner.garden, gardenUpdatedAt: owner.gardenUpdatedAt }
+      : deletedAt >= 0 ? { gardenDeletedAt: deletedAt } : {}) };
 }
 
 /** Keeps slot positions and controllers, changing only the profile and its personal loadout. */
@@ -269,6 +273,9 @@ export function mergeManagedProfiles(sourceId: string, targetId: string): void {
     if (combined.garden) {
       const gardens = readMap(read(GARDEN_PLAYERS_KEY));
       write(GARDEN_PLAYERS_KEY, { ...gardens, [targetId]: { updatedAt: combined.gardenUpdatedAt ?? Date.now(), state: packGardenRecord(combined.garden) } });
+    } else if (combined.gardenDeletedAt !== undefined) {
+      const gardens = readMap(read(GARDEN_PLAYERS_KEY));
+      write(GARDEN_PLAYERS_KEY, { ...gardens, [targetId]: { deletedAt: combined.gardenDeletedAt } });
     }
     if (combined.racer.settings) {
       const settings = readMap(read(SETTINGS_KEY));

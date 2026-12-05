@@ -17,7 +17,7 @@ export interface Plant {
   youngCareCount: number;
 }
 export interface SeedPacket { points: Points; kind: PlantKind; count: number }
-export interface QuestionProgress { retryAttempts?: number[]; lastActionDay?: number; quoteIndex: number }
+export interface QuestionProgress { retryAttempts?: number[]; lastActionDay?: number; lastHarvestDay?: number; quoteIndex: number }
 export interface GardenState {
   edition?: 'phaser';
   worldLayout?: 'regional';
@@ -115,8 +115,8 @@ export function actionEligibility(state: GardenState, question: GardenQuestion, 
   return actions.length ? { eligible: true, actions } : { eligible: false, actions, reason: 'already-acted-today' };
 }
 
-function matchingSeed(state: GardenState, points: Points, kind: PlantKind) {
-  return state.seeds.find(s => s.points === points && s.count > 0 && s.kind.variety === kind.variety && s.kind.color === kind.color);
+function matchingSeed(state: GardenState, kind: PlantKind) {
+  return state.seeds.find(s => s.count > 0 && s.kind.variety === kind.variety && s.kind.color === kind.color);
 }
 
 export function unlockCompletedRegions(state: GardenState, questions: readonly GardenQuestion[]): string[] {
@@ -139,7 +139,7 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
   const action = options.action ?? actions[0];
   if (!action || !actions.includes(action)) return summary;
   const wiltedWatering = action === 'water' && state.plants[question.id].state === 'wilting';
-  const seed = action === 'replant' && options.seed ? matchingSeed(state, question.points, options.seed) : undefined;
+  const seed = action === 'replant' && options.seed ? matchingSeed(state, options.seed) : undefined;
   if (action === 'replant' && options.seed && !seed) return summary;
 
   for (const [id, progress] of Object.entries(state.progress)) {
@@ -164,9 +164,10 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
     delete plant.wiltedFrom;
     delete plant.seedReady;
   } else if (action === 'harvest') {
-    const packet = matchingSeed(state, question.points, plant.kind);
+    const kind = plant.kind.variety.startsWith('native-') ? options.native ?? plant.kind : plant.kind;
+    const packet = matchingSeed(state, kind);
     if (packet) packet.count++;
-    else state.seeds.push({ points: question.points, kind: cloneKind(plant.kind), count: 1 });
+    else state.seeds.push({ points: question.points, kind: cloneKind(kind), count: 1 });
     plant.matureCareCount = 0;
     delete plant.seedReady;
   } else if (plant.state === 'wilting') {
@@ -184,6 +185,8 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
   if (action !== 'harvest') {
     plant.lastCareDay = state.day;
     p.lastActionDay = state.day;
+  } else {
+    p.lastHarvestDay = state.day;
   }
   delete p.retryAttempts;
   p.quoteIndex++;
@@ -307,6 +310,7 @@ export function loadGarden(value: unknown, questions: readonly GardenQuestion[])
     out.progress[q.id] = {
       ...(attempts && attempts.length < GARDEN.cooldownOtherQuestions ? { retryAttempts: attempts } : {}),
       ...(Number.isInteger(p.lastActionDay) ? { lastActionDay: p.lastActionDay } : {}),
+      ...(Number.isSafeInteger(p.lastHarvestDay) && p.lastHarvestDay! >= 0 ? { lastHarvestDay: p.lastHarvestDay } : {}),
       quoteIndex: Number.isInteger(p.quoteIndex) ? Math.max(0, p.quoteIndex) : 0,
     };
   }

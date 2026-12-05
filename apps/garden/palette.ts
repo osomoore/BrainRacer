@@ -1,4 +1,6 @@
 import { hash } from './art';
+import { Rng } from '../../src/core/rng';
+import type { PlannerLayout } from './world';
 
 /** Small decorative shape drawn on uncultivated hexes to signal the terrain theme. */
 export type WildFeature = 'tuft' | 'reed' | 'rock' | 'shrub' | 'cactus';
@@ -25,6 +27,43 @@ export interface Palette {
 }
 
 export const THEMES: readonly Theme[] = ['meadow', 'wetland', 'hills', 'woodland', 'rocky', 'sandy'];
+
+/** Choose a stable, varied terrain per region, reducing identical terrain across touching regions. */
+export function assignRegionTerrains(layout: PlannerLayout, seed: string | number,
+  preserved?: Readonly<Record<string, Theme>>): Record<string, Theme> {
+  const regions = [...new Set(layout.cells.flatMap(cell => 'region' in cell && cell.region ? [cell.region] : []))].sort();
+  const result: Record<string, Theme> = Object.fromEntries(regions.flatMap(region => {
+    const theme = preserved?.[region];
+    return theme && THEMES.includes(theme) ? [[region, theme]] : [];
+  }));
+  if (Object.keys(result).length === regions.length) return result;
+
+  const regionAt = new Map(layout.cells.flatMap(cell => 'region' in cell && cell.region ? [[`${cell.q},${cell.r}`, cell.region] as const] : []));
+  const offsets = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]] as const;
+  const adjacent = new Map(regions.map(region => [region, new Set<string>()]));
+  for (const cell of layout.cells) {
+    if (!('region' in cell) || !cell.region) continue;
+    for (const [dq, dr] of offsets) {
+      const neighbor = regionAt.get(`${cell.q + dq},${cell.r + dr}`);
+      if (neighbor && neighbor !== cell.region) adjacent.get(cell.region)?.add(neighbor);
+    }
+  }
+  // Order high-degree regions first. Seeded tie breaks make fresh maps feel varied and repeatable.
+  const rng = new Rng(hash(String(seed)));
+  const tie = new Map(regions.map(region => [region, rng.next()]));
+  const ordered = [...regions].sort((a, b) => adjacent.get(b)!.size - adjacent.get(a)!.size || tie.get(a)! - tie.get(b)!);
+  for (const region of ordered) {
+    if (result[region]) continue;
+    const counts = new Map(THEMES.map(theme => [theme, 0]));
+    for (const neighbor of adjacent.get(region)!) {
+      const theme = result[neighbor];
+      if (theme) counts.set(theme, counts.get(theme)! + 1);
+    }
+    const fewest = Math.min(...counts.values());
+    result[region] = rng.pick(THEMES.filter(theme => counts.get(theme) === fewest));
+  }
+  return result;
+}
 
 // Each theme sits in its own hue family (green / gold / teal / deep forest / blue-grey / orange-tan)
 // so wild AND cultivated (soil) colours stay tellable apart at a glance, not just shades of the same green.

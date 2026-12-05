@@ -97,6 +97,7 @@ export function readRevision(value: unknown): Revision | undefined {
   if (!object(data) || data.schema !== 1 || !stamp(data.updatedAt) || !object(data.profile)
     || (data.identityUpdatedAt !== undefined && !stamp(data.identityUpdatedAt))
     || (data.gardenUpdatedAt !== undefined && !stamp(data.gardenUpdatedAt))
+    || (data.gardenDeletedAt !== undefined && !stamp(data.gardenDeletedAt))
     || (data.garden !== undefined && (!validGardenRecord(data.garden) || data.gardenUpdatedAt === undefined))
     || data.profile.id !== id || !stamp(data.profile.createdAt) || !workshopSave(data.workshop)) return undefined;
   const name = validProfileName(data.profile.name);
@@ -107,7 +108,9 @@ export function readRevision(value: unknown): Revision | undefined {
   return { id, rev, value: { deleted: false, data: {
     schema: 1, profile: { id, name, createdAt: data.profile.createdAt }, racer,
     workshop: workshop && capRecentTries(workshop), updatedAt: data.updatedAt, identityUpdatedAt: data.identityUpdatedAt,
-    ...(garden ? { garden, gardenUpdatedAt: data.gardenUpdatedAt } : {}),
+    ...(garden && Number(data.gardenUpdatedAt) > Number(data.gardenDeletedAt ?? -1)
+      ? { garden, gardenUpdatedAt: data.gardenUpdatedAt }
+      : data.gardenDeletedAt !== undefined ? { gardenDeletedAt: data.gardenDeletedAt } : {}),
   } } };
 }
 
@@ -190,25 +193,33 @@ export function mergeProfile(local: ProfileValue, remote: ProfileValue): Profile
   }
   const [older, newer] = local.data.updatedAt > remote.data.updatedAt ? [remote.data, local.data] : [local.data, remote.data];
   const identity = identityTimeOf(local.data) > identityTimeOf(remote.data) ? local.data : remote.data;
-  const gardenSource = (local.data.gardenUpdatedAt ?? -1) > (remote.data.gardenUpdatedAt ?? -1) ? local.data : remote.data;
+  const localGardenTime = Math.max(local.data.gardenUpdatedAt ?? -1, local.data.gardenDeletedAt ?? -1);
+  const remoteGardenTime = Math.max(remote.data.gardenUpdatedAt ?? -1, remote.data.gardenDeletedAt ?? -1);
+  const gardenSource = localGardenTime > remoteGardenTime ? local.data : remote.data;
+  const { garden: _garden, gardenUpdatedAt: _gardenUpdatedAt, gardenDeletedAt: _gardenDeletedAt, ...newerWithoutGarden } = newer;
+  const gardenDeletedAt = Math.max(local.data.gardenDeletedAt ?? -1, remote.data.gardenDeletedAt ?? -1);
   return { deleted: false, data: {
-    ...newer, profile: identity.profile,
+    ...newerWithoutGarden, profile: identity.profile,
     identityUpdatedAt: identity.identityUpdatedAt ?? (identity.updatedAt !== newer.updatedAt ? identity.updatedAt : undefined),
     racer: mergeRacer(older.racer, newer.racer),
     workshop: mergeWorkshop(older.workshop, newer.workshop),
-    ...(gardenSource.garden ? { garden: gardenSource.garden, gardenUpdatedAt: gardenSource.gardenUpdatedAt } : {}),
+    ...(gardenSource.garden && (gardenSource.gardenUpdatedAt ?? -1) > gardenDeletedAt
+      ? { garden: gardenSource.garden, gardenUpdatedAt: gardenSource.gardenUpdatedAt }
+      : gardenDeletedAt >= 0 ? { gardenDeletedAt } : {}),
   } };
 }
 
 /** Stable across object insertion order and excludes sync metadata. */
 export function snapshotHash(snapshot: ProfileSnapshot): string {
   return dataHash({ profile: snapshot.profile, racer: snapshot.racer, workshop: snapshot.workshop,
-    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}) });
+    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}),
+    ...(snapshot.gardenDeletedAt !== undefined ? { gardenDeletedAt: snapshot.gardenDeletedAt } : {}) });
 }
 
 export function gameSaveHash(snapshot: ProfileSnapshot): string {
   return dataHash({ racer: snapshot.racer, workshop: snapshot.workshop,
-    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}) });
+    ...(snapshot.garden ? { garden: packGardenRecord(snapshot.garden), gardenUpdatedAt: snapshot.gardenUpdatedAt } : {}),
+    ...(snapshot.gardenDeletedAt !== undefined ? { gardenDeletedAt: snapshot.gardenDeletedAt } : {}) });
 }
 
 function dataHash(value: object): string {

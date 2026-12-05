@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyLocalProfile, hideLocalProfile, listLocalProfileIds, parseRacerSnapshot, readLocalProfile, rekeyLocalProfile } from './storage';
 import { loadSettings, loadoutForProfile } from '../../src/core/settings';
 import { readRevision } from './record';
+import { createGarden } from '../../apps/garden/rules';
+import gardenQuestions from '../../src/data/jbq.json';
+import { packGardenRecord } from '../../apps/garden/storage';
+import type { GardenQuestion } from '../../apps/garden/questions';
 
 let values: Map<string, string>;
 let failKey: string | undefined;
@@ -39,6 +43,23 @@ describe('sync storage adapter', () => {
     expect(JSON.parse(values.get('workshop.players.v1')!).p2).toEqual({ marker: true });
     expect(values.get('workshop.device.v1')).toBe('{"adminMode":true}');
     expect(JSON.parse(values.get('hub.profiles')!)[0].name).toBe('Rob');
+  });
+
+  it('syncs a garden removal marker and clears an older local garden without affecting profile identity', () => {
+    const garden = createGarden(4, '2026-12-02', [10, 20, 30], gardenQuestions as GardenQuestion[]);
+    values.set('jbq.garden.players.v2', JSON.stringify({ p1: { updatedAt: 10, state: packGardenRecord(garden) } }));
+    const snapshot = readLocalProfile('p1')!;
+    expect(snapshot.garden).toBeDefined();
+    applyLocalProfile({ ...snapshot, garden: undefined, gardenUpdatedAt: undefined, gardenDeletedAt: 11 });
+    expect(readLocalProfile('p1')).toMatchObject({ profile: { id: 'p1', name: 'Robin' }, gardenDeletedAt: 11 });
+    expect(readLocalProfile('p1')?.garden).toBeUndefined();
+    expect(JSON.parse(values.get('jbq.garden.players.v2')!).p1).toEqual({ deletedAt: 11 });
+    expect(JSON.parse(values.get('hub.profiles')!)).toEqual([{ id: 'p1', name: 'Robin', createdAt: 10 }]);
+    applyLocalProfile(snapshot);
+    expect(readLocalProfile('p1')?.garden).toBeUndefined();
+    applyLocalProfile({ ...snapshot, gardenUpdatedAt: 12 });
+    expect(readLocalProfile('p1')?.gardenUpdatedAt).toBe(12);
+    expect(readLocalProfile('p1')?.gardenDeletedAt).toBeUndefined();
   });
 
   it('imports legacy reading levels from a family-sync revision', () => {

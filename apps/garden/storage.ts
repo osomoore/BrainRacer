@@ -38,7 +38,10 @@ function sparse(state: GardenState): unknown {
     }
   }
   const progress: unknown[][] = [];
+  // Keep the old progress tuple shape so an older linked client can still read this save.
+  const harvestDays: [number, number][] = [];
   for (const [id, p] of Object.entries(state.progress)) {
+    if (p.lastHarvestDay !== undefined) harvestDays.push([Number(id), p.lastHarvestDay]);
     if (JSON.stringify(p) !== JSON.stringify(base.progress[Number(id)])) {
       progress.push([Number(id), p.retryAttempts ? 1 : 0, p.retryAttempts ?? [], p.lastActionDay ?? -1, p.quoteIndex]);
     }
@@ -48,7 +51,8 @@ function sparse(state: GardenState): unknown {
   return { v: 2, ...(layout ? { plannerLayout: layout } : {}), ...(state.edition ? { edition: state.edition } : {}),
     ...(state.worldLayout ? { worldLayout: state.worldLayout } : {}), seed: state.seed, day: state.day, realDate: state.realDate, enabled: state.enabled,
     position: state.position, kinds, plants, seeds, unlocked: state.unlocked,
-    decorations: state.decorations, paths: state.paths, ...(state.closedPaths?.length ? { closedPaths: state.closedPaths } : {}), progress };
+    decorations: state.decorations, paths: state.paths, ...(state.closedPaths?.length ? { closedPaths: state.closedPaths } : {}),
+    progress, ...(harvestDays.length ? { harvestDays } : {}) };
 }
 
 function expand(value: unknown): GardenState | undefined {
@@ -94,6 +98,14 @@ function expand(value: unknown): GardenState | undefined {
       base.progress[row[0] as number] = { ...((row[1] === 1) ? { retryAttempts: row[2] as number[] } : {}),
         ...((row[3] as number) >= 0 ? { lastActionDay: row[3] as number } : {}), quoteIndex: row[4] as number };
     }
+    if (value.harvestDays !== undefined) {
+      if (!Array.isArray(value.harvestDays) || value.harvestDays.length > questions.length) return undefined;
+      for (const row of value.harvestDays) {
+        if (!Array.isArray(row) || row.length !== 2 || !validId(row[0])
+          || !Number.isSafeInteger(row[1]) || row[1] < 0 || row[1] > (value.day as number)) return undefined;
+        base.progress[row[0]].lastHarvestDay = row[1];
+      }
+    }
     const seeds: unknown[] = [];
     for (const row of value.seeds) {
       if (!Array.isArray(row) || row.length !== 3 || ![10, 20, 30].includes(row[0] as number) || !kind(row[1])
@@ -126,6 +138,33 @@ export function readGardenEditTime(profileId: string): number | undefined {
   return object(entry) && Number.isSafeInteger(entry.updatedAt) && (entry.updatedAt as number) >= 0
     && (() => { try { return new TextEncoder().encode(JSON.stringify(entry.state)).length <= MAX_GARDEN_BYTES; } catch { return false; } })()
     ? entry.updatedAt as number : undefined;
+}
+
+export function readGardenDeletedAt(profileId: string): number | undefined {
+  return deletedAt(readMap()[profileId]);
+}
+
+function deletedAt(entry: unknown): number | undefined {
+  const value = object(entry) ? entry.deletedAt : undefined;
+  return Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined;
+}
+
+/** Removes this app's save only, retaining a sync tombstone. */
+export function deleteGarden(profileId: string): number | undefined {
+  if (!/^[A-Za-z0-9_-]+$/.test(profileId)) return undefined;
+  const map = readMap();
+  const prior = map[profileId];
+  const updatedAt = Math.max(Date.now(), (object(prior) && Number.isSafeInteger(prior.updatedAt) ? prior.updatedAt as number : -1) + 1,
+    (deletedAt(prior) ?? -1) + 1);
+  const next = JSON.stringify({ ...map, [profileId]: { deletedAt: updatedAt } });
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return undefined;
+    storage.setItem(GARDEN_PLAYERS_KEY, next);
+    if (storage.getItem(GARDEN_PLAYERS_KEY) !== next) return undefined;
+    notifyProfileChanged(profileId);
+    return updatedAt;
+  } catch { return undefined; }
 }
 
 export function gardenRecord(profileId: string): { state: unknown; updatedAt: number } | undefined {
@@ -166,9 +205,9 @@ export function writeGarden(profileId: string, state: GardenState, layout?: Plan
     if (candidate !== undefined) keptLayout = parseGardenLayout(JSON.stringify(candidate), questions);
   } catch { return false; }
   const packed = { ...(sparse(normalized) as Record<string, unknown>), ...(keptLayout ? { plannerLayout: keptLayout } : {}) };
-  const current = decode(map[profileId]);
+  const current = decode(previous);
   if (current && object(previous) && JSON.stringify(previous.state) === JSON.stringify(packed)) return true;
-  const updatedAt = Math.max(Date.now(), (current?.updatedAt ?? -1) + 1);
+  const updatedAt = Math.max(Date.now(), (current?.updatedAt ?? -1) + 1, (deletedAt(previous) ?? -1) + 1);
   const entry = JSON.stringify({ updatedAt, state: packed });
   if (new TextEncoder().encode(entry).length > MAX_GARDEN_BYTES) return false;
   const next = JSON.stringify({ ...map, [profileId]: JSON.parse(entry) });

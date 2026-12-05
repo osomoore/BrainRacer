@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { paletteForRegion, paletteForTheme, THEMES, themeForRegion, YARD_PALETTE, type Palette } from './palette';
+import { assignRegionTerrains, paletteForRegion, paletteForTheme, THEMES, themeForRegion, YARD_PALETTE, type Palette } from './palette';
+import type { PlannerLayout } from './world';
 
 const REGIONS = ['Genesis', 'Exodus', 'Psalms', 'Proverbs', 'Matthew', 'Revelation', 'Luke', 'Acts'];
 const PALETTE_KEYS: readonly (keyof Palette)[] = [
@@ -40,5 +41,19 @@ describe('palette', () => {
   it('spreads regions across more than one theme', () => {
     const themes = new Set(REGIONS.map(themeForRegion));
     expect(themes.size).toBeGreaterThan(1);
+  });
+
+  it('assigns touching regions different terrain and preserves a complete existing assignment', () => {
+    const layout = { cells: [
+      { q: 0, r: 0, type: 'question', region: 'a' },
+      { q: 1, r: 0, type: 'plaza', region: 'a' },
+      { q: 2, r: 0, type: 'question', region: 'b' },
+      { q: 3, r: 0, type: 'plaza', region: 'b' },
+      { q: 4, r: 0, type: 'question', region: 'c' },
+    ] } as unknown as PlannerLayout;
+    const terrain = assignRegionTerrains(layout, 'first-map-seed');
+    expect(terrain.a).not.toBe(terrain.b);
+    expect(terrain.b).not.toBe(terrain.c);
+    expect(assignRegionTerrains(layout, 'other-seed', terrain)).toEqual(terrain);
   });
 });

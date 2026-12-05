@@ -1,6 +1,6 @@
 import { Rng } from '../../src/core/rng';
 import { gardenEdgeCorners } from './walkways';
-import { paletteForRegion } from './palette';
+import { paletteForRegion, paletteForTheme, themeForRegion, THEMES, type Theme } from './palette';
 
 export { findGardenRoute, type GardenRouteStep } from './navigation';
 
@@ -12,12 +12,13 @@ export interface GardenTile extends Hex {
   kind: 'question' | 'house' | 'land' | 'decoration';
   territory: Territory;
   region?: string;
+  theme?: Theme;
   question?: GardenQuestion;
   plant?: { kind: PlantKind; variety: string; color: number };
 }
 
 export function nativeGardenPlant(tile: GardenTile) {
-  const palette = paletteForRegion(tile.region);
+  const palette = tile.theme ? paletteForTheme(tile.theme) : paletteForRegion(tile.region);
   const colors = tile.question?.points === 30 ? [palette.fruit, ...palette.flowers] : palette.flowers;
   const color = colors[(tile.plant?.color ?? 0) % colors.length];
   return { variety: tile.plant?.variety ?? 'wildflower', color: parseInt(color.slice(1), 16) };
@@ -30,6 +31,8 @@ export interface PlannerLayout {
   settings: Record<string, unknown>;
   effectiveSeed: string | number;
   stats: Record<string, number>;
+  /** Stable per-region terrain assignment. Missing on older layouts, which retain hash defaults. */
+  terrain?: Record<string, Theme>;
   cells: Array<Hex & (
     | { type: 'question'; region: string; questionId: number; points: 10 | 20 | 30 }
     | { type: 'plaza'; region: string }
@@ -120,6 +123,9 @@ function validateGardenLayout(value: unknown, questions: readonly GardenQuestion
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidLayout('the file must contain a layout object.');
   const raw = value as Record<string, unknown>;
   if (raw.format !== 'jbq-garden-island-v1') return invalidLayout('this file is not a JBQ Garden island layout. Export it again from Island Planner.');
+  if (raw.terrain !== undefined && (!raw.terrain || typeof raw.terrain !== 'object' || Array.isArray(raw.terrain)
+    || Object.values(raw.terrain).some(theme => !THEMES.includes(theme as Theme))))
+    return invalidLayout('the terrain assignment is invalid. Export a fresh planner layout.');
   if (!Array.isArray(raw.cells)) return invalidLayout('the layout has no cell list.');
   if (questions.length !== 576 || new Set(questions.map(q => q.id)).size !== 576) return invalidLayout('the game question list is incomplete.');
   const expected = new Map(questions.map(q => [q.id, q]));
@@ -189,9 +195,11 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
     if (cell.type==='question') {
       const question=input.questions.find(q=>q.id===cell.questionId)!;
       const territory=territoryForQuestion(question);
-      return {q:cell.q,r:cell.r,kind:'question',territory,region:cell.region,question,plant:nativePlants.get(question.id)};
+      return {q:cell.q,r:cell.r,kind:'question',territory,region:cell.region,
+        theme: valid.terrain?.[cell.region] ?? themeForRegion(cell.region),question,plant:nativePlants.get(question.id)};
     }
-    if (cell.type==='plaza') return {q:cell.q,r:cell.r,kind:'decoration',territory:0,region:cell.region};
+    if (cell.type==='plaza') return {q:cell.q,r:cell.r,kind:'decoration',territory:0,region:cell.region,
+      theme: valid.terrain?.[cell.region] ?? themeForRegion(cell.region)};
     return {q:cell.q,r:cell.r,kind:'house',territory:0};
   });
   const edges: GardenEdge[]=[];

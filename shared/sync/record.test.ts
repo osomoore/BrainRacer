@@ -31,4 +31,18 @@ describe('Garden sync merge', () => {
     });
     expect(readRevision({ id: 'p1', rev: 1, updatedAt: 10, data: { ...wire, gardenUpdatedAt: undefined } })).toBeUndefined();
   });
+
+  it('lets a Garden removal beat an older linked save and a later recreation beat the removal', () => {
+    const old = record(10, 12, '3,0');
+    const removed: ProfileRecord = { schema: 1, profile, racer: {}, workshop: null, updatedAt: 20, gardenDeletedAt: 13 };
+    const merged = mergeProfile({ deleted: false, data: old }, { deleted: false, data: removed });
+    expect(merged).toMatchObject({ deleted: false, data: { gardenDeletedAt: 13 } });
+    if (merged.deleted) throw new Error('expected profile');
+    expect(merged.data.garden).toBeUndefined();
+    const recreated: ProfileRecord = { ...record(21, 14, '4,0') };
+    const next = mergeProfile({ deleted: false, data: removed }, { deleted: false, data: recreated });
+    expect(next).toMatchObject({ deleted: false, data: { gardenUpdatedAt: 14, garden: { position: '4,0' } } });
+    if (next.deleted) throw new Error('expected profile');
+    expect(next.data.gardenDeletedAt).toBeUndefined();
+  });
 });
