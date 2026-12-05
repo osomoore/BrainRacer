@@ -23,6 +23,7 @@ export interface GardenChoice {
   tone?: 'good' | 'bad' | 'accent';
   muted?: boolean;
   pressed?: 'wilted' | 'focus';
+  toggled?: boolean;
   swatch?: number;
   icon?: string;
   iconCaption?: string;
@@ -34,6 +35,7 @@ export interface GardenPanel {
   prompt?: string;
   body?: string;
   choices: GardenChoice[];
+  studyGrid?: { rows: {label:string; choices: GardenChoice[]}[]; ranges: GardenChoice[] };
   illustration?: string;
   status?: string[];
   onIllustration?: () => void;
@@ -269,6 +271,10 @@ export class GardenHudScene extends Phaser.Scene {
     if (!this.panel) return;
     const count = this.enabledChoices().length;
     if (!count) return;
+    if (this.panel.studyGrid) {
+      this.moveStudyFocus(action,this.panel.studyGrid);
+      return;
+    }
     if (this.panel.id==='quiz' && this.columns===2 && ['up','down','left','right'].includes(action)) {
       const col=this.focus%2, row=Math.floor(this.focus/2);
       const nextCol=action==='left'?Math.max(0,col-1):action==='right'?Math.min(1,col+1):col;
@@ -282,6 +288,23 @@ export class GardenHudScene extends Phaser.Scene {
       this.focus = Phaser.Math.Clamp(this.focus + step, 0, count - 1);
       this.draw(false);
     }
+  }
+
+  private moveStudyFocus(action:DeviceAction,grid:NonNullable<GardenPanel['studyGrid']>) {
+    const rows=[...grid.rows.map(row=>row.choices),grid.ranges];
+    const selected=this.selectedChoice();
+    if (!selected) return;
+    const row=rows.findIndex(choices=>choices.includes(selected));
+    if (row<0) return;
+    const horizontal=action==='left'?-1:action==='right'?1:0;
+    const vertical=action==='up'?-1:action==='down'?1:0;
+    if (!horizontal && !vertical) return;
+    const column=rows[row].indexOf(selected);
+    const nextRow=rows[Phaser.Math.Clamp(row+vertical,0,rows.length-1)];
+    const aligned=Math.round((column+.5)*nextRow.length/rows[row].length-.5);
+    const next=nextRow[Phaser.Math.Clamp(aligned+horizontal,0,nextRow.length-1)];
+    this.focus=this.enabledChoices().indexOf(next);
+    this.draw(false);
   }
 
   /** Called before normal world input; outside HUD focus, world and sidebar actions stay available. */
@@ -325,7 +348,7 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   snapshot() {
-    return { panel: this.panel?.id, choices: this.panel?.choices.map(({id,label,tone,muted})=>({id,label,tone,muted})) ?? [],
+    return { panel: this.panel?.id, choices: this.panel?.choices.map(({id,label,tone,muted,toggled})=>({id,label,tone,muted,toggled})) ?? [],
       focused: this.selectedChoice()?.id, title: this.panel?.title, body: this.panel?.body,
       subtitle:this.panel?.subtitle,
       status: this.panel?.status ?? [] };
@@ -350,16 +373,20 @@ export class GardenHudScene extends Phaser.Scene {
 
   private control(x:number,y:number,w:number,h:number,choice:GardenChoice,size:number,selected=false) {
     const active=choice.pressed==='wilted'?{fill:0x255552,border:0x9cddd5}
-      :choice.pressed==='focus'?{fill:0x684922,border:0xf7cc78}:undefined;
+      :choice.pressed==='focus'?{fill:0x684922,border:0xf7cc78}
+      :choice.toggled?choice.tone==='bad'?{fill:0x78463d,border:0xf59979}:{fill:0x5b4b28,border:0xf7cc78}:undefined;
     const fill=active?.fill ?? (choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535);
     const border=active?(selected?0xfff3cf:active.border)
       :choice.muted&&!selected?0x69756d:choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
-    const texture=roundedTexture(this,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),fill,{stroke:border,strokeW:2,radius:9,shadow:3,gloss:false});
-    this.layout.add(this.add.image(x,y,texture));
+    const offset=choice.toggled?2:0;
+    const depth=choice.toggled?0:choice.toggled===false?5:3;
+    const texture=roundedTexture(this,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),fill,{stroke:border,strokeW:2,radius:9,shadow:depth,gloss:false});
+    this.layout.add(this.add.image(x,y+offset,texture));
     const face=this.add.rectangle(x,y,w,h,fill,0);
     this.layout.add(face);
     face.setName(choice.id);
     face.setData('label',choice.label);
+    if (choice.toggled!==undefined) face.setData('pressed',choice.toggled);
     if (choice.id==='nav-wilted' || choice.id==='nav-focus') face.setData('pressed',!!active);
     const icon=choice.icon ?? ICONS[choice.id];
     if (icon) {
@@ -373,7 +400,7 @@ export class GardenHudScene extends Phaser.Scene {
         this.layout.add(swatch);
       }
       const singleLine=choice.id==='nav-select';
-      const label=this.label(choice.swatch===undefined?x:x+10,y,choice.label,size,
+      const label=this.label(choice.swatch===undefined?x:x+10,y+offset,choice.label,size,
         {color:choice.muted?'#c0c6bf':INK,fontStyle:'bold',align:'center',wordWrap:singleLine?undefined:
           {width:Math.max(1,w-(choice.id.startsWith('nav-')?4:choice.swatch===undefined?22:52)),useAdvancedWrap:true}});
       if (singleLine) {
@@ -417,6 +444,10 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     const panel=this.panel;
+    if (panel.studyGrid) {
+      this.drawStudyGrid(panel,panel.studyGrid,width,height);
+      return;
+    }
     if (panel.id==='tend' || panel.id==='zone' || panel.id==='feature') {
       const controls=this.drawMapHud(width,height);
       if (panel.id==='zone') this.drawZonePanel(panel,width,height);
@@ -447,17 +478,15 @@ export class GardenHudScene extends Phaser.Scene {
     const actionWidth=w-padding*2;
     const topText=(panel.caption?1:0);
     const clipHeight=height-2*margin;
-    const titleSize=study?(compact?22:36):(compact?29:54);
-    const title=this.label(x,0,panel.title,titleSize,{fontFamily:HEAD,fontStyle:'bold',align:'center',
+    const title=study?undefined:this.label(x,0,panel.title,compact?29:54,{fontFamily:HEAD,fontStyle:'bold',align:'center',
       wordWrap:{width:actionWidth-(!compact?46:16),useAdvancedWrap:true}});
-    if (study) title.setName('question-title');
     const prompt=panel.prompt?this.label(x,0,panel.prompt,compact?24:44,{fontFamily:HEAD,fontStyle:'bold',align:'center',
       wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}).setName('question-prompt'):undefined;
     const answerSize=compact?25:48;
     const sections=[panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,studyAnswer?answerSize:compact?15:24,
       {align:'center',lineSpacing:2,wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}));
     const dividerGap=studyAnswer?14:0;
-    const baseHeader=padding+title.height+(prompt?prompt.height+9:0)+topText*(compact?24:35)+12+dividerGap;
+    const baseHeader=padding+(title?title.height+9:0)+(prompt?prompt.height+9:0)+topText*(compact?24:35)+3+dividerGap;
     const gap=compact?6:9;
     const size=compact?17:30;
     const minHeight=compact?45:58;
@@ -497,10 +526,11 @@ export class GardenHudScene extends Phaser.Scene {
     }
     let cursor=top+padding;
     if (panel.caption) {
-      this.label(x,cursor+(compact?10:15),panel.caption,compact?12:18,{color:'#f7cf84',fontStyle:'bold',align:'center'});
+      this.label(x,cursor+(compact?10:15),panel.caption,compact?12:18,{color:'#f7cf84',fontStyle:'bold',align:'center'})
+        .setName('question-caption');
       cursor+=compact?24:35;
     }
-    title.setY(cursor+title.height/2); cursor+=title.height+9;
+    if (title) { title.setY(cursor+title.height/2);cursor+=title.height+9; }
     if (prompt) { prompt.setY(cursor+prompt.height/2);cursor+=prompt.height+9; }
     if (studyAnswer) {
       this.layout.add(this.add.rectangle(x,cursor+dividerGap/2,actionWidth-12,2,GOLD,.8).setName('study-answer-divider'));
@@ -529,6 +559,45 @@ export class GardenHudScene extends Phaser.Scene {
     }
   }
 
+  private drawStudyGrid(panel:GardenPanel,grid:NonNullable<GardenPanel['studyGrid']>,width:number,height:number) {
+    const inset=safeAreaInsets();
+    const x=(width+inset.left-inset.right)/2;
+    const y=(height+inset.top-inset.bottom)/2;
+    const paneWidth=Math.min(720,width-inset.left-inset.right-24);
+    const rowHeight=Math.min(66,(height-inset.top-inset.bottom-24)/6.7);
+    const padding=rowHeight*.28, gap=rowHeight*.14;
+    const titleHeight=rowHeight*.95, columnHeight=rowHeight*.55;
+    const paneHeight=padding*2+titleHeight+columnHeight+rowHeight*(grid.rows.length+1)+gap*4;
+    const top=y-paneHeight/2, left=x-paneWidth/2;
+    const labelWidth=(paneWidth-padding*2)*.31;
+    const controlLeft=left+padding+labelWidth;
+    const controlWidth=paneWidth-padding*2-labelWidth;
+    const font=Math.min(24,rowHeight*.41,labelWidth*.17);
+    const closeSize=Math.min(44,rowHeight*.84);
+    this.layout.add(this.add.rectangle(width/2,height/2,width,height,0x101e18,.71).setInteractive());
+    this.plate(x,y,paneWidth,paneHeight,DARK,GOLD);
+    this.label(x,top+padding+titleHeight/2,panel.title,Math.min(42,rowHeight*.68),{fontFamily:HEAD,fontStyle:'bold'});
+    this.dockClose(panel,{x:left+paneWidth-padding-closeSize/2,y:top+padding+closeSize/2,size:closeSize});
+    const headings=top+padding+titleHeight+columnHeight/2;
+    const rowStart=headings+columnHeight/2+gap+rowHeight/2;
+    const label=(text:string,at:number)=>this.label(left+padding+labelWidth/2,at,text,font,{fontStyle:'bold'});
+    const buttons=(choices:GardenChoice[],at:number)=>{
+      const cellWidth=controlWidth/choices.length;
+      choices.forEach((choice,index)=>this.control(controlLeft+(index+.5)*cellWidth,at,cellWidth-gap,rowHeight,
+        choice,font,choice===this.selectedChoice()));
+    };
+    this.label(controlLeft+controlWidth*.25,headings,'Focus',font,{fontStyle:'bold',color:'#f7cf84'});
+    this.label(controlLeft+controlWidth*.75,headings,'Disable',font,{fontStyle:'bold',color:'#f7cf84'});
+    grid.rows.forEach((row,index)=>{
+      const at=rowStart+index*(rowHeight+gap);
+      label(row.label,at);
+      buttons(row.choices,at);
+    });
+    const rangeY=rowStart+grid.rows.length*(rowHeight+gap);
+    label('Focus Range',rangeY);
+    buttons(grid.ranges,rangeY);
+  }
+
   private dockLabel(area:DockRect,text:string,size:number,style:Partial<Phaser.Types.GameObjects.Text.TextStyle>={}) {
     const label=this.label(area.x+area.w/2,area.y+area.h/2,text,Math.floor(size),{
       align:'center',wordWrap:{width:Math.max(1,area.w),useAdvancedWrap:true},...style,
@@ -547,7 +616,16 @@ export class GardenHudScene extends Phaser.Scene {
     const inset=safeAreaInsets();
     const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
     this.plate(g.dock.x+g.dock.w/2,height/2,g.dock.w,height,DARK,GOLD).setInteractive();
-    this.dockHeading(g,panel.title,Math.min(42,height*.055));
+    const headerCenter=g.header.x+g.header.w/2;
+    const titleWidth=2*Math.max(1,g.close.x-g.close.size/2-6-headerCenter);
+    const title=this.dockLabel({x:headerCenter-titleWidth/2,y:g.header.y,w:titleWidth,h:g.header.h*.62},
+      panel.title,Math.min(42,height*.055),{fontFamily:HEAD,fontStyle:'bold',wordWrap:undefined});
+    title.setOrigin(.5,0).setY(g.header.y).setName('dock-title');
+    if (panel.subtitle) {
+      const topicY=g.header.y+title.height+2;
+      this.dockLabel({...g.header,y:topicY,h:Math.max(1,g.header.y+g.header.h-topicY)},
+        panel.subtitle,Math.min(22,parseFloat(String(title.style.fontSize))*.72),{color:'#f7cf84'}).setName('dock-topic');
+    }
     this.dockClose(panel,g.close);
     const summary=g.summary;
     const nameH=summary.h*.46, detailH=summary.h-nameH;
@@ -687,13 +765,12 @@ export class GardenHudScene extends Phaser.Scene {
     const pad=Math.max(18,Math.min(48,height*.035));
     const questionParts=[
       panel.caption ? {text:panel.caption,field:'caption'} : undefined,
-      {text:panel.title,field:'title'},
       panel.prompt ? {text:panel.prompt,field:'prompt'} : undefined,
       panel.body ? {text:panel.body,field:'body'} : undefined,
     ].filter((part):part is {text:string;field:string}=>!!part);
     const questionSize=(field:string)=>field==='prompt'?Math.min(46,height*.048):Math.min(29,height*.03);
     const questionStyle=(field:string)=>({
-      fontFamily:field==='title'||field==='prompt'?HEAD:BODY,
+      fontFamily:field==='prompt'?HEAD:BODY,
       fontStyle:'bold' as const,
       color:field==='caption'?'#f7cf84':INK,
       align:'center' as const,

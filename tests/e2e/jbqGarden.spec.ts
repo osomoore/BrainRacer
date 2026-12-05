@@ -3,6 +3,7 @@ import type Phaser from 'phaser';
 import bundledLayout from '../../apps/garden/default-layout-cclcmqrw-2.json' with { type: 'json' };
 import rawQuestions from '../../src/data/jbq.json' with { type: 'json' };
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
+import { JBQ_GARDEN_TOPICS } from '../../src/data/jbqGardenTopics';
 import { localDateString } from '../../src/challenge/jbqScope';
 import { createGarden, type GardenState } from '../../apps/garden/rules';
 import type { GardenQuestion } from '../../apps/garden/questions';
@@ -400,12 +401,9 @@ test('marks focus questions until answered and keeps the camera steady when the 
   await hud(page,'main-menu');
   await hud(page,'menu-settings');
   await hud(page,'questions-study');
-  await hud(page,'study-window');
-  await hud(page,'focus-week');
-  await hud(page,'study-window');
-  expect((await snapshot(page)).hud!.choices.filter(option=>option.id.startsWith('focus-') && option.tone==='accent')
+  await hud(page,'focus-points:10');
+  expect((await snapshot(page)).hud!.choices.filter(option=>/^focus-(week|month|all)$/.test(option.id) && option.toggled)
     .map(option=>option.id)).toEqual(['focus-week']);
-  await hud(page,'close');
   await hud(page,'close');
   await hud(page,'close');
   await hud(page,'close');
@@ -455,8 +453,16 @@ test('keeps Study Focus separate from category locks and remembers the study win
     await hud(page,'questions-study');
   };
   await openQuestions();
-  await hud(page,'study-window');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async()=>(await snapshot(page)).hud?.focused).toBe('points:10');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async()=>(await snapshot(page)).hud?.focused).toBe('points:20');
   await hud(page,'focus-all');
+  expect(await hasSparkle(page,1)).toBe(false);
+  expect(await hasSparkle(page,289)).toBe(false);
+  await hud(page,'focus-points:10');
+  await hud(page,'focus-points:20');
+  await hud(page,'focus-points:30');
   expect(await hasSparkle(page,1)).toBe(true);
   expect(await hasSparkle(page,289)).toBe(true);
   await hud(page,'focus-points:10');
@@ -482,14 +488,17 @@ test('keeps Study Focus separate from category locks and remembers the study win
   await openProfile(page,'p1');
   await openQuestions();
   expect((await snapshot(page)).hud?.choices).toEqual(expect.arrayContaining([
-    expect.objectContaining({id:'study-window',label:'Study window · All questions'}),
-    expect.objectContaining({id:'focus-points:10',label:'10 pt Study Focus · Off'}),
-    expect.objectContaining({id:'focus-points:20',label:'20 pt Study Focus · On'}),
+    expect.objectContaining({id:'focus-all',label:'All',toggled:true}),
+    expect.objectContaining({id:'focus-week',toggled:false}),
+    expect.objectContaining({id:'focus-month',toggled:false}),
+    expect.objectContaining({id:'focus-points:10',label:'Off',toggled:false}),
+    expect.objectContaining({id:'focus-points:20',label:'On',toggled:true}),
   ]));
   await hud(page,'points:20');
   await hud(page,'confirm-allowance');
   expect(await hasSparkle(page,289)).toBe(false);
   expect(await snapshot(page)).toMatchObject({enabled:[10,30],mature:1,hud:{panel:'questions-study'}});
+  expect((await snapshot(page)).hud?.choices).toContainEqual(expect.objectContaining({id:'points:20',label:'Yes',toggled:true}));
   await hud(page,'points:20');
   expect((await snapshot(page)).hud?.body).toContain('start again as seedlings');
   await hud(page,'confirm-allowance');
@@ -656,8 +665,38 @@ test.describe('landscape touch',()=>{
     await page.goto(gardenUrl);
     await titleToProfiles(page,true);
     await openProfile(page,'p1',true);
+    await hud(page,'main-menu',true);
+    await hud(page,'menu-settings',true);
+    await hud(page,'questions-study',true);
+    const grid=await page.evaluate(()=>{
+      const scene=window.__gardenGame!.scene.getScene('GardenHud');
+      const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+      const get=(id:string)=>layout.getByName(id) as Phaser.GameObjects.Rectangle;
+      return {
+        columns:get('focus-points:10').x<get('points:10').x && get('focus-points:10').y===get('points:10').y,
+        rangeBelow:get('focus-week').y>get('points:30').y && get('focus-week').y===get('focus-all').y,
+      };
+    });
+    expect(grid).toEqual({columns:true,rangeBelow:true});
+    await hud(page,'focus-month',true);
+    expect((await snapshot(page)).hud?.choices.filter(choice=>choice.toggled).map(choice=>choice.id)).toEqual(['focus-month']);
+    await hud(page,'close',true);
+    await hud(page,'close',true);
+    await hud(page,'close',true);
     await selectRegionTile(page,tileId(tile),true);
     expect((await snapshot(page)).hud).toMatchObject({panel:'tend',title:`Quotation #${question.id}`});
+    const heading=await page.evaluate(()=>{
+      const game=window.__gardenGame!;
+      const scene=game.scene.getScene('GardenHud');
+      const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+      const title=layout.getByName('dock-title') as Phaser.GameObjects.Text;
+      const topic=layout.getByName('dock-topic') as Phaser.GameObjects.Text;
+      const close=layout.getByName('close') as Phaser.GameObjects.Rectangle;
+      const world=game.scene.getScene('GardenPlay').cameras.main;
+      return {topic:topic.text, centered:Math.abs(title.x-(world.width+game.scale.width)/2)<1,
+        fits:title.getBounds().right<close.getBounds().left && topic.getBounds().top>=title.getBounds().bottom};
+    });
+    expect(heading).toEqual({topic:JBQ_GARDEN_TOPICS[question.region],centered:true,fits:true});
     await hud(page,'cultivate',true);
     expect((await snapshot(page)).hud).toMatchObject({
       panel:'study',title:`Quotation Question #${question.id}`,choices:[{id:'study-reveal'}],
@@ -669,12 +708,14 @@ test.describe('landscape touch',()=>{
       const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
       const text=layout.getByName('study-answer-text') as Phaser.GameObjects.Text;
       const prompt=layout.getByName('question-prompt') as Phaser.GameObjects.Text;
+      const caption=layout.getByName('question-caption') as Phaser.GameObjects.Text;
       const bounds=text.getBounds();
       const world=game.scene.getScene('GardenPlay').cameras.main;
-      return {text:text.text,prompt:prompt.text,
+      return {text:text.text,prompt:prompt.text,caption:caption.text,
         fits:bounds.top>=prompt.getBounds().bottom && bounds.bottom<=game.scale.height && bounds.left>=0 && bounds.right<=world.width};
     });
-    expect(answer).toEqual({text:`${question.ref}\n${question.verse}`,prompt:question.q,fits:true});
+    expect(answer).toEqual({text:`${question.ref}\n${question.verse}`,prompt:question.q,
+      caption:`Quotation Question #${question.id} - ${question.points} Points`,fits:true});
     await hud(page,'study-continue',true);
     expect(await snapshot(page)).toMatchObject({selectedState:'seedling',hud:{panel:'tend'}});
   });
