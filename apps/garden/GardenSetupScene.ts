@@ -4,16 +4,18 @@ import type { PlayerProfile } from '../../shared/profiles';
 import { isAdminPanelOpen } from '../../shared/sync/panel';
 import { localDateString } from '../../src/challenge/jbqScope';
 import rawQuestions from '../../src/data/jbq.json';
+import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import bundledGardenLayout from './default-layout-cclcmqrw-2.json';
 import { gardenVista } from './gardenVista';
-import { generateRandomIsland } from './islandGenerator';
+import { generateRandomIsland, starterQuestions } from './islandGenerator';
 import type { GardenQuestion } from './questions';
-import { createGarden, setAllowance, type GardenState, type Points } from './rules';
+import { createGarden, setAllowance, unlockCompletedRegions, type GardenState, type Points } from './rules';
 import { prepareGardenImport, readGarden, writeGarden } from './storage';
-import type { PlannerLayout } from './world';
+import { gardenWorldFromLayout, nativeGardenPlant, type PlannerLayout } from './world';
 
 const QUESTIONS = [...rawQuestions as GardenQuestion[]].sort((a, b) => a.id - b.id);
 const POINTS: readonly Points[] = [10, 20, 30];
+const STARTER_STAGES = ['seedling', 'seedling', 'seedling', 'young', 'young', 'mature'] as const;
 const today = () => localDateString(new Date());
 
 const POINT_COLOR: Record<Points, number> = { 10: 0xb7d88e, 20: 0xf4bd72, 30: 0xb7a7df };
@@ -201,8 +203,19 @@ export class GardenSetupScene extends Phaser.Scene {
   private acceptFirst(): void {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const enabled = [...this.levels] as Points[];
-    const state: GardenState = { ...createGarden(seed, today(), enabled, QUESTIONS), edition: 'phaser' };
-    if (writeGarden(this.profile.id, state, this.layout)) { this.scene.start('GardenPlay', { profile: this.profile }); return; }
+    const state: GardenState = { ...createGarden(seed, today(), enabled, QUESTIONS), edition: 'phaser', worldLayout: 'regional' };
+    const world = gardenWorldFromLayout(this.layout, { seed, questions: QUESTIONS, schedule: JBQ_SCHEDULE });
+    const tiles = new Map(world.tiles.flatMap(tile => tile.question ? [[tile.question.id, tile] as const] : []));
+    const present = QUESTIONS.filter(question => tiles.has(question.id));
+    const starters = starterQuestions(String(seed), present, enabled);
+    starters.forEach((question, index) => {
+      const plant = state.plants[question.id];
+      plant.state = STARTER_STAGES[index % STARTER_STAGES.length];
+      plant.kind = nativeGardenPlant(tiles.get(question.id)!);
+    });
+    unlockCompletedRegions(state, present);
+    state.position = `${world.origin.q},${world.origin.r}`;
+    if (writeGarden(this.profile.id, state, this.layout)) { this.scene.start('GardenPlay', { profile: this.profile, islandCreated: true, firstIsland: true }); return; }
     this.message = 'This garden could not be saved on this device.';
     this.draw();
   }
@@ -226,7 +239,7 @@ export class GardenSetupScene extends Phaser.Scene {
       const enabled = [...this.levels] as Points[];
       const same = prepared.state.enabled.length === enabled.length && prepared.state.enabled.every(p => this.levels.has(p));
       if (!same) setAllowance(prepared.state, enabled, QUESTIONS);
-      if (writeGarden(this.profile.id, prepared.state, prepared.layout)) { this.scene.start('GardenPlay', { profile: this.profile }); return; }
+      if (writeGarden(this.profile.id, prepared.state, prepared.layout)) { this.scene.start('GardenPlay', { profile: this.profile, islandCreated: true }); return; }
       this.message = 'This garden could not be saved on this device.';
     } catch {
       this.message = 'This island could not be built. Try New Island again.';

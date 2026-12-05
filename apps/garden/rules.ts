@@ -36,7 +36,7 @@ export interface GardenState {
 }
 export interface GardenQuestion { id: number; points: Points; region: string }
 export type GardenAction = 'cultivate' | 'water' | 'replant' | 'harvest';
-export interface AnswerOptions { action?: GardenAction; native?: PlantKind; seed?: PlantKind }
+export interface AnswerOptions { action?: GardenAction; native?: PlantKind; seed?: PlantKind; study?: boolean }
 export interface ActionEligibility { eligible: boolean; actions: GardenAction[]; reason?: 'disabled' | 'cooldown' | 'already-acted-today' | 'unavailable' }
 export interface DaySummary { fromDay: number; toDay: number; advanced: number; wilted: number[] }
 export type GardenTuning = Record<'wiltAfterDays' | 'dailyWiltFraction' | 'minWiltsPerDay' | 'maxWiltsPerDay', number>;
@@ -97,12 +97,12 @@ export function effectivePlantFor(state: GardenState, question: GardenQuestion, 
 }
 
 function progressFor(state: GardenState, id: number): QuestionProgress { return state.progress[id] ?? (state.progress[id] = freshProgress()); }
-export function actionEligibility(state: GardenState, question: GardenQuestion): ActionEligibility {
+export function actionEligibility(state: GardenState, question: GardenQuestion, study = false): ActionEligibility {
   if (!state.enabled.includes(question.points)) return { eligible: false, actions: [], reason: 'disabled' };
   const p = state.progress[question.id];
   const plant = state.plants[question.id];
   if (!plant) return { eligible: false, actions: [], reason: 'unavailable' };
-  if (p?.retryAttempts && p.retryAttempts.length < GARDEN.cooldownOtherQuestions) {
+  if (!study && p?.retryAttempts && p.retryAttempts.length < GARDEN.cooldownOtherQuestions) {
     if (plant.state === 'wilting' && p.lastActionDay !== state.day) return { eligible: true, actions: ['water'] };
     return { eligible: false, actions: [], reason: 'cooldown' };
   }
@@ -135,7 +135,7 @@ export function unlockCompletedRegions(state: GardenState, questions: readonly G
 export function applyAnswer(state: GardenState, question: GardenQuestion, correct: boolean, questions: readonly GardenQuestion[], options: AnswerOptions = {}): AnswerSummary {
   const p = progressFor(state, question.id);
   const summary = { correct, questionId: question.id, quoteIndex: p.quoteIndex, unlocked: [] };
-  const { actions } = actionEligibility(state, question);
+  const { actions } = actionEligibility(state, question, options.study);
   const action = options.action ?? actions[0];
   if (!action || !actions.includes(action)) return summary;
   const wiltedWatering = action === 'water' && state.plants[question.id].state === 'wilting';

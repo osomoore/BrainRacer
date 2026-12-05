@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rawQuestions from '../../src/data/jbq.json';
-import { generateRandomIsland, randomIslandSettings, topicsFromQuestions } from './islandGenerator';
+import { generateRandomIsland, randomIslandSettings, starterQuestions, topicsFromQuestions } from './islandGenerator';
 import { parseGardenLayout, type GardenQuestion } from './world';
 
 const questions = [...(rawQuestions as GardenQuestion[])].sort((a, b) => a.id - b.id);
@@ -20,6 +20,33 @@ describe('topicsFromQuestions', () => {
     for (const topic of topics) for (const q of topic.questions) {
       expect(questions.find(real => real.id === q.id)?.region).toBe(topic.id);
     }
+  });
+});
+
+describe('starterQuestions', () => {
+  it('chooses five distinct eligible regions and six enabled questions in each deterministically', () => {
+    const first = starterQuestions('starter-seed', questions, [10, 20, 30]);
+    const second = starterQuestions('starter-seed', questions, [10, 20, 30]);
+    expect(first).toEqual(second);
+    expect(new Set(first.map(q => q.region)).size).toBe(5);
+    for (const region of new Set(first.map(q => q.region))) {
+      expect(first.filter(q => q.region === region)).toHaveLength(6);
+    }
+    expect(first.every(q => [10, 20, 30].includes(q.points))).toBe(true);
+  });
+
+  it('uses only enabled questions and gracefully returns fewer than five regions', () => {
+    const onlyRegion = questions.filter(q => q.region === questions[0].region);
+    const selected = starterQuestions('one-region', onlyRegion, [10, 20, 30]);
+    expect(new Set(selected.map(q => q.region))).toEqual(new Set([questions[0].region]));
+    expect(selected).toHaveLength(6);
+    const tenPointOnly = starterQuestions('ten-only', questions, [10]);
+    expect(tenPointOnly.every(q => q.points === 10)).toBe(true);
+  });
+
+  it('returns no starters when no region has six enabled questions', () => {
+    const selected = starterQuestions('too-few', questions.slice(0, 5), [10, 20, 30]);
+    expect(selected).toEqual([]);
   });
 });
 

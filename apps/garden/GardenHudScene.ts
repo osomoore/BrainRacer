@@ -8,6 +8,7 @@ import { roundedTexture } from '../workshop/ui/style';
 import type { DeviceAction } from '../../shared/input/deviceInput';
 import type { GardenPlayScene } from './GardenPlayScene';
 import { PLANT_ILLUSTRATION_FRAME } from './plantAssets';
+import { drawGardenStatsSidebar } from './gardenStatsSidebar';
 import type { GardenAction } from './rules';
 import advanceDayIcon from '../../images/garden/ui-icons/advance-day.png';
 import cultivateIcon from '../../images/garden/ui-icons/cultivate.png';
@@ -43,6 +44,7 @@ export interface GardenPanel {
   plantName?: string;
   plantDetail?: string;
   stats?: string[];
+  required?: boolean;
   onBack?: () => void;
 }
 export interface GardenHudInfo {
@@ -237,6 +239,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   handle(action: DeviceAction) {
     if (action === 'back' || action === 'menu') {
+      if (this.panel?.required) return;
       if (this.panel?.onBack) this.panel.onBack();
       else this.close();
       return;
@@ -413,9 +416,13 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     const margin=compact?12:32;
-    const w=Math.min(width-margin*2,760);
+    const menu=panel.id==='world-menu';
+    const totalWidth=Math.min(width-margin*2,menu?1060:760);
+    const sideWidth=menu?Math.min(330,totalWidth*.46):0;
+    const sideGap=menu?Math.min(18,totalWidth*.028):0;
+    const w=totalWidth-sideWidth-sideGap;
     const padding=compact?14:28;
-    const x=width/2;
+    const x=(width-totalWidth+w)/2;
     const actionWidth=w-padding*2;
     const topText=(panel.caption?1:0);
     const clipHeight=height-2*margin;
@@ -443,11 +450,18 @@ export class GardenHudScene extends Phaser.Scene {
     const listHeight=Math.min(room,sum(0,rows.length));
     const h=Math.min(clipHeight,header+listHeight+padding);
     const top=(height-h)/2;
-    const dim=this.add.rectangle(x,height/2,width,height,0x101e18,.71).setInteractive();
+    const dim=this.add.rectangle(width/2,height/2,width,height,0x101e18,.71).setInteractive();
     this.layout.addAt(dim,0);
     const tray=this.plate(x,height/2,w,h,DARK,GOLD);
     const underside=this.layout.getAt(this.layout.length-2);
     this.layout.moveTo(underside,1); this.layout.moveTo(tray,2);
+    if (menu) {
+      const sideHeight=Math.min(clipHeight,420);
+      const sidebar=this.add.container().setName('garden-statistics');
+      this.layout.add(sidebar);
+      drawGardenStatsSidebar(this,sidebar,this.play.statistics(),
+        {x:x+w/2+sideGap,y:(height-sideHeight)/2,width:sideWidth,height:sideHeight});
+    }
     let cursor=top+padding;
     if (panel.caption) {
       this.label(x,cursor+(compact?10:15),panel.caption,compact?12:18,{color:'#f7cf84',fontStyle:'bold',align:'center'});
@@ -456,7 +470,8 @@ export class GardenHudScene extends Phaser.Scene {
     title.setY(cursor+title.height/2); cursor+=title.height+9;
     for (const line of sections) { line.setY(cursor+line.height/2);cursor+=line.height+9; }
     cursor+=3;
-    this.control(x+w/2-25,top+23,compact?40:46,compact?39:43,{id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},compact?24:27);
+    if (!panel.required) this.control(x+w/2-25,top+23,compact?40:46,compact?39:43,
+      {id:'close',label:'×',action:()=>panel.onBack?panel.onBack():this.close()},compact?24:27);
     const list=new ScrollList(this,{x:x-actionWidth/2,y:cursor,width:actionWidth,height:Math.max(1,listHeight),contentHeight:sum(0,rows.length)});
     this.lists.push(list);
     let rowY=0;
@@ -912,6 +927,8 @@ export class GardenHudScene extends Phaser.Scene {
     this.show({id:'world-menu',title:'Garden menu',choices:[
       {id:'menu-seeds',label:'Seeds',action:()=>this.play.seeds()},
       {id:'menu-settings',label:'Settings',action:()=>this.play.tools()},
+      {id:'menu-help',label:'Garden help',action:()=>this.play.help()},
+      {id:'menu-regions',label:'Regional development',action:()=>this.play.regionStatistics()},
       {id:'switch-profile',label:'Switch Profile',action:()=>this.play.switchProfile()},
       {id:'exit-game',label:'Exit Game',action:()=>this.play.exitGame()},
       {id:'menu-close',label:'Back to the garden',action:()=>this.close()},

@@ -89,7 +89,13 @@ async function openProfile(page:Page,id:string,touch=false) {
   await tap(page,'GardenProfiles',`profile:${id}`,touch);
   await passThroughSetup(page,touch);
   await sceneActive(page,'GardenHud');
-  await hud(page,'continue',touch);
+  await welcomeToGarden(page,touch);
+}
+async function welcomeToGarden(page:Page,touch=false) {
+  const panel=(await snapshot(page)).hud?.panel;
+  if (panel==='garden-help') await hud(page,'help-skip',touch);
+  if (panel==='day') await hud(page,'continue',touch);
+  if ((await snapshot(page)).hud?.panel==='play-mode') await hud(page,'mode-quiz',touch);
 }
 // A profile with no save lands on GardenSetup, which offers a randomly generated island. These
 // specs address tiles by fixed coordinates from the bundled layout, so pin the setup screen to
@@ -179,6 +185,7 @@ async function advanceDay(page:Page) {
 
 test('opens a shared profile, tends a plant in Phaser, and saves its growth',async({page})=>{
   await seedProfiles(page,{names:['Robin','Sam']});
+  await saveGarden(page,gardenFixture());
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
   await page.getByRole('button',{name:'JBQ Garden',exact:true}).click();
@@ -201,7 +208,7 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   await hud(page,'main-menu');
   await hud(page,'switch-profile');
   await openProfile(page,'p2');
-  expect(await snapshot(page)).toMatchObject({profile:'Sam',day:1,planted:0});
+  expect(await snapshot(page)).toMatchObject({profile:'Sam',day:1,planted:30,mature:5});
 });
 
 test('places the cottage and plaza art on the island and scales seedlings on the map',async({page})=>{
@@ -252,6 +259,7 @@ test('places the cottage and plaza art on the island and scales seedlings on the
 
 test('reveals only the correct answer, then returns to the region and enforces cooldown',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
+  await saveGarden(page,gardenFixture());
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(gardenUrl);
   await titleToProfiles(page);
@@ -275,6 +283,21 @@ test('reveals only the correct answer, then returns to the region and enforces c
   expect((await snapshot(page)).hud!.choices.map(option=>option.id)).not.toContain('cultivate');
   await tapHex(page,plant.id);
   expect((await snapshot(page)).hud?.panel).toBe('tend');
+  await hud(page,'main-menu');
+  await hud(page,'menu-settings');
+  await hud(page,'play-mode');
+  await hud(page,'mode-study');
+  await hud(page,'close');
+  await tapHex(page,plant.id);
+  await expect.poll(()=>snapshot(page)).toMatchObject({selected:plant.id,hud:{panel:'tend'}});
+  await hud(page,'cultivate');
+  expect((await snapshot(page)).hud).toMatchObject({panel:'study',choices:[{id:'study-reveal'}]});
+  await hud(page,'study-reveal');
+  expect(await snapshot(page)).toMatchObject({selectedState:'wild',hud:{
+    panel:'study-answer',body:plant.question.verse ?? plant.question.a,
+  }});
+  await hud(page,'study-continue');
+  expect(await snapshot(page)).toMatchObject({selectedState:'seedling',hud:{panel:'tend'}});
 });
 
 test('prioritizes wilted plants, retains retries, and resumes focus with Space or the watering can',async({page})=>{
@@ -331,6 +354,7 @@ test('prioritizes wilted plants, retains retries, and resumes focus with Space o
 
 test('marks focus questions until answered and keeps the camera steady when the sidebar closes',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
+  await saveGarden(page,gardenFixture());
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(gardenUrl);
   await titleToProfiles(page);
@@ -393,6 +417,8 @@ test('plays a garden with a controller through the native menus',async({page})=>
   await sceneActive(page,'GardenProfiles');
   await press(0);
   await sceneActive(page,'GardenHud');
+  await press(0);
+  await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'play-mode'}});
   await press(0);
   await press(2);
   await press(0);
@@ -481,8 +507,8 @@ test.describe('landscape touch',()=>{
     await tap(page,'GardenProfiles','create-profile',true);
     await passThroughSetup(page,true);
     await sceneActive(page,'GardenHud');
-    await hud(page,'continue',true);
-    expect(await snapshot(page)).toMatchObject({profile:'M',day:1});
+    await welcomeToGarden(page,true);
+    expect(await snapshot(page)).toMatchObject({profile:'M',day:1,planted:30,mature:5});
     await tapHex(page,tileId(firstPlant),true);
     await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
     await page.screenshot({path:info.outputPath('mobile-zone.png')});
@@ -491,8 +517,14 @@ test.describe('landscape touch',()=>{
     await hud(page,'nav-decade-290',true);
     await hud(page,'nav-back',true);
     await hud(page,'nav-decade-300',true);
-    await hud(page,'nav-question-300',true);
-    expect(await snapshot(page)).toMatchObject({questionId:300,hud:{panel:'tend'}});
+    const wildId=await page.evaluate(()=>{
+      const saves=JSON.parse(localStorage.getItem('jbq.garden.players.v2')!);
+      const planted=new Set((Object.values(saves)[0] as {state:{plants:number[][]}}).state.plants.map(row=>row[0]));
+      return Array.from({length:10},(_,index)=>300+index).find(id=>!planted.has(id));
+    });
+    expect(wildId).toBeDefined();
+    await hud(page,`nav-question-${wildId}`,true);
+    expect(await snapshot(page)).toMatchObject({questionId:wildId,hud:{panel:'tend'}});
     const chrome=await page.evaluate(()=>{
       const scene=window.__gardenGame!.scene.getScene('GardenHud');
       const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
@@ -502,7 +534,7 @@ test.describe('landscape touch',()=>{
         canSize:bounds('nav-water').width,
         plantSize:bounds('cultivate').height, lines:number.getWrappedText().length, label:number.text};
     });
-    expect(chrome).toEqual({aligned:true,size:40,canSize:80,plantSize:48,lines:1,label:'#300'});
+    expect(chrome).toEqual({aligned:true,size:40,canSize:80,plantSize:48,lines:1,label:`#${wildId}`});
     await hud(page,'nav-water',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
@@ -521,7 +553,7 @@ test.describe('landscape touch',()=>{
     const row=(rawQuestions as GardenQuestion[]).find(question=>question.id===state.questionId)!;
     const answer=row.sections?.[0] ?? row.verse ?? row.a;
     await hud(page,state.hud!.choices.find(option=>option.label===answer)!.id,true);
-    await expect.poll(()=>snapshot(page)).toMatchObject({planted:1,hud:{panel:'tend'}});
+    await expect.poll(()=>snapshot(page)).toMatchObject({planted:31,hud:{panel:'tend'}});
     const arrived=await snapshot(page);
     expect(arrived.position).toBe(arrived.selected);
   });
@@ -568,7 +600,74 @@ test('starts the Phaser edition fresh for an existing profile',async({page})=>{
   await page.goto(gardenUrl);
   await titleToProfiles(page);
   await openProfile(page,'p1');
-  expect(await snapshot(page)).toMatchObject({profile:'Robin',day:1,planted:0});
+  expect(await snapshot(page)).toMatchObject({profile:'Robin',day:1,planted:30,mature:5});
+});
+
+test('introduces a planted island, shows its statistics, and asks for a mode each calendar day',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await tap(page,'GardenProfiles','profile:p1');
+  await tap(page,'GardenSetup','points:10');
+  await tap(page,'GardenSetup','points:30');
+  await tap(page,'GardenSetup','accept');
+  await sceneActive(page,'GardenHud');
+  expect(await snapshot(page)).toMatchObject({planted:30,mature:5,enabled:[20],hud:{panel:'garden-help'}});
+
+  const starters=await page.evaluate(key=>{
+    const {plants}=JSON.parse(localStorage.getItem(key)!).p1.state as {plants:number[][]};
+    return plants.map(([id,stage])=>({id,stage}));
+  },gardenSaveKey);
+  const stagesByRegion=new Map<string,number[]>();
+  for (const {id,stage} of starters) {
+    const question=questions.find(q=>q.id===id)!;
+    expect(question.points).toBe(20);
+    const stages=stagesByRegion.get(question.region) ?? [];
+    stages.push(stage);
+    stagesByRegion.set(question.region,stages);
+  }
+  expect(stagesByRegion.size).toBe(5);
+  for (const stages of stagesByRegion.values()) expect(stages.sort()).toEqual([1,1,1,2,2,4]);
+
+  for (let i=0;i<5;i++) await hud(page,'help-next');
+  expect((await snapshot(page)).hud?.title).toBe('Collect and plant seeds');
+  await hud(page,'help-done');
+  await hud(page,'mode-study');
+  expect(await snapshot(page)).toMatchObject({mode:'study'});
+  await hud(page,'main-menu');
+  await hud(page,'text:Garden statistics');
+  await hud(page,'menu-regions');
+  expect((await snapshot(page)).hud?.body).toMatch(/\d+ \/ \d+/);
+  await hud(page,'back');
+  await hud(page,'menu-help');
+  expect((await snapshot(page)).hud?.panel).toBe('garden-help');
+  await hud(page,'help-skip');
+  await hud(page,'menu-close');
+  await advanceDay(page);
+  expect(await snapshot(page)).toMatchObject({day:2,mode:'study',hud:{panel:undefined}});
+
+  async function reopen() {
+    await page.reload();
+    await titleToProfiles(page);
+    await tap(page,'GardenProfiles','profile:p1');
+    await hud(page,'continue');
+  }
+  await reopen();
+  expect(await snapshot(page)).toMatchObject({day:2,mode:'study',hud:{panel:undefined}});
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
+  await reopen();
+  expect(await snapshot(page)).toMatchObject({day:3,hud:{panel:'play-mode'}});
+  await hud(page,'mode-quiz');
+
+  await hud(page,'main-menu');
+  await hud(page,'menu-settings');
+  await hud(page,'rebuild-island');
+  await tap(page,'GardenSetup','accept');
+  await tap(page,'GardenSetup','confirm-yes');
+  expect(await snapshot(page)).toMatchObject({planted:30,mature:5,enabled:[20],hud:{panel:'play-mode'}});
+  await hud(page,'mode-study');
 });
 
 test('migrates a legacy Phaser save to the regional map and preserves garden progress',async({page})=>{

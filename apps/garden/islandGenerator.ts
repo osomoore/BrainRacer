@@ -440,3 +440,32 @@ export function generateRandomIsland(seed: string, questions: readonly GardenQue
     cells: generated.cells,
   };
 }
+
+/** Build a starter island from up to five regions that each have six enabled
+ * questions. Each chosen region contributes exactly six questions, so the
+ * initial planting pattern is well-defined even when the question filters vary. */
+export function starterQuestions(seed: string, questions: readonly GardenQuestion[], enabled: readonly (10 | 20 | 30)[]): GardenQuestion[] {
+  const random = makeRng(seed);
+  const byRegion = new Map<string, GardenQuestion[]>();
+  for (const question of [...questions].sort((a, b) => a.id - b.id)) {
+    if (!enabled.includes(question.points)) continue;
+    const rows = byRegion.get(question.region) ?? [];
+    rows.push(question);
+    byRegion.set(question.region, rows);
+  }
+  const eligible = [...byRegion].filter(([, rows]) => rows.length >= 6);
+  for (let i = eligible.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
+  }
+  const selected: GardenQuestion[] = [];
+  for (const [, rows] of eligible.slice(0, 5)) {
+    const shuffled = rows.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    selected.push(...shuffled.slice(0, 6));
+  }
+  return selected;
+}

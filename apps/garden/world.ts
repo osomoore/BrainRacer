@@ -1,5 +1,6 @@
 import { Rng } from '../../src/core/rng';
 import { gardenEdgeCorners } from './walkways';
+import { paletteForRegion } from './palette';
 
 export { findGardenRoute, type GardenRouteStep } from './navigation';
 
@@ -13,6 +14,13 @@ export interface GardenTile extends Hex {
   region?: string;
   question?: GardenQuestion;
   plant?: { kind: PlantKind; variety: string; color: number };
+}
+
+export function nativeGardenPlant(tile: GardenTile) {
+  const palette = paletteForRegion(tile.region);
+  const colors = tile.question?.points === 30 ? [palette.fruit, ...palette.flowers] : palette.flowers;
+  const color = colors[(tile.plant?.color ?? 0) % colors.length];
+  return { variety: tile.plant?.variety ?? 'wildflower', color: parseInt(color.slice(1), 16) };
 }
 export interface GardenEdge { a: string; b: string; water: boolean; bridge: boolean; stream: boolean }
 export interface GardenWorld { tiles: GardenTile[]; edges: GardenEdge[]; origin: Hex; newQuestionIds: number[]; waterCells?: Array<Hex & { type: 'lake' | 'inlet' }> }
