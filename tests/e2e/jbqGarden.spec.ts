@@ -152,11 +152,11 @@ function hasSparkle(page:Page,id:number) {
 async function pickPlant(page:Page) {
   const id=tileId(firstPlant);
   await selectRegionTile(page,id);
-  await expect.poll(()=>snapshot(page)).toMatchObject({selected:id,hud:{panel:'tend'}});
+  const question=questions.find(q=>q.id===firstPlant.questionId)!;
+  await expect.poll(()=>snapshot(page)).toMatchObject({selected:id,hud:{panel:'tend',title:`#${question.id}`}});
   await hud(page,'cultivate');
   const state=await snapshot(page);
-  expect(state.hud?.panel).toBe('quiz');
-  const question=questions.find(q=>q.id===state.questionId)!;
+  expect(state.hud).toMatchObject({panel:'quiz',title:`Question #${question.id}`});
   return {id,question,answer:question.a,options:state.hud!.choices};
 }
 
@@ -529,7 +529,10 @@ test('plays a garden with a controller through the native menus',async({page})=>
   await press(0);
   expect((await snapshot(page)).hud).toMatchObject({panel:'study',choices:[{id:'study-reveal'}]});
   await press(0);
-  expect((await snapshot(page)).hud).toMatchObject({panel:'study-answer',body:question.verse,choices:[{id:'study-continue'}]});
+  expect((await snapshot(page)).hud).toMatchObject({
+    panel:'study-answer',title:`Quotation Question #${question.id}`,body:`${question.ref}\n${question.verse}`,
+    choices:[{id:'study-continue'}],
+  });
   await press(0);
   await expect.poll(()=>snapshot(page)).toMatchObject({planted:1});
   await press(9);
@@ -654,19 +657,24 @@ test.describe('landscape touch',()=>{
     await titleToProfiles(page,true);
     await openProfile(page,'p1',true);
     await selectRegionTile(page,tileId(tile),true);
+    expect((await snapshot(page)).hud).toMatchObject({panel:'tend',title:`Quotation #${question.id}`});
     await hud(page,'cultivate',true);
-    expect((await snapshot(page)).hud).toMatchObject({panel:'study',choices:[{id:'study-reveal'}]});
+    expect((await snapshot(page)).hud).toMatchObject({
+      panel:'study',title:`Quotation Question #${question.id}`,choices:[{id:'study-reveal'}],
+    });
     await hud(page,'study-reveal',true);
     const answer=await page.evaluate(()=>{
       const game=window.__gardenGame!;
       const scene=game.scene.getScene('GardenHud');
       const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
       const text=layout.getByName('study-answer-text') as Phaser.GameObjects.Text;
+      const prompt=layout.getByName('question-prompt') as Phaser.GameObjects.Text;
       const bounds=text.getBounds();
       const world=game.scene.getScene('GardenPlay').cameras.main;
-      return {text:text.text,fits:bounds.top>=0 && bounds.bottom<=game.scale.height && bounds.left>=0 && bounds.right<=world.width};
+      return {text:text.text,prompt:prompt.text,
+        fits:bounds.top>=prompt.getBounds().bottom && bounds.bottom<=game.scale.height && bounds.left>=0 && bounds.right<=world.width};
     });
-    expect(answer).toEqual({text:question.verse,fits:true});
+    expect(answer).toEqual({text:`${question.ref}\n${question.verse}`,prompt:question.q,fits:true});
     await hud(page,'study-continue',true);
     expect(await snapshot(page)).toMatchObject({selectedState:'seedling',hud:{panel:'tend'}});
   });

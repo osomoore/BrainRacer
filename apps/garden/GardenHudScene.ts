@@ -31,6 +31,7 @@ export interface GardenPanel {
   id: string;
   title: string;
   caption?: string;
+  prompt?: string;
   body?: string;
   choices: GardenChoice[];
   illustration?: string;
@@ -446,20 +447,24 @@ export class GardenHudScene extends Phaser.Scene {
     const actionWidth=w-padding*2;
     const topText=(panel.caption?1:0);
     const clipHeight=height-2*margin;
-    const titleSize=compact?29:54;
+    const titleSize=study?(compact?22:36):(compact?29:54);
     const title=this.label(x,0,panel.title,titleSize,{fontFamily:HEAD,fontStyle:'bold',align:'center',
       wordWrap:{width:actionWidth-(!compact?46:16),useAdvancedWrap:true}});
-    const sections=[panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,studyAnswer?Math.round(titleSize*.88):compact?15:24,
+    if (study) title.setName('question-title');
+    const prompt=panel.prompt?this.label(x,0,panel.prompt,compact?24:44,{fontFamily:HEAD,fontStyle:'bold',align:'center',
+      wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}).setName('question-prompt'):undefined;
+    const answerSize=compact?25:48;
+    const sections=[panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,studyAnswer?answerSize:compact?15:24,
       {align:'center',lineSpacing:2,wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}));
     const dividerGap=studyAnswer?14:0;
-    const baseHeader=padding+title.height+topText*(compact?24:35)+12+dividerGap;
+    const baseHeader=padding+title.height+(prompt?prompt.height+9:0)+topText*(compact?24:35)+12+dividerGap;
     const gap=compact?6:9;
     const size=compact?17:30;
     const minHeight=compact?45:58;
     if (studyAnswer && sections[0]) {
       const answer=sections[0].setName('study-answer-text');
       const available=Math.max(1,clipHeight-baseHeader-padding-minHeight-gap-9);
-      let font=Math.round(titleSize*.88);
+      let font=answerSize;
       while (answer.height>available && font>14) answer.setFontSize(--font);
     }
     const header=baseHeader+sections.reduce((sum,line)=>sum+line.height+9,0);
@@ -496,6 +501,7 @@ export class GardenHudScene extends Phaser.Scene {
       cursor+=compact?24:35;
     }
     title.setY(cursor+title.height/2); cursor+=title.height+9;
+    if (prompt) { prompt.setY(cursor+prompt.height/2);cursor+=prompt.height+9; }
     if (studyAnswer) {
       this.layout.add(this.add.rectangle(x,cursor+dividerGap/2,actionWidth-12,2,GOLD,.8).setName('study-answer-divider'));
       cursor+=dividerGap;
@@ -682,11 +688,12 @@ export class GardenHudScene extends Phaser.Scene {
     const questionParts=[
       panel.caption ? {text:panel.caption,field:'caption'} : undefined,
       {text:panel.title,field:'title'},
+      panel.prompt ? {text:panel.prompt,field:'prompt'} : undefined,
       panel.body ? {text:panel.body,field:'body'} : undefined,
     ].filter((part):part is {text:string;field:string}=>!!part);
-    const questionSize=(field:string)=>field==='title'?Math.min(46,height*.048):Math.min(29,height*.03);
+    const questionSize=(field:string)=>field==='prompt'?Math.min(46,height*.048):Math.min(29,height*.03);
     const questionStyle=(field:string)=>({
-      fontFamily:field==='title'?HEAD:BODY,
+      fontFamily:field==='title'||field==='prompt'?HEAD:BODY,
       fontStyle:'bold' as const,
       color:field==='caption'?'#f7cf84':INK,
       align:'center' as const,
@@ -745,7 +752,7 @@ export class GardenHudScene extends Phaser.Scene {
       const style=questionStyle(part.field);
       this.label(g.question.x+g.question.w/2,y+questionHeights[index]/2,part.text,questionSizes[index],{
         fontFamily:style.fontFamily,fontStyle:style.fontStyle,color:style.color,align:style.align,
-        wordWrap:{width:g.question.w-pad,useAdvancedWrap:true},lineSpacing:style.lineSpacing});
+        wordWrap:{width:g.question.w-pad,useAdvancedWrap:true},lineSpacing:style.lineSpacing}).setName(`question-${part.field}`);
       y+=questionHeights[index]+8;
     });
     if (review && panel.choices[0]) {

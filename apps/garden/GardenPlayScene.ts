@@ -593,7 +593,7 @@ export class GardenPlayScene extends Phaser.Scene {
     if (status.reason==='cooldown') statuses.push(this.cooldownCopy(question));
     if (tended) statuses.push('Already Tended Today - Redo to Review');
     if (plant.seedReady) statuses.push('Seeds Ready');
-    this.show({id:'tend',title:topic(question.region),
+    this.show({id:'tend',title:`${question.type==='quote'?'Quotation ':''}#${question.id}`,
       plantName:gardenSpeciesName(displaySpecies),
       plantDetail:`${question.points} points · ${STATE[plant.state]}`,
       body:locked?`Locked to average region growth level. Enable ${question.points}-point questions in Questions & Study to unlock this plant.`:undefined,
@@ -667,10 +667,11 @@ export class GardenPlayScene extends Phaser.Scene {
     }
     const closeQuestion=()=>this.zonePanel(question.region);
     const study=this.isStudy(question);
+    const quotation=question.type==='quote';
     const pointsCaption=`${question.points} POINTS`;
     const quiz=study?undefined:gardenQuiz(question,QUESTIONS,
       new Rng(crypto.getRandomValues(new Uint32Array(1))[0]));
-    const prompt={caption:pointsCaption,title:question.q,onBack:closeQuestion};
+    const prompt={caption:pointsCaption,title:`${quotation?'Quotation ':''}Question #${question.id}`,prompt:question.q,onBack:closeQuestion};
     const finish=(correct:boolean)=>{
       const retry=!correct && action==='water' && this.state.plants[question.id]?.state==='wilting';
       const result=action==='redo'?undefined:applyAnswer(this.state,question,correct,QUESTIONS,
@@ -699,13 +700,16 @@ export class GardenPlayScene extends Phaser.Scene {
       this.show({...prompt,id:'quiz',choices:quiz.choices.map((option,i)=>choice(`answer:${i}`,option,()=>finish(option===quiz.answer)))});
       return;
     }
-    const reading={caption:`${pointsCaption} · STUDY`,title:question.q};
+    const reading={...prompt,caption:`${pointsCaption} · STUDY`};
     const reveal=()=>{
       const done=()=>finish(true);
-      this.show({...reading,id:'study-answer',body:question.verse ?? question.a,onBack:done,
+      const answer=quotation && question.verse
+        ? [question.ref,question.verse].filter(Boolean).join('\n')
+        : question.a;
+      this.show({...reading,id:'study-answer',body:answer,onBack:done,
         choices:[choice('study-continue','Continue',done,'good')]});
     };
-    this.show({...reading,id:'study',body:'Say your answer aloud, then reveal it.',onBack:closeQuestion,
+    this.show({...reading,id:'study',body:'Say your answer aloud, then reveal it.',
       choices:[choice('study-reveal','Reveal answer',reveal,'accent')]});
   }
 
