@@ -42,7 +42,8 @@ const CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' };
 const STATE = { wild: 'Wild', seedling: 'Seedling', young: 'Young', wilting: 'Wilting', mature: 'Mature' };
 // Legacy saves stored an index into the original Garden bloom palette.
 const LEGACY_COLORS = [0xdb6977, 0xebae53, 0xb78bd7, 0xf7df8d, 0xed9572, 0xe9b0cb, 0xc3d96a, 0xa1cbd4];
-type FocusMode = 'week' | 'month' | 'off';
+const STUDY_WINDOWS = { week: 'This week', month: 'This month', all: 'All questions', off: 'Off' } as const;
+type FocusMode = keyof typeof STUDY_WINDOWS;
 type WateringGuide = 'wilted' | 'focus';
 type QuestionAction = GardenAction | 'redo';
 type PlayData = { profile: PlayerProfile; islandCreated?: boolean; firstIsland?: boolean };
@@ -67,6 +68,7 @@ export class GardenPlayScene extends Phaser.Scene {
   private reviewedIds = new Set<number>();
   private studyDate = '';
   private focusMode: FocusMode = 'off';
+  private focusPoints: readonly (typeof POINTS)[number][] = POINTS;
   private explainedFocus = false;
   private wiltedActive = false;
   private focusActive = false;
@@ -147,7 +149,9 @@ export class GardenPlayScene extends Phaser.Scene {
     const legacyFocus=readShared(`jbqGarden.highlightWeek.${profile.id}`,false) ? 'week'
       : readShared(`jbqGarden.highlightMonth.${profile.id}`,false) ? 'month' : 'off';
     const focus=readShared<unknown>(`jbqGarden.focus.${profile.id}`,legacyFocus);
-    this.focusMode=focus==='week' || focus==='month' || focus==='off'?focus:legacyFocus;
+    this.focusMode=focus==='week' || focus==='month' || focus==='all' || focus==='off'?focus:legacyFocus;
+    const savedFocusPoints=readShared<unknown>(`jbqGarden.focusPoints.${profile.id}`,POINTS);
+    this.focusPoints=Array.isArray(savedFocusPoints)?POINTS.filter(points=>savedFocusPoints.includes(points)):POINTS;
     this.refreshStudyIds();
     this.migratedLayout=!!existing && existing.worldLayout!=='regional';
     if (this.migratedLayout) this.migrateLayout();
@@ -360,7 +364,14 @@ export class GardenPlayScene extends Phaser.Scene {
     if (mode==='off') {
       const back=this.returnToWorld();
       this.show({id:'focus-off',title:'Focus is off',
-        body:'Choose Weekly Focus or Monthly Focus in User Settings.',
+        body:'Choose a study window in Questions & Study.',
+        onBack:back,choices:[choice('continue','Back to the garden',back)]});
+      return;
+    }
+    if (!this.studyIds.size) {
+      const back=this.returnToWorld();
+      this.show({id:'focus-empty',title:'No focus questions',
+        body:'Check the study window and turn on Study Focus for an enabled question level in Questions & Study.',
         onBack:back,choices:[choice('continue','Back to the garden',back)]});
       return;
     }
@@ -370,8 +381,9 @@ export class GardenPlayScene extends Phaser.Scene {
     if (!this.focusActive || this.explainedFocus) return;
     this.explainedFocus=true;
     const back=this.returnToWorld();
-    this.show({id:'focus-intro',title:mode==='week'?'Weekly Focus':'Monthly Focus',
-      body:`You’re studying this ${mode}'s focus questions. Use the watering can to find and answer them.`,
+    const title=mode==='week'?'Weekly Focus':mode==='month'?'Monthly Focus':'All Questions Focus';
+    this.show({id:'focus-intro',title,
+      body:'Use the watering can to find and answer questions in Study Focus.',
       onBack:back,
       choices:[choice('continue','Start studying',back,'accent')]});
   }
@@ -584,7 +596,7 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'tend',title:topic(question.region),
       plantName:gardenSpeciesName(displaySpecies),
       plantDetail:`${question.points} points · ${STATE[plant.state]}`,
-      body:locked?`Locked to average region growth level. Enable ${question.points}-point questions in User Settings to unlock this plant.`:undefined,
+      body:locked?`Locked to average region growth level. Enable ${question.points}-point questions in Questions & Study to unlock this plant.`:undefined,
       status:statuses,choices:actions,
       illustration:this.map.plantIllustration(tile),
       onIllustration:locked?undefined:contextual?()=>this.tendPlantArtwork(tile):undefined,
@@ -744,21 +756,47 @@ export class GardenPlayScene extends Phaser.Scene {
     const back=()=>this.hud?.openWorldMenu();
     this.show({id:'settings',title:'User Settings',onBack:back,choices:[
       choice('play-mode',`Play mode · ${this.playMode==='quiz'?'Quiz':'Study'}`,()=>this.showPlayMode(true)),
-      ...([['week','Weekly Focus'],['month','Monthly Focus'],['off','Focus Off']] as const).map(([mode,label])=>
-        choice(`focus-${mode}`,this.focusMode===mode?`${label} ✓`:label,()=>{
-          this.focusMode=mode;
-          writeShared(`jbqGarden.focus.${this.profile.id}`,mode);
-          this.refreshStudyIds();
-          this.render();this.settings(true);
-        },this.focusMode===mode?'accent':undefined)),
-      ...POINTS.map(points=>{
-        const enabled=this.state.enabled.includes(points);
-        return choice(`points:${points}`,`${points} pt questions · ${enabled?'On':'Off'}`,
-          ()=>this.confirmAllowanceChange(points,enabled),enabled?'accent':undefined);
-      }),
+      choice('questions-study','Questions & Study',()=>this.questionsAndStudy()),
       choice('rebuild-island','Rebuild Island',()=>this.rebuildIsland()),
       choice('back','Back to menu',back),
     ]},keep);
+  }
+
+  private questionsAndStudy(keep=false) {
+    const back=()=>this.settings();
+    const levels=POINTS.flatMap(points=>{
+      const enabled=this.state.enabled.includes(points);
+      const focused=this.focusPoints.includes(points);
+      return [
+        choice(`points:${points}`,`${points} pt questions · ${enabled?'Enabled':'Disabled'}`,
+          ()=>this.confirmAllowanceChange(points,enabled),enabled?'accent':undefined),
+        choice(`focus-points:${points}`,`${points} pt Study Focus · ${focused?'On':'Off'}`,()=>{
+          this.focusPoints=POINTS.filter(level=>level===points?!focused:this.focusPoints.includes(level));
+          writeShared(`jbqGarden.focusPoints.${this.profile.id}`,this.focusPoints);
+          this.refreshStudyIds();
+          this.render();this.questionsAndStudy(true);
+        },focused?'accent':undefined),
+      ];
+    });
+    this.show({id:'questions-study',title:'Questions & Study',onBack:back,
+      body:'Enabled levels can be tended. Study Focus controls sparkles and guided watering.',
+      choices:[choice('study-window',`Study window · ${STUDY_WINDOWS[this.focusMode]}`,()=>this.studyWindow()),
+        ...levels,choice('back','Back to User Settings',back)]},keep);
+  }
+
+  private studyWindow() {
+    const back=()=>this.questionsAndStudy();
+    this.show({id:'study-window',title:'Study window',onBack:back,
+      choices:[
+        ...(Object.keys(STUDY_WINDOWS) as FocusMode[]).map(mode=>
+          choice(`focus-${mode}`,STUDY_WINDOWS[mode],()=>{
+            this.focusMode=mode;
+            writeShared(`jbqGarden.focus.${this.profile.id}`,mode);
+            this.refreshStudyIds();
+            this.render();back();
+          },this.focusMode===mode?'accent':undefined)),
+        choice('back','Back to Questions & Study',back),
+      ]});
   }
 
   private advanced(keep=false) {
@@ -812,10 +850,11 @@ export class GardenPlayScene extends Phaser.Scene {
     this.show({id:'config',title:'Configure',onBack:back,choices},keep);
   }
   private confirmAllowanceChange(points:typeof POINTS[number],enabled:boolean) {
+    const back=()=>this.questionsAndStudy();
     if (enabled && this.state.enabled.length<=1) {
       this.show({id:'allowance-last',title:'Keep at least one question level on',
         body:'At least one question level must stay on.',
-        choices:[choice('back','Back to User Settings',()=>this.settings())],onBack:()=>this.settings()});
+        choices:[choice('back','Back to Questions & Study',back)],onBack:back});
       return;
     }
     const next=enabled?this.state.enabled.filter(p=>p!==points):[...this.state.enabled,points];
@@ -823,13 +862,13 @@ export class GardenPlayScene extends Phaser.Scene {
     const body=enabled
       ?`${CATEGORIES[points]} lose their growth and their question progress. They become maintenance-free and follow their region’s average growth.`
       :`${CATEGORIES[points]} start again as seedlings, and their question progress resets.`;
-    this.show({id:'allowance-confirm',title,body,onBack:()=>this.settings(),choices:[
+    this.show({id:'allowance-confirm',title,body,onBack:back,choices:[
       choice('confirm-allowance',enabled?'Turn off':'Turn on',()=>{
         setAllowance(this.state,next,QUESTIONS);
         this.refreshStudyIds();
-        this.save();this.render();this.settings(true);
+        this.save();this.render();this.questionsAndStudy(true);
       },enabled?'bad':'good'),
-      choice('cancel-allowance','Cancel',()=>this.settings()),
+      choice('cancel-allowance','Cancel',back),
     ]});
   }
   private devMode() { return readShared(`jbqGarden.devMode.${this.profile.id}`,false); }
@@ -961,9 +1000,11 @@ export class GardenPlayScene extends Phaser.Scene {
     this.studyIds.clear();
     if (mode==='off') { this.focusActive=false;return; }
     for (const points of this.state.enabled) {
+      if (!this.focusPoints.includes(points)) continue;
       const {from,to}=jbqRange(points,mode,this.studyDate);
       for (const q of this.book) if (q.points===points && q.id>=from && q.id<=to) this.studyIds.add(q.id);
     }
+    if (!this.studyIds.size) this.focusActive=false;
   }
 
   private updateStudy() {

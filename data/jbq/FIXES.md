@@ -1,5 +1,9 @@
 # JBQ data fixes
 
+## Full answers restored
+
+The user supplied the complete answers for Q500, Q516, Q554, Q555, Q571, Q574, Q575, and Q576. Both MASTER and the 30-point export use the complete wording, including where those answers appear as distractors.
+
 ## NLT quotation answers
 
 BrainRacer's MASTER CSV uses complete verses from [Tyndale's American English NLT API](https://api.nlt.to/Documentation) for its 95 quotation questions. The November 22, 2026 fetch used the existing Bible references and omitted section headings, verse numbers, and footnotes. Regenerate the game's data with `npm run jbq:data`. The per-level Blooket CSVs are the legacy exports.

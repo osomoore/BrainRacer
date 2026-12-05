@@ -4131,7 +4131,7 @@
   "region": "who_god_is_and_who_jesus_is",
   "type": "list",
   "q": "Give five of Jesus' \"I am\" declarations from the Gospel of John.",
-  "a": "(I am the) Bread of Life; (I am the) Resurrection and the Life; (I am the) Light of the World; (I am the) Way, Truth, and Life; (I am the) Door (Gate); (I..."
+  "a": "(I am the) Bread of Life; (I am the) Resurrection and the Life; (I am the) Light of the World; (I am the) Way, Truth, and Life; (I am the) Door (Gate); (I am the) Good Shepherd; (I am the) True Vine."
  },
  {
   "id": 501,
@@ -4288,7 +4288,7 @@
   "region": "jesus_parables_and_teachings",
   "type": "list",
   "q": "In the Parable of the Sower, to what four kinds of people did Jesus compare the soils?",
-  "a": "Those who allow Satan to steal the Word; those who deny Christ (Jesus) when persecuted; those who allow worldly things to dominate their lives; those who..."
+  "a": "Those who allow Satan to steal the Word; those who deny Christ (Jesus) when persecuted; those who allow worldly things to dominate their lives; those who receive the gospel and share it with others."
  },
  {
   "id": 517,
@@ -4679,7 +4679,7 @@
   "region": "pentecost_and_the_spirit_s_work",
   "type": "list",
   "q": "First Corinthians chapter twelve lists what nine gifts of the Spirit?",
-  "a": "Message of wisdom, message of knowledge, faith, gifts of healing, miraculous powers, prophecy, distinguishing between spirits, tongues, interpretation of..."
+  "a": "Message of wisdom, message of knowledge, faith, gifts of healing, miraculous powers, prophecy, distinguishing between spirits, tongues, interpretation of tongues."
  },
  {
   "id": 555,
@@ -4687,7 +4687,7 @@
   "region": "paul_s_mission_and_the_church_s_witness",
   "type": "who",
   "q": "Who should become members of a local church?",
-  "a": "Those who: have accepted Christ as Savior; have been baptized in water; agree with the church's teachings; pledge to support the church with tithe..."
+  "a": "Those who: have accepted Christ as Savior; have been baptized in water; agree with the church's teachings; pledge to support the church with tithe, talents, and attendance; and are willing to abide by the church's discipline."
  },
  {
   "id": 556,
@@ -4844,7 +4844,7 @@
   "region": "death_resurrection_and_eternity",
   "type": "yn",
   "q": "Will all people be judged?",
-  "a": "Yes, Christians will be judged by Christ (God) to determine who deserves rewards, while those who refused Christ as Savior will be judged unworthy of..."
+  "a": "Yes, Christians will be judged by Christ (God) to determine who deserves rewards, while those who refused Christ as Savior will be judged unworthy of eternal life."
  },
  {
   "id": 572,
@@ -4868,7 +4868,7 @@
   "region": "the_ten_commandments_and_israel_s_worship",
   "type": "cmd",
   "q": "Which of the Ten Commandments deal with our relationship with others?",
-  "a": "Honor your father and your mother. You shall not murder. You shall not commit adultery. You shall not steal. You shall not give false testimony. You shall..."
+  "a": "Honor your father and your mother. You shall not murder. You shall not commit adultery. You shall not steal. You shall not give false testimony. You shall not covet."
  },
  {
   "id": 575,
@@ -4876,7 +4876,7 @@
   "region": "john_the_baptist_and_the_disciples",
   "type": "who",
   "q": "Who were the twelve apostles of Jesus?",
-  "a": "Simon Peter, Andrew, James son of Zebedee, John, Philip, Bartholomew, Thomas, Matthew, James son of Alpheus, Thaddeus, Simon the Zealot (Canaanite), Judas..."
+  "a": "Simon Peter, Andrew, James son of Zebedee, John, Philip, Bartholomew, Thomas, Matthew, James son of Alpheus, Thaddeus, Simon the Zealot (Canaanite), Judas Iscariot."
  },
  {
   "id": 576,
@@ -4884,6 +4884,6 @@
   "region": "faith_and_wisdom",
   "type": "list",
   "q": "From Proverbs chapter six, list five things which God hates.",
-  "a": "Proud look; lying tongue; hands which shed innocent blood; heart filled with wicked thoughts; feet that run to mischief; false witness; one who causes..."
+  "a": "Proud look; lying tongue; hands which shed innocent blood; heart filled with wicked thoughts; feet that run to mischief; false witness; one who causes troubles among friends."
  }
 ]

@@ -144,6 +144,11 @@ async function selectRegionTile(page:Page,id:string,touch=false) {
   await tapHex(page,id,touch);
 }
 
+function hasSparkle(page:Page,id:number) {
+  const cell=bundledLayout.cells.find(cell=>cell.questionId===id)!;
+  return page.evaluate(tile=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`sparkle:${tile}:0`),tileId(cell));
+}
+
 async function pickPlant(page:Page) {
   const id=tileId(firstPlant);
   await selectRegionTile(page,id);
@@ -394,9 +399,14 @@ test('marks focus questions until answered and keeps the camera steady when the 
   await openProfile(page,'p1');
   await hud(page,'main-menu');
   await hud(page,'menu-settings');
+  await hud(page,'questions-study');
+  await hud(page,'study-window');
   await hud(page,'focus-week');
+  await hud(page,'study-window');
   expect((await snapshot(page)).hud!.choices.filter(option=>option.id.startsWith('focus-') && option.tone==='accent')
     .map(option=>option.id)).toEqual(['focus-week']);
+  await hud(page,'close');
+  await hud(page,'close');
   await hud(page,'close');
   await hud(page,'close');
   await hud(page,'nav-focus');
@@ -405,18 +415,14 @@ test('marks focus questions until answered and keeps the camera steady when the 
   await hud(page,'nav-water');
   const first=await snapshot(page);
   expect(first).toMatchObject({questionId:145,hud:{panel:'tend'}});
-  const hasSparkle=(id:number)=>{
-    const cell=bundledLayout.cells.find(cell=>cell.questionId===id)!;
-    return page.evaluate(tile=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`sparkle:${tile}:0`),tileId(cell));
-  };
-  expect(await hasSparkle(145)).toBe(true);
+  expect(await hasSparkle(page,145)).toBe(true);
   await hud(page,'nav-water');
   const quiz=(await snapshot(page)).hud!;
   expect(quiz.panel).toBe('quiz');
   const answer=(rawQuestions as GardenQuestion[]).find(q=>q.id===145)!.a;
   await hud(page,quiz.choices.find(option=>option.label===answer)!.id);
-  expect(await hasSparkle(145)).toBe(false);
-  expect(await hasSparkle(146)).toBe(true);
+  expect(await hasSparkle(page,145)).toBe(false);
+  expect(await hasSparkle(page,146)).toBe(true);
   await hud(page,'nav-water');
   expect(await snapshot(page)).toMatchObject({questionId:146,hud:{panel:'tend'}});
   const camera=()=>page.evaluate(()=>{
@@ -431,6 +437,63 @@ test('marks focus questions until answered and keeps the camera steady when the 
   expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(1);
   await hud(page,'nav-prev');
   expect(await snapshot(page)).toMatchObject({questionId:145,hud:{panel:'tend'}});
+});
+
+test('keeps Study Focus separate from category locks and remembers the study window',async({page})=>{
+  const tile=tileId(bundledLayout.cells.find(cell=>cell.questionId===1)!);
+  const state=gardenFixture(tile);
+  state.plants[1].state='mature';
+  await saveGarden(page,state);
+  await seedProfiles(page,{names:['Robin']});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  const openQuestions=async()=>{
+    await hud(page,'main-menu');
+    await hud(page,'menu-settings');
+    await hud(page,'questions-study');
+  };
+  await openQuestions();
+  await hud(page,'study-window');
+  await hud(page,'focus-all');
+  expect(await hasSparkle(page,1)).toBe(true);
+  expect(await hasSparkle(page,289)).toBe(true);
+  await hud(page,'focus-points:10');
+  await hud(page,'focus-points:30');
+  expect(await hasSparkle(page,1)).toBe(false);
+  expect(await hasSparkle(page,289)).toBe(true);
+  expect(await hasSparkle(page,481)).toBe(false);
+  expect(await snapshot(page)).toMatchObject({enabled:[10,20,30],mature:1,hud:{panel:'questions-study'}});
+  await hud(page,'points:20');
+  expect((await snapshot(page)).hud).toMatchObject({panel:'allowance-confirm',body:expect.stringContaining('region’s average growth')});
+  await hud(page,'cancel-allowance');
+  await hud(page,'close');
+  await hud(page,'close');
+  await hud(page,'close');
+  await selectRegionTile(page,tile);
+  expect(await snapshot(page)).toMatchObject({questionId:1,selectedState:'mature',hud:{choices:expect.arrayContaining([{id:'water',label:'Water'}])}});
+  await hud(page,'nav-focus');
+  await hud(page,'continue');
+  await hud(page,'nav-water');
+  expect(await snapshot(page)).toMatchObject({questionId:289,hud:{panel:'tend'}});
+  await page.reload();
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  await openQuestions();
+  expect((await snapshot(page)).hud?.choices).toEqual(expect.arrayContaining([
+    expect.objectContaining({id:'study-window',label:'Study window · All questions'}),
+    expect.objectContaining({id:'focus-points:10',label:'10 pt Study Focus · Off'}),
+    expect.objectContaining({id:'focus-points:20',label:'20 pt Study Focus · On'}),
+  ]));
+  await hud(page,'points:20');
+  await hud(page,'confirm-allowance');
+  expect(await hasSparkle(page,289)).toBe(false);
+  expect(await snapshot(page)).toMatchObject({enabled:[10,30],mature:1,hud:{panel:'questions-study'}});
+  await hud(page,'points:20');
+  expect((await snapshot(page)).hud?.body).toContain('start again as seedlings');
+  await hud(page,'confirm-allowance');
+  expect(await hasSparkle(page,289)).toBe(true);
 });
 
 test('plays a garden with a controller through the native menus',async({page})=>{

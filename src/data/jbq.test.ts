@@ -33,6 +33,10 @@ describe('jbq.json', () => {
     expect(data.find((r) => r.id === 385)?.ref).toBe('Matthew 7:12');
   });
 
+  it('ships complete answers without trailing export ellipses', () => {
+    for (const r of data) expect(r.a, `Q${r.id}`).not.toMatch(/(?:\.\.\.|…)$/);
+  });
+
   it('assigns every question a known stable subject region', () => {
     const knownRegions = new Set(Object.keys(JBQ_GARDEN_TOPICS));
     expect(knownRegions.size).toBe(30);

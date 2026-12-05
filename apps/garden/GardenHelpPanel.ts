@@ -29,7 +29,7 @@ export function gardenHelpPanel(
     },
     {
       title: 'Sparkles and features',
-      body: 'In User Settings, choose Weekly Focus or Monthly Focus to make practice questions sparkle. Answer them to clear their sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
+      body: 'In User Settings, open Questions & Study to choose the point levels and study window for sparkles. Answer a question to clear its sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
     },
     {
       title: 'Collect and plant seeds',
