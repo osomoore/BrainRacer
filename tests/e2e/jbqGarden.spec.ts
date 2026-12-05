@@ -150,6 +150,28 @@ function hasSparkle(page:Page,id:number) {
   return page.evaluate(tile=>!!window.__gardenGame!.scene.getScene('GardenPlay').children.getByName(`sparkle:${tile}:0`),tileId(cell));
 }
 
+function regionHeadingLayout(page:Page) {
+  return page.evaluate(()=>{
+    const game=window.__gardenGame!;
+    const world=game.scene.getScene('GardenPlay').cameras.main;
+    const hud=game.scene.getScene('GardenHud');
+    const layout=hud.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    const title=layout.getByName('dock-title') as Phaser.GameObjects.Text;
+    const close=(layout.getByName('close') as Phaser.GameObjects.Rectangle).getBounds();
+    const lines=title.getWrappedText();
+    const lineHeight=title.style.getTextMetrics().fontSize+title.lineSpacing;
+    const startY=title.getBounds().top;
+    return {
+      centered:Math.abs(title.x-(world.width+game.scale.width)/2)<1,
+      wrapsBelowButton:lines.some((_,index)=>startY+index*lineHeight>=close.bottom),
+      clearsButton:lines.every((line,index)=>{
+        const aboveCloseBottom=startY+index*lineHeight<close.bottom;
+        return !aboveCloseBottom || title.x+title.context.measureText(line).width/2<=close.left;
+      }),
+    };
+  });
+}
+
 async function pickPlant(page:Page) {
   const id=tileId(firstPlant);
   await selectRegionTile(page,id);
@@ -588,6 +610,7 @@ test('keeps pan and zoom when closing the region sidebar',async({page})=>{
   await openProfile(page,'p1');
   await tapHex(page,tileId(firstPlant));
   await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
+  expect(await regionHeadingLayout(page)).toMatchObject({centered:true,clearsButton:true});
   await page.mouse.move(280,300);
   await page.mouse.wheel(0,-180);
   await page.mouse.down();
@@ -733,6 +756,7 @@ test.describe('landscape touch',()=>{
     expect(await snapshot(page)).toMatchObject({profile:'M',day:1,planted:30,mature:5});
     await tapHex(page,tileId(firstPlant),true);
     await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
+    expect(await regionHeadingLayout(page)).toEqual({centered:true,clearsButton:true,wrapsBelowButton:true});
     await page.screenshot({path:info.outputPath('mobile-zone.png')});
     await hud(page,'nav-select',true);
     await hud(page,'nav-cancel',true);

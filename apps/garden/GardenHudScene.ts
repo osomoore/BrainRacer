@@ -612,6 +612,39 @@ export class GardenHudScene extends Phaser.Scene {
     this.dockLabel({...g.header,w:width},title,size,{fontFamily:HEAD,fontStyle:'bold'}).setName('dock-title');
   }
 
+  private zoneHeading(g:ReturnType<typeof gardenDockLayout>,title:string,size:number) {
+    const {header,close}=g;
+    const center=header.x+header.w/2;
+    const besideClose=2*Math.max(1,close.x-close.size/2-center-6);
+    const closeBottom=close.y+close.size/2+4;
+    let fits=true;
+    const wrap=(text:string,label:Phaser.GameObjects.Text)=>{
+      const lineHeight=label.style.getTextMetrics().fontSize+label.lineSpacing;
+      const lines:string[]=[];
+      const width=()=>header.y+lines.length*lineHeight<closeBottom?besideClose:header.w;
+      const measure=(line:string)=>label.context.measureText(line).width;
+      let line='';
+      fits=true;
+      for (const word of text.split(' ')) {
+        const next=line?`${line} ${word}`:word;
+        if (line && measure(next)>width()) {
+          lines.push(line);
+          line=word;
+        } else {
+          line=next;
+        }
+        if (measure(line)>width()) fits=false;
+      }
+      return [...lines,line];
+    };
+    let fontSize=Math.floor(size);
+    const heading=this.label(center,header.y,title,fontSize,{
+      fontFamily:HEAD,fontStyle:'bold',align:'center',wordWrap:{callback:wrap},
+    }).setOrigin(.5,0).setName('dock-title');
+    while ((!fits || heading.height>header.h*1.55) && fontSize>10) heading.setFontSize(--fontSize);
+    return heading;
+  }
+
   private drawTendingPanel(panel:GardenPanel,width:number,height:number,animateEffect:boolean) {
     const inset=safeAreaInsets();
     const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
@@ -697,18 +730,20 @@ export class GardenHudScene extends Phaser.Scene {
     const inset=safeAreaInsets();
     const g=gardenDockLayout(width,height,inset.right,inset.top,inset.bottom);
     this.plate(g.dock.x+g.dock.w/2,height/2,g.dock.w,height,DARK,GOLD).setInteractive();
-    this.dockHeading(g,panel.title,Math.min(44,height*.055));
+    const heading=this.zoneHeading(g,panel.title,Math.min(44,height*.055));
     this.dockClose(panel,g.close);
 
     const stats=panel.stats ?? [];
+    const headingExtra=Math.max(0,heading.height+6-g.header.h);
     const summaryExtra=height<600?height*.045:0;
+    const summary={...g.summary,y:g.summary.y+headingExtra};
     const rowH=(g.summary.h+summaryExtra)/(stats.length+1);
-    if (panel.subtitle) this.dockLabel({...g.summary,h:rowH},panel.subtitle,Math.min(29,height*.044),{
+    if (panel.subtitle) this.dockLabel({...summary,h:rowH},panel.subtitle,Math.min(29,height*.044),{
       fontStyle:'bold',color:'#f7cf84',
     });
-    stats.forEach((text,index)=>this.dockLabel({...g.summary,y:g.summary.y+rowH*(index+1),h:rowH},text,Math.min(23,height*.038)));
+    stats.forEach((text,index)=>this.dockLabel({...summary,y:summary.y+rowH*(index+1),h:rowH},text,Math.min(23,height*.038)));
 
-    const artwork={...g.artwork,y:g.artwork.y+summaryExtra,h:g.artwork.h-summaryExtra+g.instruction.h*.7};
+    const artwork={...g.artwork,y:g.artwork.y+summaryExtra+headingExtra,h:g.artwork.h-summaryExtra-headingExtra+g.instruction.h*.7};
     const columnW=artwork.w/3;
     const nameH=Math.min(46,height*.094);
     const size=Math.min(columnW*.93,(artwork.h-nameH)*.92);
