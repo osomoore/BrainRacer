@@ -83,7 +83,7 @@ export class GardenHudScene extends Phaser.Scene {
   private play!: GardenPlayScene;
   private layout!: Phaser.GameObjects.Container;
   private panel?: GardenPanel;
-  private quizPlant?: GardenPanel;
+  private questionDock?: GardenPanel;
   private quizChoices?: GardenChoice[];
   private wateringPrevious?: string;
   private info?: GardenHudInfo;
@@ -100,7 +100,7 @@ export class GardenHudScene extends Phaser.Scene {
   private sliderLabel?: Phaser.GameObjects.Text;
   private hudFocus=3;
   private navFocused=false;
-  private selectorFocus=3;
+  private selectorFocus=4;
   private selector?: { stage:'decades'|'questions'; points:number; decade?:number };
   get sliderDragging() { return this.sliderPointer !== undefined; }
   /** Move the knob and retitle in place: a full draw() per pointermove would rebuild the whole HUD. */
@@ -190,7 +190,7 @@ export class GardenHudScene extends Phaser.Scene {
     }
     this.play = data.play;
     this.panel = undefined;
-    this.quizPlant = undefined;
+    this.questionDock = undefined;
     this.quizChoices = undefined;
     this.info = undefined;
     this.focus = 0;
@@ -229,13 +229,14 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   show(panel: GardenPanel, retainFocus = false) {
-    if (this.panel?.id === 'tend') this.quizPlant = this.panel;
+    if (this.panel?.id === 'tend' || this.panel?.id === 'zone') this.questionDock = this.panel;
     this.quizChoices = panel.id === 'quiz' ? panel.choices : panel.id === 'answer' ? this.quizChoices : undefined;
-    this.wateringPrevious = panel.effect === 'water' ? this.quizPlant?.illustration : undefined;
-    if (panel.id === 'tend' || panel.id === 'zone') this.quizPlant = undefined;
+    this.wateringPrevious = panel.effect === 'water' ? this.questionDock?.illustration : undefined;
+    if (panel.id === 'tend' || panel.id === 'zone') this.questionDock = undefined;
     const previous = retainFocus ? this.selectedChoice()?.id : undefined;
     this.panel = panel;
-    this.play.setDockOpen(panel.id==='tend' || panel.id==='zone' || panel.id==='feature' || this.play.zoneActive());
+    const study=panel.id==='study' || panel.id==='study-answer';
+    this.play.setDockOpen(this.tending || study && !!this.questionDock || this.play.zoneActive());
     const choices = this.enabledChoices();
     this.focus = Math.max(0, choices.findIndex(choice => choice.id === previous));
     this.draw();
@@ -247,7 +248,7 @@ export class GardenHudScene extends Phaser.Scene {
   close() {
     if (!this.panel) return;
     this.panel = undefined;
-    this.quizPlant = undefined;
+    this.questionDock = undefined;
     this.quizChoices = undefined;
     this.play.setDockOpen(false);
     this.draw();
@@ -427,7 +428,7 @@ export class GardenHudScene extends Phaser.Scene {
       return;
     }
     if (panel.id==='quiz' || panel.id==='answer') {
-      if (this.quizPlant) this.drawTendingPanel(this.quizPlant,width,height,false);
+      if (this.questionDock?.id==='tend') this.drawTendingPanel(this.questionDock,width,height,false);
       this.drawQuestionOverlay(panel,width,height,animateEffect);
       return;
     }
@@ -435,12 +436,14 @@ export class GardenHudScene extends Phaser.Scene {
     const menu=panel.id==='world-menu';
     const studyAnswer=panel.id==='study-answer';
     const study=panel.id==='study' || studyAnswer;
-    const totalWidth=Math.min(width-margin*2,menu?1060:study?980:760);
+    const dock=study?this.questionDock:undefined;
+    const worldWidth=width-(dock?gardenDockWidth(width,true,safeAreaInsets().right,height):0);
+    const totalWidth=Math.min(worldWidth-margin*2,menu?1060:study?980:760);
     const sideWidth=menu?Math.min(330,totalWidth*.46):0;
     const sideGap=menu?Math.min(18,totalWidth*.028):0;
     const w=totalWidth-sideWidth-sideGap;
     const padding=compact?14:28;
-    const x=(width-totalWidth+w)/2;
+    const x=(worldWidth-totalWidth+w)/2;
     const actionWidth=w-padding*2;
     const topText=(panel.caption?1:0);
     const clipHeight=height-2*margin;
@@ -476,7 +479,7 @@ export class GardenHudScene extends Phaser.Scene {
     const listHeight=Math.min(room,sum(0,rows.length));
     const h=Math.min(clipHeight,header+listHeight+padding);
     const top=(height-h)/2;
-    const dim=this.add.rectangle(width/2,height/2,width,height,0x101e18,.71).setInteractive();
+    const dim=this.add.rectangle(worldWidth/2,height/2,worldWidth,height,0x101e18,.71).setInteractive();
     this.layout.addAt(dim,0);
     const tray=this.plate(x,height/2,w,h,DARK,GOLD);
     const underside=this.layout.getAt(this.layout.length-2);
@@ -513,6 +516,12 @@ export class GardenHudScene extends Phaser.Scene {
       if(i===selectedIndex) list.scrollIntoView(rowY,rows[i]);
       rowY+=rows[i]+gap;
     });
+    if (dock) {
+      if (dock.id==='zone') this.drawZonePanel(dock,width,height);
+      else this.drawTendingPanel(dock,width,height,false);
+      const dockWidth=width-worldWidth;
+      this.layout.add(this.add.rectangle(worldWidth+dockWidth/2,height/2,dockWidth,height,0,0).setInteractive());
+    }
   }
 
   private dockLabel(area:DockRect,text:string,size:number,style:Partial<Phaser.Types.GameObjects.Text.TextStyle>={}) {
@@ -856,7 +865,7 @@ export class GardenHudScene extends Phaser.Scene {
     const id=this.info?.navigation?.questionId;
     const q=(rawQuestions as Array<{id:number;points?:number}>).find(item=>item.id===id);
     this.selector={stage:'decades',points:q?.points ?? 10};
-    this.selectorFocus=3;
+    this.selectorFocus=4;
     this.navFocused=false;
     this.draw();
   }
@@ -869,7 +878,7 @@ export class GardenHudScene extends Phaser.Scene {
     if (this.selector.stage==='decades') {
       const decades=[...new Set(questions.map(q=>Math.floor(q.id/10)*10))];
       return [...decades.map(start=>({id:`nav-decade-${start}`,label:`${start}s`,action:()=>{
-        this.selector={stage:'questions',points:this.selector!.points,decade:start};this.selectorFocus=3;this.draw();
+        this.selector={stage:'questions',points:this.selector!.points,decade:start};this.selectorFocus=4;this.draw();
       }})),{id:'nav-back',label:'Back',action:()=>this.backFromSelector()}];
     }
     const ids=questions.filter(q=>Math.floor(q.id/10)*10===this.selector!.decade).map(q=>q.id);
@@ -880,27 +889,33 @@ export class GardenHudScene extends Phaser.Scene {
 
   private backFromSelector() {
     this.selector=this.selector?.stage==='questions'?{stage:'decades',points:this.selector.points}:undefined;
-    this.selectorFocus=3;
+    this.selectorFocus=4;
+    this.draw();
+  }
+
+  private cancelQuestionSelector() {
+    this.selector=undefined;
     this.draw();
   }
 
   private activateSelectorFocus() {
     if (this.selectorFocus<3) {
       const points=[10,20,30][this.selectorFocus];
-      this.selector={stage:'decades',points};this.selectorFocus=3;this.draw();return;
+      this.selector={stage:'decades',points};this.selectorFocus=4;this.draw();return;
     }
-    this.selectorChoices()[this.selectorFocus-3]?.action?.();
+    if (this.selectorFocus===3) { this.cancelQuestionSelector();return; }
+    this.selectorChoices()[this.selectorFocus-4]?.action?.();
   }
 
   private moveSelectorFocus(step:number) {
-    this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+step,0,this.selectorChoices().length+2);
+    this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+step,0,this.selectorChoices().length+3);
     this.draw();
   }
   private moveSelectorVertical(direction:-1|1) {
-    if (this.selectorFocus<3) this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+direction,0,2);
+    if (this.selectorFocus<4) this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+direction,0,3);
     else {
-      const index=this.selectorFocus-3,next=index+direction*this.columns;
-      if (next>=0&&next<this.selectorChoices().length) this.selectorFocus=next+3;
+      const index=this.selectorFocus-4,next=index+direction*this.columns;
+      if (next>=0&&next<this.selectorChoices().length) this.selectorFocus=next+4;
     }
     this.draw();
   }
@@ -933,13 +948,16 @@ export class GardenHudScene extends Phaser.Scene {
     const leftX=x-w/2+leftW/2,rightW=w-leftW-18,rightX=x-w/2+leftW+18+rightW/2;
     this.plate(leftX,y,leftW,h-20,0x203e31,0x739567,.99);
     this.label(leftX,y-h/2+24,'Points',compact?15:20,{fontStyle:'bold'});
-    const categoryH=Math.max(22,Math.min(compact?42:56,(h-70)/3));
+    const categoryH=Math.max(22,Math.min(compact?42:56,(h-77)/4));
+    const firstY=y-h/2+45+categoryH/2;
     [10,20,30].forEach((points,index)=>{
-      const choice:GardenChoice={id:`nav-points-${points}`,label:`${points}s`,action:()=>{this.selector={stage:'decades',points};this.selectorFocus=3;this.draw();}};
-      const cy=y-((categoryH+7)*3-7)/2+index*(categoryH+7);
+      const choice:GardenChoice={id:`nav-points-${points}`,label:`${points}s`,action:()=>{this.selector={stage:'decades',points};this.selectorFocus=4;this.draw();}};
+      const cy=firstY+index*(categoryH+7);
       this.control(leftX,cy,leftW-14,categoryH,choice,compact?14:19,
-        (this.selector?.points===points&&this.selectorFocus>=3)||this.selectorFocus===index);
+        (this.selector?.points===points&&this.selectorFocus>=4)||this.selectorFocus===index);
     });
+    this.control(leftX,firstY+3*(categoryH+7),leftW-14,categoryH,
+      {id:'nav-cancel',label:'Cancel',action:()=>this.cancelQuestionSelector()},compact?14:19,this.selectorFocus===3);
     this.label(rightX,y-h/2+25,this.selector?.stage==='questions'?'Choose a question':'Choose a decade',compact?17:24,
       {fontFamily:HEAD,fontStyle:'bold'});
     const gridX=rightX-rightW/2+7,gridW=rightW-14,top=y-h/2+47,bottom=y+h/2-8;
@@ -951,7 +969,7 @@ export class GardenHudScene extends Phaser.Scene {
     choices.forEach((choice,index)=>{
       const col=index%cols,row=Math.floor(index/cols);
       this.control(gridX+buttonW/2+col*(buttonW+gapX),top+buttonH/2+row*(buttonH+gapY),buttonW,buttonH,
-        choice,Math.max(9,Math.min(compact?13:17,buttonH*.48)),this.selectorFocus===index+3);
+        choice,Math.max(9,Math.min(compact?13:17,buttonH*.48)),this.selectorFocus===index+4);
     });
   }
 
@@ -959,12 +977,9 @@ export class GardenHudScene extends Phaser.Scene {
     this.show({id:'world-menu',title:'Garden menu',choices:[
       {id:'menu-seeds',label:'Seeds',action:()=>this.play.seeds()},
       {id:'menu-settings',label:'User Settings',action:()=>this.play.tools()},
-      {id:'menu-advanced',label:'Advanced',action:()=>this.play.advanced()},
       {id:'menu-configure',label:'Configure',action:()=>this.play.config()},
       {id:'menu-help',label:'Garden help',action:()=>this.play.help()},
-      {id:'switch-profile',label:'Switch Profile',action:()=>this.play.switchProfile()},
       {id:'exit-game',label:'Exit Game',action:()=>this.play.exitGame()},
-      {id:'menu-close',label:'Back to the garden',action:()=>this.close()},
     ]});
   }
 

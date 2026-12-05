@@ -90,6 +90,7 @@ export class PhaserGardenMap {
   private drag?:{id:number;x:number;y:number;length:number};
   private pinch?:{x:number;y:number;length:number};
   private viewportTween?:Phaser.Tweens.Tween;
+  private viewportTarget?:{x:number;y:number;width:number;height:number};
   private navigationVersion=0;
   private readonly yardAtlas:string;
   private readonly yardTheme:ReturnType<typeof themeForRegion>;
@@ -280,7 +281,7 @@ export class PhaserGardenMap {
     // Use generated young and mature specimens when available, keeping procedural
     // drawing as a fallback and the existing wilt wash for mature art.
     const matchesGeneratedArt=(stage==='mature' || stage==='young')
-      && (appearance.state===stage || (!illustration && appearance.state==='wilting' && stage==='mature'));
+      && (illustration || appearance.state===stage || stage==='mature');
     const resolvedKey=matchesGeneratedArt
       ? resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme==='yard'?this.yardTheme:theme),appearance.variety,
           plantVariantForQuestion(tile.question!.id),key=>atlas.has(key))
@@ -614,30 +615,34 @@ export class PhaserGardenMap {
   /** Set the map viewport without shifting the world. */
   setViewport(x:number,y:number,width:number,height:number) {
     const from={x:this.camera.x,y:this.camera.y,width:this.camera.width,height:this.camera.height};
-    if (!this.viewportTween && from.x===x && from.y===y && from.width===width && from.height===height) return;
-    const baseScroll={x:this.camera.scrollX,y:this.camera.scrollY};
-    const version=this.navigationVersion;
+    const target=this.viewportTarget ?? from;
+    if (target.x===x && target.y===y && target.width===width && target.height===height) return;
     if (width>from.width) this.camera.panEffect.reset();
+    // The camera pan owns scroll while it centers a region. Only compensate for a
+    // resize when there is no pan and no navigation has started since the resize.
+    const version=this.camera.panEffect.isRunning?undefined:this.navigationVersion;
     this.viewportTween?.stop();
     this.viewportTween=undefined;
+    this.viewportTarget=undefined;
     const apply=(t:number)=>{
       const nextX=Phaser.Math.Linear(from.x,x,t),nextY=Phaser.Math.Linear(from.y,y,t);
       const nextWidth=Phaser.Math.Linear(from.width,width,t),nextHeight=Phaser.Math.Linear(from.height,height,t);
-      this.camera.setViewport(nextX,nextY,nextWidth,nextHeight);
       if (version===this.navigationVersion) {
-        // Phaser zooms around the viewport center. Compensate for a changed center to keep the map still.
-        this.camera.scrollX=baseScroll.x+(from.width-nextWidth)/2*(1-1/this.camera.zoomX);
-        this.camera.scrollY=baseScroll.y+(from.height-nextHeight)/2*(1-1/this.camera.zoomY);
+        // Phaser zooms around the viewport center. Keep the map still as that center moves.
+        this.camera.scrollX+=(this.camera.width-nextWidth)/2*(1-1/this.camera.zoomX);
+        this.camera.scrollY+=(this.camera.height-nextHeight)/2*(1-1/this.camera.zoomY);
       }
+      this.camera.setViewport(nextX,nextY,nextWidth,nextHeight);
     };
     if (reduced()) {
       apply(1);
       return;
     }
+    this.viewportTarget={x,y,width,height};
     this.viewportTween=this.scene.tweens.addCounter({
       from:0,to:1,duration:180,ease:'Sine.easeOut',
       onUpdate:tween=>apply(tween.getValue() ?? 1),
-      onComplete:()=>{apply(1);this.viewportTween=undefined;},
+      onComplete:()=>{apply(1);this.viewportTween=undefined;this.viewportTarget=undefined;},
     });
   }
   /** Convenience for scenes whose map viewport begins at the canvas origin. */

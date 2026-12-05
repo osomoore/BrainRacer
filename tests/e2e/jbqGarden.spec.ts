@@ -209,7 +209,10 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   await openProfile(page,'p1');
   expect(await snapshot(page)).toMatchObject({profile:'Robin',day:2,selectedState:'young'});
   await hud(page,'main-menu');
-  await hud(page,'switch-profile');
+  await hud(page,'exit-game');
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
   await openProfile(page,'p2');
   expect(await snapshot(page)).toMatchObject({profile:'Sam',day:1,planted:30,mature:5});
 });
@@ -296,10 +299,12 @@ test('reveals only the correct answer, then returns to the region and enforces c
   await expect.poll(()=>snapshot(page)).toMatchObject({selected:plant.id,hud:{panel:'tend'}});
   await hud(page,'cultivate');
   expect((await snapshot(page)).hud).toMatchObject({panel:'study',choices:[{id:'study-reveal'}]});
+  await expectPlantArtworkFits(page);
   await hud(page,'study-reveal');
   expect(await snapshot(page)).toMatchObject({selectedState:'wild',hud:{
     panel:'study-answer',body:plant.question.verse ?? plant.question.a,
   }});
+  await expectPlantArtworkFits(page);
   await hud(page,'study-continue');
   expect(await snapshot(page)).toMatchObject({selectedState:'seedling',hud:{panel:'tend'}});
   await hud(page,'redo');
@@ -338,6 +343,12 @@ test('prioritizes wilted plants, retains retries, and resumes focus with Space o
   expect(await pressed()).toEqual([true,true]);
   await page.keyboard.press('Space');
   await expect.poll(()=>snapshot(page)).toMatchObject({questionId:1,hud:{panel:'tend'}});
+  const artKey=await page.evaluate(()=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenHud');
+    const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
+    return (layout.getByName('plant-illustration') as Phaser.GameObjects.Image).texture.key;
+  });
+  expect(artKey).toContain('/plant/young/map/');
   await hud(page,'nav-water');
   const first=(await snapshot(page)).hud!;
   expect(first.panel).toBe('quiz');
@@ -457,6 +468,37 @@ test('plays a garden with a controller through the native menus',async({page})=>
   await press(1);
 });
 
+test('keeps the region pan moving while the sidebar narrows the viewport',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  const region=tileId(firstPlant);
+  const motion=page.evaluate(async()=>{
+    const scene=window.__gardenGame!.scene.getScene('GardenPlay');
+    const camera=scene.cameras.main;
+    const pan=camera.panEffect;
+    const initialWidth=camera.width;
+    let overlapFrames=0,maxError=0;
+    const sample=()=>{
+      if (!pan.isRunning || pan.progress===0 || camera.width>=initialWidth) return;
+      const t=pan.ease(pan.progress);
+      const expectedX=pan.source.x+(pan.current.x-pan.source.x)*t;
+      const expectedY=pan.source.y+(pan.current.y-pan.source.y)*t;
+      maxError=Math.max(maxError,Math.hypot(camera.scrollX-expectedX,camera.scrollY-expectedY));
+      overlapFrames++;
+    };
+    scene.events.on('postupdate',sample);
+    await new Promise<void>(resolve=>camera.once('camerapancomplete',resolve));
+    scene.events.off('postupdate',sample);
+    return {overlapFrames,maxError};
+  });
+  await tapHex(page,region);
+  const result=await motion;
+  expect(result.overlapFrames).toBeGreaterThan(0);
+  expect(result.maxError).toBeLessThan(1);
+});
+
 test('keeps pan and zoom when closing the region sidebar',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -545,6 +587,9 @@ test.describe('landscape touch',()=>{
     await expect.poll(()=>snapshot(page)).toMatchObject({hud:{panel:'zone'}});
     await page.screenshot({path:info.outputPath('mobile-zone.png')});
     await hud(page,'nav-select',true);
+    await hud(page,'nav-cancel',true);
+    expect(await snapshot(page)).toMatchObject({selected:tileId(firstPlant),hud:{panel:'zone'}});
+    await hud(page,'nav-select',true);
     await hud(page,'nav-points-20',true);
     await hud(page,'nav-decade-290',true);
     await hud(page,'nav-back',true);
@@ -600,8 +645,11 @@ test.describe('landscape touch',()=>{
     await titleToProfiles(page,true);
     await openProfile(page,'p1',true);
     await hud(page,'main-menu',true);
+    await hud(page,'menu-configure',true);
     await hud(page,'menu-advanced',true);
     await hud(page,'maturity-buttons',true);
+    await hud(page,'close',true);
+    expect((await snapshot(page)).hud?.title).toBe('Configure');
     await hud(page,'close',true);
     await hud(page,'close',true);
     await selectRegionTile(page,tileId(firstPlant),true);
@@ -674,7 +722,10 @@ test('introduces a planted island, shows its statistics, and asks for a mode eac
   expect(await snapshot(page)).toMatchObject({mode:'study'});
   await hud(page,'main-menu');
   await hud(page,'text:Garden statistics');
-  expect((await snapshot(page)).hud?.choices.map(choice=>choice.id)).not.toContain('menu-regions');
+  const menuChoices=(await snapshot(page)).hud?.choices.map(choice=>choice.id);
+  for (const removed of ['menu-regions','menu-advanced','switch-profile','menu-close']) {
+    expect(menuChoices).not.toContain(removed);
+  }
   await hud(page,'menu-configure');
   expect((await snapshot(page)).hud).toMatchObject({title:'Configure',choices:expect.arrayContaining([{id:'sound',label:'Sound on'}])});
   await hud(page,'close');
@@ -684,7 +735,7 @@ test('introduces a planted island, shows its statistics, and asks for a mode eac
   await hud(page,'menu-help');
   expect((await snapshot(page)).hud?.panel).toBe('garden-help');
   await hud(page,'help-dismiss');
-  await hud(page,'menu-close');
+  await hud(page,'close');
   await advanceDay(page);
   expect(await snapshot(page)).toMatchObject({day:2,mode:'study',hud:{panel:undefined}});
 

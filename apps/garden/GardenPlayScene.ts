@@ -276,8 +276,6 @@ export class GardenPlayScene extends Phaser.Scene {
     else this.scene.start('GardenProfiles');
   }
 
-  /** Called by the garden world menu. */
-  switchProfile() { this.chooseScene(); }
   /** Return to the shared game launcher from the garden world menu. */
   exitGame() {
     if (this.leaving) return;
@@ -455,25 +453,24 @@ export class GardenPlayScene extends Phaser.Scene {
         this.chooseFeature(tile);
         return;
       }
-      if (tile.region && tile.region!==this.map.ghostedRegion()) {
-        this.map.ghost(tile.region);
-        this.map.focusRegion(tile.region);
-      }
+      const enteringRegion=tile.region && tile.region!==this.map.ghostedRegion() ? tile.region : undefined;
+      if (enteringRegion) this.map.ghost(enteringRegion);
       this.selectTile(id);
+      if (enteringRegion) this.map.focusRegion(enteringRegion);
       return;
     }
     const result=ghostTap({tileRegion:this.map.regionOf(id),ghostedRegion:this.map.ghostedRegion()});
     if (result.type==='ghost') {
       this.map.ghost(result.region);
-      this.map.focusRegion(result.region);
       this.map.select(id);
       if (id!==this.selected) {
         this.guideTarget=undefined;
         this.wateringRetry=undefined;
       }
       this.selected=id;
-      this.render();
+      this.render(false);
       this.zonePanel(result.region);
+      this.map.focusRegion(result.region);
       return;
     }
     if (result.type==='dismiss') { this.closeZone();return; }
@@ -765,8 +762,8 @@ export class GardenPlayScene extends Phaser.Scene {
     ]},keep);
   }
 
-  advanced(keep=false) {
-    const back=()=>this.hud?.openWorldMenu();
+  private advanced(keep=false) {
+    const back=()=>this.config();
     const devMode=this.devMode();
     const maturity=this.showMaturityButtons();
     this.show({id:'advanced',title:'Advanced',onBack:back,choices:[
@@ -780,7 +777,7 @@ export class GardenPlayScene extends Phaser.Scene {
         this.advanced(true);
       },maturity?'accent':undefined),
       choice('debug','Debug',()=>this.debugMenu()),
-      choice('back','Back to menu',back),
+      choice('back','Back to Configure',back),
     ]},keep);
   }
   debugControl() {
@@ -812,7 +809,7 @@ export class GardenPlayScene extends Phaser.Scene {
       }),
     ];
     if (familySync.enabled) choices.push(choice('family','Family sync',()=>{this.close();openFamilySyncPanel();}));
-    choices.push(choice('back','Back to menu',back));
+    choices.push(choice('menu-advanced','Advanced',()=>this.advanced()),choice('back','Back to menu',back));
     this.show({id:'config',title:'Configure',onBack:back,choices},keep);
   }
   private confirmAllowanceChange(points:typeof POINTS[number],enabled:boolean) {
