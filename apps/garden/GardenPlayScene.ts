@@ -14,6 +14,7 @@ import { JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPICS, LEGACY_JBQ_GARDEN_TOPIC_RA
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import { DECORATIONS } from './art';
 import { stepGardenMaturity, stepPlantMaturityWithNative, type MaturityDirection } from './devMaturity';
+import { GardenMusic } from './GardenMusic';
 import { GardenHudScene, type GardenChoice, type GardenPanel } from './GardenHudScene';
 import { gardenHelpPanel } from './GardenHelpPanel';
 import { gardenDockWidth } from './gardenDockLayout';
@@ -73,6 +74,7 @@ export class GardenPlayScene extends Phaser.Scene {
   private wiltedActive = false;
   private focusActive = false;
   private guideCursors: Partial<Record<WateringGuide,number>> = {};
+  private bucketCompleted?: {id:number;day:number};
   private guideTarget?: {guide:WateringGuide; id:number};
   private wateringRetry?: number;
   private pulseWater = false;
@@ -86,6 +88,8 @@ export class GardenPlayScene extends Phaser.Scene {
   private dockOpen = false;
   private islandCreated = false;
   private firstIsland = false;
+  private soundOn = true;
+  private music!: GardenMusic;
   private playMode: GardenPlayMode = 'quiz';
 
   constructor(private readonly devices: DeviceInput) { super('GardenPlay'); }
@@ -132,6 +136,7 @@ export class GardenPlayScene extends Phaser.Scene {
     this.wiltedActive=false;
     this.focusActive=false;
     this.guideCursors={};
+    this.bucketCompleted=undefined;
     this.guideTarget=undefined;
     this.wateringRetry=undefined;
     this.pulseWater=false;
@@ -170,7 +175,9 @@ export class GardenPlayScene extends Phaser.Scene {
       onEdge:()=>{},
       blocked:()=>!!this.hud?.modal || !!this.hud?.sliderDragging || isAdminPanelOpen(),
     });
-    this.sound.setMute(!readShared('jbqGarden.soundOn',true));
+    this.soundOn=readShared('jbqGarden.soundOn',true);
+    this.sound.setMute(!this.soundOn);
+    this.music=new GardenMusic(this,this.soundOn);
     this.scene.launch('GardenHud',{play:this});
     const resize=()=>this.setDockOpen(this.dockOpen);
     resize();
@@ -183,6 +190,7 @@ export class GardenPlayScene extends Phaser.Scene {
     window.addEventListener('focus',onFocus);
     this.time.addEvent({delay:30_000,loop:true,callback:()=>{if(!document.hidden)this.checkDate();}});
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      this.music.destroy();
       this.scale.off(Phaser.Scale.Events.RESIZE,resize);
       stopProfile();
       window.removeEventListener('storage',storage);
@@ -322,16 +330,8 @@ export class GardenPlayScene extends Phaser.Scene {
     return this.book.filter(q=>this.state.enabled.includes(q.points) && this.state.plants[q.id]?.state==='wilting');
   }
 
-  navigateQuestion(direction: -1 | 1) {
-    const current=this.tiles.get(this.selected)?.question?.id;
-    const index=this.book.findIndex(q=>q.id===current);
-    const next=index<0 ? (direction===1?0:this.book.length-1)
-      : (index+direction+this.book.length)%this.book.length;
-    const question=this.book[next];
-    if (question) this.selectQuestion(question.id);
-  }
-
   selectQuestion(id:number) {
+    this.bucketCompleted=undefined;
     this.guideTarget=undefined;
     this.wateringRetry=undefined;
     this.showQuestion(id);
@@ -403,11 +403,19 @@ export class GardenPlayScene extends Phaser.Scene {
       else this.notice('No focus questions are ready to tend.');
     } else if (this.wiltedActive) {
       this.notice('No wilted plants are ready to water.');
-    } else if (tile && selected) {
-      if (!this.hud.plantPanelOpen) this.tend();
-      this.tendPlantArtwork(tile);
     } else {
-      this.notice('Select a plant to tend it.');
+      const completed=this.bucketCompleted;
+      const action=selected && (completed?.id!==selected.id || completed.day!==this.state.day)
+        ? this.careAction(selected) : undefined;
+      if (tile && selected && action) {
+        if (!this.hud.plantPanelOpen) this.tend();
+        this.ask(tile,selected,action);
+        return;
+      }
+      const available=this.book.filter(q=>q.id!==selected?.id && this.careAction(q));
+      const next=available.find(q=>q.id>(selected?.id ?? 0)) ?? available[0];
+      if (next) this.showQuestion(next.id);
+      else this.notice('No plants are ready to tend.');
     }
   }
 
@@ -471,6 +479,7 @@ export class GardenPlayScene extends Phaser.Scene {
       this.map.ghost(result.region);
       this.map.select(id);
       if (id!==this.selected) {
+        this.bucketCompleted=undefined;
         this.guideTarget=undefined;
         this.wateringRetry=undefined;
       }
@@ -491,6 +500,7 @@ export class GardenPlayScene extends Phaser.Scene {
     const tile=this.tiles.get(id);
     if (!tile || this.leaving || this.hud?.modal && !this.hud?.zonePanelOpen) return;
     if (id!==this.selected) {
+      this.bucketCompleted=undefined;
       this.guideTarget=undefined;
       this.wateringRetry=undefined;
     }
@@ -513,7 +523,6 @@ export class GardenPlayScene extends Phaser.Scene {
     }
     this.hud?.setInfo({name:this.profile.name,day:this.state.day+1,area,
       navigation:{questionId:tile.question?.id,questionIds:this.book.map(q=>q.id),
-        redo:!!tile.question && this.tendedToday(tile.question) && !this.wiltedActive && !this.focusActive,
         hasWilted,pulseWater:this.pulseWater,wiltedActive:this.wiltedActive,focusActive:this.focusActive},
       action:!this.map.ghostedRegion() && (tile.question || this.plaza(tile))
         ? choice('tend',tile.question?'Tend':'Decorate',()=>this.tend()) : undefined});
@@ -527,7 +536,10 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   private plantAction(question:GardenQuestion): Exclude<QuestionAction,'replant'> | undefined {
-    if (this.tendedToday(question)) return 'redo';
+    return this.tendedToday(question) ? 'redo' : this.careAction(question);
+  }
+
+  private careAction(question:GardenQuestion) {
     const {actions}=this.eligibility(question);
     return (['cultivate','harvest','water'] as const).find(action=>actions.includes(action));
   }
@@ -672,6 +684,7 @@ export class GardenPlayScene extends Phaser.Scene {
       const result=action==='redo'?undefined:applyAnswer(this.state,question,correct,QUESTIONS,
         {action,native:this.native(tile),seed:seedChoice,study});
       this.wateringRetry=retry?question.id:undefined;
+      if (!retry) this.bucketCompleted={id:question.id,day:this.state.day};
       if (!retry && this.guideTarget?.id===question.id) this.guideTarget=undefined;
       this.reviewedIds.add(question.id);
       if (result) this.save();
@@ -752,7 +765,7 @@ export class GardenPlayScene extends Phaser.Scene {
   }
   private settings(keep=false) {
     const back=()=>this.hud?.openWorldMenu();
-    this.show({id:'settings',title:'User Settings',onBack:back,choices:[
+    this.show({id:'settings',title:'Garden Settings',onBack:back,choices:[
       choice('play-mode',`Play mode · ${this.playMode==='quiz'?'Quiz':'Study'}`,()=>this.showPlayMode(true)),
       choice('questions-study','Questions & Study',()=>this.questionsAndStudy()),
       choice('rebuild-island','Rebuild Island',()=>this.rebuildIsland()),
@@ -830,9 +843,11 @@ export class GardenPlayScene extends Phaser.Scene {
   config(keep=false) {
     const back=()=>this.hud?.openWorldMenu();
     const choices=[
-      choice('sound',this.sound.mute?'Sound off':'Sound on',()=>{
-        this.sound.setMute(!this.sound.mute);
-        writeShared('jbqGarden.soundOn',!this.sound.mute);
+      choice('sound',this.soundOn?'Sound on':'Sound off',()=>{
+        this.soundOn=!this.soundOn;
+        this.sound.setMute(!this.soundOn);
+        this.music.setEnabled(this.soundOn);
+        writeShared('jbqGarden.soundOn',this.soundOn);
         this.config(true);
       }),
     ];

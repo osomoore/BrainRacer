@@ -210,6 +210,76 @@ async function advanceDay(page:Page) {
   await hud(page,'continue');
 }
 
+test('uses repeated bucket taps to cultivate, water, and harvest in question order',async({page})=>{
+  const state=gardenFixture();
+  state.plants[2].state='seedling';
+  state.plants[3].state='mature';
+  state.plants[3].seedReady=true;
+  await seedProfiles(page,{names:['Robin']});
+  await saveGarden(page,state);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  await hud(page,'main-menu');
+  expect((await snapshot(page)).hud?.choices).toContainEqual(expect.objectContaining({id:'menu-settings',label:'Garden Settings'}));
+  await hud(page,'menu-settings');
+  expect((await snapshot(page)).hud?.title).toBe('Garden Settings');
+  await hud(page,'play-mode');
+  await hud(page,'mode-study');
+  await hud(page,'close');
+  await hud(page,'close');
+
+  for (const [id,selectedState] of [[1,'seedling'],[2,'young'],[3,'mature']] as const) {
+    await hud(page,'nav-water');
+    expect(await snapshot(page)).toMatchObject({questionId:id,hud:{panel:'tend'}});
+    await hud(page,'nav-water');
+    expect(await snapshot(page)).toMatchObject({questionId:id,hud:{panel:'study'}});
+    await hud(page,'question-prompt');
+    expect(await snapshot(page)).toMatchObject({questionId:id,hud:{panel:'study-answer'}});
+    await page.mouse.click(1500,50);
+    await expect.poll(()=>snapshot(page)).toMatchObject({questionId:id,selectedState,hud:{panel:'tend'}});
+  }
+  expect(await page.evaluate(()=>{
+    const saves=JSON.parse(localStorage.getItem('jbq.garden.players.v2')!);
+    return saves.p1.state.seeds.length;
+  })).toBe(1);
+  await hud(page,'nav-water');
+  expect(await snapshot(page)).toMatchObject({questionId:4,hud:{panel:'tend'}});
+});
+
+test('plays one harp track, advances the playlist, and respects the saved sound setting',async({page})=>{
+  await seedProfiles(page,{names:['Robin']});
+  await saveGarden(page,gardenFixture());
+  await page.goto(gardenUrl);
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  const tracks=()=>page.evaluate(()=>window.__gardenGame!.sound.getAllPlaying()
+    .filter(sound=>sound.key.startsWith('garden-music-')).map(sound=>sound.key));
+  await expect.poll(tracks).toEqual(['garden-music-morning']);
+  await page.evaluate(()=>{
+    const track=window.__gardenGame!.sound.get('garden-music-morning') as Phaser.Sound.WebAudioSound;
+    track.setSeek(track.duration-.25);
+  });
+  await expect.poll(tracks).toEqual(['garden-music-beauty']);
+  expect(await page.evaluate(()=>window.__gardenGame!.cache.audio.exists('garden-music-morning'))).toBe(false);
+  await hud(page,'main-menu');
+  await hud(page,'menu-configure');
+  await hud(page,'sound');
+  expect(await page.evaluate(()=>window.__gardenGame!.sound.mute)).toBe(true);
+  await page.reload();
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  expect(await page.evaluate(()=>window.__gardenGame!.sound.mute)).toBe(true);
+  expect(await tracks()).toEqual([]);
+  await hud(page,'main-menu');
+  await hud(page,'menu-configure');
+  await hud(page,'sound');
+  await expect.poll(tracks).toEqual(['garden-music-morning']);
+  await page.evaluate(()=>window.__gardenGame!.scene.stop('GardenPlay'));
+  await expect.poll(tracks).toEqual([]);
+});
+
 test('opens a shared profile, tends a plant in Phaser, and saves its growth',async({page})=>{
   await seedProfiles(page,{names:['Robin','Sam']});
   await saveGarden(page,gardenFixture());
@@ -223,7 +293,7 @@ test('opens a shared profile, tends a plant in Phaser, and saves its growth',asy
   expect((await snapshot(page)).hud?.status).toContain('Already Tended Today - Redo to Review');
   await hud(page,'plant-seed');
   await hud(page,'cancel-replant');
-  await hud(page,'nav-water');
+  await hud(page,'redo');
   const redo=(await snapshot(page)).hud!;
   await hud(page,redo.choices.find(option=>option.label===plant.answer)!.id);
   expect(await snapshot(page)).toMatchObject({day:1,selectedState:'seedling',hud:{panel:'tend'}});
@@ -396,8 +466,6 @@ test('prioritizes wilted plants, retains retries, and resumes focus with Space o
   const watered=await images();
   expect(watered.illustration).not.toBe(wilted.illustration);
   expect(watered.map).toBe(wilted.map.replace(/\/wilted$/,''));
-  await hud(page,'nav-next');
-  expect(await snapshot(page)).toMatchObject({questionId:2,hud:{panel:'tend'}});
   await hud(page,'nav-water');
   expect(await snapshot(page)).toMatchObject({questionId:2,hud:{panel:'tend'}});
   await hud(page,'nav-water');
@@ -455,8 +523,6 @@ test('marks focus questions until answered and keeps the camera steady when the 
   const after=await camera();
   expect(after.zoom).toBe(before.zoom);
   expect(Math.hypot(after.x-before.x,after.y-before.y)).toBeLessThan(1);
-  await hud(page,'nav-prev');
-  expect(await snapshot(page)).toMatchObject({questionId:145,hud:{panel:'tend'}});
 });
 
 test('keeps Study Focus separate from category locks and remembers the study window',async({page})=>{
@@ -724,7 +790,7 @@ test.describe('landscape touch',()=>{
     expect((await snapshot(page)).hud).toMatchObject({
       panel:'study',title:`Quotation Question #${question.id}`,choices:[{id:'study-reveal'}],
     });
-    await hud(page,'study-reveal',true);
+    await hud(page,'question-prompt',true);
     const answer=await page.evaluate(()=>{
       const game=window.__gardenGame!;
       const scene=game.scene.getScene('GardenHud');
@@ -779,7 +845,7 @@ test.describe('landscape touch',()=>{
       const layout=scene.children.getAll().find(object=>object.type==='Container') as Phaser.GameObjects.Container;
       const bounds=(id:string)=>(layout.getByName(id) as Phaser.GameObjects.Rectangle).getBounds();
       const number=layout.getByName('nav-select-label') as Phaser.GameObjects.Text;
-      return {aligned:bounds('main-menu').left===bounds('nav-water').left, size:bounds('nav-prev').width,
+      return {aligned:bounds('main-menu').left===bounds('nav-water').left, size:bounds('nav-select').width,
         canSize:bounds('nav-water').width,
         plantSize:bounds('cultivate').height, lines:number.getWrappedText().length, label:number.text};
     });

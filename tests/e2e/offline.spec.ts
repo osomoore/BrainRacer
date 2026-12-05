@@ -72,6 +72,7 @@ test('one online visit prepares the launcher and both games for offline play', a
   for (const [path, signature] of [
     ['audio/music/title.ogg', [79, 103, 103, 83]], // OggS
     ['audio/workshop/music/title.ogg', [79, 103, 103, 83]],
+    ['audio/garden/music/morning_harp.ogg', [79, 103, 103, 83]],
     ['scenes/scene_001.png', [137, 80, 78, 71]], // PNG
   ] as const) {
     const assetUrl = new URL(path, page.url()).href;
