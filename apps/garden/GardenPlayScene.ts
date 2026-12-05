@@ -52,6 +52,8 @@ const QUESTIONS = [...rawQuestions as GardenQuestion[]].sort((a,b)=>a.id-b.id);
 const BY_ID = new Map(QUESTIONS.map(question => [question.id, question]));
 const TOPICS = new Map(Object.keys(JBQ_GARDEN_TOPICS).map((id,i)=>[id,DECORATIONS[i % DECORATIONS.length]]));
 const LEGACY_REWARDS = new Map(Object.keys(LEGACY_JBQ_GARDEN_TOPICS).map((id,i)=>[`legacy:${id}`,DECORATIONS[i % DECORATIONS.length]]));
+const AUDIO_LABELS = { music:'Music', effects:'Sound effects' } as const;
+type AudioChannel = keyof typeof AUDIO_LABELS;
 const SOUNDS = { open: 'sfx/select', plant: 'sfx/rustle', water: 'sfx/splash', correct: 'sfx/sparkle', day: 'sting/unlock' } as const;
 const key = ({q,r}: Hex) => `${q},${r}`;
 const topic = (id: string) => JBQ_GARDEN_TOPICS[id] ?? id;
@@ -88,7 +90,7 @@ export class GardenPlayScene extends Phaser.Scene {
   private dockOpen = false;
   private islandCreated = false;
   private firstIsland = false;
-  private soundOn = true;
+  private audioLevels: Record<AudioChannel,number> = {music:100,effects:100};
   private music!: GardenMusic;
   private playMode: GardenPlayMode = 'quiz';
 
@@ -175,9 +177,12 @@ export class GardenPlayScene extends Phaser.Scene {
       onEdge:()=>{},
       blocked:()=>!!this.hud?.modal || !!this.hud?.sliderDragging || isAdminPanelOpen(),
     });
-    this.soundOn=readShared('jbqGarden.soundOn',true);
-    this.sound.setMute(!this.soundOn);
-    this.music=new GardenMusic(this,this.soundOn);
+    const previousLevel=readShared('jbqGarden.soundOn',true)?100:0;
+    for (const channel of ['music','effects'] as const) {
+      const level=readShared(`jbqGarden.audio.${channel}`,previousLevel);
+      this.audioLevels[channel]=Number.isFinite(level)?Phaser.Math.Clamp(Math.round(level),0,100):previousLevel;
+    }
+    this.music=new GardenMusic(this,this.audioLevels.music);
     this.scene.launch('GardenHud',{play:this});
     const resize=()=>this.setDockOpen(this.dockOpen);
     resize();
@@ -316,7 +321,10 @@ export class GardenPlayScene extends Phaser.Scene {
   }
 
   private sfx(id:keyof typeof SOUNDS,volume=.25) {
-    if (this.cache.audio.exists(`garden-${id}`)) this.sound.play(`garden-${id}`,{volume});
+    const level=this.audioLevels.effects;
+    if (level>0 && this.cache.audio.exists(`garden-${id}`)) {
+      this.sound.play(`garden-${id}`,{volume:volume*level/100});
+    }
   }
   private notice(text:string) { this.hud?.notice(text); }
   private show(panel:GardenPanel,keep=false) { this.hud?.show(panel,keep); }
@@ -840,20 +848,21 @@ export class GardenPlayScene extends Phaser.Scene {
       writeShared(`jbqGarden.debugControl.${this.profile.id}`,entry.id);this.debugMenu(true);
     },entry.id===active?'accent':undefined)),choice('back','Back to Advanced',()=>this.advanced())]},keep);
   }
-  config(keep=false) {
+  config() {
     const back=()=>this.hud?.openWorldMenu();
-    const choices=[
-      choice('sound',this.soundOn?'Sound on':'Sound off',()=>{
-        this.soundOn=!this.soundOn;
-        this.sound.setMute(!this.soundOn);
-        this.music.setEnabled(this.soundOn);
-        writeShared('jbqGarden.soundOn',this.soundOn);
-        this.config(true);
-      }),
-    ];
+    const choices: GardenChoice[]=(['music','effects'] as const).map(channel=>({
+      id:`volume-${channel}`,
+      label:AUDIO_LABELS[channel],
+      slider:{value:this.audioLevels[channel],onChange:level=>{
+        this.audioLevels[channel]=level;
+        if (channel==='music') this.music.setVolume(level);
+        else if (level===0) for (const id of Object.keys(SOUNDS)) this.sound.stopByKey(`garden-${id}`);
+        writeShared(`jbqGarden.audio.${channel}`,level);
+      }},
+    }));
     if (familySync.enabled) choices.push(choice('family','Family sync',()=>{this.close();openFamilySyncPanel();}));
     choices.push(choice('menu-advanced','Advanced',()=>this.advanced()),choice('back','Back to menu',back));
-    this.show({id:'config',title:'Configure',onBack:back,choices},keep);
+    this.show({id:'config',title:'Configure',onBack:back,choices});
   }
   private confirmAllowanceChange(points:typeof POINTS[number],enabled:boolean) {
     const back=()=>this.questionsAndStudy();

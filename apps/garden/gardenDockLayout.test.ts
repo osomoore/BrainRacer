@@ -48,7 +48,7 @@ describe('garden world controls layout', () => {
     expect(first.size).toBe(80);
     for (const point of controls.navigation.slice(1)) {
       expect(point.size).toBe(first.size/2);
-      expect(point.y).toBe(first.y);
+      expect(point.y+point.size/2).toBe(first.y+first.size/2);
     }
     expect(first.y+first.size/2).toBe(366);
   });

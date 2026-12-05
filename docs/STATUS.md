@@ -10,7 +10,7 @@ Open **JBQ Garden** from the blank tile immediately after Math Stunt Racer on th
 
 Drag to pan and pinch to zoom. Use the bottom-left bucket (or **Space** on a keyboard) to find the next plant ready for care in question-number order. Press it again to tend that plant. The **#** button jumps by point value and decade. In Study, tap anywhere to reveal the answer, then tap again to return to the plant. Turn on **Wilted Plants** or **Focus Sparkle** to alternate between finding a plant and starting its question with the can. Wilted plants come first when both toggles are on, and **Wilted Plants** switches off once every plant is restored. Choose **Weekly Focus** or **Monthly Focus** in Questions & Study under Garden Settings. A focus tile stops sparkling after you submit an answer and can sparkle again in a new session.
 
-Seven harp pieces play in rotation while tending the garden. Use **Sound** in Configure to mute music and sound effects.
+Seven harp pieces play in rotation while tending the garden. In Configure, set **Music** and **Sound effects** separately. Drag a slider or use Left and Right when it is focused. Zero mutes that channel.
 
 **Configure > Advanced > Debug** can show a live **Ghost alpha** or **Outline vibrancy** slider. These settings save per profile. Use the world menu to switch profiles. Garden progress saves by profile and travels through Family Sync when set up.
 

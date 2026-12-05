@@ -7,20 +7,21 @@ const PLAYLIST = ['morning', 'beauty', 'waly', 'terra', 'slane', 'joyful', 'crea
 /** Owns one Garden Play scene's music and queues the next file while the current one plays. */
 export class GardenMusic {
   private index = 0;
-  private current?: Phaser.Sound.BaseSound;
+  private current?: Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
   private readonly requested = new Set<string>();
   private readonly failed = new Set<string>();
 
-  constructor(private readonly scene: Phaser.Scene, private enabled: boolean) {
+  constructor(private readonly scene: Phaser.Scene, private volume: number) {
     scene.load.on(Phaser.Loader.Events.FILE_COMPLETE, this.fileComplete, this);
     scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, this.fileError, this);
     scene.sound.on(Phaser.Sound.Events.UNLOCKED, this.play, this);
     this.play();
   }
 
-  setEnabled(enabled: boolean) {
-    this.enabled = enabled;
-    if (enabled) this.play();
+  setVolume(volume: number) {
+    this.volume = volume;
+    this.current?.setVolume(volume * GARDEN.musicVolume / 100);
+    this.play();
   }
 
   destroy() {
@@ -55,7 +56,7 @@ export class GardenMusic {
 
   private play() {
     const { cache, sound } = this.scene;
-    if (this.current || !this.enabled || this.failed.size === PLAYLIST.length) return;
+    if (this.current || this.volume === 0 || this.failed.size === PLAYLIST.length) return;
     while (this.failed.has(PLAYLIST[this.index].key)) this.advance();
     this.request(this.index);
     const { key } = PLAYLIST[this.index];
@@ -71,7 +72,7 @@ export class GardenMusic {
       this.advance();
       this.play();
     });
-    if (track.play({ volume: GARDEN.musicVolume })) {
+    if (track.play({ volume: this.volume * GARDEN.musicVolume / 100 })) {
       this.request((this.index + 1) % PLAYLIST.length);
     } else {
       track.destroy();

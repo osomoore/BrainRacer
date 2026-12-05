@@ -27,7 +27,7 @@ function sceneActive(page:Page,key:string) {
 function snapshot(page:Page) {
   return page.evaluate(()=> (window.__gardenGame!.scene.getScene('GardenPlay') as GardenPlayScene).snapshot());
 }
-async function tap(page:Page,scene:string,widget:string,touch=false) {
+async function tap(page:Page,scene:string,widget:string,touch=false,fraction=.5,dragTo?:number) {
   const settle=async()=>{
     for(let attempt=0;attempt<5;attempt++) {
       try {
@@ -40,7 +40,7 @@ async function tap(page:Page,scene:string,widget:string,touch=false) {
     }
   };
   await settle();
-  const point = await page.waitForFunction(({scene,widget})=>{
+  const point = await page.waitForFunction(({scene,widget,fraction,dragTo})=>{
     const game=window.__gardenGame;
     if (!game?.scene.isActive(scene)) return null;
     type Node = Phaser.GameObjects.GameObject & {
@@ -61,13 +61,19 @@ async function tap(page:Page,scene:string,widget:string,touch=false) {
     const bounds=control?.getBounds?.();
     if (!bounds?.width || !bounds.height) return null;
     const rect=game.canvas.getBoundingClientRect();
-    return {x:rect.left+bounds.centerX*rect.width/game.scale.width,y:rect.top+bounds.centerY*rect.height/game.scale.height};
-  },{scene,widget});
+    const toX=(f:number)=>rect.left+(bounds.left+bounds.width*f)*rect.width/game.scale.width;
+    return {x:toX(fraction),y:rect.top+bounds.centerY*rect.height/game.scale.height,endX:toX(dragTo ?? fraction)};
+  },{scene,widget,fraction,dragTo});
   const coordinates=await point.jsonValue();
   if(!coordinates)throw new Error(`No bounds for ${scene} / ${widget}`);
-  const {x,y}=coordinates;
+  const {x,y,endX}=coordinates;
   if (touch) await page.touchscreen.tap(x,y);
-  else await page.mouse.click(x,y,{delay:30});
+  else if (dragTo!==undefined) {
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(endX,y,{steps:5});
+    await page.mouse.up();
+  } else await page.mouse.click(x,y,{delay:30});
   await settle();
 }
 const hud=(page:Page,widget:string,touch=false)=>tap(page,'GardenHud',widget,touch);
@@ -248,7 +254,7 @@ test('uses repeated bucket taps to cultivate, water, and harvest in question ord
   expect(await snapshot(page)).toMatchObject({questionId:4,hud:{panel:'tend'}});
 });
 
-test('plays one harp track, advances the playlist, and respects the saved sound setting',async({page})=>{
+test('advances the harp playlist and adjusts music and effects independently',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
   await saveGarden(page,gardenFixture());
   await page.goto(gardenUrl);
@@ -265,17 +271,33 @@ test('plays one harp track, advances the playlist, and respects the saved sound 
   expect(await page.evaluate(()=>window.__gardenGame!.cache.audio.exists('garden-music-morning'))).toBe(false);
   await hud(page,'main-menu');
   await hud(page,'menu-configure');
-  await hud(page,'sound');
-  expect(await page.evaluate(()=>window.__gardenGame!.sound.mute)).toBe(true);
+  const musicVolume=(key:string)=>page.evaluate(key=>{
+    const track=window.__gardenGame!.sound.get(key) as Phaser.Sound.WebAudioSound|undefined;
+    return track?.volume;
+  },key);
+  const audioSettings=(music:number,effects:number)=>({hud:{choices:expect.arrayContaining([
+    expect.objectContaining({id:'volume-music',value:music}),
+    expect.objectContaining({id:'volume-effects',value:effects}),
+  ])}});
+  await tap(page,'GardenHud','volume-effects',false,0);
+  expect(await snapshot(page)).toMatchObject(audioSettings(100,0));
+  expect(await musicVolume('garden-music-beauty')).toBeCloseTo(.85);
+  await tap(page,'GardenHud','volume-effects',false,0,.35);
+  await tap(page,'GardenHud','volume-music',false,0);
+  expect(await snapshot(page)).toMatchObject(audioSettings(0,35));
+  await expect.poll(()=>musicVolume('garden-music-beauty')).toBe(0);
+
   await page.reload();
   await titleToProfiles(page);
   await openProfile(page,'p1');
-  expect(await page.evaluate(()=>window.__gardenGame!.sound.mute)).toBe(true);
   expect(await tracks()).toEqual([]);
   await hud(page,'main-menu');
   await hud(page,'menu-configure');
-  await hud(page,'sound');
+  expect(await snapshot(page)).toMatchObject(audioSettings(0,35));
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(()=>snapshot(page)).toMatchObject(audioSettings(5,35));
   await expect.poll(tracks).toEqual(['garden-music-morning']);
+  expect(await musicVolume('garden-music-morning')).toBeCloseTo(.85*.05);
   await page.evaluate(()=>window.__gardenGame!.scene.stop('GardenPlay'));
   await expect.poll(tracks).toEqual([]);
 });
@@ -847,9 +869,10 @@ test.describe('landscape touch',()=>{
       const number=layout.getByName('nav-select-label') as Phaser.GameObjects.Text;
       return {aligned:bounds('main-menu').left===bounds('nav-water').left, size:bounds('nav-select').width,
         canSize:bounds('nav-water').width,
+        bottomAligned:['nav-select','nav-wilted','nav-focus'].every(id=>bounds(id).bottom===bounds('nav-water').bottom),
         plantSize:bounds('cultivate').height, lines:number.getWrappedText().length, label:number.text};
     });
-    expect(chrome).toEqual({aligned:true,size:40,canSize:80,plantSize:48,lines:1,label:`#${wildId}`});
+    expect(chrome).toEqual({aligned:true,size:40,canSize:80,bottomAligned:true,plantSize:48,lines:1,label:`#${wildId}`});
     await hud(page,'nav-water',true);
     const state=await snapshot(page);
     expect(state.hud?.panel).toBe('quiz');
@@ -964,7 +987,7 @@ test('introduces a planted island, shows its statistics, and asks for a mode eac
     expect(menuChoices).not.toContain(removed);
   }
   await hud(page,'menu-configure');
-  expect((await snapshot(page)).hud).toMatchObject({title:'Configure',choices:expect.arrayContaining([{id:'sound',label:'Sound on'}])});
+  expect((await snapshot(page)).hud).toMatchObject({title:'Configure',choices:expect.arrayContaining([{id:'volume-music',label:'Music',value:100},{id:'volume-effects',label:'Sound effects',value:100}])});
   await hud(page,'close');
   await hud(page,'menu-seeds');
   expect((await snapshot(page)).hud?.body).toContain('don’t have any seeds yet');

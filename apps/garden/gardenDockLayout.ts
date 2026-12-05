@@ -69,7 +69,7 @@ export function gardenWorldControlsLayout(
   const navigation = [
     {x:left+pad+canSize/2,y:navY,size:canSize},
     ...Array.from({length:3},(_,index)=>({
-      x:left+pad+canSize+navGap+navSize/2+index*(navSize+navGap),y:navY,size:navSize,
+      x:left+pad+canSize+navGap+navSize/2+index*(navSize+navGap),y:bottom-pad-navSize/2,size:navSize,
     })),
   ];
   const navWidth = canSize + 3 * (navSize + navGap);

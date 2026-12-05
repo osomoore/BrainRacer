@@ -1,6 +1,7 @@
 /** Tunables for the JBQ Garden's day-based plant care. */
 export const GARDEN = {
   musicVolume: .85,
+  volumeStep: 5,
   wateringSprinkle: { durationMs: 900, swapFraction: 0.7, dropCount: 14, dropSize: 5, fallFraction: 0.35 },
   plazaFeatureAnchor: { artFootY:57, groundY:8 },
   mapPlantScale: {10:.5,20:1,30:2},
