@@ -112,6 +112,7 @@ export function actionEligibility(state: GardenState, question: GardenQuestion, 
     else actions.push('water', 'replant');
   }
   if (plant.state === 'mature' && plant.seedReady) actions.push('harvest');
+  if (p?.lastActionDay === state.day && plant.state !== 'wild') actions.push('replant');
   return actions.length ? { eligible: true, actions } : { eligible: false, actions, reason: 'already-acted-today' };
 }
 
@@ -136,7 +137,7 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
   const p = progressFor(state, question.id);
   const summary = { correct, questionId: question.id, quoteIndex: p.quoteIndex, unlocked: [] };
   const { actions } = actionEligibility(state, question, options.study);
-  const action = options.action ?? actions[0];
+  const action = options.action ?? actions.find(action => action !== 'replant');
   if (!action || !actions.includes(action)) return summary;
   const wiltedWatering = action === 'water' && state.plants[question.id].state === 'wilting';
   const seed = action === 'replant' && options.seed ? matchingSeed(state, options.seed) : undefined;

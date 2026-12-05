@@ -68,6 +68,14 @@ function bake(
   return id;
 }
 
+function wiltWash(ctx:CanvasRenderingContext2D,width:number,height:number) {
+  ctx.save();
+  ctx.globalCompositeOperation='source-atop';
+  ctx.fillStyle='#bf313d88';
+  ctx.fillRect(0,0,width,height);
+  ctx.restore();
+}
+
 /** Native scene graph and camera for the projected hex garden. */
 export class PhaserGardenMap {
   private readonly camera:Phaser.Cameras.Scene2D.Camera;
@@ -278,16 +286,21 @@ export class PhaserGardenMap {
     if (!illustration && stage==='wild') return undefined;
     const seedlingKey=gardenMapArtKey(SEEDLING_ART[points]);
     const seedling=stage==='seedling' && this.scene.textures.exists(seedlingKey) ? seedlingKey : undefined;
-    // Use generated young and mature specimens when available, keeping procedural
-    // drawing as a fallback and the existing wilt wash for mature art.
-    const matchesGeneratedArt=(stage==='mature' || stage==='young')
-      && (illustration || appearance.state===stage || stage==='mature');
+    const wilting=appearance.state==='wilting';
+    const matchesGeneratedArt=stage==='mature' || stage==='young';
     const resolvedKey=matchesGeneratedArt
       ? resolvePlantArtKey(stage,'map',plantArtAxis(appearance.variety,theme==='yard'?this.yardTheme:theme),appearance.variety,
           plantVariantForQuestion(tile.question!.id),key=>atlas.has(key))
       : undefined;
     const generatedKey=seedling ?? resolvedKey;
     const generatedFrame=seedling ? this.scene.textures.getFrame(seedling) : resolvedKey ? atlas.get(resolvedKey) : undefined;
+    const specimen=generatedKey && generatedFrame
+      ? seedling && !wilting ? seedling : bake(this.scene,wilting?`${generatedKey}/wilted`:generatedKey,64,64,0,0,ctx=>{
+        ctx.drawImage(generatedFrame.source.image as CanvasImageSource,generatedFrame.cutX,generatedFrame.cutY,64,64,0,0,64,64);
+        if (wilting) wiltWash(ctx,64,64);
+      })
+      : undefined;
+    const drawPlant=(ctx:CanvasRenderingContext2D)=>plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);
     if (illustration) {
       const artState=stage==='wild'?'wild':'cleared';
       const variant=groundVariant(this.opts.seed,key(tile));
@@ -311,14 +324,22 @@ export class PhaserGardenMap {
           ctx.restore();
         }
         if (stage==='wild') return;
-        if (generatedFrame) {
+        if (specimen) {
           // Composite the same generated specimen the map shows, anchored like the map's sprite
           // origin, on top of the freshly baked ground.
-          const frame=generatedFrame;
+          const frame=this.scene.textures.getFrame(specimen);
           ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,64,64,
             x-32,y-64*PLANT_ART_ANCHOR_Y,64,64);
         } else {
-          ctx.save();ctx.translate(x,y);plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);ctx.restore();
+          if (wilting) {
+            const wilted=bake(this.scene,`${cache}/plant`,72,76,x,y,ctx=>{
+              drawPlant(ctx);
+              ctx.save();ctx.resetTransform();wiltWash(ctx,72,76);ctx.restore();
+            });
+            ctx.drawImage(this.scene.textures.get(wilted).getSourceImage() as CanvasImageSource,0,0);
+          } else {
+            ctx.save();ctx.translate(x,y);drawPlant(ctx);ctx.restore();
+          }
         }
       });
       const texture=this.scene.textures.get(id) as Phaser.Textures.CanvasTexture;
@@ -339,29 +360,12 @@ export class PhaserGardenMap {
       }
       return id;
     }
-    if (generatedKey && generatedFrame) {
-      if (seedling && appearance.state!=='wilting') return seedling;
-      const frame=generatedFrame;
-      if (appearance.state==='wilting') {
-        const wiltedKey=`${generatedKey}/wilted`;
-        return bake(this.scene,wiltedKey,64,64,0,0,ctx=>{
-          ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,64,64,0,0,64,64);
-          ctx.globalCompositeOperation='source-atop';
-          ctx.fillStyle='#bf313d88';ctx.fillRect(0,0,64,64);
-          ctx.globalCompositeOperation='source-over';
-        });
-      }
-      return bake(this.scene,generatedKey,64,64,0,0,ctx=>{
-        ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,64,64,0,0,64,64);
-      });
-    }
+    if (specimen) return specimen;
     const style=appearance.state==='wild' ? `wild-${theme}-${detail}`
       : `${points}-${appearance.state}-${stage}-${appearance.variety}-${appearance.color}-${theme}-${appearance.seedReady?1:0}`;
-    const name=`garden-${illustration?'illustration':'growth'}-${style}`;
-    return bake(this.scene,name,illustration?60:108,illustration?64:95,illustration?30:54,illustration?41:84,ctx=>{
-      if (!illustration || stage!=='wild') {
-        plant(ctx,points,stage,appearance.variety,appearance.color,palette,detail,{seedReady:appearance.seedReady},1.22);
-      }
+    return bake(this.scene,`garden-growth-${style}`,108,95,54,84,ctx=>{
+      drawPlant(ctx);
+      if (wilting) { ctx.resetTransform();wiltWash(ctx,108,95); }
     });
   }
 

@@ -4,13 +4,22 @@ import { createProfile, getProfile, listProfiles, PROFILE_NAME, resolveActivePro
 import type { DeviceAction, DeviceInput } from '../../shared/input/deviceInput';
 import { isAdminPanelOpen, openFamilySyncPanel } from '../../shared/sync/panel';
 import { familySync } from '../../shared/sync/runtime';
+import { safeAreaInsets } from '../../shared/safeArea';
 import { LetterPicker, type PickerResult } from '../../shared/ui/menu/LetterPicker';
 import { FONT_HEAD } from '../../shared/ui/menu/style';
 import { gardenVista } from './gardenVista';
 import { deleteGarden, readGarden, readGardenEditTime } from './storage';
-import { appendGateDigit, checkGateAnswer, makeGateQuestion, type GateQuestion } from '../../shared/adminGate';
+import { appendGateDigit, checkGateAnswer, type GateQuestion } from '../../shared/adminGate';
 
 const LAST_PROFILE = 'jbqGarden.lastProfile';
+const REMOVAL_DIGITS = '12346789';
+const MAX_GATE_ANSWER_DIGITS = 6;
+
+function makeRemovalQuestion(): GateQuestion {
+  const factor=()=>Number(Array.from({length:3},()=>REMOVAL_DIGITS[Math.floor(Math.random()*REMOVAL_DIGITS.length)]).join(''));
+  const a=factor(), b=factor();
+  return {a,b,answer:a*b};
+}
 
 /** Select or create a shared family profile before opening its Garden. */
 export class GardenProfileScene extends Phaser.Scene {
@@ -21,12 +30,12 @@ export class GardenProfileScene extends Phaser.Scene {
   private picker?: LetterPicker;
   private status?: Phaser.GameObjects.Text;
   private columns=2;
-  private gate?: { q: GateQuestion; entered: string; profileId: string; focus: number; confirming?: boolean; overlay: Phaser.GameObjects.GameObject[] };
+  private gate?: { q: GateQuestion; entered: string; profileId?: string; focus: number; previousCursor: number; picking?: boolean; confirming?: boolean };
 
   constructor(private readonly devices: DeviceInput) { super('GardenProfiles'); }
 
   create(): void {
-    this.leaving=false; this.creating=false;
+    this.leaving=false; this.creating=false; this.gate=undefined;
     const last=readShared<string|undefined>(LAST_PROFILE,undefined);
     this.profiles=listProfiles(); this.cursor=Math.max(0,this.profiles.findIndex(p=>p.id===last));
     this.draw();
@@ -42,18 +51,22 @@ export class GardenProfileScene extends Phaser.Scene {
 
   private clear(): void { this.picker?.destroy(); this.picker=undefined; this.children.removeAll(true); }
   private onResize=():void=>{if(this.gate)this.closeGate();else this.draw();};
+  private gardens(): PlayerProfile[] { return this.profiles.filter(profile=>readGardenEditTime(profile.id)!==undefined); }
+  private selectableProfiles(): PlayerProfile[] { return this.gate?.picking ? this.gardens() : this.profiles; }
   private draw(): void {
     if (this.creating) { this.drawCreate(); return; }
     this.clear();
     const w=this.scale.width,h=this.scale.height;
     this.backdrop(w,h);
-    this.add.text(w/2,Math.max(52,h*.11),'Choose a player',{fontFamily:'Georgia, serif',fontStyle:'bold',
-      fontSize:Math.max(28,Math.min(59,w*.087)),color:'#ffedb9',stroke:'#173d32',strokeThickness:6}).setOrigin(.5).setName('profile-heading');
+    const picking=this.gate?.picking;
+    const profiles=this.selectableProfiles();
+    this.add.text(w/2,Math.max(52,h*.11),picking?'Choose a garden to remove':'Choose a player',{fontFamily:'Georgia, serif',fontStyle:'bold',
+      fontSize:Math.max(23,Math.min(59,w*(picking?.064:.087))),color:'#ffedb9',stroke:'#173d32',strokeThickness:6}).setOrigin(.5).setName('profile-heading');
     const columns=w>850?Math.min(4,Math.max(1,Math.floor(w/270))):2;
     this.columns=columns;
     const gap=Math.min(24,w*.025), cardW=Math.min(260,(w-gap*(columns+1))/columns), cardH=Math.max(74,Math.min(108,h*.12));
     const rows=Math.max(1,Math.floor((h*.56)/(cardH+18))), pageSize=columns*rows;
-    const page=Math.floor(this.cursor/pageSize), start=page*pageSize, shown=this.profiles.slice(start,start+pageSize);
+    const page=Math.floor(this.cursor/pageSize), start=page*pageSize, shown=profiles.slice(start,start+pageSize);
     const originY=Math.max(145,h*.27), rowGap=Math.min(140,(h*.52)/rows);
     shown.forEach((profile,i)=>{
       const row=Math.floor(i/columns), col=i%columns, rowLen=Math.min(columns,shown.length-row*columns);
@@ -62,23 +75,21 @@ export class GardenProfileScene extends Phaser.Scene {
       const bg=this.add.rectangle(x,y,cardW,cardH,active?0xb67f42:0x214b3c,.98).setStrokeStyle(active?4:2,active?0xffe5a6:0xa7bc87).setInteractive({useHandCursor:true});
       bg.setName(`profile:${profile.id}`); bg.on('pointerdown',()=>this.choose(start+i));
       this.add.text(x,y,profile.name,{fontFamily:FONT_HEAD,fontSize:`${Math.max(28,Math.min(40,cardW*.16))}px`,color:'#ffffff',stroke:'#173d42',strokeThickness:6}).setOrigin(.5).setName(`profile-label:${profile.id}`);
-      if (readGardenEditTime(profile.id)!==undefined) {
-        const gear=this.add.rectangle(x+cardW/2-21,y-cardH/2+21,42,42,0x214b3c)
-          .setInteractive({useHandCursor:true}).setName(`garden-profile-admin-${profile.id}`);
-        this.add.text(gear.x,gear.y,'⚙',{fontFamily:'Arial',fontSize:25,color:'#ffedb9'}).setOrigin(.5);
-        gear.on('pointerdown',(_pointer:Phaser.Input.Pointer,_lx:number,_ly:number,event:Event)=>{
-          event.stopPropagation();this.openGate(profile.id);
-        });
-      }
     });
     const newY=Math.min(h*.83,originY+Math.max(1,shown.length?Math.ceil(shown.length/columns):1)*rowGap+15);
-    this.actionButton(w/2,newY,Math.min(450,w*.78),Math.max(52,Math.min(79,h*.1)),'New profile',0xecc477,'new-profile',()=>this.startCreate());
+    if (!picking) {
+      this.actionButton(w/2,newY,Math.min(450,w*.78),Math.max(52,Math.min(79,h*.1)),'New profile',0xecc477,'new-profile',()=>this.startCreate());
+      if (this.gardens().length) {
+        const inset=safeAreaInsets();
+        this.actionButton(w-inset.right-36,inset.top+36,48,48,'⚙',0x315b46,'garden-profile-admin',()=>this.openGate(),29);
+      }
+    }
     const footer=Math.min(160,(w-48)/2);
-    this.actionButton(16+footer/2,h-33,footer,44,'Back',0x315b46,'back',()=>this.scene.start('GardenTitle'),18);
-    if (familySync.enabled) this.actionButton(w-16-footer/2,h-33,footer,44,'Family sync',0x315b46,'family-sync',()=>openFamilySyncPanel(),18);
-    if (this.profiles.length>pageSize) {
+    this.actionButton(16+footer/2,h-33,footer,44,'Back',0x315b46,'back',()=>picking?this.closeGate():this.scene.start('GardenTitle'),18);
+    if (!picking && familySync.enabled) this.actionButton(w-16-footer/2,h-33,footer,44,'Family sync',0x315b46,'family-sync',()=>openFamilySyncPanel(),18);
+    if (profiles.length>pageSize) {
       this.actionButton(w/2-66,h-88,114,36,'‹ Previous',0x315b46,'prev-page',()=>this.moveCursor(Math.max(0,start-pageSize)),16).setAlpha(page?1:.45);
-      this.actionButton(w/2+66,h-88,114,36,'Next ›',0x315b46,'next-page',()=>this.moveCursor(Math.min(this.profiles.length-1,start+pageSize)),16).setAlpha(start+pageSize<this.profiles.length?1:.45);
+      this.actionButton(w/2+66,h-88,114,36,'Next ›',0x315b46,'next-page',()=>this.moveCursor(Math.min(profiles.length-1,start+pageSize)),16).setAlpha(start+pageSize<profiles.length?1:.45);
     }
   }
 
@@ -110,35 +121,37 @@ export class GardenProfileScene extends Phaser.Scene {
     this.add.text(x,y,label,{fontFamily:'Trebuchet MS, Arial, sans-serif',fontSize:size,fontStyle:'bold',
       color:color===0xecc477?'#173d32':'#ffebbd'}).setOrigin(.5);return b;
   }
-  private moveCursor(i:number):void { this.cursor=Phaser.Math.Clamp(i,0,Math.max(0,this.profiles.length-1)); this.draw(); }
-  private openGate(profileId=this.profiles[this.cursor]?.id):void {
-    if(this.gate || this.leaving || !profileId || readGardenEditTime(profileId)===undefined)return;
+  private moveCursor(i:number):void { this.cursor=Phaser.Math.Clamp(i,0,Math.max(0,this.selectableProfiles().length-1)); this.draw(); }
+  private openGate():void {
+    if(this.gate || this.leaving || !this.gardens().length)return;
     this.clear();
     const w=this.scale.width,h=this.scale.height,cx=w/2,cy=h/2;
-    const overlay:Phaser.GameObjects.GameObject[]=[];
-    const add=(o:Phaser.GameObjects.GameObject)=>{overlay.push(o);return o;};
-    add(this.add.rectangle(cx,cy,w,h,0x000000,.82).setInteractive());
-    add(this.add.rectangle(cx,cy,Math.min(w-28,680),Math.min(h-24,620),0x19382c).setStrokeStyle(5,0xffedb9));
-    const q=makeGateQuestion(Math.random,6,12); this.gate={q,entered:'',profileId,focus:0,overlay};
-    const compact=h<500;
-    add(this.add.text(cx,cy-(compact?Math.min(145,h*.36):Math.min(250,h*.36)),'Garden removal · grown-ups only',{fontFamily:'Georgia',fontStyle:'bold',fontSize:Math.min(36,w*.065),color:'#ffedb9'}).setOrigin(.5));
-    add(this.add.text(compact?cx-130:cx,cy-(compact?80:Math.min(190,h*.27)),`${q.a} × ${q.b} = ?`,{fontFamily:'Arial',fontStyle:'bold',fontSize:Math.min(48,w*.08),color:'#ffffff'}).setOrigin(.5).setName('garden-delete-question'));
-    const answer=add(this.add.text(compact?cx-130:cx,cy-(compact?35:Math.min(125,h*.18)),'',{fontFamily:'Arial',fontSize:32,color:'#ffffff'}).setOrigin(.5)) as Phaser.GameObjects.Text;
-    answer.setName('garden-delete-answer');
-    const digit=(n:number)=>{if(!this.gate)return;this.gate.entered=appendGateDigit(this.gate.entered,n,3);answer.setText(this.gate.entered);};
+    this.add.rectangle(cx,cy,w,h,0x000000,.82).setInteractive();
+    this.add.rectangle(cx,cy,Math.min(w-28,680),Math.min(h-24,620),0x19382c).setStrokeStyle(5,0xffedb9);
+    const q=makeRemovalQuestion(); this.gate={q,entered:'',focus:0,previousCursor:this.cursor};
+    const compact=h<600;
+    this.add.text(cx,cy-(compact?Math.min(145,h*.36):Math.min(250,h*.36)),'Garden removal · grown-ups only',{fontFamily:'Georgia',fontStyle:'bold',fontSize:Math.min(36,w*.065),color:'#ffedb9'}).setOrigin(.5);
+    this.add.text(compact?cx-130:cx,cy-(compact?80:Math.min(190,h*.27)),`${q.a} × ${q.b} = ?`,{fontFamily:'Arial',fontStyle:'bold',fontSize:Math.min(compact?38:48,w*.08),color:'#ffffff'}).setOrigin(.5).setName('garden-delete-question');
+    this.add.text(compact?cx-130:cx,cy-(compact?35:Math.min(125,h*.18)),'',{fontFamily:'Arial',fontSize:32,color:'#ffffff'}).setOrigin(.5).setName('garden-delete-answer');
+    const digit=(n:number)=>this.enterGateDigit(n);
     for(let n=1;n<=9;n++){
       const i=n-1,x=compact?cx+135+((i%3)-1)*45:cx+((i%3)-1)*Math.min(100,w*.15),y=compact?cy-82+Math.floor(i/3)*44:cy-Math.min(55,h*.08)+Math.floor(i/3)*58;
-      const b=add(this.add.rectangle(x,y,compact?38:78,compact?36:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName(`garden-delete-key-${n}`));
-      add(this.add.text(x,y,String(n),{fontSize:compact?18:24,color:'#ffffff'}).setOrigin(.5));b.on('pointerdown',()=>digit(n));
+      const b=this.add.rectangle(x,y,compact?38:78,compact?36:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName(`garden-delete-key-${n}`);
+      this.add.text(x,y,String(n),{fontSize:compact?18:24,color:'#ffffff'}).setOrigin(.5);b.on('pointerdown',()=>digit(n));
     }
     const zeroY=compact?cy+52:cy-Math.min(55,h*.08)+3*58;
-    const zero=add(this.add.rectangle(compact?cx+135:cx,zeroY,compact?38:78,compact?36:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName('garden-delete-key-0'));
-    add(this.add.text(compact?cx+135:cx,zeroY,'0',{fontSize:compact?18:24,color:'#ffffff'}).setOrigin(.5));
+    const zero=this.add.rectangle(compact?cx+135:cx,zeroY,compact?38:78,compact?36:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName('garden-delete-key-0');
+    this.add.text(compact?cx+135:cx,zeroY,'0',{fontSize:compact?18:24,color:'#ffffff'}).setOrigin(.5);
     zero.on('pointerdown',()=>digit(0));
-    const action=(label:string,x:number,fn:()=>void,id:string)=>{const y=compact?cy+145:cy+Math.min(185,h*.27);const b=add(this.add.rectangle(x,y,compact?106:130,compact?42:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName(id));add(this.add.text(x,y,label,{fontSize:compact?17:20,color:'#ffffff'}).setOrigin(.5));b.on('pointerdown',fn);};
+    const action=(label:string,x:number,fn:()=>void,id:string)=>{const y=compact?cy+145:cy+Math.min(185,h*.27);const b=this.add.rectangle(x,y,compact?106:130,compact?42:48,0x315b46).setStrokeStyle(2,0xffedb9).setInteractive().setName(id);this.add.text(x,y,label,{fontSize:compact?17:20,color:'#ffffff'}).setOrigin(.5);b.on('pointerdown',fn);};
     action('Cancel',cx-(compact?62:80),()=>this.closeGate(),'garden-delete-cancel');
     action('OK',cx+(compact?62:80),()=>this.submitGateAnswer(),'garden-delete-submit');
     this.highlightGateFocus();
+  }
+  private enterGateDigit(digit:number):void {
+    if(!this.gate)return;
+    this.gate.entered=appendGateDigit(this.gate.entered,digit,MAX_GATE_ANSWER_DIGITS);
+    (this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text).setText(this.gate.entered);
   }
   private highlightGateFocus():void {
     if(!this.gate)return;
@@ -157,38 +170,45 @@ export class GardenProfileScene extends Phaser.Scene {
   }
   private submitGateAnswer():void {
     if(!this.gate)return;
-    if(checkGateAnswer(this.gate.q,this.gate.entered))this.confirmGardenRemoval();
-    else {
+    if(checkGateAnswer(this.gate.q,this.gate.entered)) {
+      const current=this.profiles[this.cursor]?.id;
+      this.gate.picking=true;
+      this.moveCursor(this.gardens().findIndex(profile=>profile.id===current));
+    } else {
       this.gate.entered='';
       (this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text|undefined)?.setText('Try again');
     }
   }
-  private confirmGardenRemoval():void {
+  private confirmGardenRemoval(profile:PlayerProfile):void {
     if(!this.gate)return;
-    const profile=this.profiles.find(p=>p.id===this.gate!.profileId);if(!profile)return;
+    this.gate.profileId=profile.id;
+    this.gate.picking=false;
     this.gate.confirming=true;
     this.gate.focus=0;
-    this.gate.overlay.forEach(o=>o.destroy());this.gate.overlay=[];
+    this.clear();
     const w=this.scale.width,h=this.scale.height,cx=w/2,cy=h/2;
-    const add=(o:Phaser.GameObjects.GameObject)=>{this.gate?.overlay.push(o);return o;};
-    add(this.add.rectangle(cx,cy,w,h,0x000000,.82).setInteractive());
-    add(this.add.rectangle(cx,cy,Math.min(w-28,680),Math.min(h-24,420),0x19382c).setStrokeStyle(5,0xffedb9));
-    add(this.add.text(cx,cy-115,`Remove ${profile.name}'s Garden?`,{fontFamily:'Georgia',fontStyle:'bold',fontSize:Math.min(34,w*.06),color:'#ffedb9',align:'center'}).setOrigin(.5));
-    add(this.add.text(cx,cy-40,'This permanently removes the garden and its seeds. The shared player profile stays.',{fontFamily:'Arial',fontSize:Math.min(22,w*.04),color:'#ffffff',align:'center',wordWrap:{width:Math.min(570,w-56)}}).setOrigin(.5));
-    add(this.add.text(cx,cy+37,'',{fontFamily:'Arial',fontSize:18,color:'#ffedb9'}).setOrigin(.5).setName('garden-delete-feedback'));
-    const button=(label:string,x:number,fn:()=>void,id:string)=>{const y=cy+105,b=add(this.add.rectangle(x,y,170,58,label==='Remove'?0xa44334:0x315b46).setStrokeStyle(3,0xffedb9).setInteractive().setName(id));add(this.add.text(x,y,label,{fontSize:22,fontStyle:'bold',color:'#ffffff'}).setOrigin(.5));b.on('pointerdown',fn);};
+    this.add.rectangle(cx,cy,w,h,0x000000,.82).setInteractive();
+    this.add.rectangle(cx,cy,Math.min(w-28,680),Math.min(h-24,420),0x19382c).setStrokeStyle(5,0xffedb9);
+    this.add.text(cx,cy-115,`Remove ${profile.name}'s Garden?`,{fontFamily:'Georgia',fontStyle:'bold',fontSize:Math.min(34,w*.06),color:'#ffedb9',align:'center'}).setOrigin(.5);
+    this.add.text(cx,cy-40,'This permanently removes the garden and its seeds. The shared player profile stays.',{fontFamily:'Arial',fontSize:Math.min(22,w*.04),color:'#ffffff',align:'center',wordWrap:{width:Math.min(570,w-56)}}).setOrigin(.5);
+    this.add.text(cx,cy+37,'',{fontFamily:'Arial',fontSize:18,color:'#ffedb9'}).setOrigin(.5).setName('garden-delete-feedback');
+    const button=(label:string,x:number,fn:()=>void,id:string)=>{const y=cy+105,b=this.add.rectangle(x,y,170,58,label==='Remove'?0xa44334:0x315b46).setStrokeStyle(3,0xffedb9).setInteractive().setName(id);this.add.text(x,y,label,{fontSize:22,fontStyle:'bold',color:'#ffffff'}).setOrigin(.5);b.on('pointerdown',fn);};
     button('Cancel',cx-105,()=>this.closeGate(),'garden-delete-confirm-cancel');button('Remove',cx+105,()=>this.removeGarden(),'garden-delete-confirm-remove');
     this.highlightGateFocus();
   }
-  private closeGate():void { this.gate?.overlay.forEach(o=>o.destroy()); this.gate=undefined;this.draw(); }
+  private closeGate():void {
+    if (!this.gate) return;
+    this.cursor=this.gate.previousCursor;
+    this.gate=undefined;
+    this.draw();
+  }
   private removeGarden():void {
     const profile=this.profiles.find(p=>p.id===this.gate?.profileId);if(!profile || !this.gate?.confirming)return;
     if(deleteGarden(profile.id)===undefined) {
       (this.children.getByName('garden-delete-feedback') as Phaser.GameObjects.Text|undefined)?.setText('The garden could not be removed.');
       return;
     }
-    const oldCursor=this.cursor;this.gate?.overlay.forEach(o=>o.destroy());this.gate=undefined;
-    this.profiles=listProfiles();this.cursor=Math.min(oldCursor,this.profiles.length-1);this.draw();
+    this.closeGate();
   }
   private startCreate():void { this.creating=true; this.draw(); }
   private createChosen():void {
@@ -196,7 +216,12 @@ export class GardenProfileScene extends Phaser.Scene {
     if(!profile){this.status?.setText('Enter a name using letters and spaces.');return;}
     this.creating=false; this.chooseProfile(profile);
   }
-  private async choose(index:number):Promise<void> { const profile=this.profiles[index]; if(profile) await this.chooseProfile(profile); }
+  private async choose(index:number):Promise<void> {
+    const profile=this.selectableProfiles()[index];
+    if (!profile) return;
+    if (this.gate?.picking) this.confirmGardenRemoval(profile);
+    else await this.chooseProfile(profile);
+  }
   private async chooseProfile(profile:PlayerProfile):Promise<void> {
     if(this.leaving)return; this.leaving=true;
     this.add.text(this.scale.width/2,this.scale.height*.14,'Opening garden…',{fontFamily:'Trebuchet MS, Arial',fontSize:22,
@@ -210,7 +235,7 @@ export class GardenProfileScene extends Phaser.Scene {
     else this.scene.start('GardenPlay',{profile:current});
   }
   private action(action:DeviceAction):void {
-    if(this.gate){
+    if(this.gate && !this.gate.picking){
       if(this.gate.confirming){
         if(action==='back'||action==='leftFace'||action==='confirm' && this.gate.focus===0)this.closeGate();
         else if(action==='confirm')this.removeGarden();
@@ -224,8 +249,7 @@ export class GardenProfileScene extends Phaser.Scene {
       else if(action==='down')this.gate.focus=Math.min(11,this.gate.focus+3);
       else if(action==='confirm'){
         const index=this.gate.focus;
-        if(index<9){this.gate.entered=appendGateDigit(this.gate.entered,index+1,3);(this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text|undefined)?.setText(this.gate.entered);}
-        else if(index===9){this.gate.entered=appendGateDigit(this.gate.entered,0,3);(this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text|undefined)?.setText(this.gate.entered);}
+        if(index<10)this.enterGateDigit(index<9?index+1:0);
         else if(index===10)this.closeGate();else this.submitGateAnswer();
       }
       this.highlightGateFocus();return;
@@ -235,9 +259,11 @@ export class GardenProfileScene extends Phaser.Scene {
       const r:PickerResult=this.picker?.handle({navX:action==='left'?-1:action==='right'?1:0,navY:action==='up'?-1:action==='down'?1:0,confirm:action==='confirm',back:action==='back'})??'none';
       if(r==='done')this.createChosen(); else if(r==='cancel'){this.creating=false;this.draw();} return;
     }
+    if(this.gate?.picking && (action==='back'||action==='leftFace')){this.closeGate();return;}
     if(action==='left')this.moveCursor(this.cursor-1); else if(action==='right')this.moveCursor(this.cursor+1);
     else if(action==='up')this.moveCursor(this.cursor-this.columns); else if(action==='down')this.moveCursor(this.cursor+this.columns);
     else if(action==='confirm'){ if(this.profiles.length)this.choose(this.cursor); else this.startCreate(); }
+    else if(this.gate?.picking)return;
     else if(action==='back')this.scene.start('GardenTitle'); else if(action==='menu')this.startCreate();
     else if(action==='leftFace' && familySync.enabled)openFamilySyncPanel();
     else if(action==='topFace')this.openGate();
@@ -245,9 +271,9 @@ export class GardenProfileScene extends Phaser.Scene {
   private typeName = (event:KeyboardEvent) => {
     if(this.leaving || isAdminPanelOpen() || event.ctrlKey || event.metaKey || event.altKey)return;
     const key=event.key;
-    if(this.gate){
+    if(this.gate && !this.gate.picking){
       if(this.gate.confirming){if(key==='Enter' && !event.repeat)this.action('confirm');else if(key==='Escape')this.closeGate();else if(key!=='Enter')return;}
-      else if(/^\d$/.test(key)){this.gate.entered=appendGateDigit(this.gate.entered,Number(key),3);(this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text|undefined)?.setText(this.gate.entered);}
+      else if(/^\d$/.test(key))this.enterGateDigit(Number(key));
       else if(key==='Enter')this.submitGateAnswer();else if(key==='Escape')this.closeGate();else if(key==='Backspace'){this.gate.entered=this.gate.entered.slice(0,-1);(this.children.getByName('garden-delete-answer') as Phaser.GameObjects.Text|undefined)?.setText(this.gate.entered);}
       else return;
       event.preventDefault();event.stopImmediatePropagation();return;

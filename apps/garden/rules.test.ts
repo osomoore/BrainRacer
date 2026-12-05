@@ -36,7 +36,7 @@ describe('JBQ Garden pure rules', () => {
     advanceGardenDay(s, '2026-12-02', qs);
     expect(answer(s, 1).plant?.seedReady).toBe(true);
     expect(s.seeds).toHaveLength(0);
-    expect(actionEligibility(s, qs[0]).actions).toEqual(['harvest']);
+    expect(actionEligibility(s, qs[0]).actions).toEqual(['harvest', 'replant']);
     expect(applyAnswer(s, qs[0], false, qs, { action: 'harvest' }).quoteIndex).toBe(2);
     expect(s.seeds).toHaveLength(0);
     expect(s.plants[1].seedReady).toBe(true);
@@ -47,6 +47,16 @@ describe('JBQ Garden pure rules', () => {
     expect(s.seeds).toEqual([{ points: 10, kind: s.plants[1].kind, count: 1 }]);
     expect(s.plants[1].seedReady).toBeUndefined();
     expect(s.progress[1].quoteIndex).toBe(3);
+  });
+
+  it('replants after watering on the same day and retains the daily watering limit', () => {
+    const s = fresh();
+    s.plants[1].state = 'young';
+    expect(answer(s, 1).plant?.state).toBe('mature');
+    expect(actionEligibility(s, qs[0]).actions).toEqual(['replant']);
+    expect(applyAnswer(s, qs[0], true, qs, { action: 'replant' }).plant?.state).toBe('seedling');
+    expect(s.plants[1].plantedDay).toBe(s.day);
+    expect(applyAnswer(s, qs[0], true, qs, { action: 'water' }).action).toBeUndefined();
   });
 
   it('requires attempted answers to three distinct other questions after a wrong answer', () => {

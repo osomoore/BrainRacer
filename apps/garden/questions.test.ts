@@ -6,24 +6,21 @@ import { gardenQuiz, type GardenQuestion } from './questions';
 const questions = rawQuestions as GardenQuestion[];
 
 describe('garden quizzes', () => {
-  it('offers four distinct choices and the right answer for every question section', () => {
-    for (const question of questions) {
-      const sections = question.sections ?? [question.verse ?? question.a];
-      for (let i = 0; i < sections.length; i++) {
-        const quiz = gardenQuiz(question,i,questions,new Rng(question.id));
-        expect(quiz.prefix).toBe(sections.slice(0,i).join(' '));
-        expect(quiz.answer).toBe(sections[i]);
-        expect(quiz.choices).toContain(quiz.answer);
-        expect(new Set(quiz.choices).size).toBe(4);
-      }
+  it('offers four distinct choices and the full answer for every non-quotation question', () => {
+    const verses = new Set(questions.filter(question => question.type === 'quote').flatMap(question =>
+      [question.a, question.verse, ...(question.sections ?? [])]));
+    for (const question of questions.filter(question => question.type !== 'quote')) {
+      const quiz = gardenQuiz(question,questions,new Rng(question.id))!;
+      expect(quiz.answer).toBe(question.a);
+      expect(quiz.choices).toContain(quiz.answer);
+      expect(new Set(quiz.choices).size).toBe(4);
+      expect(quiz.choices.some(answer => verses.has(answer))).toBe(false);
     }
   });
 
-  it('starts the quotation over after its last section', () => {
-    const question = questions.find(question => question.sections)!;
-    const quiz = gardenQuiz(question,question.sections!.length,questions,new Rng(4));
-    expect(quiz.index).toBe(0);
-    expect(quiz.prefix).toBe('');
-    expect(quiz.answer).toBe(question.sections![0]);
+  it('never generates quiz choices for quotation questions', () => {
+    for (const question of questions.filter(question => question.type === 'quote')) {
+      expect(gardenQuiz(question,questions,new Rng(question.id))).toBeUndefined();
+    }
   });
 });

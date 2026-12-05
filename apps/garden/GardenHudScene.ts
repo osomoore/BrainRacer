@@ -12,7 +12,6 @@ import { drawGardenStatsSidebar } from './gardenStatsSidebar';
 import type { GardenAction } from './rules';
 import advanceDayIcon from '../../images/garden/ui-icons/advance-day.png';
 import cultivateIcon from '../../images/garden/ui-icons/cultivate.png';
-import replantIcon from '../../images/garden/ui-icons/replant.png';
 import waterIcon from '../../images/garden/ui-icons/water.png';
 import collectSeedsIcon from '../../images/garden/ui-icons/collect-seeds.png';
 import { gardenIntegerFitScale, gardenDockLayout, gardenDockWidth, gardenQuestionLayout, gardenWorldControlsLayout, type DockRect, type GardenWorldControlsLayout } from './gardenDockLayout';
@@ -26,13 +25,13 @@ export interface GardenChoice {
   pressed?: 'wilted' | 'focus';
   swatch?: number;
   icon?: string;
+  iconCaption?: string;
 }
 export interface GardenPanel {
   id: string;
   title: string;
   caption?: string;
   body?: string;
-  quote?: string;
   choices: GardenChoice[];
   illustration?: string;
   status?: string[];
@@ -71,12 +70,11 @@ const EFFECT_LABEL: Record<GardenAction, string> = {
 
 const ICONS: Readonly<Record<string,string>> = {
   'main-menu':'settings', 'advance-day':'advance-day',
-  cultivate:'cultivate', 'plant-seed':'replant', water:'water', harvest:'collect-seeds', redo:'redo',
+  cultivate:'cultivate', 'plant-seed':'collect-seeds', water:'water', harvest:'collect-seeds', redo:'redo',
   'nav-prev':'nav-prev', 'nav-next':'nav-next', 'nav-water':'water', 'nav-wilted':'nav-wilted', 'nav-focus':'nav-sparkle',
 };
 const ICON_ART = {
-  'advance-day':advanceDayIcon, cultivate:cultivateIcon,
-  replant:replantIcon, water:waterIcon, 'collect-seeds':collectSeedsIcon,
+  'advance-day':advanceDayIcon, cultivate:cultivateIcon, water:waterIcon, 'collect-seeds':collectSeedsIcon,
 };
 
 export class GardenHudScene extends Phaser.Scene {
@@ -364,9 +362,10 @@ export class GardenHudScene extends Phaser.Scene {
     if (choice.id==='nav-wilted' || choice.id==='nav-focus') face.setData('pressed',!!active);
     const icon=choice.icon ?? ICONS[choice.id];
     if (icon) {
-      const extent=Math.floor(Math.min(w,h)*.88);
-      const image=this.add.image(x,y+(active?2:0),`garden-icon:${icon}`).setDisplaySize(extent,extent);
+      const extent=Math.floor(Math.min(w,h)*(choice.iconCaption?.68:.88));
+      const image=this.add.image(x,y+(choice.iconCaption?-h*.1:active?2:0),`garden-icon:${icon}`).setDisplaySize(extent,extent);
       this.layout.add(image);
+      if (choice.iconCaption) this.label(x,y+h*.35,choice.iconCaption,Math.min(16,h*.23),{fontStyle:'bold'});
     } else {
       if (choice.swatch!==undefined) {
         const swatch=this.add.rectangle(x-w/2+20,y,15,15,choice.swatch).setStrokeStyle(1,0xffedc0,.85);
@@ -450,7 +449,7 @@ export class GardenHudScene extends Phaser.Scene {
     const titleSize=compact?29:54;
     const title=this.label(x,0,panel.title,titleSize,{fontFamily:HEAD,fontStyle:'bold',align:'center',
       wordWrap:{width:actionWidth-(!compact?46:16),useAdvancedWrap:true}});
-    const sections=[panel.quote,panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,studyAnswer?Math.round(titleSize*.88):compact?15:24,
+    const sections=[panel.body].filter((section):section is string=>!!section).map(text=>this.label(x,0,text,studyAnswer?Math.round(titleSize*.88):compact?15:24,
       {align:'center',lineSpacing:2,wordWrap:{width:actionWidth-12,useAdvancedWrap:true}}));
     const dividerGap=studyAnswer?14:0;
     const baseHeader=padding+title.height+topText*(compact?24:35)+12+dividerGap;
@@ -584,17 +583,28 @@ export class GardenHudScene extends Phaser.Scene {
       else if (panel.effect && animateEffect) this.popIllustration(image);
     }
     const redo=panel.choices.find(choice=>choice.id==='redo');
-    const secondary=panel.choices.find(choice=>redo?['harvest','water'].includes(choice.id):choice.id==='plant-seed');
+    const replant=panel.choices.find(choice=>choice.id==='plant-seed');
+    const additional=redo && panel.choices.find(choice=>['harvest','water'].includes(choice.id));
     const contextual=redo ?? panel.choices.find(choice=>['cultivate','water','harvest'].includes(choice.id));
-    if (secondary) this.fixedAction(secondary,g.actions.replant,height);
-    if (contextual) this.fixedAction(contextual,g.actions.contextual,height);
+    if (additional && replant && contextual) {
+      const width=(g.header.w-16)/3;
+      const captions=['Replant',additional.id==='harvest'?'Harvest':'Water','Review'];
+      [replant,additional,contextual].forEach((action,index)=>this.fixedAction(action,{
+        x:g.header.x+width/2+index*(width+8),y:g.actions.replant.y,size:g.actions.replant.size,width,
+      },height,captions[index]));
+    } else {
+      const secondary=replant ?? additional;
+      if (secondary) this.fixedAction(secondary,g.actions.replant,height);
+      if (contextual) this.fixedAction(contextual,g.actions.contextual,height);
+    }
     if (height>=600) {
       const dev=panel.choices.filter(choice=>choice.id.startsWith('dev-plant-'));
       const gap=g.actions.contextual.x-g.actions.replant.x-(g.actions.replant.width ?? 0);
       const size=Math.min(g.actions.replant.size*.58,gap/2-5);
       dev.forEach((choice,index)=>{
         const x=(g.actions.contextual.x+g.actions.replant.x)/2+(index===0?-1:1)*(size/2+3);
-        this.control(x,g.actions.replant.y,size,size,{...choice,label:index===0?'+':'?'},size*.58,choice===this.selectedChoice());
+        const y=g.actions.replant.y-(additional ? (g.actions.replant.size+size)/2+4 : 0);
+        this.control(x,y,size,size,{...choice,label:index===0?'+':'?'},size*.58,choice===this.selectedChoice());
       });
     }
   }
@@ -672,7 +682,6 @@ export class GardenHudScene extends Phaser.Scene {
     const questionParts=[
       panel.caption ? {text:panel.caption,field:'caption'} : undefined,
       {text:panel.title,field:'title'},
-      panel.quote ? {text:panel.quote,field:'quote'} : undefined,
       panel.body ? {text:panel.body,field:'body'} : undefined,
     ].filter((part):part is {text:string;field:string}=>!!part);
     const questionSize=(field:string)=>field==='title'?Math.min(46,height*.048):Math.min(29,height*.03);
@@ -765,9 +774,9 @@ export class GardenHudScene extends Phaser.Scene {
     });
   }
 
-  private fixedAction(choice:GardenChoice,point:{x:number;y:number;size:number;width?:number},height:number) {
+  private fixedAction(choice:GardenChoice,point:{x:number;y:number;size:number;width?:number},height:number,iconCaption?:string) {
     const w=point.width ?? point.size*1.65;
-    this.visibleChoices.push(this.control(point.x,point.y,w,point.size,choice,Math.min(28,height*.044),choice===this.selectedChoice()));
+    this.visibleChoices.push(this.control(point.x,point.y,w,point.size,{...choice,iconCaption},Math.min(28,height*.044),choice===this.selectedChoice()));
   }
   private sprinkleIllustration(image:Phaser.GameObjects.Image,updated:string,area:DockRect,placeImage:(texture:string)=>void) {
     const previous=this.wateringPrevious;

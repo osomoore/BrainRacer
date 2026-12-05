@@ -308,7 +308,8 @@ export class GardenPlayScene extends Phaser.Scene {
   private notice(text:string) { this.hud?.notice(text); }
   private show(panel:GardenPanel,keep=false) { this.hud?.show(panel,keep); }
   private close() { this.hud?.close(); }
-  private eligibility(question:GardenQuestion) { return actionEligibility(this.state,question,this.playMode==='study'); }
+  private isStudy(question:GardenQuestion) { return this.playMode==='study' || question.type==='quote'; }
+  private eligibility(question:GardenQuestion) { return actionEligibility(this.state,question,this.isStudy(question)); }
   private plants() {
     return QUESTIONS.filter(q=>this.state.enabled.includes(q.points)).map(q=>this.state.plants[q.id]).filter(Boolean);
   }
@@ -556,13 +557,14 @@ export class GardenPlayScene extends Phaser.Scene {
     const locked=status.reason==='disabled';
     const actions: GardenChoice[] = [];
     const tended=this.tendedToday(question);
+    if (!locked) {
+      actions.push(choice('plant-seed',plant.state==='wild'?'Plant a seed':'Replant',
+        ()=>plant.state==='wild' && status.actions.includes('replant')?this.chooseSeed(tile,question):this.confirmReplant(tile,question)));
+    }
     if (tended && status.actions.includes('harvest')) {
       actions.push(choice('harvest','Collect Seeds',()=>this.ask(tile,question,'harvest')));
     } else if (tended && status.actions.includes('water')) {
       actions.push(choice('water','Water',()=>this.ask(tile,question,'water')));
-    } else if (!locked && !tended) {
-      actions.push(choice('plant-seed',plant.state==='wild'?'Plant a seed':'Replant',
-        ()=>plant.state==='wild' && status.actions.includes('replant')?this.chooseSeed(tile,question):this.confirmReplant(tile,question)));
     }
     const contextual=this.plantAction(question);
     if (contextual) {
@@ -652,14 +654,11 @@ export class GardenPlayScene extends Phaser.Scene {
       return;
     }
     const closeQuestion=()=>this.zonePanel(question.region);
-    const study=this.playMode==='study';
+    const study=this.isStudy(question);
     const pointsCaption=`${question.points} POINTS`;
-    const questionIndex=this.state.progress[question.id]?.quoteIndex ?? 0;
-    const quiz=study?undefined:gardenQuiz(question,action==='redo'?Math.max(0,questionIndex-1):questionIndex,QUESTIONS,
+    const quiz=study?undefined:gardenQuiz(question,QUESTIONS,
       new Rng(crypto.getRandomValues(new Uint32Array(1))[0]));
-    const caption=quiz && quiz.total>1?`${pointsCaption} · ${question.ref ?? 'Quotation'} · ${quiz.index+1}/${quiz.total}`:pointsCaption;
-    const prompt={caption,title:question.q,quote:quiz?.prefix,
-      body:quiz?.prefix?'Choose the next section.':undefined,onBack:closeQuestion};
+    const prompt={caption:pointsCaption,title:question.q,onBack:closeQuestion};
     const finish=(correct:boolean)=>{
       const retry=!correct && action==='water' && this.state.plants[question.id]?.state==='wilting';
       const result=action==='redo'?undefined:applyAnswer(this.state,question,correct,QUESTIONS,
@@ -672,7 +671,7 @@ export class GardenPlayScene extends Phaser.Scene {
         if (this.studyIds.has(question.id)) this.map.refresh();
         const correctIndex=quiz.choices.indexOf(quiz.answer);
         this.show({...prompt,id:'answer',retryAnswer:retry,onBack:retry?()=>this.tend():closeQuestion,
-          body:retry?'Tap the correct answer to retry watering.':prompt.body,
+          body:retry?'Tap the correct answer to retry watering.':undefined,
           choices:[choice(`answer:${correctIndex}`,quiz.answer,retry?()=>this.ask(tile,question,'water'):closeQuestion,'good')]});
         return;
       }
