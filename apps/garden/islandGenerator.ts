@@ -7,6 +7,7 @@
  * diffable against engine.js: helper names and shapes are kept recognisable.
  */
 import type { GardenQuestion, Hex, PlannerLayout } from './world';
+import { gardenEdition, gardenPlantTier, type GardenEdition, type GardenPlantTier } from './editions';
 
 const ISLAND_PROTOCOL = 'jbq-garden-island-v1' as const;
 
@@ -31,7 +32,7 @@ const islandPoint = (id: number): [number, number] => {
 };
 const islandNeighbors = (id: number) => ISLAND_OFFSETS.map(d => id + d);
 
-export interface IslandTopicQuestion { id: number; points: 10 | 20 | 30 }
+export interface IslandTopicQuestion { id: number; points: 10 | 20 | 30; tier: GardenPlantTier }
 export interface IslandTopic { id: string; questions: IslandTopicQuestion[] }
 
 const sizeOf = (topic: IslandTopic) => topic.questions.length + 1;
@@ -306,7 +307,10 @@ function islandPlots(
     records.push({ ...hexAt(plaza), type: 'plaza', region: topic.id });
     const centerDistance = (id: number) => { const [a, b] = islandPoint(id); return (x - a) ** 2 + (y - b) ** 2; };
     const plots = ids.filter(id => id !== plaza).sort((a, b) => depths.get(a)! - depths.get(b)! || centerDistance(b) - centerDistance(a) || a - b);
-    const questions = islandShuffle(topic.questions, random).sort((a, b) => a.points - b.points);
+    const shuffled = islandShuffle(topic.questions, random);
+    // Stable sorting preserves the seeded shuffle within each tier. On regular
+    // JBQ, tier maps one-to-one to the existing point-value sort.
+    const questions = shuffled.sort((a, b) => tierOrder(a.tier) - tierOrder(b.tier));
     for (let i = 0; i < plots.length; i++) {
       records.push({ ...hexAt(plots[i]), type: 'question', region: topic.id, questionId: questions[i].id, points: questions[i].points });
     }
@@ -316,6 +320,10 @@ function islandPlots(
   });
   for (const [id, type] of water) records.push({ ...hexAt(id), type });
   return records;
+}
+
+function tierOrder(tier: GardenPlantTier): number {
+  return tier === 'flower' ? 0 : tier === 'shrub' ? 1 : 2;
 }
 
 export interface IslandGenerationSettings {
@@ -390,14 +398,16 @@ function generateIsland(topics: readonly IslandTopic[], input: IslandGenerationS
 
 /** Group the app's own questions into island planner topics, one per region,
  * in the order regions first appear when questions are walked by ascending id. */
-export function topicsFromQuestions(questions: readonly GardenQuestion[]): IslandTopic[] {
+type GardenGeneratorQuestion = GardenQuestion & { difficulty?: string };
+
+export function topicsFromQuestions(questions: readonly GardenGeneratorQuestion[], edition: GardenEdition = gardenEdition('jbq')): IslandTopic[] {
   const sorted = [...questions].sort((a, b) => a.id - b.id);
   const byRegion = new Map<string, IslandTopicQuestion[]>();
   const order: string[] = [];
   for (const q of sorted) {
     let list = byRegion.get(q.region);
     if (!list) { list = []; byRegion.set(q.region, list); order.push(q.region); }
-    list.push({ id: q.id, points: q.points });
+    list.push({ id: q.id, points: q.points, tier: gardenPlantTier(edition, q) });
   }
   return order.map(region => ({ id: region, questions: byRegion.get(region)! }));
 }
@@ -426,8 +436,8 @@ export function randomIslandSettings(random: () => number): RandomIslandSliderSe
 /** Deterministic for a given seed: derive the settings from a `makeRng(seed)`
  * draw, then generate. The engine throws after 15 failed attempts; let that
  * error propagate so callers can retry with a new seed. */
-export function generateRandomIsland(seed: string, questions: readonly GardenQuestion[]): PlannerLayout {
-  const topics = topicsFromQuestions(questions);
+export function generateRandomIsland(seed: string, questions: readonly GardenGeneratorQuestion[], edition: GardenEdition = gardenEdition('jbq')): PlannerLayout {
+  const topics = topicsFromQuestions(questions, edition);
   const random = makeRng(seed);
   const sliders = randomIslandSettings(random);
   const generated = generateIsland(topics, { ...sliders, seed });

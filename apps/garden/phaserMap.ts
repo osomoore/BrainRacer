@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
 import { decoration, fillGroundHex, hash, HEX, house, landmark, plant, wiltCracks, type PlantStage } from './art';
 import { paletteForTheme, themeForRegion, YARD_PALETTE } from './palette';
-import { PLANT_ILLUSTRATION_FRAME, gardenAtlasKey, gardenPlantPoints, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
+import { PLANT_ILLUSTRATION_FRAME, gardenAtlasKey, gardenPlantCategory, gardenPlantPoints, plantArtAxis, plantVariantForQuestion, resolvePlantArtKey } from './plantAssets';
 import { drawGroundAsset, groundArtKey, groundVariant, illustrationBakeKey } from './groundAssets';
 import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
@@ -277,7 +277,8 @@ export class PhaserGardenMap {
   private plantTexture(tile: GardenTile, illustration: boolean) {
     const appearance=this.opts.plant(tile);
     if (!appearance || !tile.question) return undefined;
-    const points=gardenPlantPoints(appearance.variety,tile.question.points);
+    const fallbackPoints=tile.plant?.kind==='flower'?10:tile.plant?.kind==='shrub'?20:tile.plant?.kind==='tree'?30:tile.question.points;
+    const points=gardenPlantPoints(appearance.variety,fallbackPoints);
     const detail=hash(key(tile))%28;
     const theme=tile.region ? tile.theme ?? themeForRegion(tile.region) : 'yard';
     const atlas=this.scene.textures.get(theme==='yard'?this.yardAtlas:gardenAtlasKey(theme));
@@ -403,8 +404,10 @@ export class PhaserGardenMap {
     const p=this.positions.get(id)!;
     const tex=this.objectTexture(tile);
     const appearance=tile.question ? this.opts.plant(tile) : undefined;
-    const scale=appearance && tile.question
-      ? GARDEN.mapPlantScale[gardenPlantPoints(appearance.variety,tile.question.points)] : 1;
+    const fallbackCategory=tile.plant?.kind ?? (tile.question?.points===10?'flower':tile.question?.points===30?'tree':'shrub');
+    const category=appearance ? gardenPlantCategory(appearance.variety,fallbackCategory) : undefined;
+    const categoryPoints=category==='flower'?10:category==='tree'?30:20;
+    const scale=category ? GARDEN.mapPlantScale[categoryPoints] : 1;
     const current=this.objects.get(id);
     if (!tex && current) { current.destroy();this.objects.delete(id); }
     if (tex && current?.texture.key!==tex) {

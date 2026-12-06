@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import rawQuestions from '../../src/data/jbq.json';
 import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
+import { GARDEN_EDITIONS, gardenEditionQuestions } from './editions';
 import { currentWeekNewQuestions, findGardenRoute, generateGardenWorld, hexDistance, territoryForQuestion,
-  type GardenQuestion, type GardenTile, type GardenWorld, type ScheduleInput } from './world';
+  gardenWorldFromLayout, nativeGardenPlant, parseGardenLayout, type GardenQuestion, type GardenTile, type GardenWorld, type PlannerLayout, type ScheduleInput } from './world';
 
 const questions: GardenQuestion[] = Array.from({ length: 576 }, (_, i) => ({
   id: i + 1,
@@ -51,7 +52,79 @@ function layout(world:GardenWorld) {
   return world.tiles.map(({q,r,kind,territory,region,question})=>({q,r,kind,territory,region,id:question?.id}));
 }
 
+function basicsLayout(rows: readonly GardenQuestion[]): PlannerLayout {
+  const cells: PlannerLayout['cells'] = [];
+  const regions = new Map<string, GardenQuestion[]>();
+  for (const question of rows) regions.set(question.region, [...(regions.get(question.region) ?? []), question]);
+  let row = 0;
+  for (const [region, group] of regions) {
+    group.forEach((question, index) => cells.push({ q: 20 + index, r: 20 + row * 3, type: 'question', region, questionId: question.id, points: question.points }));
+    cells.push({ q: 20 + group.length, r: 20 + row * 3, type: 'plaza', region });
+    row++;
+  }
+  const home = [{q:0,r:0},{q:1,r:0},{q:1,r:-1},{q:0,r:-1},{q:-1,r:0},{q:-1,r:1},{q:0,r:1}];
+  home.forEach((cell, index) => cells.push({ ...cell, type: 'home', ...(index === 0 ? { homeCenter: true } : {}) }));
+  return { format: 'jbq-garden-island-v1', seed: 'basics-test', effectiveSeed: 41, settings: {}, stats: {}, cells };
+}
+
 describe('garden world', () => {
+  it('generates the selected Basics edition with 144 questions, four territories, its focus week and difficulty tiers', () => {
+    const edition = GARDEN_EDITIONS['basics-2027'];
+    const basicsQuestions = gardenEditionQuestions(edition);
+    const world = generateGardenWorld({ seed: 17, questions: basicsQuestions, schedule: [], edition, date: new Date('2026-11-01T12:00:00Z') });
+    const planted = world.tiles.filter(tile => tile.kind === 'question');
+    expect(planted).toHaveLength(144);
+    expect(new Set(planted.map(tile => tile.question!.id)).size).toBe(144);
+    expect(new Set(planted.map(tile => tile.territory))).toEqual(new Set([0, 1, 2, 3]));
+    expect(world.newQuestionIds).toEqual(basicsQuestions.filter(question => question.id >= 145 && question.id <= 176).map(question => question.id));
+    for (const tile of planted) {
+      const tier = tile.question!.difficulty === 'hard' ? 'tree' : tile.question!.difficulty === 'medium' ? 'shrub' : 'flower';
+      expect(tile.plant?.kind).toBe(tier);
+    }
+    const depths = new Map<string, number[]>();
+    for (const region of new Set(planted.map(tile => tile.region!))) {
+      const tiles = world.tiles.filter(tile => tile.region === region);
+      const boundary = boundaryDepths(tiles);
+      for (const tile of tiles.filter(tile => tile.question)) {
+        const bucket = depths.get(tile.plant!.kind) ?? [];
+        bucket.push(boundary.get(key(tile))!);
+        depths.set(tile.plant!.kind, bucket);
+      }
+    }
+    const mean = (kind: string) => depths.get(kind)!.reduce((sum, value) => sum + value, 0) / depths.get(kind)!.length;
+    expect(mean('flower')).toBeLessThan(mean('shrub'));
+    expect(mean('shrub')).toBeLessThan(mean('tree'));
+  });
+
+  it('converts a planner layout with the supplied Basics edition', () => {
+    const edition = GARDEN_EDITIONS['basics-2027'];
+    const basicsQuestions = gardenEditionQuestions(edition);
+    const parsed = parseGardenLayout(JSON.stringify(basicsLayout(basicsQuestions)), basicsQuestions);
+    const world = gardenWorldFromLayout(parsed, { seed: 17, questions: basicsQuestions, schedule: [], edition, date: new Date('2026-11-01T12:00:00Z') });
+    const planted = world.tiles.filter(tile => tile.kind === 'question');
+    expect(planted).toHaveLength(144);
+    expect(new Set(planted.map(tile => tile.territory))).toEqual(new Set([0, 1, 2, 3]));
+    expect(world.newQuestionIds).toEqual(basicsQuestions.filter(question => question.id >= 145 && question.id <= 176).map(question => question.id));
+    for (const tile of planted) {
+      const tier = tile.question!.difficulty === 'hard' ? 'tree' : tile.question!.difficulty === 'medium' ? 'shrub' : 'flower';
+      expect(tile.plant?.kind).toBe(tier);
+    }
+  });
+
+  it('uses tree fruit colors for native plants while regular flowers keep the same native palette behavior', () => {
+    const themedTree: GardenTile = { q: 0, r: 0, kind: 'question', territory: 0, theme: 'meadow', plant: { kind: 'tree', variety: 'oak', color: 0 } };
+    const themedFlower: GardenTile = { ...themedTree, plant: { kind: 'flower', variety: 'daisy', color: 0 } };
+    expect(nativeGardenPlant(themedTree).color).not.toBe(nativeGardenPlant(themedFlower).color);
+    const fallback = nativeGardenPlant({ ...themedTree, plant: undefined });
+    expect(fallback.color).toBe(nativeGardenPlant(themedFlower).color);
+    expect(fallback.variety).toBe('wildflower');
+    const regular = generateGardenWorld({ seed: 7, questions: realQuestions, schedule: realSchedule });
+    const explicitRegular = generateGardenWorld({ seed: 7, questions: realQuestions, schedule: realSchedule, edition: GARDEN_EDITIONS.jbq });
+    const nativeById = (world: GardenWorld) => new Map(world.tiles.filter(tile => tile.question)
+      .map(tile => [tile.question!.id, nativeGardenPlant(tile)]));
+    expect(nativeById(explicitRegular)).toEqual(nativeById(regular));
+  });
+
   it('keeps the original four calendar competition bands and review-week starter fallback', () => {
     expect(territoryForQuestion(questions[287])).toBe(0);
     expect(territoryForQuestion(questions[215])).toBe(1);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import rawQuestions from '../../src/data/jbq.json';
 import { generateRandomIsland, randomIslandSettings, starterQuestions, topicsFromQuestions } from './islandGenerator';
+import { gardenEdition, gardenEditionQuestions, gardenPlantTier } from './editions';
 import { parseGardenLayout, type GardenQuestion } from './world';
 
 const questions = [...(rawQuestions as GardenQuestion[])].sort((a, b) => a.id - b.id);
@@ -19,6 +20,17 @@ describe('topicsFromQuestions', () => {
     expect(topics.map(t => t.id)).toEqual(expectedOrder);
     for (const topic of topics) for (const q of topic.questions) {
       expect(questions.find(real => real.id === q.id)?.region).toBe(topic.id);
+    }
+  });
+
+  it.each(['basics-2027', 'basics-2028'] as const)('carries reviewed plant tiers for %s topics', id => {
+    const edition = gardenEdition(id);
+    const basics = gardenEditionQuestions(edition);
+    const topics = topicsFromQuestions(basics, edition);
+    expect(topics).toHaveLength(8);
+    expect(topics.flatMap(topic => topic.questions)).toHaveLength(144);
+    for (const topic of topics) {
+      expect(topic.questions.map(q => q.tier)).toEqual(topic.questions.map(q => gardenPlantTier(edition, basics.find(row => row.id === q.id)!)));
     }
   });
 });
@@ -74,6 +86,39 @@ describe('randomIslandSettings', () => {
 });
 
 describe('generateRandomIsland', () => {
+  it('keeps the fixed-seed JBQ layout regression baseline', async () => {
+    const { createHash } = await import('node:crypto');
+    const expected: Array<[string, number, string]> = [
+      ['garden-1', 61740, '7660676c59a09a47483b382ea8ddfb4fbc88d844f448d53561b3ade9f7a01709'],
+      ['island-two', 62148, 'f08020b29fceb3afbc4d4e1128358a84746eba03e69b610950ce6db53c3ca8f1'],
+      ['seed-three', 61718, '2a1a7c1f0b9017eaa96cb198ffd9c9b83a478ac11de4b4fea4dd8780ea650997'],
+    ];
+    const observed: Array<[string, number, string]> = [];
+    for (const [seed] of expected) {
+      const json = JSON.stringify(generateRandomIsland(seed, questions));
+      observed.push([seed, json.length, createHash('sha256').update(json).digest('hex')]);
+    }
+    expect(observed).toEqual(expected);
+  });
+
+  it.each(['basics-2027', 'basics-2028'] as const)('generates validated Basics islands sorted by plant tier for %s', id => {
+    const edition = gardenEdition(id);
+    const basics = gardenEditionQuestions(edition);
+    for (const seed of [`${id}-garden-1`, `${id}-garden-2`, `${id}-garden-3`]) {
+      const layout = generateRandomIsland(seed, basics, edition);
+      const parsed = parseGardenLayout(JSON.stringify(layout), basics);
+      expect(parsed.cells.filter(cell => cell.type === 'question')).toHaveLength(144);
+      expect(parsed.cells.filter(cell => cell.type === 'plaza')).toHaveLength(8);
+      for (const region of new Set(basics.map(question => question.region))) {
+        const actual = parsed.cells.filter(cell => cell.type === 'question' && cell.region === region)
+          .map(cell => cell.type === 'question' ? cell.questionId : 0);
+        const ranked = actual.map(questionId => tierRank(gardenPlantTier(edition, basics.find(question => question.id === questionId)!)));
+        expect(actual.slice().sort((a, b) => a - b)).toEqual(basics.filter(question => question.region === region).map(question => question.id));
+        expect(ranked).toEqual(ranked.slice().sort((a, b) => a - b));
+      }
+    }
+  });
+
   it('produces a layout that passes the real validator, for several fixed seeds', () => {
     for (const seed of SEEDS) {
       const layout = generateRandomIsland(seed, questions);
@@ -92,3 +137,7 @@ describe('generateRandomIsland', () => {
     expect(first).toBe(second);
   });
 });
+
+function tierRank(tier: 'flower' | 'shrub' | 'tree'): number {
+  return tier === 'flower' ? 0 : tier === 'shrub' ? 1 : 2;
+}

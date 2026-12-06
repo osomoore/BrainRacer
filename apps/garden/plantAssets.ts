@@ -14,14 +14,20 @@ export const GARDEN_PLANT_SPECIES = {
 } as const;
 export type GardenPlantCategory = keyof typeof GARDEN_PLANT_SPECIES;
 export type GardenPlantSpecies = (typeof GARDEN_PLANT_SPECIES)[GardenPlantCategory][number];
-const speciesPoints = new Map<string, 10 | 20 | 30>([
-  ...GARDEN_PLANT_SPECIES.flower.map(species => [species, 10] as const),
-  ...GARDEN_PLANT_SPECIES.shrub.map(species => [species, 20] as const),
-  ...GARDEN_PLANT_SPECIES.tree.map(species => [species, 30] as const),
+const speciesCategory = new Map<string, GardenPlantCategory>([
+  ...GARDEN_PLANT_SPECIES.flower.map(species => [species, 'flower'] as const),
+  ...GARDEN_PLANT_SPECIES.shrub.map(species => [species, 'shrub'] as const),
+  ...GARDEN_PLANT_SPECIES.tree.map(species => [species, 'tree'] as const),
 ]);
+const categoryPoints: Record<GardenPlantCategory, 10 | 20 | 30> = { flower: 10, shrub: 20, tree: 30 };
+
+export function gardenPlantCategory(species: string, fallback: GardenPlantCategory): GardenPlantCategory {
+  return speciesCategory.get(species) ?? fallback;
+}
 
 export function gardenPlantPoints(species: string, fallback: 10 | 20 | 30): 10 | 20 | 30 {
-  return speciesPoints.get(species) ?? fallback;
+  const fallbackCategory = fallback === 10 ? 'flower' : fallback === 20 ? 'shrub' : 'tree';
+  return categoryPoints[gardenPlantCategory(species, fallbackCategory)];
 }
 
 // The display names match the original prompts in tools/garden/sprite-lab/render_catalog.py.

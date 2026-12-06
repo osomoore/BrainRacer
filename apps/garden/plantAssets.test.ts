@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { plantArtAxis, plantArtKey, plantVariantForQuestion, resolvePlantArtKey, gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
+import { GARDEN_PLANT_SPECIES, gardenPlantCategory, gardenPlantPoints, plantArtAxis, plantArtKey, plantVariantForQuestion, resolvePlantArtKey, gardenAtlasKey, gardenAtlasUrl } from './plantAssets';
 
 describe('garden plant art addressing', () => {
+  it('maps known species to categories and preserves the matching point tiers', () => {
+    const tier = { flower: 10, shrub: 20, tree: 30 } as const;
+    for (const category of ['flower', 'shrub', 'tree'] as const) {
+      for (const species of GARDEN_PLANT_SPECIES[category]) {
+        expect(gardenPlantCategory(species, 'shrub')).toBe(category);
+        expect(gardenPlantPoints(species, 20)).toBe(tier[category]);
+      }
+    }
+  });
+
+  it('uses the supplied category fallback for unknown species and retains JBQ point fallback', () => {
+    expect(gardenPlantCategory('unknown-plant', 'tree')).toBe('tree');
+    expect(gardenPlantPoints('unknown-plant', 10)).toBe(10);
+    expect(gardenPlantPoints('unknown-plant', 20)).toBe(20);
+    expect(gardenPlantPoints('unknown-plant', 30)).toBe(30);
+  });
+
   it('hashes question IDs stably into variants 1 through 4', () => {
     const variants = Array.from({ length: 1000 }, (_, id) => plantVariantForQuestion(id));
     expect(variants).toEqual(Array.from({ length: 1000 }, (_, id) => plantVariantForQuestion(id)));

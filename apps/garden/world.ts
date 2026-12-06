@@ -1,3 +1,4 @@
+import { GARDEN_EDITIONS, gardenEditionTerritory, gardenNewQuestionIds, gardenPlantTier, type GardenEdition } from './editions';
 import { Rng } from '../../src/core/rng';
 import { gardenEdgeCorners } from './walkways';
 import { paletteForRegion, paletteForTheme, themeForRegion, THEMES, type Theme } from './palette';
@@ -5,7 +6,7 @@ import { paletteForRegion, paletteForTheme, themeForRegion, THEMES, type Theme }
 export { findGardenRoute, type GardenRouteStep } from './navigation';
 
 export interface Hex { q: number; r: number }
-export interface GardenQuestion { id: number; points: 10 | 20 | 30; region: string }
+export interface GardenQuestion { id: number; points: 10 | 20 | 30; region: string; difficulty?: string }
 type Territory = 0 | 1 | 2 | 3;
 type PlantKind = 'flower' | 'shrub' | 'tree';
 export interface GardenTile extends Hex {
@@ -19,7 +20,7 @@ export interface GardenTile extends Hex {
 
 export function nativeGardenPlant(tile: GardenTile) {
   const palette = tile.theme ? paletteForTheme(tile.theme) : paletteForRegion(tile.region);
-  const colors = tile.question?.points === 30 ? [palette.fruit, ...palette.flowers] : palette.flowers;
+  const colors = tile.plant?.kind === 'tree' ? [palette.fruit, ...palette.flowers] : palette.flowers;
   const color = colors[(tile.plant?.color ?? 0) % colors.length];
   return { variety: tile.plant?.variety ?? 'wildflower', color: parseInt(color.slice(1), 16) };
 }
@@ -88,13 +89,11 @@ const SPECIES: Record<PlantKind,readonly string[]> = {
   shrub: ['lilac','forsythia','hydrangea','rose','spirea','butterfly-bush','rhododendron','smokebush','buttonbush','bottlebrush'],
   tree: ['maple','oak','weeping-willow','birch','spruce','pine','cherry-blossom','magnolia','poplar','palm','baobab'],
 };
-const plantType = {10:'flower',20:'shrub',30:'tree'} as const;
+const tierRank: Record<PlantKind, number> = { flower: 0, shrub: 1, tree: 2 };
 
 /** The four cumulative meets introduce equal successive bands, starting with the highest IDs. */
 export function territoryForQuestion(q: GardenQuestion): Territory {
-  const top = {10:288,20:480,30:576};
-  const perMeet = {10:72,20:48,30:24};
-  return Math.min(3,Math.max(0,Math.floor((top[q.points]-q.id)/perMeet[q.points]))) as Territory;
+  return gardenEditionTerritory(GARDEN_EDITIONS.jbq, q);
 }
 function studyWeek(schedule:readonly ScheduleInput[],date:Date) {
   const stamp = [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -108,6 +107,12 @@ function assignedQuestions(rows:readonly GardenQuestion[],week:ScheduleInput) {
 export function currentWeekNewQuestions(rows:readonly GardenQuestion[],schedule:readonly ScheduleInput[],date=new Date()) {
   const week = studyWeek(schedule,date);
   return week ? assignedQuestions(rows,week) : [];
+}
+
+function newQuestionsForInput(input: { questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date; edition?: GardenEdition }): number[] {
+  const date = input.date ?? new Date();
+  const stamp = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  return gardenNewQuestionIds(input.edition ?? GARDEN_EDITIONS.jbq, input.questions, stamp, input.schedule);
 }
 
 function invalidLayout(message: string): never { throw new Error(`This garden layout cannot be imported: ${message}`); }
@@ -127,14 +132,15 @@ function validateGardenLayout(value: unknown, questions: readonly GardenQuestion
     || Object.values(raw.terrain).some(theme => !THEMES.includes(theme as Theme))))
     return invalidLayout('the terrain assignment is invalid. Export a fresh planner layout.');
   if (!Array.isArray(raw.cells)) return invalidLayout('the layout has no cell list.');
-  if (questions.length !== 576 || new Set(questions.map(q => q.id)).size !== 576) return invalidLayout('the game question list is incomplete.');
+  if (!questions.length || new Set(questions.map(q => q.id)).size !== questions.length) return invalidLayout('the game question list is incomplete.');
   const expected = new Map(questions.map(q => [q.id, q]));
   const coords = new Set<string>(), ids = new Set<number>();
   const questionCells = raw.cells.filter((cell: any) => cell?.type === 'question');
   const plazas = raw.cells.filter((cell: any) => cell?.type === 'plaza');
   const homes = raw.cells.filter((cell: any) => cell?.type === 'home');
-  if (questionCells.length !== 576) return invalidLayout(`it has ${questionCells.length} question tiles; it needs exactly 576.`);
-  if (plazas.length !== 30) return invalidLayout(`it has ${plazas.length} plazas; it needs exactly 30.`);
+  if (questionCells.length !== questions.length) return invalidLayout(`it has ${questionCells.length} question tiles; it needs exactly ${questions.length}.`);
+  const regionCount = new Set(questions.map(q => q.region)).size;
+  if (plazas.length !== regionCount) return invalidLayout(`it has ${plazas.length} plazas; it needs exactly ${regionCount}.`);
   if (homes.length !== 7) return invalidLayout(`it has ${homes.length} home tiles; it needs exactly 7.`);
   let centerCount = 0;
   for (const cell of raw.cells as Array<Record<string, unknown>>) {
@@ -156,14 +162,14 @@ function validateGardenLayout(value: unknown, questions: readonly GardenQuestion
       else if (cell.homeCenter !== undefined && cell.homeCenter !== false) return invalidLayout('the home center marker is invalid.');
     } else if (cell.type !== 'lake' && cell.type !== 'inlet') return invalidLayout('the file contains an unknown tile type. Export a fresh planner layout.');
   }
-  if (ids.size !== 576) return invalidLayout('some game questions are missing. The layout must include all 576 questions.');
+  if (ids.size !== questions.length) return invalidLayout(`some game questions are missing. The layout must include all ${questions.length} questions.`);
   if (centerCount !== 1) return invalidLayout('the home must mark exactly one center tile. Export the layout again from the planner.');
   const regions = new Map<string, Array<{q:number;r:number}>>();
   for (const cell of [...questionCells, ...plazas] as Array<Record<string, unknown>>) {
     if (typeof cell.region !== 'string' || !cell.region) return invalidLayout('every question and plaza must belong to a region.');
     const group = regions.get(cell.region) ?? []; group.push({q:cell.q as number,r:cell.r as number}); regions.set(cell.region,group);
   }
-  if (regions.size !== 30) return invalidLayout(`it has ${regions.size} regions; it needs exactly 30.`);
+  if (regions.size !== regionCount) return invalidLayout(`it has ${regions.size} regions; it needs exactly ${regionCount}.`);
   for (const [region, cells] of regions) {
     if (cells.filter(cell => (plazas as Array<Record<string, unknown>>).some(p => p.region === region && p.q === cell.q && p.r === cell.r)).length !== 1)
       return invalidLayout(`region ${region} must have exactly one plaza.`);
@@ -185,7 +191,7 @@ function validateGardenLayout(value: unknown, questions: readonly GardenQuestion
 }
 
 /** Convert a validated planner layout into the Phaser garden's tile and edge model. */
-export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date }): GardenWorld {
+export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date; edition?: GardenEdition }): GardenWorld {
   const valid = validateGardenLayout(layout, input.questions);
   const native = generateGardenWorld(input);
   const nativePlants = new Map(native.tiles.filter(tile=>tile.question).map(tile=>[tile.question!.id,tile.plant!]));
@@ -194,7 +200,7 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
   const tiles: GardenTile[] = valid.cells.filter(cell=>cell.type!=='lake'&&cell.type!=='inlet').map(cell=>{
     if (cell.type==='question') {
       const question=input.questions.find(q=>q.id===cell.questionId)!;
-      const territory=territoryForQuestion(question);
+      const territory=gardenEditionTerritory(input.edition ?? GARDEN_EDITIONS.jbq, question);
       return {q:cell.q,r:cell.r,kind:'question',territory,region:cell.region,
         theme: valid.terrain?.[cell.region] ?? themeForRegion(cell.region),question,plant:nativePlants.get(question.id)};
     }
@@ -213,7 +219,7 @@ export function gardenWorldFromLayout(layout: PlannerLayout, input: { seed: numb
   }
   const origin={q:homeCenter.q,r:homeCenter.r};
   // Planner layouts already place their waterways as connected inlet and lake cells.
-  return {tiles,edges,waterCells,origin,newQuestionIds:currentWeekNewQuestions(input.questions,input.schedule,input.date).map(q=>q.id)};
+  return {tiles,edges,waterCells,origin,newQuestionIds:newQuestionsForInput(input)};
 }
 
 
@@ -232,7 +238,7 @@ interface TopicRegion {
 
 /** Keep a topic whole. Choose cuts between calendar-ordered topics to retain as many
  * questions as practical on their original competition bank, with a penalty for imbalance. */
-function groupTerritories(questions: readonly GardenQuestion[]): TopicRegion[][] {
+function groupTerritories(questions: readonly GardenQuestion[], edition: GardenEdition): TopicRegion[][] {
   const regions = new Map<string, TopicRegion>();
   for (const question of questions) {
     let region = regions.get(question.region);
@@ -241,7 +247,7 @@ function groupTerritories(questions: readonly GardenQuestion[]): TopicRegion[][]
       regions.set(region.id, region);
     }
     region.questions.push(question);
-    region.meets[territoryForQuestion(question)]++;
+    region.meets[gardenEditionTerritory(edition, question)]++;
   }
   const average = (region: TopicRegion) =>
     region.meets.reduce((sum, count, band) => sum + band * count, 0) / region.questions.length;
@@ -335,7 +341,7 @@ function speciesByRegion(regions: readonly TopicRegion[], rng: Rng): Map<string,
   return result;
 }
 
-function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng, species: RegionSpecies) {
+function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng, species: RegionSpecies, edition: GardenEdition) {
   if (region.questions.length >= cells.length) throw new Error(`Garden region ${region.id} needs space for its plaza.`);
   const remaining = new Set(cells.map(key));
   const depths = new Map<string, number>();
@@ -351,10 +357,10 @@ function placeQuestions(region: TopicRegion, cells: GardenTile[], rng: Rng, spec
   const center = { q: cells.reduce((n, c) => n + c.q, 0) / cells.length, r: cells.reduce((n, c) => n + c.r, 0) / cells.length };
   const ordered = [...cells].sort((a, b) => depths.get(key(a))! - depths.get(key(b))!
     || hexDistance(b, center) - hexDistance(a, center));
-  const byTier = [...region.questions].sort((a,b) => b.points - a.points || a.id - b.id);
+  const byTier = [...region.questions].sort((a,b) => tierRank[gardenPlantTier(edition, b)] - tierRank[gardenPlantTier(edition, a)] || a.id - b.id);
   for (const question of byTier) {
-    const tile = question.points === 10 ? ordered.shift()! : ordered.pop()!;
-    const kind = plantType[question.points];
+    const kind = gardenPlantTier(edition, question);
+    const tile = kind === 'flower' ? ordered.shift()! : ordered.pop()!;
     const variety = species[kind];
     tile.kind = 'question';
     tile.question = question;
@@ -402,17 +408,18 @@ function mapEdges(tiles: readonly GardenTile[]): GardenEdge[] {
 
 /** A fixed garden layout. The profile seed changes native plants, and the calendar
  * highlights questions for study without moving any hexes. */
-export function generateGardenWorld(input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date }): GardenWorld {
-  if (input.questions.length !== 576 || new Set(input.questions.map(q => q.id)).size !== 576) {
-    throw new Error('Garden needs 576 distinct JBQ questions.');
+export function generateGardenWorld(input: { seed: number; questions: readonly GardenQuestion[]; schedule: readonly ScheduleInput[]; date?: Date; edition?: GardenEdition }): GardenWorld {
+  if (!input.questions.length || new Set(input.questions.map(q => q.id)).size !== input.questions.length) {
+    throw new Error('Garden needs a nonempty list of distinct questions.');
   }
-  const banks = groupTerritories(input.questions);
+  const edition = input.edition ?? GARDEN_EDITIONS.jbq;
+  const banks = groupTerritories(input.questions, edition);
   const { tiles, regions } = regionPlots(banks);
   const rng = new Rng(input.seed);
   const topicRegions=banks.flat();
   const species=speciesByRegion(topicRegions,rng);
-  for (const region of topicRegions) placeQuestions(region, regions.get(region.id)!, rng, species.get(region.id)!);
-  const newQuestionIds = currentWeekNewQuestions(input.questions, input.schedule, input.date).map(q => q.id);
+  for (const region of topicRegions) placeQuestions(region, regions.get(region.id)!, rng, species.get(region.id)!, edition);
+  const newQuestionIds = newQuestionsForInput(input);
   const byKey = new Map(tiles.map(tile => [key(tile), tile]));
   const origin = tiles
     .filter(tile => tile.kind === 'land' && tile.territory === 0
