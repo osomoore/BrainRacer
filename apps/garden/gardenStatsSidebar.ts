@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import { JBQ_GARDEN_TOPICS } from '../../src/data/jbqGardenTopics';
 import type { GardenStatistics } from './gardenStatistics';
 
 export interface GardenStatsBounds { x: number; y: number; width: number; height: number }
@@ -15,6 +14,7 @@ export function drawGardenStatsSidebar(
   container: Phaser.GameObjects.Container,
   stats: GardenStatistics & { reviewRemaining: number; reviewTotal: number },
   bounds: GardenStatsBounds,
+  regionNames: Record<string, string>,
 ): void {
   const { x, y, width, height } = bounds;
   if (width <= 0 || height <= 0) return;
@@ -49,7 +49,7 @@ export function drawGardenStatsSidebar(
   bar(6, stats.maturity, 0xf1c76b);
   row(7, 'Most active region', MUTED, 16, true);
   const active = stats.activeRegion;
-  row(8, active ? JBQ_GARDEN_TOPICS[active.region] ?? active.region : 'No care completed yet');
+  row(8, active ? regionNames[active.region] ?? active.region : 'No care completed yet');
   row(9, 'Favorites by number planted', MUTED, 16, true);
   const top = stats.favoritePlant;
   row(10, `Plant · ${top ? `${top.name} ×${top.count}` : '—'}`, INK, 16);

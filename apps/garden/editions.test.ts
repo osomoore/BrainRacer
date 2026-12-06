@@ -190,6 +190,12 @@ describe('gardenStudyIds', () => {
       .toEqual(Array.from({ length: 32 }, (_, i) => 145 + i));
   });
 
+  it('ignores regular point filters on Basics', () => {
+    const book = gardenEditionQuestions(b2028);
+    const ids = gardenStudyIds({ edition: b2028, book, mode: 'all', date: '2028-01-01', enabled: [], focusPoints: [] });
+    expect([...ids]).toEqual(book.map(q => q.id));
+  });
+
   it('only ever studies questions that are in the book', () => {
     const book = gardenEditionQuestions(b2028).filter(row => row.id <= 20);
     const ids = gardenStudyIds({ edition: b2028, book, mode: 'week', date: '2028-01-01' });

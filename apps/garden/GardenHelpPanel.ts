@@ -1,3 +1,4 @@
+import type { GardenEdition } from './editions';
 import type { GardenChoice, GardenPanel } from './GardenHudScene';
 
 /**
@@ -9,10 +10,11 @@ export function gardenHelpPanel(
   page: number,
   goTo: (page: number) => void,
   done: () => void,
+  edition: GardenEdition,
 ): GardenPanel {
   const pages = [
     {
-      title: 'Welcome to JBQ Garden',
+      title: edition.basics ? `Welcome to ${edition.label} Garden` : 'Welcome to JBQ Garden',
       body: 'Grow a garden by answering Bible quiz questions. Pick a region, then choose a flower, bush, or tree question to see what you can do.',
     },
     {
@@ -29,11 +31,11 @@ export function gardenHelpPanel(
     },
     {
       title: 'Sparkles and features',
-      body: 'In Questions & Study, turn on Focus for the point levels you want to practice and choose Week, Month, All, or None. Answer a question to clear its sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
+      body: edition.basics ? 'In Questions & Study, choose Week, Month, All, or None under Focus Range. Answer a question to clear its sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.' : 'In Questions & Study, turn on Focus for the point levels you want to practice and choose Week, Month, All, or None. Answer a question to clear its sparkle for this visit. Fill a region with healthy plants to unlock its garden feature.',
     },
     {
       title: 'Collect and plant seeds',
-      body: 'Water a healthy mature plant on three different days to add a seed to your pouch. The three pips show your progress. Plant any type of seed on any enabled question, so your favorite roses and trees can grow anywhere on the island.',
+      body: edition.basics ? 'Water a healthy mature plant on three different days to add a seed to your pouch. The three pips show your progress. Plant any type of seed on any question, so your favorite flowers, bushes, and trees can grow anywhere on the island.' : 'Water a healthy mature plant on three different days to add a seed to your pouch. The three pips show your progress. Plant any type of seed on any enabled question, so your favorite roses and trees can grow anywhere on the island.',
     },
   ];
   const current = Math.max(0, Math.min(pages.length - 1, Math.floor(page)));

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createGarden } from './rules';
+import { gardenEditionQuestions, GARDEN_EDITIONS } from './editions';
 import { gardenStatistics } from './gardenStatistics';
 import type { GardenQuestion, GardenState } from './rules';
 
@@ -42,6 +44,22 @@ describe('gardenStatistics', () => {
       { category: 'shrub', species: 'rose', name: 'Rose', count: 1 },
       { category: 'tree', name: 'Trees', count: 0 },
     ]);
+  });
+
+  it.each(['basics-2027', 'basics-2028'] as const)('counts eight regions and sparse trees for %s', id => {
+    const edition = GARDEN_EDITIONS[id];
+    const questions = gardenEditionQuestions(edition);
+    const state = createGarden(1, '2028-01-01', edition.pointLevels, questions, id);
+    for (const q of questions.filter(q => q.difficulty === 'hard')) {
+      state.plants[q.id].state = 'seedling';
+      state.plants[q.id].kind.variety = 'oak';
+    }
+    const stats = gardenStatistics(state, questions);
+    expect(stats.regions).toHaveLength(8);
+    expect(stats.regions.reduce((sum, region) => sum + region.total, 0)).toBe(144);
+    expect(stats.favorites.find(favorite => favorite.category === 'tree')?.count).toBeGreaterThanOrEqual(8);
+    expect(stats.development).toBeGreaterThan(0);
+    expect(stats.completedRegions).toBe(0);
   });
 
   it('uses deterministic alphabetical ties and handles an empty garden', () => {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GARDEN } from '../../src/config/gardenConfig';
-import rawQuestions from '../../src/data/jbq.json';
+import { gardenEditionRegions } from './editions';
+import { selectorLevelSlots, selectorMoveVertical } from './selectorFocus';
 import { getDebugControlValue, fractionToControlValue, controlValueToFraction } from './debugControls';
 import { safeAreaInsets } from '../../shared/safeArea';
 import { ScrollList } from './ui/ScrollList';
@@ -522,7 +523,7 @@ export class GardenHudScene extends Phaser.Scene {
       const sidebar=this.add.container().setName('garden-statistics');
       this.layout.add(sidebar);
       drawGardenStatsSidebar(this,sidebar,this.play.statistics(),
-        {x:x+w/2+sideGap,y:(height-sideHeight)/2,width:sideWidth,height:sideHeight});
+        {x:x+w/2+sideGap,y:(height-sideHeight)/2,width:sideWidth,height:sideHeight}, gardenEditionRegions(this.play.edition));
     }
     let cursor=top+padding;
     if (panel.caption) {
@@ -627,8 +628,8 @@ export class GardenHudScene extends Phaser.Scene {
       choices.forEach((choice,index)=>this.control(controlLeft+(index+.5)*cellWidth,at,cellWidth-gap,rowHeight,
         choice,font,choice===this.selectedChoice()));
     };
-    this.label(controlLeft+controlWidth*.25,headings,'Focus',font,{fontStyle:'bold',color:'#f7cf84'});
-    this.label(controlLeft+controlWidth*.75,headings,'Disable',font,{fontStyle:'bold',color:'#f7cf84'});
+    if (grid.rows.length) this.label(controlLeft+controlWidth*.25,headings,'Focus',font,{fontStyle:'bold',color:'#f7cf84'});
+    if (grid.rows.length) this.label(controlLeft+controlWidth*.75,headings,'Disable',font,{fontStyle:'bold',color:'#f7cf84'});
     grid.rows.forEach((row,index)=>{
       const at=rowStart+index*(rowHeight+gap);
       label(row.label,at);
@@ -1044,22 +1045,22 @@ export class GardenHudScene extends Phaser.Scene {
 
   private openQuestionSelector() {
     const id=this.info?.navigation?.questionId;
-    const q=(rawQuestions as Array<{id:number;points?:number}>).find(item=>item.id===id);
+    const q=this.play.questions.find(item=>item.id===id);
     this.selector={stage:'decades',points:q?.points ?? 10};
-    this.selectorFocus=4;
+    this.selectorFocus=this.selectorLeftSlots();
     this.navFocused=false;
     this.draw();
   }
 
   private selectorChoices():GardenChoice[] {
     if (!this.selector) return [];
-    const all=rawQuestions as Array<{id:number;points?:number}>;
+    const all=this.play.questions;
     const available=new Set(this.info?.navigation?.questionIds ?? all.map(q=>q.id));
     const questions=all.filter(q=>available.has(q.id)&&(q.points ?? 10)===this.selector!.points);
     if (this.selector.stage==='decades') {
       const decades=[...new Set(questions.map(q=>Math.floor(q.id/10)*10))];
       return [...decades.map(start=>({id:`nav-decade-${start}`,label:`${start}s`,action:()=>{
-        this.selector={stage:'questions',points:this.selector!.points,decade:start};this.selectorFocus=4;this.draw();
+        this.selector={stage:'questions',points:this.selector!.points,decade:start};this.selectorFocus=this.selectorLeftSlots();this.draw();
       }})),{id:'nav-back',label:'Back',action:()=>this.backFromSelector()}];
     }
     const ids=questions.filter(q=>Math.floor(q.id/10)*10===this.selector!.decade).map(q=>q.id);
@@ -1070,7 +1071,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   private backFromSelector() {
     this.selector=this.selector?.stage==='questions'?{stage:'decades',points:this.selector.points}:undefined;
-    this.selectorFocus=4;
+    this.selectorFocus=this.selectorLeftSlots();
     this.draw();
   }
 
@@ -1079,25 +1080,24 @@ export class GardenHudScene extends Phaser.Scene {
     this.draw();
   }
 
+  private selectorLevels() { return selectorLevelSlots(this.play.edition); }
+  private selectorLeftSlots() { return this.selectorLevels().length + 1; }
+
   private activateSelectorFocus() {
-    if (this.selectorFocus<3) {
-      const points=[10,20,30][this.selectorFocus];
-      this.selector={stage:'decades',points};this.selectorFocus=4;this.draw();return;
+    const levels=this.selectorLevels(), left=this.selectorLeftSlots();
+    if (this.selectorFocus<levels.length) {
+      this.selector={stage:'decades',points:levels[this.selectorFocus]};this.selectorFocus=left;this.draw();return;
     }
-    if (this.selectorFocus===3) { this.cancelQuestionSelector();return; }
-    this.selectorChoices()[this.selectorFocus-4]?.action?.();
+    if (this.selectorFocus===levels.length) { this.cancelQuestionSelector();return; }
+    this.selectorChoices()[this.selectorFocus-left]?.action?.();
   }
 
   private moveSelectorFocus(step:number) {
-    this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+step,0,this.selectorChoices().length+3);
+    this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+step,0,this.selectorChoices().length+this.selectorLeftSlots()-1);
     this.draw();
   }
   private moveSelectorVertical(direction:-1|1) {
-    if (this.selectorFocus<4) this.selectorFocus=Phaser.Math.Clamp(this.selectorFocus+direction,0,3);
-    else {
-      const index=this.selectorFocus-4,next=index+direction*this.columns;
-      if (next>=0&&next<this.selectorChoices().length) this.selectorFocus=next+4;
-    }
+    this.selectorFocus=selectorMoveVertical(this.selectorFocus,direction,this.selectorLeftSlots(),this.selectorChoices().length,this.columns);
     this.draw();
   }
 
@@ -1128,17 +1128,17 @@ export class GardenHudScene extends Phaser.Scene {
     this.plate(x,y,w,h,DARK,GOLD);
     const leftX=x-w/2+leftW/2,rightW=w-leftW-18,rightX=x-w/2+leftW+18+rightW/2;
     this.plate(leftX,y,leftW,h-20,0x203e31,0x739567,.99);
-    this.label(leftX,y-h/2+24,'Points',compact?15:20,{fontStyle:'bold'});
-    const categoryH=Math.max(22,Math.min(compact?42:56,(h-77)/4));
+    if (this.play.edition.allowsPointLevels) this.label(leftX,y-h/2+24,'Points',compact?15:20,{fontStyle:'bold'});
+    const categoryH=Math.max(22,Math.min(compact?42:56,(h-77)/this.selectorLeftSlots()));
     const firstY=y-h/2+45+categoryH/2;
-    [10,20,30].forEach((points,index)=>{
-      const choice:GardenChoice={id:`nav-points-${points}`,label:`${points}s`,action:()=>{this.selector={stage:'decades',points};this.selectorFocus=4;this.draw();}};
+    this.selectorLevels().forEach((points,index)=>{
+      const choice:GardenChoice={id:`nav-points-${points}`,label:`${points}s`,action:()=>{this.selector={stage:'decades',points};this.selectorFocus=this.selectorLeftSlots();this.draw();}};
       const cy=firstY+index*(categoryH+7);
       this.control(leftX,cy,leftW-14,categoryH,choice,compact?14:19,
-        (this.selector?.points===points&&this.selectorFocus>=4)||this.selectorFocus===index);
+        (this.selector?.points===points&&this.selectorFocus>=this.selectorLeftSlots())||this.selectorFocus===index);
     });
-    this.control(leftX,firstY+3*(categoryH+7),leftW-14,categoryH,
-      {id:'nav-cancel',label:'Cancel',action:()=>this.cancelQuestionSelector()},compact?14:19,this.selectorFocus===3);
+    this.control(leftX,firstY+this.selectorLevels().length*(categoryH+7),leftW-14,categoryH,
+      {id:'nav-cancel',label:'Cancel',action:()=>this.cancelQuestionSelector()},compact?14:19,this.selectorFocus===this.selectorLevels().length);
     this.label(rightX,y-h/2+25,this.selector?.stage==='questions'?'Choose a question':'Choose a decade',compact?17:24,
       {fontFamily:HEAD,fontStyle:'bold'});
     const gridX=rightX-rightW/2+7,gridW=rightW-14,top=y-h/2+47,bottom=y+h/2-8;
@@ -1150,7 +1150,7 @@ export class GardenHudScene extends Phaser.Scene {
     choices.forEach((choice,index)=>{
       const col=index%cols,row=Math.floor(index/cols);
       this.control(gridX+buttonW/2+col*(buttonW+gapX),top+buttonH/2+row*(buttonH+gapY),buttonW,buttonH,
-        choice,Math.max(9,Math.min(compact?13:17,buttonH*.48)),this.selectorFocus===index+4);
+        choice,Math.max(9,Math.min(compact?13:17,buttonH*.48)),this.selectorFocus===index+this.selectorLeftSlots());
     });
   }
 
