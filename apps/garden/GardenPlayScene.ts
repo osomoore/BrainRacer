@@ -526,6 +526,11 @@ export class GardenPlayScene extends Phaser.Scene {
       return;
     }
     if (result.type==='dismiss') { this.closeZone();return; }
+    if (result.type==='open' && tile.question) {
+      this.selectTile(id,false);
+      if (!this.tendPlantArtwork(tile)) this.tend();
+      return;
+    }
     if (id===this.selected && this.hud?.tending && !this.hud.zonePanelOpen) {
       this.tendPlantArtwork(tile);
       return;
@@ -582,9 +587,10 @@ export class GardenPlayScene extends Phaser.Scene {
 
   private tendPlantArtwork(tile:GardenTile) {
     const question=tile.question && this.byId.get(tile.question.id);
-    if (!question) return;
+    if (!question) return false;
     const action=this.plantAction(question);
     if (action) this.ask(tile,question,action);
+    return !!action;
   }
 
   private cooldownCopy(question:GardenQuestion) {
