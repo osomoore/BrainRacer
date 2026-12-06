@@ -16,6 +16,24 @@ const answer = (s: ReturnType<typeof fresh>, id: number, correct = true) => appl
 const noWilting = { ...GARDEN, maxWiltsPerDay: 0 };
 
 describe('JBQ Garden pure rules', () => {
+  it('pins Basics gardens to ten points and preserves a valid question set on load', () => {
+    const basics = createGarden(99, '2026-12-01', [20, 30], qs, 'basics-2027');
+    expect(basics.questionSet).toBe('basics-2027');
+    expect(basics.enabled).toEqual([10]);
+
+    const loaded = loadGarden({ ...basics, enabled: [20] }, qs)!;
+    expect(loaded.questionSet).toBe('basics-2027');
+    expect(loaded.enabled).toEqual([10]);
+  });
+
+  it('does not change Basics levels through allowance or category setters', () => {
+    const s = createGarden(99, '2026-12-01', [10], qs, 'basics-2028');
+    const before = JSON.parse(JSON.stringify(s));
+    setAllowance(s, [20, 30], qs);
+    setEnabledCategories(s, [20], qs);
+    expect(s).toEqual(before);
+  });
+
   it('creates reproducible native plant kinds from the garden seed', () => {
     expect(fresh().plants[1].kind).toEqual(fresh().plants[1].kind);
     expect(fresh().plants[2].kind).not.toEqual(fresh().plants[1].kind);

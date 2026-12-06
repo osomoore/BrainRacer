@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGarden, type GardenState } from './rules';
-import { deleteGarden, GARDEN_PLAYERS_KEY, readGarden, readGardenDeletedAt, readGardenEditTime, validGardenRecord, writeGarden } from './storage';
+import { deleteGarden, GARDEN_PLAYERS_KEY, packGardenRecord, unpackGardenRecord, readGardenLayout, readGarden, readGardenDeletedAt, readGardenEditTime, validGardenRecord, writeGarden } from './storage';
 import rawQuestions from '../../src/data/jbq.json';
 import bundledLayout from './default-layout-cclcmqrw-2.json';
 import type { GardenQuestion } from './questions';
 import type { PlannerLayout } from './world';
+import { GARDEN_EDITIONS, gardenEditionQuestions } from './editions';
+import { generateRandomIsland } from './islandGenerator';
 
 const questions = rawQuestions as GardenQuestion[];
 let values: Map<string, string>;
@@ -127,5 +129,80 @@ describe('Garden profile storage', () => {
       kinds: [], plants: [[1, 99, 0, 0, 0, 0, 0, -1]], progress: [], seeds: [] } } }));
     expect(() => readGarden('p1')).not.toThrow();
     expect(readGarden('p1')).toBeUndefined();
+  });
+
+  it.each(['basics-2027', 'basics-2028'] as const)('round-trips the %s question set', questionSet => {
+    setup();
+    const edition = GARDEN_EDITIONS[questionSet];
+    const book = gardenEditionQuestions(edition);
+    const state = createGarden(51, questionSet === 'basics-2027' ? '2027-01-02' : '2028-01-02', [10], book, questionSet);
+    state.questionSet = questionSet;
+    state.day = 4;
+    state.plants[book[0].id].state = 'mature';
+    state.position = '3,-1';
+    expect(writeGarden('basics', state)).toBe(true);
+    const packed = JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).basics.state;
+    expect(packed.questionSet).toBe(questionSet);
+    expect(readGarden('basics')).toEqual(state);
+    expect(unpackGardenRecord(packGardenRecord(state))).toEqual(state);
+  });
+
+  it('packs a regular JBQ garden with no question set', () => {
+    setup();
+    const state = changedGarden();
+    expect(writeGarden('jbq', state)).toBe(true);
+    const packed = JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).jbq.state;
+    expect(packed.v).toBe(2);
+    expect(packed.questionSet).toBeUndefined();
+    expect(packed.plants.length).toBeLessThanOrEqual(576);
+    expect(readGarden('jbq')).toEqual(state);
+    expect(Object.keys(readGarden('jbq')!.plants)).toHaveLength(576);
+    expect(validGardenRecord(packed)).toBe(true);
+  });
+
+  it('rejects an unknown question set and out-of-range question ids', () => {
+    setup();
+    const basics = createGarden(2, '2027-01-02', [10], gardenEditionQuestions(GARDEN_EDITIONS['basics-2027']), 'basics-2027');
+    basics.questionSet = 'basics-2027';
+    const v3 = JSON.parse(JSON.stringify(packGardenRecord(basics)));
+    expect(validGardenRecord(v3)).toBe(true);
+    expect(validGardenRecord({ ...v3, questionSet: 'bogus' })).toBe(false);
+    expect(unpackGardenRecord({ ...v3, enabled: [10, 20, 30] })?.enabled).toEqual([10]);
+    expect(unpackGardenRecord(basics)).toEqual(basics);
+    expect(validGardenRecord({ ...v3, plants: [[576, 1, 0, 0, 0, 0, 0, -1]] })).toBe(false);
+    expect(validGardenRecord({ ...v3, plants: [[0, 1, 0, 0, 0, 0, 0, -1]] })).toBe(false);
+    expect(validGardenRecord({ ...v3, day: 100_000_001 })).toBe(false);
+    expect(validGardenRecord({ ...v3, position: 'x'.repeat(65) })).toBe(false);
+  });
+
+  it('round-trips edition-specific planner layouts and validates their question ids', () => {
+    setup();
+    const edition = GARDEN_EDITIONS['basics-2028'];
+    const book = gardenEditionQuestions(edition);
+    const state = createGarden(9, '2028-01-02', [10], book, edition.id);
+    state.questionSet = edition.id;
+    const layout = generateRandomIsland('storage-basics-2028', book, edition) as PlannerLayout;
+    expect(writeGarden('layout', state, layout)).toBe(true);
+    expect(readGardenLayout('layout')).toEqual(layout);
+    expect(readGarden('layout')).toMatchObject(state);
+    expect((readGarden('layout') as GardenState & { plannerLayout?: PlannerLayout }).plannerLayout).toEqual(layout);
+    const packed = JSON.parse(values.get(GARDEN_PLAYERS_KEY)!).layout.state;
+    expect(packed.plannerLayout).toBeDefined();
+    expect(validGardenRecord(packed)).toBe(true);
+    const badLayout = { ...packed, plannerLayout: { ...packed.plannerLayout, cells: packed.plannerLayout.cells.filter((cell: { questionId?: number }) => cell.questionId !== book[0].id) } };
+    expect(validGardenRecord(badLayout)).toBe(false);
+  });
+
+  it('keeps a fully customized Basics save within the compact byte budget', () => {
+    const edition = GARDEN_EDITIONS['basics-2027'];
+    const book = gardenEditionQuestions(edition);
+    const state = createGarden(51, '2027-01-02', [10], book, edition.id);
+    state.questionSet = edition.id;
+    for (const plant of Object.values(state.plants)) {
+      plant.state = 'mature'; plant.kind = { variety: 'native-1', color: 0x55aa33 };
+      plant.plantedDay = 3; plant.lastCareDay = 4; plant.matureCareCount = 1; plant.youngCareCount = 2;
+    }
+    const byteCount = new TextEncoder().encode(JSON.stringify(packGardenRecord(state))).length;
+    expect(byteCount).toBe(3_242);
   });
 });

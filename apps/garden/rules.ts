@@ -1,5 +1,6 @@
 import { GARDEN } from '../../src/config/gardenConfig';
 import { Rng } from '../../src/core/rng';
+import { gardenEdition, isGardenBasics, isGardenEditionId, type GardenEditionId } from './editions';
 
 export type Points = 10 | 20 | 30;
 export type PlantState = 'wild' | 'seedling' | 'young' | 'wilting' | 'mature';
@@ -20,6 +21,7 @@ export interface Plant {
 export interface SeedPacket { points: Points; kind: PlantKind; count: number }
 export interface QuestionProgress { retryAttempts?: number[]; lastActionDay?: number; lastHarvestDay?: number; quoteIndex: number }
 export interface GardenState {
+  questionSet?: GardenEditionId;
   edition?: 'phaser';
   worldLayout?: 'regional';
   seed: number;
@@ -47,9 +49,10 @@ const pointsOkay = (n: unknown): n is Points => n === 10 || n === 20 || n === 30
 const cloneKind = (kind: PlantKind): PlantKind => ({ variety: kind.variety, color: kind.color });
 const healthy = (state: PlantState): state is 'seedling' | 'young' | 'mature' => GARDEN.healthyStates.includes(state);
 
-export function createGarden(seed: number, realDate: string, enabled: readonly Points[], questions: readonly GardenQuestion[] = []): GardenState {
+export function createGarden(seed: number, realDate: string, enabled: readonly Points[], questions: readonly GardenQuestion[] = [], questionSet?: GardenEditionId): GardenState {
+  const fixedEnabled: Points[] = questionSet && isGardenBasics(gardenEdition(questionSet)) ? [10] : [...new Set(enabled)].filter(pointsOkay);
   const state: GardenState = {
-    seed: seed >>> 0, day: 0, realDate, enabled: [...new Set(enabled)].filter(pointsOkay), plants: {}, seeds: [],
+    ...(questionSet ? { questionSet } : {}), seed: seed >>> 0, day: 0, realDate, enabled: fixedEnabled, plants: {}, seeds: [],
     position: '0,0', unlocked: [], decorations: {}, paths: [], progress: {},
   };
   for (const q of questions) {
@@ -199,6 +202,7 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
 }
 
 export function setEnabledCategories(state: GardenState, enabled: readonly Points[], questions: readonly GardenQuestion[]): void {
+  if (state.questionSet && isGardenBasics(gardenEdition(state.questionSet))) return;
   state.enabled = [...new Set(enabled)].filter(pointsOkay);
   unlockCompletedRegions(state, questions);
 }
@@ -209,6 +213,7 @@ export function setEnabledCategories(state: GardenState, enabled: readonly Point
  * resets to a fresh wild plant, and a level switching on starts fresh as a
  * seedling. An empty requested set is a no-op. */
 export function setAllowance(state: GardenState, enabled: readonly Points[], questions: readonly GardenQuestion[]): void {
+  if (state.questionSet && isGardenBasics(gardenEdition(state.questionSet))) return;
   const normalized = [...new Set(enabled)].filter(pointsOkay);
   if (!normalized.length) return;
   const was = new Set(state.enabled);
@@ -281,7 +286,8 @@ export function loadGarden(value: unknown, questions: readonly GardenQuestion[])
     || typeof raw.realDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.realDate)) return undefined;
   if (!Array.isArray(raw.enabled) || !raw.enabled.every(pointsOkay) || !raw.plants || typeof raw.plants !== 'object') return undefined;
   const questionIds = new Set(questions.map(q => q.id));
-  const out = createGarden(raw.seed!, raw.realDate, raw.enabled, questions);
+  const questionSet = isGardenEditionId(raw.questionSet) ? raw.questionSet : undefined;
+  const out = createGarden(raw.seed!, raw.realDate, raw.enabled, questions, questionSet);
   if (raw.edition === 'phaser') out.edition = raw.edition;
   if (raw.worldLayout === 'regional') out.worldLayout = raw.worldLayout;
   out.day = raw.day!;
