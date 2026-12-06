@@ -8,6 +8,7 @@ import { gardenMapArtKey, SEEDLING_ART } from './mapAssets';
 import { paintShoreline, type ShoreEdge } from './shoreline';
 import type { GardenEdge, GardenTile, GardenWorld, Hex } from './world';
 import { regionTileIds } from './ghosting';
+import { regionOutlineStyle } from './outlineStyle';
 import { ghostAlpha, getDebugControlValue } from './debugControls';
 import { applyVibrancy } from './color';
 
@@ -476,8 +477,7 @@ export class PhaserGardenMap {
     const ids=this.regionIds.get(this.ghosted) ?? [];
     ids.forEach((id,index)=>{
       const tile=this.tiles.get(id)!;
-      const style=tile.kind==='decoration'?'plaza':tile.kind==='land'?'land':String(tile.question?.points ?? 20) as '10'|'20'|'30';
-      this.regionOverlays[index]?.setTexture(this.regionOutlineTexture(style));
+      this.regionOverlays[index]?.setTexture(this.regionOutlineTexture(regionOutlineStyle(tile)));
     });
   }
 
@@ -500,8 +500,7 @@ export class PhaserGardenMap {
     if (next) {
       for (const id of this.regionIds.get(next) ?? []) {
         const tile=this.tiles.get(id)!,p=this.positions.get(id)!;
-        const style=tile.kind==='decoration'?'plaza':tile.kind==='land'?'land':String(tile.question?.points ?? 20) as '10'|'20'|'30';
-        const overlay=this.scene.add.image(p.x,p.y,this.regionOutlineTexture(style)).setDepth(
+        const overlay=this.scene.add.image(p.x,p.y,this.regionOutlineTexture(regionOutlineStyle(tile))).setDepth(
           OBJECT_DEPTH+this.bounds.bottom+GARDEN.regionGhosting.overlayDepthOffset,
         ).setAlpha(0).setName(`region-ghost:${next}:${id}`);
         this.regionOverlays.push(overlay);
