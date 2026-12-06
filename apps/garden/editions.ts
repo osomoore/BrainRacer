@@ -22,7 +22,9 @@ import { jbqRange } from '../../src/challenge/jbqScope';
 import type { ScheduleInput } from './world';
 import type { GardenQuestion } from './questions';
 import type { Points } from './rules';
-import rawQuestions from '../../src/data/jbq.json';
+// The import attribute is required: `rules.ts` and `world.ts` import this module, and the
+// Playwright e2e specs import those, where Node's native loader refuses a bare JSON import.
+import rawQuestions from '../../src/data/jbq.json' with { type: 'json' };
 
 export type GardenEditionId = 'jbq' | JbqBasicsEditionId;
 /** Which plant a question grows. Named for the art rosters, not the save format. */
