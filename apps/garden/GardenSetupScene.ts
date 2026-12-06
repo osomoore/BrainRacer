@@ -3,20 +3,16 @@ import type { DeviceAction, DeviceInput } from '../../shared/input/deviceInput';
 import type { PlayerProfile } from '../../shared/profiles';
 import { isAdminPanelOpen } from '../../shared/sync/panel';
 import { localDateString } from '../../src/challenge/jbqScope';
-import rawQuestions from '../../src/data/jbq.json';
-import { JBQ_SCHEDULE } from '../../src/data/jbqSchedule';
 import bundledGardenLayout from './default-layout-cclcmqrw-2.json';
 import { gardenVista } from './gardenVista';
-import { generateRandomIsland, starterQuestions } from './islandGenerator';
-import type { GardenQuestion } from './questions';
-import { createGarden, setAllowance, unlockCompletedRegions, type GardenState, type Points } from './rules';
-import { prepareGardenImport, readGarden, readGardenLayout, writeGarden } from './storage';
-import { gardenWorldFromLayout, nativeGardenPlant, type PlannerLayout } from './world';
+import { GARDEN_EDITION_IDS, GARDEN_EDITIONS, gardenEdition, type GardenEditionId } from './editions';
+import { clampSetupCursor, createSetupGarden, generateSetupLayout, rebuildSetupGarden, setupFocusables } from './setupChoices';
+import { type GardenState, type Points } from './rules';
+import { readGarden, readGardenLayout, writeGarden } from './storage';
+import { type PlannerLayout } from './world';
 import { assignRegionTerrains, paletteForTheme, themeForRegion, type Theme } from './palette';
 
-const QUESTIONS = [...rawQuestions as GardenQuestion[]].sort((a, b) => a.id - b.id);
 const POINTS: readonly Points[] = [10, 20, 30];
-const STARTER_STAGES = ['seedling', 'seedling', 'seedling', 'young', 'young', 'mature'] as const;
 const today = () => localDateString(new Date());
 
 const PLAZA_COLOR = 0xefd98c;
@@ -68,6 +64,8 @@ export class GardenSetupScene extends Phaser.Scene {
   private mode: SetupMode = 'first';
   private layout!: PlannerLayout;
   private levels = new Set<Points>(POINTS);
+  private editionId: GardenEditionId = 'jbq';
+  private previewEdition?: GardenEditionId;
   private cursor = 0;
   private focusables: string[] = [];
   private actionsByName = new Map<string, () => void>();
@@ -91,17 +89,21 @@ export class GardenSetupScene extends Phaser.Scene {
     this.levelMessage = '';
     this.message = '';
     this.existingState = undefined;
+    this.previewEdition = undefined;
+    this.editionId = 'jbq';
     if (this.mode === 'rebuild') {
       const existing = readGarden(profile.id);
-      this.levels = new Set(existing?.enabled ?? POINTS);
+      this.editionId = gardenEdition(existing?.questionSet).id;
+      this.levels = new Set(this.editionId === 'jbq' ? existing?.enabled ?? POINTS : POINTS);
     } else {
       this.levels = new Set(POINTS);
     }
   }
 
   create(): void {
-    if (qaFixedIsland()) {
+    if (this.editionId === 'jbq' && qaFixedIsland()) {
       this.layout = this.withTerrain(BUNDLED_LAYOUT);
+      this.previewEdition = this.editionId;
       this.bakePreviewTexture();
       this.draw();
     } else this.newIsland();
@@ -122,34 +124,33 @@ export class GardenSetupScene extends Phaser.Scene {
     this.previewKey = undefined;
   }
 
-  private generateFreshLayout(): PlannerLayout | undefined {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      try { return generateRandomIsland(randomSeed(), QUESTIONS); } catch { /* try another seed */ }
-    }
-    return undefined;
-  }
-
   private newIsland(): void {
-    const fresh = this.generateFreshLayout();
+    const fresh = generateSetupLayout(gardenEdition(this.editionId), randomSeed);
     if (fresh) {
       this.layout = this.withTerrain(fresh);
+      this.previewEdition = this.editionId;
       this.previewMessage = '';
       this.bakePreviewTexture();
-    } else if (!this.layout) {
-      // Guaranteed fallback so the screen always has something to show.
-      this.layout = this.withTerrain(BUNDLED_LAYOUT);
-      this.bakePreviewTexture();
     } else {
-      this.previewMessage = 'Could not build a new island. Keeping the current one.';
+      this.previewMessage = 'Could not build a new island. Try New Island again.';
     }
     this.draw();
   }
 
+  private selectEdition(id: GardenEditionId): void {
+    if (id === this.editionId) return;
+    this.editionId = id;
+    this.levelMessage = '';
+    this.message = '';
+    this.newIsland();
+  }
+
   private withTerrain(layout: PlannerLayout): PlannerLayout {
     const regions = [...new Set(layout.cells.flatMap(cell => 'region' in cell ? [cell.region] : []))];
-    const old = this.mode === 'rebuild' ? readGardenLayout(this.profile.id) : undefined;
+    const preserve = this.mode === 'rebuild' && gardenEdition(readGarden(this.profile.id)?.questionSet).id === this.editionId;
+    const old = preserve ? readGardenLayout(this.profile.id) : undefined;
     // Preserve the displayed terrain of every established region, including legacy layouts.
-    const prior = this.mode === 'rebuild'
+    const prior = preserve
       ? Object.fromEntries(regions.map(region => [region, old?.terrain?.[region] ?? themeForRegion(region)]))
       : undefined;
     return { ...layout, terrain: assignRegionTerrains(layout, layout.effectiveSeed, prior) };
@@ -217,6 +218,7 @@ export class GardenSetupScene extends Phaser.Scene {
   }
 
   private accept(): void {
+    if (this.previewEdition !== this.editionId) { this.previewMessage = 'Could not build a new island. Try New Island again.'; this.draw(); return; }
     if (this.mode === 'first') { this.acceptFirst(); return; }
     const existing = readGarden(this.profile.id);
     if (!existing) { this.acceptFirst(); return; }
@@ -228,19 +230,7 @@ export class GardenSetupScene extends Phaser.Scene {
 
   private acceptFirst(): void {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    const enabled = [...this.levels] as Points[];
-    const state: GardenState = { ...createGarden(seed, today(), enabled, QUESTIONS), edition: 'phaser', worldLayout: 'regional' };
-    const world = gardenWorldFromLayout(this.layout, { seed, questions: QUESTIONS, schedule: JBQ_SCHEDULE });
-    const tiles = new Map(world.tiles.flatMap(tile => tile.question ? [[tile.question.id, tile] as const] : []));
-    const present = QUESTIONS.filter(question => tiles.has(question.id));
-    const starters = starterQuestions(String(seed), present, enabled);
-    starters.forEach((question, index) => {
-      const plant = state.plants[question.id];
-      plant.state = STARTER_STAGES[index % STARTER_STAGES.length];
-      plant.kind = nativeGardenPlant(tiles.get(question.id)!);
-    });
-    unlockCompletedRegions(state, present);
-    state.position = `${world.origin.q},${world.origin.r}`;
+    const { state } = createSetupGarden(seed, today(), [...this.levels], gardenEdition(this.editionId), this.layout);
     if (writeGarden(this.profile.id, state, this.layout)) { this.scene.start('GardenPlay', { profile: this.profile, islandCreated: true, firstIsland: true }); return; }
     this.message = 'This garden could not be saved on this device.';
     this.draw();
@@ -248,6 +238,12 @@ export class GardenSetupScene extends Phaser.Scene {
 
   private confirmBody(): string {
     const existing = this.existingState!;
+    if (gardenEdition(existing.questionSet).id !== this.editionId) {
+      return 'Changing the question set will create a fresh garden. Every plant and all question progress will be lost.';
+    }
+    if (!gardenEdition(this.editionId).allowsPointLevels) {
+      return 'The land will be reshaped and features already placed on plazas are cleared. Plants and question progress are kept.';
+    }
     const was = new Set(existing.enabled);
     const now = this.levels;
     const turnedOff = POINTS.filter(p => was.has(p) && !now.has(p));
@@ -261,10 +257,8 @@ export class GardenSetupScene extends Phaser.Scene {
   private confirmRebuild(): void {
     const existing = this.existingState!;
     try {
-      const prepared = prepareGardenImport(existing, JSON.stringify(this.layout));
-      const enabled = [...this.levels] as Points[];
-      const same = prepared.state.enabled.length === enabled.length && prepared.state.enabled.every(p => this.levels.has(p));
-      if (!same) setAllowance(prepared.state, enabled, QUESTIONS);
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+      const prepared = rebuildSetupGarden(existing, this.layout, [...this.levels], gardenEdition(this.editionId), seed, today());
       if (writeGarden(this.profile.id, prepared.state, prepared.layout)) { this.scene.start('GardenPlay', { profile: this.profile, islandCreated: true }); return; }
       this.message = 'This garden could not be saved on this device.';
     } catch {
@@ -317,18 +311,13 @@ export class GardenSetupScene extends Phaser.Scene {
     return b;
   }
 
-  private disabledButton(x: number, y: number, w: number, h: number, text: string, name: string, size: number): void {
-    this.add.rectangle(x, y, w, h, 0x2a2a2a, .5).setStrokeStyle(3, 0x555555).setName(name);
-    this.add.text(x, y, text, { fontFamily: 'Trebuchet MS, Arial, sans-serif', fontSize: size, fontStyle: 'bold', color: '#888888' }).setOrigin(.5).setAlpha(.7);
-  }
-
   private draw(): void {
     if (this.confirming) { this.drawConfirm(); return; }
     this.children.removeAll(true);
     // Fixed order, set up-front: isFocused() below compares against this during the same
     // pass that creates the buttons, so the list must already be complete before drawing starts.
-    this.focusables = ['new-island', 'points:10', 'points:20', 'points:30', 'accept', 'back'];
-    this.cursor = Phaser.Math.Clamp(this.cursor, 0, this.focusables.length - 1);
+    this.focusables = setupFocusables(gardenEdition(this.editionId));
+    this.cursor = clampSetupCursor(this.cursor, gardenEdition(this.editionId));
     this.actionsByName.clear();
     const w = this.scale.width, h = this.scale.height;
     this.backdrop(w, h);
@@ -372,19 +361,27 @@ export class GardenSetupScene extends Phaser.Scene {
     const editionH = Math.max(44, Math.min(64, rect.h * .11));
     cy += editionH / 2;
     const editionGap = 12;
-    const editionBtnW = (rect.w - editionGap) / 2;
-    this.button(rect.x + editionBtnW / 2, cy, editionBtnW, editionH, 'JBQ', 0xecc477, 'edition:jbq', () => {}, label(editionH), false);
-    this.disabledButton(rect.x + editionBtnW + editionGap + editionBtnW / 2, cy, editionBtnW, editionH, 'JBQ Basics', 'edition:basics', label(editionH));
+    const editionBtnW = (rect.w - editionGap * (GARDEN_EDITION_IDS.length - 1)) / GARDEN_EDITION_IDS.length;
+    for (const [index, id] of GARDEN_EDITION_IDS.entries()) {
+      const edition = GARDEN_EDITIONS[id];
+      const name = `edition:${id}`;
+      const text = edition.label.replace('JBQ Basics', 'Basics');
+      const fontSize = Math.min(label(editionH), Math.max(12, editionBtnW / (text.length * .62)));
+      this.button(rect.x + index * (editionBtnW + editionGap) + editionBtnW / 2, cy, editionBtnW, editionH,
+        text, id === this.editionId ? 0xb67f42 : 0x214b3c, name, () => this.selectEdition(id), fontSize, this.isFocused(name));
+    }
     cy += editionH / 2 + 16;
 
-    const toggleH = Math.max(46, Math.min(62, rect.h * .1));
-    for (const points of POINTS) {
-      const on = this.levels.has(points);
-      const name = `points:${points}`;
-      cy += toggleH / 2;
-      this.button(rect.x + rect.w / 2, cy, rect.w, toggleH, `${points} point questions · ${on ? 'On' : 'Off'}`,
-        on ? 0xb67f42 : 0x214b3c, name, () => this.toggleLevel(points), label(toggleH), this.isFocused(name));
-      cy += toggleH / 2 + 10;
+    if (gardenEdition(this.editionId).allowsPointLevels) {
+      const toggleH = Math.max(46, Math.min(62, rect.h * .1));
+      for (const points of POINTS) {
+        const on = this.levels.has(points);
+        const name = `points:${points}`;
+        cy += toggleH / 2;
+        this.button(rect.x + rect.w / 2, cy, rect.w, toggleH, `${points} point questions · ${on ? 'On' : 'Off'}`,
+          on ? 0xb67f42 : 0x214b3c, name, () => this.toggleLevel(points), label(toggleH), this.isFocused(name));
+        cy += toggleH / 2 + 10;
+      }
     }
     if (this.levelMessage) {
       this.add.text(rect.x + rect.w / 2, cy + 12, this.levelMessage,
