@@ -3,6 +3,7 @@
   "id": 1,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "hard",
   "type": "what",
   "q": "What is the Bible?",
   "a": "The Bible is the inspired Word of God and is His revelation to all people of himself and His plan of salvation."
@@ -11,6 +12,7 @@
   "id": 2,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "easy",
   "type": "num",
   "q": "How many books are there in the Bible?",
   "a": "66"
@@ -19,6 +21,7 @@
   "id": 3,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "medium",
   "type": "what",
   "q": "What are the two divisions of the Bible?",
   "a": "Old Testament and New Testament"
@@ -27,6 +30,7 @@
   "id": 4,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "easy",
   "type": "what",
   "q": "What does \"testament\" mean?",
   "a": "Covenant (contract or agreement)"
@@ -35,6 +39,7 @@
   "id": 5,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "num",
   "q": "How many books are in the Old Testament?",
   "a": "39"
@@ -43,6 +48,7 @@
   "id": 6,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "In what language was most of the Old Testament written?",
   "a": "Hebrew"
@@ -51,6 +57,7 @@
   "id": 7,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "num",
   "q": "How many books are in the New Testament?",
   "a": "27"
@@ -59,6 +66,7 @@
   "id": 8,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "In what language was most of the New Testament written?",
   "a": "Greek"
@@ -67,6 +75,7 @@
   "id": 9,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "easy",
   "type": "num",
   "q": "About how many people did God inspire to write the Bible?",
   "a": "(About) 40"
@@ -75,6 +84,7 @@
   "id": 10,
   "points": 10,
   "region": "the_bible_and_its_authority",
+  "difficulty": "easy",
   "type": "num",
   "q": "Approximately how many years did it take to write the Bible?",
   "a": "(Approximately) 1600 years"
@@ -83,6 +93,7 @@
   "id": 11,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which book of the Bible tells about the beginnings of the world?",
   "a": "Genesis"
@@ -91,6 +102,7 @@
   "id": 12,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "list",
   "q": "What are the four Gospels?",
   "a": "Matthew, Mark, Luke, John"
@@ -99,6 +111,7 @@
   "id": 13,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "What does the word \"gospel\" mean?",
   "a": "Good news"
@@ -107,6 +120,7 @@
   "id": 14,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is the theme of the four Gospels?",
   "a": "The life and teaching of Jesus"
@@ -115,6 +129,7 @@
   "id": 15,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who wrote more books of the Bible than any other person?",
   "a": "Paul"
@@ -123,6 +138,7 @@
   "id": 16,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which book of the Bible tells about the beginnings of the Church?",
   "a": "Acts"
@@ -131,6 +147,7 @@
   "id": 17,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which New Testament book is composed almost entirely of prophecies of the future?",
   "a": "Revelation"
@@ -139,6 +156,7 @@
   "id": 18,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which of the Old Testament books is a collection of hymns and songs?",
   "a": "Psalms"
@@ -147,6 +165,7 @@
   "id": 19,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who wrote many of the Psalms?",
   "a": "King David"
@@ -155,6 +174,7 @@
   "id": 20,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is an epistle?",
   "a": "A letter sent by an apostle"
@@ -163,6 +183,7 @@
   "id": 21,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is the longest book of the Bible?",
   "a": "Psalms"
@@ -171,6 +192,7 @@
   "id": 22,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is the shortest chapter in the Bible?",
   "a": "Psalm 117"
@@ -179,6 +201,7 @@
   "id": 23,
   "points": 10,
   "region": "books_of_the_old_testament",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is the longest chapter in the Bible?",
   "a": "Psalm 119"
@@ -187,6 +210,7 @@
   "id": 24,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "hard",
   "type": "quote",
   "q": "Where did the universe come from?",
   "a": "Genesis 1:1 In the beginning God created the heavens and the earth.",
@@ -197,6 +221,7 @@
   "id": 25,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the first man and first woman?",
   "a": "Adam and Eve"
@@ -205,6 +230,7 @@
   "id": 26,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "how",
   "q": "How are people different from animals?",
   "a": "God created people in His own image."
@@ -213,6 +239,7 @@
   "id": 27,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the first two brothers?",
   "a": "Cain and Abel"
@@ -221,6 +248,7 @@
   "id": 28,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the first murderer?",
   "a": "Cain"
@@ -229,6 +257,7 @@
   "id": 29,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did sin enter the world?",
   "a": "Through the disobedience of Adam and Eve"
@@ -237,6 +266,7 @@
   "id": 30,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "list",
   "q": "The account of man's first sin mentioned what two trees?",
   "a": "The tree of the knowledge of good and evil; the tree of life"
@@ -245,6 +275,7 @@
   "id": 31,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "what",
   "q": "What man walked with God until God took him to heaven without dying?",
   "a": "Enoch"
@@ -253,6 +284,7 @@
   "id": 32,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who lived longer than any other person, and how long did he live?",
   "a": "Methuselah--969 years"
@@ -261,6 +293,7 @@
   "id": 33,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did God send a flood upon the earth?",
   "a": "Because people were so wicked that they thought about evil all the time"
@@ -269,6 +302,7 @@
   "id": 34,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "yn",
   "q": "Whom did God spare from the Great Flood?",
   "a": "Noah and his family"
@@ -277,6 +311,7 @@
   "id": 35,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the three sons of Noah?",
   "a": "Shem, Ham, Japheth"
@@ -285,6 +320,7 @@
   "id": 36,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "easy",
   "type": "num",
   "q": "When the Flood came, how long did it rain?",
   "a": "40 days and nights"
@@ -293,6 +329,7 @@
   "id": 37,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was the meaning of the first rainbow?",
   "a": "It was God's promise that the world would never again be destroyed by a flood."
@@ -301,6 +338,7 @@
   "id": 38,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "what",
   "q": "After the Flood, how did the people rebel against God?",
   "a": "By building a tower to reach heaven"
@@ -309,6 +347,7 @@
   "id": 39,
   "points": 10,
   "region": "beginnings",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did God judge the people who built the tower of Babel?",
   "a": "By confusing their languages so they couldn't understand one another"
@@ -317,6 +356,7 @@
   "id": 40,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "hard",
   "type": "how",
   "q": "How did God test Abraham's faith when He asked him to leave Ur of the Chaldees?",
   "a": "By asking Abraham to follow Him without telling him where He would lead him"
@@ -325,6 +365,7 @@
   "id": 41,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was Abraham's nephew?",
   "a": "Lot"
@@ -333,6 +374,7 @@
   "id": 42,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "what",
   "q": "What was the original name of the country God promised to Abraham?",
   "a": "Canaan"
@@ -341,6 +383,7 @@
   "id": 43,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was Abraham's wife?",
   "a": "Sarah"
@@ -349,6 +392,7 @@
   "id": 44,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "what",
   "q": "To what country did Abraham go in time of famine?",
   "a": "Egypt"
@@ -357,6 +401,7 @@
   "id": 45,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why was it wrong for Lot to live in Sodom?",
   "a": "Because the men of Sodom were very wicked sinners"
@@ -365,6 +410,7 @@
   "id": 46,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "medium",
   "type": "who",
   "q": "Who was Melchizedek?",
   "a": "Priest of God and King of Salem"
@@ -373,6 +419,7 @@
   "id": 47,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "what",
   "q": "What was the name of the son born to Abraham and Hagar?",
   "a": "Ishmael"
@@ -381,6 +428,7 @@
   "id": 48,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "what",
   "q": "What two cities did God destroy with fire because of their great wickedness?",
   "a": "Sodom and Gomorrah"
@@ -389,6 +437,7 @@
   "id": 49,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "what",
   "q": "What was the name of the son born to Abraham and Sarah?",
   "a": "Isaac"
@@ -397,6 +446,7 @@
   "id": 50,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "medium",
   "type": "num",
   "q": "How old were Abraham and Sarah when Isaac was born?",
   "a": "Abraham was 100 and Sarah was 90 years old."
@@ -405,6 +455,7 @@
   "id": 51,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was Isaac's wife?",
   "a": "Rebekah"
@@ -413,6 +464,7 @@
   "id": 52,
   "points": 10,
   "region": "abraham_and_isaac",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the twin sons of Isaac and Rebekah?",
   "a": "Esau and Jacob"
@@ -421,6 +473,7 @@
   "id": 53,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Esau sell to Jacob?",
   "a": "His birthright (the right to inherit God's promise to Abraham)"
@@ -429,6 +482,7 @@
   "id": 54,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jacob obtain the blessing of the firstborn son instead of Esau?",
   "a": "By making his father, Isaac, think he was Esau"
@@ -437,6 +491,7 @@
   "id": 55,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did Jacob have a dream of a ladder reaching to heaven?",
   "a": "Bethel"
@@ -445,6 +500,7 @@
   "id": 56,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the mother of Joseph and Benjamin?",
   "a": "Rachel"
@@ -453,6 +509,7 @@
   "id": 57,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "what",
   "q": "What new name did God give to Jacob and what did it mean?",
   "a": "Israel, which means, \"he struggles with God\" (Prince of God)"
@@ -461,6 +518,7 @@
   "id": 58,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "hard",
   "type": "what",
   "q": "What special meaning did Joseph's dreams have?",
   "a": "He would be a great ruler someday, and his family would bow down to him."
@@ -469,6 +527,7 @@
   "id": 59,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jacob show his special love for Joseph?",
   "a": "By giving him a coat of many colors"
@@ -477,6 +536,7 @@
   "id": 60,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "what",
   "q": "Into what country was Joseph sold as a slave?",
   "a": "Egypt"
@@ -485,6 +545,7 @@
   "id": 61,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was Joseph's first master in Egypt?",
   "a": "Potiphar"
@@ -493,6 +554,7 @@
   "id": 62,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to Joseph when he refused to commit sin with his master's wife?",
   "a": "He was put into prison."
@@ -501,6 +563,7 @@
   "id": 63,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "who",
   "q": "Whose dreams did Joseph interpret while in prison?",
   "a": "Pharaoh's baker and butler (cupbearer)"
@@ -509,6 +572,7 @@
   "id": 64,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Joseph say was the meaning of the king's dream?",
   "a": "Seven good years would be followed by seven years of famine."
@@ -517,6 +581,7 @@
   "id": 65,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did Pharaoh appoint to prepare for the famine?",
   "a": "Joseph"
@@ -525,6 +590,7 @@
   "id": 66,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "what",
   "q": "What are the names of the two sons of Joseph?",
   "a": "Ephraim and Manasseh"
@@ -533,6 +599,7 @@
   "id": 67,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "why",
   "q": "Why did Joseph's brothers come to Egypt?",
   "a": "To buy food"
@@ -541,6 +608,7 @@
   "id": 68,
   "points": 10,
   "region": "jacob_and_joseph",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did Jacob and his family settle in Egypt?",
   "a": "Goshen"
@@ -549,6 +617,7 @@
   "id": 69,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the baby that Pharaoh's daughter found floating in the river?",
   "a": "Moses"
@@ -557,6 +626,7 @@
   "id": 70,
   "points": 10,
   "region": "exodus",
+  "difficulty": "hard",
   "type": "why",
   "q": "Why did Moses flee from Egypt?",
   "a": "Because it was known that he had killed an Egyptian who mistreated an Israelite"
@@ -565,6 +635,7 @@
   "id": 71,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was Moses' father-in-law and what was his position?",
   "a": "Jethro; priest of Midian"
@@ -573,6 +644,7 @@
   "id": 72,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "where",
   "q": "Where did God appear to Moses out of the burning bush?",
   "a": "In the desert near Mt. Horeb (Mt. Sinai)"
@@ -581,6 +653,7 @@
   "id": 73,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "what",
   "q": "What promise did God make to Moses at the burning bush?",
   "a": "That God would deliver the children of Israel out of Egypt"
@@ -589,6 +662,7 @@
   "id": 74,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did God persuade Pharaoh to let the Israelites go?",
   "a": "By sending ten plagues upon the land of Egypt"
@@ -597,6 +671,7 @@
   "id": 75,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God give Moses to help him in bringing the people of Israel out of Egypt?",
   "a": "Moses' brother Aaron"
@@ -605,6 +680,7 @@
   "id": 76,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was the tenth and last plague that fell upon Egypt?",
   "a": "The death of the firstborn"
@@ -613,6 +689,7 @@
   "id": 77,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "what",
   "q": "What feast did God institute to commemorate the Israelites' deliverance from Egypt?",
   "a": "Passover"
@@ -621,6 +698,7 @@
   "id": 78,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "what",
   "q": "By what miracle did Israel leave the land of Egypt?",
   "a": "The parting of the sea (Red Sea)"
@@ -629,6 +707,7 @@
   "id": 79,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "what",
   "q": "What happened to the Egyptians who tried to follow the Israelites through the Red Sea?",
   "a": "They all drowned."
@@ -637,6 +716,7 @@
   "id": 80,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the sister of Moses?",
   "a": "Miriam"
@@ -645,6 +725,7 @@
   "id": 81,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did God change the bitter water of Marah into good water?",
   "a": "By telling Moses to cut down a tree and throw it into the water"
@@ -653,6 +734,7 @@
   "id": 82,
   "points": 10,
   "region": "exodus",
+  "difficulty": "easy",
   "type": "how",
   "q": "How did God provide bread for the Israelites in the wilderness?",
   "a": "By sending manna"
@@ -661,6 +743,7 @@
   "id": 83,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "what",
   "q": "What miracle did God perform for Moses at Rephidim?",
   "a": "God brought water from a rock."
@@ -669,6 +752,7 @@
   "id": 84,
   "points": 10,
   "region": "exodus",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Aaron and Hur help Moses gain the victory over the Amalekites?",
   "a": "By holding up Moses' hands"
@@ -677,6 +761,7 @@
   "id": 85,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "where",
   "q": "On what mountain did God give Moses the Ten Commandments?",
   "a": "Mt. Sinai"
@@ -685,6 +770,7 @@
   "id": 86,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "hard",
   "type": "quote",
   "q": "Which is the first of the Ten Commandments?",
   "a": "Exodus 20:3 “You must not have any other god but me.",
@@ -695,6 +781,7 @@
   "id": 87,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "hard",
   "type": "quote",
   "q": "Which of the Ten Commandments prohibits the worshiping of idols?",
   "a": "Exodus 20:4 “You must not make for yourself an idol of any kind or an image of anything in the heavens or on the earth or in the sea.",
@@ -705,6 +792,7 @@
   "id": 88,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "hard",
   "type": "quote",
   "q": "Which of the Ten Commandments prohibits cursing and swearing?",
   "a": "Exodus 20:7 “You must not misuse the name of the Lord your God. The Lord will not let you go unpunished if you misuse his name.",
@@ -715,6 +803,7 @@
   "id": 89,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "hard",
   "type": "quote",
   "q": "Which of the Ten Commandments sets aside one day each week as special unto God?",
   "a": "Exodus 20:8 “Remember to observe the Sabbath day by keeping it holy.",
@@ -725,6 +814,7 @@
   "id": 90,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "cmd",
   "q": "What did Paul call \"the first commandment with promise\"?",
   "a": "Honor your father and your mother."
@@ -733,6 +823,7 @@
   "id": 91,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "cmd",
   "q": "Which of the Ten Commandments protects the sacredness of human life?",
   "a": "You shall not murder."
@@ -741,6 +832,7 @@
   "id": 92,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "cmd",
   "q": "Which of the Ten Commandments protects the sacredness of marriage?",
   "a": "You shall not commit adultery."
@@ -749,6 +841,7 @@
   "id": 93,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "cmd",
   "q": "Which of the Ten Commandments protects our right to own possessions?",
   "a": "You shall not steal."
@@ -757,6 +850,7 @@
   "id": 94,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "cmd",
   "q": "Which of the Ten Commandments prohibits lying?",
   "a": "You shall not give false testimony against your neighbor."
@@ -765,6 +859,7 @@
   "id": 95,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "cmd",
   "q": "Which of the Ten Commandments forbids wrong desires?",
   "a": "You shall not covet...anything that belongs to your neighbor."
@@ -773,6 +868,7 @@
   "id": 96,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "what",
   "q": "In which book and chapter of the Bible do we find the first record of the Ten Commandments?",
   "a": "Exodus (chapter) 20"
@@ -781,6 +877,7 @@
   "id": 97,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "what",
   "q": "What did the Israelites build in which to worship God while they were in the wilderness?",
   "a": "The Tabernacle"
@@ -789,6 +886,7 @@
   "id": 98,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "what",
   "q": "What sin did Aaron and the people of Israel commit at Mt. Sinai?",
   "a": "Making and worshiping the idol of the golden calf"
@@ -797,6 +895,7 @@
   "id": 99,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "easy",
   "type": "what",
   "q": "From which of the tribes of Israel were the priests chosen?",
   "a": "Levi"
@@ -805,6 +904,7 @@
   "id": 100,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was the main purpose of the sacrifices and offerings made by the Israelites?",
   "a": "To make atonement for their sins"
@@ -813,6 +913,7 @@
   "id": 101,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did God use to lead the Israelites in the wilderness?",
   "a": "A pillar of cloud by day and a pillar of fire by night"
@@ -821,6 +922,7 @@
   "id": 102,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why were the twelve spies sent by Moses into Canaan?",
   "a": "To see what kind of land it was and what kind of people lived there"
@@ -829,6 +931,7 @@
   "id": 103,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "what",
   "q": "What evidence did the spies bring back to show that Canaan was a good land?",
   "a": "They brought fruit from the land."
@@ -837,6 +940,7 @@
   "id": 104,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which two of the twelve spies said the Israelites could capture the land of Canaan?",
   "a": "Joshua and Caleb"
@@ -845,6 +949,7 @@
   "id": 105,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "num",
   "q": "How many years did the Israelites wander in the wilderness?",
   "a": "40 years"
@@ -853,6 +958,7 @@
   "id": 106,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did God prove to the children of Israel that Moses and Aaron were His chosen leaders?",
   "a": "He caused Aaron's rod to blossom."
@@ -861,6 +967,7 @@
   "id": 107,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Moses disobey God when the water came from the rock at Meribah?",
   "a": "He struck the rock instead of speaking to it."
@@ -869,6 +976,7 @@
   "id": 108,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "hard",
   "type": "how",
   "q": "How did God provide healing for the Israelites when they were bitten by the snakes?",
   "a": "He told Moses to make a bronze (brazen) snake that the people could look at and be healed."
@@ -877,6 +985,7 @@
   "id": 109,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God appoint to be the leader of Israel after Moses?",
   "a": "Joshua"
@@ -885,6 +994,7 @@
   "id": 110,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why was Moses not allowed to go into the land of Canaan?",
   "a": "Because he disobeyed God at Meribah"
@@ -893,6 +1003,7 @@
   "id": 111,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "where",
   "q": "From what mountain did Moses see the Promised Land?",
   "a": "Nebo"
@@ -901,6 +1012,7 @@
   "id": 112,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "num",
   "q": "How old was Moses when he died?",
   "a": "120 years"
@@ -909,6 +1021,7 @@
   "id": 113,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the only two men who left Egypt and entered Canaan?",
   "a": "Joshua and Caleb"
@@ -917,6 +1030,7 @@
   "id": 114,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who protected the spies Joshua sent to Jericho?",
   "a": "Rahab"
@@ -925,6 +1039,7 @@
   "id": 115,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Rahab mark her house so she would be protected when Jericho was captured?",
   "a": "By placing a scarlet cord (thread) in the window of her house"
@@ -933,6 +1048,7 @@
   "id": 116,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "what",
   "q": "By what miracle did the children of Israel enter the Promised Land?",
   "a": "God stopped the flow of the Jordan River during its flood stage."
@@ -941,6 +1057,7 @@
   "id": 117,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "num",
   "q": "How many times did the Israelites march around the walls of Jericho?",
   "a": "Thirteen--once each day for six days and seven times on the seventh day"
@@ -949,6 +1066,7 @@
   "id": 118,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened at Jericho when the children of Israel shouted at Joshua's command?",
   "a": "The walls of Jericho fell down."
@@ -957,6 +1075,7 @@
   "id": 119,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whose sin caused the defeat at Ai?",
   "a": "Achan's"
@@ -965,6 +1084,7 @@
   "id": 120,
   "points": 10,
   "region": "wilderness_to_the_promised_land",
+  "difficulty": "medium",
   "type": "what",
   "q": "What miracle occurred when Joshua fought at Gibeon?",
   "a": "The sun and the moon stood still."
@@ -973,6 +1093,7 @@
   "id": 121,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who defeated the Midianites with only 300 men?",
   "a": "Gideon"
@@ -981,6 +1102,7 @@
   "id": 122,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which of the judges was very strong?",
   "a": "Samson"
@@ -989,6 +1111,7 @@
   "id": 123,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "What woman tricked Samson into telling her the secret of his strength?",
   "a": "Delilah"
@@ -997,6 +1120,7 @@
   "id": 124,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "What Gentile girl decided to serve God because she loved her mother-in-law, Naomi?",
   "a": "Ruth"
@@ -1005,6 +1129,7 @@
   "id": 125,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "What descendant of Ruth became king of Israel?",
   "a": "David"
@@ -1013,6 +1138,7 @@
   "id": 126,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "What child heard the voice of God speak to him during the night?",
   "a": "Samuel"
@@ -1021,6 +1147,7 @@
   "id": 127,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "Upon what judge did God ask Samuel to pronounce judgment?",
   "a": "Eli"
@@ -1029,6 +1156,7 @@
   "id": 128,
   "points": 10,
   "region": "the_ten_commandments_and_israel_s_worship",
+  "difficulty": "medium",
   "type": "what",
   "q": "As described in Hebrews, what was the ark of the covenant?",
   "a": "The sacred box which contained the stone tablets of the Ten Commandments (covenant), the gold jar of manna, and Aaron's rod that budded"
@@ -1037,6 +1165,7 @@
   "id": 129,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "hard",
   "type": "why",
   "q": "Why did the Israelites want a king instead of a judge?",
   "a": "Because they wanted to be like other nations"
@@ -1045,6 +1174,7 @@
   "id": 130,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the first king of Israel?",
   "a": "Saul"
@@ -1053,6 +1183,7 @@
   "id": 131,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did God remove Saul from the throne of Israel?",
   "a": "He refused to obey God's command."
@@ -1061,6 +1192,7 @@
   "id": 132,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God choose to replace Saul as king of Israel?",
   "a": "David"
@@ -1069,6 +1201,7 @@
   "id": 133,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "What giant did David kill?",
   "a": "Goliath"
@@ -1077,6 +1210,7 @@
   "id": 134,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the captain of David's army?",
   "a": "Joab"
@@ -1085,6 +1219,7 @@
   "id": 135,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did David refuse to kill King Saul?",
   "a": "Because God had chosen Saul to be king"
@@ -1093,6 +1228,7 @@
   "id": 136,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "num",
   "q": "How long did David rule as king?",
   "a": "40 years"
@@ -1101,6 +1237,7 @@
   "id": 137,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which son of Saul was David's best friend?",
   "a": "Jonathan"
@@ -1109,6 +1246,7 @@
   "id": 138,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did David show kindness to Mephibosheth?",
   "a": "Because Mephibosheth was Jonathan's son"
@@ -1117,6 +1255,7 @@
   "id": 139,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which of David's sons tried to take the kingdom from him?",
   "a": "Absalom"
@@ -1125,6 +1264,7 @@
   "id": 140,
   "points": 10,
   "region": "the_judges_saul_and_david",
+  "difficulty": "easy",
   "type": "what",
   "q": "When did David say life begins?",
   "a": "In the womb"
@@ -1133,6 +1273,7 @@
   "id": 141,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God tell David to choose to be king after his death?",
   "a": "Solomon"
@@ -1141,6 +1282,7 @@
   "id": 142,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "What did Solomon ask God to give him when he became king?",
   "a": "Wisdom"
@@ -1149,6 +1291,7 @@
   "id": 143,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "medium",
   "type": "what",
   "q": "What building did Solomon erect for God?",
   "a": "The temple (house) of the Lord"
@@ -1157,6 +1300,7 @@
   "id": 144,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "What queen came from a long distance to visit Solomon?",
   "a": "The queen of Sheba"
@@ -1165,6 +1309,7 @@
   "id": 145,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to the kingdom of Israel upon the death of Solomon?",
   "a": "It was divided into the kingdoms of Israel and Judah."
@@ -1173,6 +1318,7 @@
   "id": 146,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did Jeroboam establish idol worship in the northern kingdom of Israel?",
   "a": "So the people wouldn't go to Jerusalem to offer sacrifices"
@@ -1181,6 +1327,7 @@
   "id": 147,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "medium",
   "type": "what",
   "q": "On Mount Carmel, why did Elijah ask God to consume the sacrifice with fire?",
   "a": "So that all of Israel would know that God was really God"
@@ -1189,6 +1336,7 @@
   "id": 148,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the wicked king and queen of Israel during the time of Elijah?",
   "a": "Ahab and Jezebel"
@@ -1197,6 +1345,7 @@
   "id": 149,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God take directly to heaven in a whirlwind?",
   "a": "Elijah"
@@ -1205,6 +1354,7 @@
   "id": 150,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "What prophet succeeded Elijah?",
   "a": "Elisha"
@@ -1213,6 +1363,7 @@
   "id": 151,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "What Syrian officer was healed of leprosy by bathing in the Jordan River at Elisha's command?",
   "a": "Naaman"
@@ -1221,6 +1372,7 @@
   "id": 152,
   "points": 10,
   "region": "solomon_and_the_divided_kingdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "To whom did God give a sign of the sun moving backwards to show him that he was healed?",
   "a": "Hezekiah"
@@ -1229,6 +1381,7 @@
   "id": 153,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "where",
   "q": "To what city were many of the people of Judah taken as captives?",
   "a": "Babylon"
@@ -1237,6 +1390,7 @@
   "id": 154,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "what",
   "q": "What king of Babylon conquered Jerusalem and the kingdom of Judah?",
   "a": "Nebuchadnezzar"
@@ -1245,6 +1399,7 @@
   "id": 155,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "what",
   "q": "When the people returned to Jerusalem from captivity in Babylon, who oversaw the rebuilding of the temple?",
   "a": "Zerubbabel"
@@ -1253,6 +1408,7 @@
   "id": 156,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "what",
   "q": "When the people returned to Jerusalem from captivity in Babylon, who oversaw the rebuilding of the walls of the city?",
   "a": "Nehemiah"
@@ -1261,6 +1417,7 @@
   "id": 157,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the Jewish girl who became the wife of the king of Persia?",
   "a": "Esther"
@@ -1269,6 +1426,7 @@
   "id": 158,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Esther save the lives of the Jewish people?",
   "a": "By asking her husband, king of Persia, to protect them"
@@ -1277,6 +1435,7 @@
   "id": 159,
   "points": 10,
   "region": "jesus_miracles_healing_and_trust",
+  "difficulty": "easy",
   "type": "what",
   "q": "What man lost all of his possessions and his health but remained true to God?",
   "a": "Job"
@@ -1285,6 +1444,7 @@
   "id": 160,
   "points": 10,
   "region": "jesus_miracles_healing_and_trust",
+  "difficulty": "hard",
   "type": "how",
   "q": "How did God reward Job for his faithfulnes?",
   "a": "God gave him twice as many possessions and as many children as he had had before his trial."
@@ -1293,6 +1453,7 @@
   "id": 161,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was called the weeping prophet?",
   "a": "Jeremiah"
@@ -1301,6 +1462,7 @@
   "id": 162,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who interpreted a famous dream for King Nebuchadnezzar?",
   "a": "Daniel"
@@ -1309,6 +1471,7 @@
   "id": 163,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why were Shadrach, Meshach, and Abednego thrown into a fiery furnace?",
   "a": "They refused to worship the image set up by the king."
@@ -1317,6 +1480,7 @@
   "id": 164,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Daniel do when the king decreed he could no longer pray to his God?",
   "a": "He continued to pray just as he always did."
@@ -1325,6 +1489,7 @@
   "id": 165,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to Daniel when he continued to pray to God instead of to the king?",
   "a": "He was cast into the lions' den."
@@ -1333,6 +1498,7 @@
   "id": 166,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was the meaning of the handwriting on the wall at Belshazzar's drunken party?",
   "a": "That Belshazzar's kingdom was about to be conquered"
@@ -1341,6 +1507,7 @@
   "id": 167,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was swallowed by a great fish when he ran away from doing God's will?",
   "a": "Jonah"
@@ -1349,6 +1516,7 @@
   "id": 168,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened when Jonah preached to the people of Nineveh?",
   "a": "The people repented and God forgave them."
@@ -1357,6 +1525,7 @@
   "id": 169,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did Micah say the Messiah would be born?",
   "a": "Bethlehem"
@@ -1365,6 +1534,7 @@
   "id": 170,
   "points": 10,
   "region": "jesus_return_and_the_last_things",
+  "difficulty": "easy",
   "type": "what",
   "q": "According to the prophet Zechariah, where will Jesus' feet stand when He returns to the earth?",
   "a": "The Mount of Olives"
@@ -1373,6 +1543,7 @@
   "id": 171,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who told Mary she would be the mother of the Messiah?",
   "a": "The angel Gabriel"
@@ -1381,6 +1552,7 @@
   "id": 172,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "what",
   "q": "To whom was the virgin Mary engaged to be married?",
   "a": "Joseph"
@@ -1389,6 +1561,7 @@
   "id": 173,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the first persons, other than Joseph and Mary, to hear that Jesus had been born?",
   "a": "Shepherds"
@@ -1397,6 +1570,7 @@
   "id": 174,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "what",
   "q": "What two groups of men worshiped the Christ child?",
   "a": "Shepherds and Wise Men"
@@ -1405,6 +1579,7 @@
   "id": 175,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "hard",
   "type": "quote",
   "q": "When the Wise Men came seeking Jesus, what question did they ask?",
   "a": "Matthew 2:2 “Where is the newborn king of the Jews? We saw his star as it rose, and we have come to worship him.”",
@@ -1415,6 +1590,7 @@
   "id": 176,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was king over Judea when Jesus was born?",
   "a": "Herod"
@@ -1423,6 +1599,7 @@
   "id": 177,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did the Wise Men find Jesus?",
   "a": "They followed His star to where He was."
@@ -1431,6 +1608,7 @@
   "id": 178,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "what",
   "q": "What gifts were given to Jesus by the Wise Men?",
   "a": "Gold, frankincense, myrrh"
@@ -1439,6 +1617,7 @@
   "id": 179,
   "points": 10,
   "region": "the_promised_messiah_and_jesus_early_life",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did Jesus live as He was growing up?",
   "a": "Nazareth"
@@ -1447,6 +1626,7 @@
   "id": 180,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "who",
   "q": "Whom did God send to prepare the way for Jesus?",
   "a": "John the Baptist"
@@ -1455,6 +1635,7 @@
   "id": 181,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "num",
   "q": "About how old was Jesus when He began His public ministry?",
   "a": "(About) 30 years old"
@@ -1463,6 +1644,7 @@
   "id": 182,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "num",
   "q": "About how long did Jesus preach and teach before His crucifixion?",
   "a": "(About) 3-1/2 years"
@@ -1471,6 +1653,7 @@
   "id": 183,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "hard",
   "type": "quote",
   "q": "With what words did John the Baptist introduce Jesus?",
   "a": "John 1:29 The next day John saw Jesus coming toward him and said, “Look! The Lamb of God who takes away the sin of the world!",
@@ -1481,6 +1664,7 @@
   "id": 184,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did John the Baptist describe the way Jesus would baptize?",
   "a": "With the Holy Spirit and with fire"
@@ -1489,6 +1673,7 @@
   "id": 185,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which of the disciples was a tax collector?",
   "a": "Matthew"
@@ -1497,6 +1682,7 @@
   "id": 186,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "what",
   "q": "After Andrew met Jesus, what did he tell his brother Simon?",
   "a": "...We have found the Messiah."
@@ -1505,6 +1691,7 @@
   "id": 187,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was Jesus' first miracle?",
   "a": "Turning water into wine at the wedding in Cana"
@@ -1513,6 +1700,7 @@
   "id": 188,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "what",
   "q": "What ruler of the Jews came to Jesus by night seeking the way to eternal life?",
   "a": "Nicodemus"
@@ -1521,6 +1709,7 @@
   "id": 189,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did John the Baptist baptize Jesus?",
   "a": "In the Jordan River"
@@ -1529,6 +1718,7 @@
   "id": 190,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did God show His approval of Jesus at His baptism?",
   "a": "The Holy Spirit descended on Him and the Father said, \"This is my Son, whom I love; with him I am well pleased.\""
@@ -1537,6 +1727,7 @@
   "id": 191,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "num",
   "q": "During Jesus' temptation, how long did He go without eating?",
   "a": "40 days and nights"
@@ -1545,6 +1736,7 @@
   "id": 192,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the first four apostles Jesus called to follow Him?",
   "a": "Peter, Andrew, James, John"
@@ -1553,6 +1745,7 @@
   "id": 193,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "easy",
   "type": "what",
   "q": "What do we call the first statements of the Sermon on the Mount which all begin with the word \"blessed\"?",
   "a": "(The) Beatitudes"
@@ -1561,6 +1754,7 @@
   "id": 194,
   "points": 10,
   "region": "jesus_miracles_healing_and_trust",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus prove His power over nature?",
   "a": "By calming a storm on the Sea of Galilee"
@@ -1569,6 +1763,7 @@
   "id": 195,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "what",
   "q": "What strange gift did King Herod give to his stepdaughter?",
   "a": "The head of John the Baptist"
@@ -1577,6 +1772,7 @@
   "id": 196,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "medium",
   "type": "what",
   "q": "What revelation of himself did Jesus give to Peter, James, and John on a high mountain?",
   "a": "Jesus was transfigured (showed His glory) and talked with Moses and Elijah."
@@ -1585,6 +1781,7 @@
   "id": 197,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did the rich young ruler fail to follow Jesus?",
   "a": "He loved the things he owned more than he loved Jesus."
@@ -1593,6 +1790,7 @@
   "id": 198,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "yn",
   "q": "What did Jesus prophesy would happen to the stones of the Temple?",
   "a": "Not one stone would be left on another"
@@ -1601,6 +1799,7 @@
   "id": 199,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "hard",
   "type": "quote",
   "q": "What great statement did Peter make about Jesus?",
   "a": "Matthew 16:16 Simon Peter answered, “You are the Messiah, the Son of the living God.”",
@@ -1611,6 +1810,7 @@
   "id": 200,
   "points": 10,
   "region": "john_the_baptist_and_the_disciples",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which three of the disciples were Jesus' closest friends?",
   "a": "Peter, James, John"
@@ -1619,6 +1819,7 @@
   "id": 201,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "who",
   "q": "Who did Jesus say was like the foolish man who built his house upon sand?",
   "a": "Those who hear His teachings but do not do them"
@@ -1627,6 +1828,7 @@
   "id": 202,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "who",
   "q": "Who did Jesus say was like the wise man who built his house upon the rock?",
   "a": "Those who hear His teachings and do them"
@@ -1635,6 +1837,7 @@
   "id": 203,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "easy",
   "type": "who",
   "q": "In Jesus' parable, who helped the man who had been beaten and robbed?",
   "a": "The Good Samaritan"
@@ -1643,6 +1846,7 @@
   "id": 204,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "easy",
   "type": "what",
   "q": "In the Parable of the Sower, to what did Jesus compare the seed?",
   "a": "The Word of God"
@@ -1651,6 +1855,7 @@
   "id": 205,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Jesus teach about material possessions?",
   "a": "Don't be greedy. A person's life does not consist of what he owns."
@@ -1659,6 +1864,7 @@
   "id": 206,
   "points": 10,
   "region": "jesus_miracles_healing_and_trust",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Jesus do in healing the man born blind?",
   "a": "He put mud on his eyes and told him to go and wash it off."
@@ -1667,6 +1873,7 @@
   "id": 207,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "what",
   "q": "Which of Jesus' parables tells us that God is willing to forgive and restore the sinner who repents?",
   "a": "The Parable of the Prodigal Son"
@@ -1675,6 +1882,7 @@
   "id": 208,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus answer those who asked if it was right for them to pay taxes to Caesar?",
   "a": "Give Caesar what belongs to him, and give God what belongs to Him."
@@ -1683,6 +1891,7 @@
   "id": 209,
   "points": 10,
   "region": "jesus_miracles_healing_and_trust",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus feed 5,000 men, plus women and children?",
   "a": "He multiplied five loaves and two fish from a boy's (lad's) lunch."
@@ -1691,6 +1900,7 @@
   "id": 210,
   "points": 10,
   "region": "jesus_parables_and_teachings",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who climbed a tree in order to see Jesus?",
   "a": "Zacchaeus"
@@ -1699,6 +1909,7 @@
   "id": 211,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus come into Jerusalem at the Triumphal Entry?",
   "a": "Jesus came riding on the colt of a donkey."
@@ -1707,6 +1918,7 @@
   "id": 212,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus teach His disciples humility at the Last Supper?",
   "a": "He washed the disciples' feet."
@@ -1715,6 +1927,7 @@
   "id": 213,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "where",
   "q": "Where did Jesus pray the night before His crucifixion?",
   "a": "(The Garden of) Gethsemane"
@@ -1723,6 +1936,7 @@
   "id": 214,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "what",
   "q": "Which apostle betrayed Jesus?",
   "a": "Judas Iscariot"
@@ -1731,6 +1945,7 @@
   "id": 215,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "what",
   "q": "In betraying Jesus, how did Judas show the soldiers who Jesus was?",
   "a": "He kissed Jesus."
@@ -1739,6 +1954,7 @@
   "id": 216,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did Jesus prophesy Peter would do on the night of His betrayal?",
   "a": "Peter would deny Him three times."
@@ -1747,6 +1963,7 @@
   "id": 217,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "what",
   "q": "What person did the people ask Pilate to spare instead of Jesus?",
   "a": "Barabbas"
@@ -1755,6 +1972,7 @@
   "id": 218,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "what",
   "q": "What does the word \"Golgotha\" mean?",
   "a": "(The) Place of the Skull"
@@ -1763,6 +1981,7 @@
   "id": 219,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "what",
   "q": "What title did Pilate have placed on Jesus' cross?",
   "a": "(JESUS OF NAZARETH), THE KING OF THE JEWS"
@@ -1771,6 +1990,7 @@
   "id": 220,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Jesus die?",
   "a": "He was crucified, or nailed to a cross."
@@ -1779,6 +1999,7 @@
   "id": 221,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "hard",
   "type": "what",
   "q": "What happened in the realm of nature when Jesus was crucified?",
   "a": "The sun became dark for three hours and there was an earthquake."
@@ -1787,6 +2008,7 @@
   "id": 222,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "what",
   "q": "What did the Roman officer who had been in charge of Jesus' execution say about Jesus?",
   "a": "...Surely he was the Son of God."
@@ -1795,6 +2017,7 @@
   "id": 223,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "who",
   "q": "Who buried Jesus?",
   "a": "Joseph of Arimathea and Nicodemus"
@@ -1803,6 +2026,7 @@
   "id": 224,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the first person to see Jesus after He was resurrected?",
   "a": "Mary Magdalene"
@@ -1811,6 +2035,7 @@
   "id": 225,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "how",
   "q": "How was the way made for the women to get inside the tomb of Jesus?",
   "a": "An angel had rolled away the stone."
@@ -1819,6 +2044,7 @@
   "id": 226,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the disciple who at first doubted Jesus' resurrection?",
   "a": "Thomas"
@@ -1827,6 +2053,7 @@
   "id": 227,
   "points": 10,
   "region": "the_last_supper_cross_and_resurrection",
+  "difficulty": "medium",
   "type": "what",
   "q": "After Jesus walked and talked with His apostles for 40 days following His resurrection, what happened to Him?",
   "a": "He was taken up and a cloud hid Him from their sight."
@@ -1835,6 +2062,7 @@
   "id": 228,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was chosen to replace Judas as an apostle?",
   "a": "Matthias"
@@ -1843,6 +2071,7 @@
   "id": 229,
   "points": 10,
   "region": "pentecost_and_the_spirit_s_work",
+  "difficulty": "easy",
   "type": "num",
   "q": "About how many people waited together in the Upper Room for the coming of the Holy Spirit?",
   "a": "(About) 120"
@@ -1851,6 +2080,7 @@
   "id": 230,
   "points": 10,
   "region": "pentecost_and_the_spirit_s_work",
+  "difficulty": "medium",
   "type": "what",
   "q": "What gift of God was given to the Church on the Day of Pentecost?",
   "a": "The gift of the Holy Spirit"
@@ -1859,6 +2089,7 @@
   "id": 231,
   "points": 10,
   "region": "pentecost_and_the_spirit_s_work",
+  "difficulty": "easy",
   "type": "what",
   "q": "What Old Testament prophet foretold the outpouring of the Holy Spirit?",
   "a": "Joel"
@@ -1867,6 +2098,7 @@
   "id": 232,
   "points": 10,
   "region": "pentecost_and_the_spirit_s_work",
+  "difficulty": "easy",
   "type": "num",
   "q": "About how many people were saved as a result of Peter's sermon on the Day of Pentecost?",
   "a": "(About) 3,000"
@@ -1875,6 +2107,7 @@
   "id": 233,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "hard",
   "type": "quote",
   "q": "What did Peter say to the lame man at the temple gate?",
   "a": "Acts 3:6 But Peter said, “I don’t have any silver or gold for you. But I’ll give you what I have. In the name of Jesus Christ the Nazarene, get up and walk!”",
@@ -1885,6 +2118,7 @@
   "id": 234,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "medium",
   "type": "what",
   "q": "What was the sin of Ananias and Sapphira?",
   "a": "They lied to the Holy Spirit."
@@ -1893,6 +2127,7 @@
   "id": 235,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why did the apostles rejoice after being beaten for preaching the gospel?",
   "a": "Because they were counted worthy to suffer shame for Jesus' name"
@@ -1901,6 +2136,7 @@
   "id": 236,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the first person to be martyred for being a Christian?",
   "a": "Stephen"
@@ -1909,6 +2145,7 @@
   "id": 237,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "what",
   "q": "According to church history, who was the only one of the twelve apostles not martyred for his faith in the risen Christ?",
   "a": "John"
@@ -1917,6 +2154,7 @@
   "id": 238,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "why",
   "q": "Why did Saul of Tarsus go to Damascus?",
   "a": "To arrest Christians"
@@ -1925,6 +2163,7 @@
   "id": 239,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to Saul of Tarsus near Damascus?",
   "a": "Jesus (Christ) appeared to him in a great light, and Saul accepted Him as Lord."
@@ -1933,6 +2172,7 @@
   "id": 240,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was raised from the dead in answer to Peter's prayer?",
   "a": "Dorcas (Tabitha)"
@@ -1941,6 +2181,7 @@
   "id": 241,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the Roman officer who sent for Peter to come and preach to him?",
   "a": "Cornelius"
@@ -1949,6 +2190,7 @@
   "id": 242,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened while Peter was preaching at Cornelius' house?",
   "a": "The Holy Spirit came on all those who heard the message."
@@ -1957,6 +2199,7 @@
   "id": 243,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "where",
   "q": "In what city were Jesus' followers first called \"Christians\"?",
   "a": "Antioch"
@@ -1965,6 +2208,7 @@
   "id": 244,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Peter escape from prison the night before Herod planned to kill him?",
   "a": "An angel opened the prison for him."
@@ -1973,6 +2217,7 @@
   "id": 245,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who helped Paul on his first missionary journey?",
   "a": "Barnabas"
@@ -1981,6 +2226,7 @@
   "id": 246,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to Paul at Lystra after the people had thought he was a god?",
   "a": "He was stoned and left for dead, but God healed him."
@@ -1989,6 +2235,7 @@
   "id": 247,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "medium",
   "type": "how",
   "q": "How did Paul know he was supposed to preach in Macedonia?",
   "a": "God showed him a vision of a man from Macedonia calling for help."
@@ -1997,6 +2244,7 @@
   "id": 248,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were Paul's chief helpers on his second missionary journey?",
   "a": "Silas and Timothy"
@@ -2005,6 +2253,7 @@
   "id": 249,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who wrote the Book of Acts?",
   "a": "Luke"
@@ -2013,6 +2262,7 @@
   "id": 250,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "What was the occupation of Luke?",
   "a": "Doctor"
@@ -2021,6 +2271,7 @@
   "id": 251,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "hard",
   "type": "quote",
   "q": "What did Paul tell the Philippian jailer to do in order to be saved?",
   "a": "Acts 16:31 They replied, “Believe in the Lord Jesus and you will be saved, along with everyone in your household.”",
@@ -2031,6 +2282,7 @@
   "id": 252,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who were the tentmakers who assisted Paul at Corinth?",
   "a": "Aquila and Priscilla"
@@ -2039,6 +2291,7 @@
   "id": 253,
   "points": 10,
   "region": "the_early_church_in_acts",
+  "difficulty": "easy",
   "type": "what",
   "q": "What did the people of Ephesus do with their books of witchcraft to show they had turned to God?",
   "a": "They burned them."
@@ -2047,6 +2300,7 @@
   "id": 254,
   "points": 10,
   "region": "following_jesus_and_loving_others",
+  "difficulty": "easy",
   "type": "what",
   "q": "In Ephesians, what command does Paul give to the children?",
   "a": "Children, obey your parents."
@@ -2055,6 +2309,7 @@
   "id": 255,
   "points": 10,
   "region": "who_god_is_and_who_jesus_is",
+  "difficulty": "easy",
   "type": "yn",
   "q": "Does God treat all people alike?",
   "a": "Yes, all people are equal before God."
@@ -2063,6 +2318,7 @@
   "id": 256,
   "points": 10,
   "region": "sin_and_repentance",
+  "difficulty": "easy",
   "type": "why",
   "q": "Why did God give the law?",
   "a": "To show all people what sin is"
@@ -2071,6 +2327,7 @@
   "id": 257,
   "points": 10,
   "region": "sin_and_repentance",
+  "difficulty": "hard",
   "type": "quote",
   "q": "What is the penalty of sin?",
   "a": "Romans 6:23 For the wages of sin is death, but the free gift of God is eternal life through Christ Jesus our Lord.",
@@ -2081,6 +2338,7 @@
   "id": 258,
   "points": 10,
   "region": "grace_and_salvation",
+  "difficulty": "easy",
   "type": "why",
   "q": "Why did Jesus die on the Cross?",
   "a": "He died for our sins."
@@ -2089,6 +2347,7 @@
   "id": 259,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "medium",
   "type": "why",
   "q": "Why should we wear all of the armor of God?",
   "a": "So that we can resist the attacks of the devil"
@@ -2097,6 +2356,7 @@
   "id": 260,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "In the Christian's armor, what is buckled around the waist?",
   "a": "Truth"
@@ -2105,6 +2365,7 @@
   "id": 261,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "In the Christian's armor, what is the breastplate?",
   "a": "Righteousness"
@@ -2113,6 +2374,7 @@
   "id": 262,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "medium",
   "type": "what",
   "q": "In the Christian's armor, what is worn on the feet?",
   "a": "Readiness (preparation) that comes from the gospel of peace"
@@ -2121,6 +2383,7 @@
   "id": 263,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "In the Christian's armor, what is the shield?",
   "a": "Faith"
@@ -2129,6 +2392,7 @@
   "id": 264,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "In the Christian's armor, what is the helmet?",
   "a": "Salvation"
@@ -2137,6 +2401,7 @@
   "id": 265,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "What should Christians use to protect themselves from Satan's fiery darts?",
   "a": "The shield of faith"
@@ -2145,6 +2410,7 @@
   "id": 266,
   "points": 10,
   "region": "temptation_and_the_armor_of_god",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is the Spirit's sword?",
   "a": "The Word of God"
@@ -2153,6 +2419,7 @@
   "id": 267,
   "points": 10,
   "region": "following_jesus_and_loving_others",
+  "difficulty": "easy",
   "type": "what",
   "q": "When should Christians rejoice?",
   "a": "Always"
@@ -2161,6 +2428,7 @@
   "id": 268,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "easy",
   "type": "what",
   "q": "To what young pastor did Paul write two letters which are books of the Bible?",
   "a": "Timothy"
@@ -2169,6 +2437,7 @@
   "id": 269,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who was the slave Paul won to the Lord while in prison?",
   "a": "Onesimus"
@@ -2177,6 +2446,7 @@
   "id": 270,
   "points": 10,
   "region": "following_jesus_and_loving_others",
+  "difficulty": "easy",
   "type": "why",
   "q": "Why do we love God?",
   "a": "We love Him, because He first loved us."
@@ -2185,6 +2455,7 @@
   "id": 271,
   "points": 10,
   "region": "gospels_acts_and_the_letters",
+  "difficulty": "medium",
   "type": "what",
   "q": "What happened to John on the isle of Patmos?",
   "a": "God showed him what was going to happen in the last days."
@@ -2193,6 +2464,7 @@
   "id": 272,
   "points": 10,
   "region": "paul_s_mission_and_the_church_s_witness",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is an apostle?",
   "a": "A special messenger sent by God"
@@ -2201,6 +2473,7 @@
   "id": 273,
   "points": 10,
   "region": "faith_and_wisdom",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is faith?",
   "a": "Faith is belief and complete trust in God."
@@ -2209,6 +2482,7 @@
   "id": 274,
   "points": 10,
   "region": "following_jesus_and_loving_others",
+  "difficulty": "easy",
   "type": "what",
   "q": "What is doctrine?",
   "a": "Doctrine is teaching from the Bible."
@@ -2217,6 +2491,7 @@
   "id": 275,
   "points": 10,
   "region": "sin_and_repentance",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is sin?",
   "a": "Sin is refusing to do God's will as revealed by His Word and His Spirit."
@@ -2225,6 +2500,7 @@
   "id": 276,
   "points": 10,
   "region": "grace_and_salvation",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is grace?",
   "a": "Grace means that God offers us His love and forgiveness as a gift and not because we have earned it or deserve it."
@@ -2233,6 +2509,7 @@
   "id": 277,
   "points": 10,
   "region": "grace_and_salvation",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is redemption?",
   "a": "Redemption is the price Jesus paid for our salvation."
@@ -2241,6 +2518,7 @@
   "id": 278,
   "points": 10,
   "region": "death_resurrection_and_eternity",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is death?",
   "a": "Death is the separation of the body and the soul."
@@ -2249,6 +2527,7 @@
   "id": 279,
   "points": 10,
   "region": "exile_return_and_the_prophets",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is a prophet?",
   "a": "A prophet is a person whom God has chosen to speak for Him in a special way through the power of the Holy Spirit."
@@ -2257,6 +2536,7 @@
   "id": 280,
   "points": 10,
   "region": "who_god_is_and_who_jesus_is",
+  "difficulty": "easy",
   "type": "who",
   "q": "Who are the angels?",
   "a": "Spiritual beings created by God"
@@ -2265,6 +2545,7 @@
   "id": 281,
   "points": 10,
   "region": "who_god_is_and_who_jesus_is",
+  "difficulty": "medium",
   "type": "what",
   "q": "What do we mean when we say that God is immutable?",
   "a": "God does not change. He is always the same."
@@ -2273,6 +2554,7 @@
   "id": 282,
   "points": 10,
   "region": "following_jesus_and_loving_others",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is a disciple?",
   "a": "A disciple is a learner (follower) of Jesus."
@@ -2281,6 +2563,7 @@
   "id": 283,
   "points": 10,
   "region": "prayer_praise_and_worship",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is prayer?",
   "a": "Prayer is talking with God."
@@ -2289,6 +2572,7 @@
   "id": 284,
   "points": 10,
   "region": "prayer_praise_and_worship",
+  "difficulty": "hard",
   "type": "what",
   "q": "What is praise?",
   "a": "Praise is expressing our love to God for all He is and all He has done."
@@ -2297,6 +2581,7 @@
   "id": 285,
   "points": 10,
   "region": "prayer_praise_and_worship",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is worship?",
   "a": "Worship is praising and adoring God."
@@ -2305,6 +2590,7 @@
   "id": 286,
   "points": 10,
   "region": "sin_and_repentance",
+  "difficulty": "medium",
   "type": "what",
   "q": "What does \"repentance\" mean?",
   "a": "Repentance is having a change of mind, heart, and direction."
@@ -2313,6 +2599,7 @@
   "id": 287,
   "points": 10,
   "region": "grace_and_salvation",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is justification?",
   "a": "When we accept Jesus as our Savior, God accepts us as though we had not sinned."
@@ -2321,6 +2608,7 @@
   "id": 288,
   "points": 10,
   "region": "grace_and_salvation",
+  "difficulty": "medium",
   "type": "what",
   "q": "What is sanctification?",
   "a": "Sanctification is being separated from sin and set apart to serve God."

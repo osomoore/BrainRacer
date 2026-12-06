@@ -3,8 +3,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jbqGardenRegion } from '../src/data/jbqGardenTopics';
+import { jbqBasicsDifficulties, type JbqDifficulty } from '../src/data/jbqBasicsTopics';
 
-export interface JbqRow { id: number; points: 10 | 20 | 30; region: string; type: string; q: string; a: string; ref?: string; verse?: string; sections?: string[] }
+/** `difficulty` is set on the 10-point questions only: it picks the plant a JBQ
+ * Basics island grows for that question. Regular JBQ uses the point value. */
+export interface JbqRow { id: number; points: 10 | 20 | 30; region: string; difficulty?: JbqDifficulty; type: string; q: string; a: string; ref?: string; verse?: string; sections?: string[] }
 
 /** Minimal RFC-4180 CSV parser (quotes, doubled quotes, CRLF). */
 export function parseCsv(text: string): string[][] {
@@ -62,13 +65,19 @@ export function splitVerseSections(verse: string): string[] | undefined {
 }
 
 export function buildRows(csv: string): JbqRow[] {
-  return parseCsv(csv).slice(1).filter((r) => r.length >= 5 && r[0].trim() !== '').map((r) => {
+  const rows = parseCsv(csv).slice(1).filter((r) => r.length >= 5 && r[0].trim() !== '').map((r) => {
     const id = Number(r[0]);
     const split = splitRef(r[4]);
     const base: JbqRow = { id, points: pointsFor(id), region: jbqGardenRegion(id), type: r[2].trim(), q: r[3].trim(), a: r[4].trim() };
     if (!split) return base;
     const sections = splitVerseSections(split.verse);
     return { ...base, ref: split.ref, verse: split.verse, ...(sections ? { sections } : {}) };
+  });
+  // Tiers need the whole set: a region's tree may be its longest answer.
+  const difficulties = jbqBasicsDifficulties(rows);
+  return rows.map(({ id, points, region, type, q, a, ...rest }) => {
+    const difficulty = difficulties.get(id);
+    return { id, points, region, ...(difficulty ? { difficulty } : {}), type, q, a, ...rest };
   });
 }
 
