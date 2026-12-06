@@ -4,6 +4,8 @@ export interface GardenQuestion {
   id: number;
   points: 10 | 20 | 30;
   region: string;
+  /** JBQ Basics tier picking this question's plant; absent above Q288. */
+  difficulty?: string;
   type: string;
   q: string;
   a: string;
