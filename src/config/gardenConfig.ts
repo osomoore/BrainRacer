@@ -29,14 +29,13 @@ export const GARDEN = {
   },
   /** Number of distinct other questions required before a question can be retried. */
   cooldownOtherQuestions: 3,
-  /** Plants may start declining after this many days without care. */
-  wiltAfterDays: 3,
-  /** Fraction of cultivated plants that wilt each day, bounded by the daily minimum and maximum. */
+  /** Daily wilt target as a fraction of all cultivated plants, including those already wilted. */
   dailyWiltFraction: 0.2,
   minWiltsPerDay: 5,
   maxWiltsPerDay: 30,
-  /** Seeds ripen after this many separate-day waterings of a mature plant. */
-  matureWateringsForSeed: 2,
+  /** A mature plant drops a seed after three waterings on separate days. */
+  matureWateringsForSeed: 3,
+  seedPipFillMs: 1600,
   seedColors: [0xe56a68, 0xf2ba45, 0x63b878, 0x65a9dc, 0xa77bd1] as readonly number[],
   /** Healthy states that count toward region completion. */
   healthyStates: ['seedling', 'young', 'mature'] as readonly string[],

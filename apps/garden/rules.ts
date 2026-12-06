@@ -11,8 +11,9 @@ export interface Plant {
   lastCareDay: number;
   /** Previous healthy stage, retained while wilting. */
   wiltedFrom?: Exclude<PlantState, 'wild' | 'wilting'>;
-  /** Waterings on distinct days since the last harvest. */
+  /** Successful waterings of a healthy mature plant since it last dropped a seed. */
   matureCareCount: number;
+  /** Older saves used a separate harvest action. These plants start one pip from a seed. */
   seedReady?: boolean;
   youngCareCount: number;
 }
@@ -35,12 +36,12 @@ export interface GardenState {
   progress: Record<number, QuestionProgress>;
 }
 export interface GardenQuestion { id: number; points: Points; region: string }
-export type GardenAction = 'cultivate' | 'water' | 'replant' | 'harvest';
+export type GardenAction = 'cultivate' | 'water' | 'replant';
 export interface AnswerOptions { action?: GardenAction; native?: PlantKind; seed?: PlantKind; study?: boolean }
 export interface ActionEligibility { eligible: boolean; actions: GardenAction[]; reason?: 'disabled' | 'cooldown' | 'already-acted-today' | 'unavailable' }
 export interface DaySummary { fromDay: number; toDay: number; advanced: number; wilted: number[] }
-export type GardenTuning = Record<'wiltAfterDays' | 'dailyWiltFraction' | 'minWiltsPerDay' | 'maxWiltsPerDay', number>;
-export interface AnswerSummary { correct: boolean; questionId: number; action?: GardenAction; plant?: Plant; quoteIndex: number; unlocked: string[] }
+export type GardenTuning = Record<'dailyWiltFraction' | 'minWiltsPerDay' | 'maxWiltsPerDay', number>;
+export interface AnswerSummary { correct: boolean; questionId: number; action?: GardenAction; plant?: Plant; seedCollected?: boolean; quoteIndex: number; unlocked: string[] }
 
 const pointsOkay = (n: unknown): n is Points => n === 10 || n === 20 || n === 30;
 const cloneKind = (kind: PlantKind): PlantKind => ({ variety: kind.variety, color: kind.color });
@@ -111,7 +112,6 @@ export function actionEligibility(state: GardenState, question: GardenQuestion, 
     if (plant.state === 'wild') actions.push('cultivate', 'replant');
     else actions.push('water', 'replant');
   }
-  if (plant.state === 'mature' && plant.seedReady) actions.push('harvest');
   if (p?.lastActionDay === state.day && plant.state !== 'wild') actions.push('replant');
   return actions.length ? { eligible: true, actions } : { eligible: false, actions, reason: 'already-acted-today' };
 }
@@ -133,9 +133,14 @@ export function unlockCompletedRegions(state: GardenState, questions: readonly G
   return newly;
 }
 
+export function matureSeedProgress(plant: Plant): number {
+  const beforeDrop = GARDEN.matureWateringsForSeed - 1;
+  return plant.seedReady ? beforeDrop : Math.min(beforeDrop, Math.max(0, plant.matureCareCount));
+}
+
 export function applyAnswer(state: GardenState, question: GardenQuestion, correct: boolean, questions: readonly GardenQuestion[], options: AnswerOptions = {}): AnswerSummary {
   const p = progressFor(state, question.id);
-  const summary = { correct, questionId: question.id, quoteIndex: p.quoteIndex, unlocked: [] };
+  const summary: AnswerSummary = { correct, questionId: question.id, quoteIndex: p.quoteIndex, unlocked: [] };
   const { actions } = actionEligibility(state, question, options.study);
   const action = options.action ?? actions.find(action => action !== 'replant');
   if (!action || !actions.includes(action)) return summary;
@@ -164,13 +169,6 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
     plant.youngCareCount = 0;
     delete plant.wiltedFrom;
     delete plant.seedReady;
-  } else if (action === 'harvest') {
-    const kind = plant.kind.variety.startsWith('native-') ? options.native ?? plant.kind : plant.kind;
-    const packet = matchingSeed(state, kind);
-    if (packet) packet.count++;
-    else state.seeds.push({ points: question.points, kind: cloneKind(kind), count: 1 });
-    plant.matureCareCount = 0;
-    delete plant.seedReady;
   } else if (plant.state === 'wilting') {
     plant.state = plant.wiltedFrom ?? 'mature';
     delete plant.wiltedFrom;
@@ -180,15 +178,20 @@ export function applyAnswer(state: GardenState, question: GardenQuestion, correc
     // Keep the legacy counter for saved gardens, but one young-stage watering matures the plant.
     plant.youngCareCount++;
     plant.state = 'mature';
-  } else if (!plant.seedReady && ++plant.matureCareCount >= GARDEN.matureWateringsForSeed) {
-    plant.seedReady = true;
-  }
-  if (action !== 'harvest') {
-    plant.lastCareDay = state.day;
-    p.lastActionDay = state.day;
   } else {
-    p.lastHarvestDay = state.day;
+    plant.matureCareCount = matureSeedProgress(plant) + 1;
+    if (plant.matureCareCount >= GARDEN.matureWateringsForSeed) {
+      const kind = plant.kind.variety.startsWith('native-') ? options.native ?? plant.kind : plant.kind;
+      const packet = matchingSeed(state, kind);
+      if (packet) packet.count++;
+      else state.seeds.push({ points: question.points, kind: cloneKind(kind), count: 1 });
+      plant.matureCareCount = 0;
+      delete plant.seedReady;
+      summary.seedCollected = true;
+    }
   }
+  plant.lastCareDay = state.day;
+  p.lastActionDay = state.day;
   delete p.retryAttempts;
   p.quoteIndex++;
   const unlocked = unlockCompletedRegions(state, questions);
@@ -243,12 +246,8 @@ export function advanceGardenDay(state: GardenState, realDate: string, questions
   for (let elapsed = 0; elapsed < count; elapsed++) {
     state.day++;
     const rng = new Rng((state.seed ^ Math.imul(state.day, 0x85ebca6b)) >>> 0);
-    const eligible = cultivated.filter(q => {
-      const plant = state.plants[q.id];
-      return healthy(plant.state) && state.day - plant.lastCareDay >= tuning.wiltAfterDays;
-    });
-    const oldest = rng.shuffle(eligible).sort((a, b) => state.plants[a.id].lastCareDay - state.plants[b.id].lastCareDay);
-    for (const q of oldest.slice(0, dailyTarget)) {
+    const eligible = cultivated.filter(q => healthy(state.plants[q.id].state));
+    for (const q of rng.shuffle(eligible).slice(0, dailyTarget)) {
       const plant = state.plants[q.id];
       if (!healthy(plant.state)) continue;
       plant.wiltedFrom = plant.state;

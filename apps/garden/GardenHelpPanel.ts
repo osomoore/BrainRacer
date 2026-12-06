@@ -17,11 +17,11 @@ export function gardenHelpPanel(
     },
     {
       title: 'Plant and grow',
-      body: 'Choose a wild plot to plant a seedling. Water it on a later day to help it grow. To move ahead now, press the Advance Day clock button.',
+      body: 'Choose a wild plot to plant a seedling. Water it on a later day to help it grow or restore it if it has wilted. To move ahead now, press the Advance Day clock button.',
     },
     {
       title: 'Care for your plants',
-      body: 'Water each plant once per garden day. A plant left without care for 3 days may wilt. Tap the Wilted button to find plants that need help.',
+      body: 'Water each plant once per garden day. Any cultivated plant can wilt when a new day starts, even if you just watered it. Tap the Wilted button to find plants that need help.',
     },
     {
       title: 'Garden days',
@@ -33,7 +33,7 @@ export function gardenHelpPanel(
     },
     {
       title: 'Collect and plant seeds',
-      body: 'Water a mature plant on two different days, then choose Collect Seeds. Plant any type of seed on any enabled question, so your favorite roses and trees can grow anywhere on the island.',
+      body: 'Water a healthy mature plant on three different days to add a seed to your pouch. The three pips show your progress. Plant any type of seed on any enabled question, so your favorite roses and trees can grow anywhere on the island.',
     },
   ];
   const current = Math.max(0, Math.min(pages.length - 1, Math.floor(page)));

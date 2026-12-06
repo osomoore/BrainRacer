@@ -1,4 +1,3 @@
-import { GARDEN } from '../../src/config/gardenConfig';
 import rawQuestions from '../../src/data/jbq.json';
 import { createGarden, loadGarden, type GardenState } from './rules';
 import type { GardenQuestion } from './questions';
@@ -7,8 +6,9 @@ import { parseGardenLayout, type PlannerLayout } from './world';
 
 /** Per-profile Garden saves. Values are sparse against generated defaults. */
 export const GARDEN_PLAYERS_KEY = 'jbq.garden.players.v2';
-// Reserved value in the v2 mature-care slot. Former builds reset the count as soon as seeds ripened.
+// Older v2 saves use this marker for plants that finished the former two-watering cycle.
 const SEEDS_READY = 100_000_000;
+const LEGACY_SEED_READY_WATERINGS = 2;
 const MAX_GARDEN_BYTES = 128 * 1024;
 const questions = rawQuestions as GardenQuestion[];
 type Saved = { updatedAt: number; state: unknown };
@@ -86,7 +86,7 @@ function expand(value: unknown): GardenState | undefined {
         || !Number.isInteger(row[7]) || ![-1, 1, 2, 4].includes(row[7] as number)) return undefined;
       const states = ['wild', 'seedling', 'young', 'wilting', 'mature'] as const;
       base.plants[row[0] as number] = { state: states[row[1] as number], kind: kind(row[2])!, plantedDay: row[3] as number,
-        lastCareDay: row[4] as number, matureCareCount: row[5] === SEEDS_READY ? GARDEN.matureWateringsForSeed : row[5] as number, youngCareCount: row[6] as number,
+        lastCareDay: row[4] as number, matureCareCount: row[5] === SEEDS_READY ? LEGACY_SEED_READY_WATERINGS : row[5] as number, youngCareCount: row[6] as number,
         ...(row[5] === SEEDS_READY ? { seedReady: true } : {}),
         ...((row[7] as number) >= 0 ? { wiltedFrom: states[row[7] as number] as 'seedling' | 'young' | 'mature' } : {}) };
     }

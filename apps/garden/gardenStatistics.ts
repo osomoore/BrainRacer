@@ -26,6 +26,7 @@ export interface GardenStatistics {
   favoritePlant?: FavoritePlantStatistics;
   planted: number;
   mature: number;
+  wilted: number;
 }
 
 const categoryOf = (variety: string): GardenPlantCategory | undefined =>
@@ -62,6 +63,7 @@ export function gardenStatistics(
     return plant && plant.state !== 'wild' ? [{ question, plant }] : [];
   });
   const mature = plants.filter(({ plant }) => plant.state === 'mature').length;
+  const wilted = plants.filter(({ plant }) => plant.state === 'wilting').length;
   const maturity = plants.length
     ? plants.reduce((sum, { plant }) => sum + effectiveStage(plant), 0) / (plants.length * 3)
     : 0;
@@ -90,5 +92,5 @@ export function gardenStatistics(
   const developed = regions.reduce((sum, region) => sum + region.developed, 0);
   return { regions, completedRegions: regions.filter(region => region.total > 0 && region.developed === region.total).length,
     development: totalQuestions ? developed / totalQuestions : 0, maturity, activeRegion,
-    favorites, favoritePlant, planted: plants.length, mature };
+    favorites, favoritePlant, planted: plants.length, mature, wilted };
 }

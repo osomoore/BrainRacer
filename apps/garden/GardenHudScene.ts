@@ -42,6 +42,8 @@ export interface GardenPanel {
   onIllustration?: () => void;
   retryAnswer?: boolean;
   effect?: GardenAction;
+  seedProgress?: number;
+  seedCollected?: boolean;
   subtitle?: string;
   hero?: Array<{ texture: string; frame: string; label?: string }>;
   instruction?: string;
@@ -69,12 +71,12 @@ const GOLD = 0xe9b965;
 const BODY = 'Trebuchet MS, Arial, sans-serif';
 const HEAD = 'Georgia, serif';
 const EFFECT_LABEL: Record<GardenAction, string> = {
-  cultivate: 'Planted', replant: 'Planted', water: 'Watered', harvest: 'Seeds collected',
+  cultivate: 'Planted', replant: 'Planted', water: 'Watered',
 };
 
 const ICONS: Readonly<Record<string,string>> = {
   'main-menu':'settings', 'advance-day':'advance-day',
-  cultivate:'cultivate', 'plant-seed':'collect-seeds', water:'water', harvest:'collect-seeds', redo:'redo',
+  cultivate:'cultivate', 'plant-seed':'collect-seeds', water:'water', redo:'redo',
   'nav-water':'water', 'nav-wilted':'nav-wilted', 'nav-focus':'nav-sparkle',
 };
 const ICON_ART = {
@@ -225,6 +227,10 @@ export class GardenHudScene extends Phaser.Scene {
     const choices = this.enabledChoices();
     this.focus = Math.max(0, choices.findIndex(choice => choice.id === previous));
     this.draw();
+    if (panel.seedCollected) this.time.delayedCall(GARDEN.seedPipFillMs,()=>{
+      panel.seedCollected=false;
+      if (this.panel===panel) this.draw(false);
+    });
     if (!retainFocus && panel.id !== 'answer' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.tweens.add({ targets: this.layout, alpha: { from: .74, to: 1 }, duration: 140, ease: 'Quad.Out' });
     }
@@ -320,7 +326,7 @@ export class GardenHudScene extends Phaser.Scene {
     return false;
   }
 
-  notice(text: string) {
+  notice(text: string,duration=3200) {
     this.banner?.destroy();
     this.bannerTimer?.remove();
     const { width, height } = this.scale;
@@ -330,12 +336,12 @@ export class GardenHudScene extends Phaser.Scene {
       align:'center',wordWrap:{width:Math.min(width-48,720),useAdvancedWrap:true} }).setOrigin(.5);
     const backdrop = this.add.rectangle(0,0,label.width+34,label.height+22,DARK,.95).setStrokeStyle(2,GOLD,.8);
     const y = height < 360 ? height*.6 : height-104;
-    this.banner = this.add.container(mapWidth/2,y,[backdrop,label]).setDepth(20);
+    this.banner = this.add.container(mapWidth/2,y,[backdrop,label]).setDepth(20).setName('garden-notice');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.tweens.add({targets:this.banner,alpha:{from:.2,to:1},y:{from:y+10,to:y},duration:180,ease:'Quad.Out'});
     }
     const current=this.banner;
-    this.bannerTimer=this.time.delayedCall(3200,()=>{current.destroy();if(this.banner===current)this.banner=undefined;});
+    this.bannerTimer=this.time.delayedCall(duration,()=>{current.destroy();if(this.banner===current)this.banner=undefined;});
   }
 
   snapshot() {
@@ -366,7 +372,7 @@ export class GardenHudScene extends Phaser.Scene {
     const active=choice.pressed==='wilted'?{fill:0x255552,border:0x9cddd5}
       :choice.pressed==='focus'?{fill:0x684922,border:0xf7cc78}
       :choice.toggled?choice.tone==='bad'?{fill:0x78463d,border:0xf59979}:{fill:0x5b4b28,border:0xf7cc78}:undefined;
-    const fill=active?.fill ?? (choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected?0x6b522d:choice.tone==='accent'?0x405b34:0x254535);
+    const fill=active?.fill ?? (choice.muted?0x38453e:choice.tone==='good'?0x346744:choice.tone==='bad'?0x78463d:selected&&choice.toggled!==false?0x6b522d:choice.tone==='accent'?0x405b34:0x254535);
     const border=active?(selected?0xfff3cf:active.border)
       :choice.muted&&!selected?0x69756d:choice.tone==='good'?0x94d27a:choice.tone==='bad'?0xf59979:selected?0xffd481:0x739567;
     const offset=choice.toggled?2:0;
@@ -734,20 +740,29 @@ export class GardenHudScene extends Phaser.Scene {
       if (panel.effect==='water' && animateEffect) this.sprinkleIllustration(image,panel.illustration,art,placeImage);
       else if (panel.effect && animateEffect) this.popIllustration(image);
     }
-    const redo=panel.choices.find(choice=>choice.id==='redo');
     const replant=panel.choices.find(choice=>choice.id==='plant-seed');
-    const additional=redo && panel.choices.find(choice=>['harvest','water'].includes(choice.id));
-    const contextual=redo ?? panel.choices.find(choice=>['cultivate','water','harvest'].includes(choice.id));
-    if (additional && replant && contextual) {
-      const width=(g.header.w-16)/3;
-      const captions=['Replant',additional.id==='harvest'?'Harvest':'Water','Review'];
-      [replant,additional,contextual].forEach((action,index)=>this.fixedAction(action,{
-        x:g.header.x+width/2+index*(width+8),y:g.actions.replant.y,size:g.actions.replant.size,width,
-      },height,captions[index]));
-    } else {
-      const secondary=replant ?? additional;
-      if (secondary) this.fixedAction(secondary,g.actions.replant,height);
-      if (contextual) this.fixedAction(contextual,g.actions.contextual,height);
+    const contextual=panel.choices.find(choice=>['redo','cultivate','water'].includes(choice.id));
+    const {replant:left,contextual:right}=g.actions;
+    const hasPips=panel.seedProgress!==undefined;
+    const pipSpan=Math.min(56,g.header.w*.25);
+    const actionWidth=hasPips ? Math.max(1,Math.min(left.width ?? left.size,(g.header.w-pipSpan-12)/2)) : left.width;
+    const buttonLeft={...left,x:g.header.x+(actionWidth ?? left.size)/2,width:actionWidth};
+    const buttonRight={...right,x:g.header.x+g.header.w-(actionWidth ?? right.size)/2,width:actionWidth};
+    if (replant) this.fixedAction(replant,buttonLeft,height);
+    if (contextual) this.fixedAction(contextual,buttonRight,height);
+
+    if (panel.seedProgress!==undefined) {
+      const count=GARDEN.matureWateringsForSeed;
+      const filled=panel.seedCollected?count:panel.seedProgress;
+      const size=Math.min(14,pipSpan/count);
+      const center=g.header.x+g.header.w/2;
+      for (let index=0;index<count;index++) {
+        const full=index<filled;
+        const x=center+(index-(count-1)/2)*pipSpan/count;
+        this.layout.add(this.add.ellipse(x,left.y,size*.68,size,full?0xf3c977:0x647168)
+          .setAngle(30).setStrokeStyle(1,full?0xffe6a3:0x97a395)
+          .setName(`seed-pip:${index}`).setData('filled',full));
+      }
     }
     if (height>=600) {
       const dev=panel.choices.filter(choice=>choice.id.startsWith('dev-plant-'));
@@ -755,7 +770,7 @@ export class GardenHudScene extends Phaser.Scene {
       const size=Math.min(g.actions.replant.size*.58,gap/2-5);
       dev.forEach((choice,index)=>{
         const x=(g.actions.contextual.x+g.actions.replant.x)/2+(index===0?-1:1)*(size/2+3);
-        const y=g.actions.replant.y-(additional ? (g.actions.replant.size+size)/2+4 : 0);
+        const y=g.actions.replant.y-(hasPips ? (g.actions.replant.size+size)/2+4 : 0);
         this.control(x,y,size,size,{...choice,label:index===0?'+':'?'},size*.58,choice===this.selectedChoice());
       });
     }
@@ -1148,7 +1163,7 @@ export class GardenHudScene extends Phaser.Scene {
 
   private confirmAdvanceDay() {
     this.show({id:'advance-day-confirm',title:'Advance Day?',
-      body:'Plants that were not watered may wilt. Watering will become available again.',
+      body:'Some plants may wilt, including plants watered today. Watering will become available again.',
       choices:[
         {id:'confirm-advance-day',label:'Advance Day',tone:'good',action:()=>this.play.nextDay()},
         {id:'cancel-advance-day',label:'Cancel',action:()=>this.close()},

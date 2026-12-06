@@ -34,6 +34,7 @@ describe('gardenStatistics', () => {
     expect(stats.development).toBe(.75);
     expect(stats.maturity).toBeCloseTo(8 / 9);
     expect(stats.mature).toBe(1);
+    expect(stats.wilted).toBe(1);
     expect(stats.activeRegion?.region).toBe('Beta');
     expect(stats.favoritePlant?.species).toBe('sunflower');
     expect(stats.favorites).toEqual([
@@ -51,7 +52,7 @@ describe('gardenStatistics', () => {
     const stats = gardenStatistics(state, questionRows);
     expect(stats.activeRegion).toBeUndefined();
     expect(gardenStatistics({ ...state, enabled: [] }, questionRows)).toMatchObject({
-      regions: [], completedRegions: 0, development: 0, maturity: 0, planted: 0,
+      regions: [], completedRegions: 0, development: 0, maturity: 0, planted: 0, wilted: 0,
       favorites: expect.arrayContaining([{ category: 'flower', name: 'Flowers', count: 0 }]),
     });
   });
