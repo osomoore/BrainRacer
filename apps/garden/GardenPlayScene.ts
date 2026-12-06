@@ -28,6 +28,7 @@ import { goToHub } from '../../shared/hub';
 import { GARDEN_FEATURES } from './featureMetadata';
 import { PhaserGardenMap } from './phaserMap';
 import { gardenQuiz, type GardenQuestion } from './questions';
+import { nextCyclingQuestion, regionalQuestionOrder, type QuestionCycling } from './questionCycling';
 import { ghostTap } from './ghosting';
 import { DEBUG_CONTROLS, setGhostAlpha, setDebugControlValue } from './debugControls';
 import {
@@ -43,7 +44,8 @@ const CATEGORIES = { 10: 'Flowers', 20: 'Bushes', 30: 'Trees' };
 const STATE = { wild: 'Wild', seedling: 'Seedling', young: 'Young', wilting: 'Wilting', mature: 'Mature' };
 // Legacy saves stored an index into the original Garden bloom palette.
 const LEGACY_COLORS = [0xdb6977, 0xebae53, 0xb78bd7, 0xf7df8d, 0xed9572, 0xe9b0cb, 0xc3d96a, 0xa1cbd4];
-const STUDY_WINDOWS = { week: 'Week', month: 'Month', all: 'All' } as const;
+const STUDY_WINDOWS = { week: 'Week', month: 'Month', all: 'All', none: 'None' } as const;
+const CYCLING_LABELS: Record<QuestionCycling,string> = {sequential:'Sequential Cycling',regional:'Regional Cycling'};
 type FocusMode = keyof typeof STUDY_WINDOWS;
 type WateringGuide = 'wilted' | 'focus';
 type QuestionAction = GardenAction | 'redo';
@@ -67,6 +69,9 @@ export class GardenPlayScene extends Phaser.Scene {
   private tiles = new Map<string,GardenTile>();
   private questionTiles = new Map<number,GardenTile>();
   private book: GardenQuestion[] = [];
+  private regionalBook: GardenQuestion[] = [];
+  private cycling: QuestionCycling = 'sequential';
+  private readonly regionalFocusVisited = new Set<number>();
   private studyIds = new Set<number>();
   private reviewedIds = new Set<number>();
   private studyDate = '';
@@ -153,11 +158,13 @@ export class GardenPlayScene extends Phaser.Scene {
     this.tiles=new Map(this.world.tiles.map(tile=>[key(tile),tile]));
     this.questionTiles=new Map(this.world.tiles.flatMap(tile=>tile.question?[[tile.question.id,tile] as const]:[]));
     this.book=QUESTIONS.filter(q=>this.questionTiles.has(q.id));
+    this.regionalBook=regionalQuestionOrder(this.book);
+    this.cycling=readShared<string>(`jbqGarden.cycling.${profile.id}`,'sequential')==='regional'?'regional':'sequential';
     const legacyFocus=readShared(`jbqGarden.highlightWeek.${profile.id}`,false) ? 'week'
       : readShared(`jbqGarden.highlightMonth.${profile.id}`,false) ? 'month' : 'off';
-    const focus=readShared<unknown>(`jbqGarden.focus.${profile.id}`,legacyFocus);
-    const scope=focus==='week' || focus==='month' || focus==='all' || focus==='off'?focus:legacyFocus;
-    this.focusMode=scope==='off'?'week':scope;
+    const focus=readShared<unknown>(`jbqGarden.focus.${profile.id}`,undefined);
+    const scope=focus==='week' || focus==='month' || focus==='all' || focus==='none' || focus==='off'?focus:legacyFocus;
+    this.focusMode=scope==='off'?(focus==='off'?'none':'week'):scope;
     const savedFocusPoints=readShared<unknown>(`jbqGarden.focusPoints.${profile.id}`,POINTS);
     this.focusPoints=scope==='off'?[]:Array.isArray(savedFocusPoints)?POINTS.filter(points=>savedFocusPoints.includes(points)):POINTS;
     this.refreshStudyIds();
@@ -421,7 +428,7 @@ export class GardenPlayScene extends Phaser.Scene {
         return;
       }
       const available=this.book.filter(q=>q.id!==selected?.id && this.careAction(q));
-      const next=available.find(q=>q.id>(selected?.id ?? 0)) ?? available[0];
+      const next=this.nextCycleQuestion(available,selected?.id);
       if (next) this.showQuestion(next.id);
       else this.notice('No plants are ready to tend.');
     }
@@ -437,11 +444,25 @@ export class GardenPlayScene extends Phaser.Scene {
         return;
       }
     }
-    const cursor=this.guideCursors[guide] ?? 0;
-    const next=questions.find(q=>q.id>=cursor) ?? questions[0];
-    this.guideCursors[guide]=next.id+1;
+    let available=questions;
+    if (guide==='focus' && this.cycling==='regional') {
+      const remaining=questions.filter(q=>!this.regionalFocusVisited.has(q.id));
+      if (remaining.length) available=remaining;
+      else this.regionalFocusVisited.clear();
+    }
+    const next=this.nextCycleQuestion(available,this.guideCursors[guide]);
+    if (!next) return;
+    this.guideCursors[guide]=next.id;
     this.showQuestion(next.id);
     this.guideTarget={guide,id:next.id};
+  }
+
+  private nextCycleQuestion(available: readonly GardenQuestion[], after?: number) {
+    const eligible=new Set(available.map(q=>q.id));
+    if (this.cycling==='sequential') return nextCyclingQuestion(this.book,eligible,after);
+    const region=(after===undefined?undefined:this.questionTiles.get(after)?.region)
+      ?? this.map.ghostedRegion() ?? this.tiles.get(this.selected)?.region;
+    return nextCyclingQuestion(this.regionalBook,eligible,after,region);
   }
 
   private returnToWorld() {
@@ -689,7 +710,10 @@ export class GardenPlayScene extends Phaser.Scene {
         {action,native:this.native(tile),seed:seedChoice,study});
       this.wateringRetry=retry?question.id:undefined;
       if (!retry) this.bucketCompleted={id:question.id,day:this.state.day};
-      if (!retry && this.guideTarget?.id===question.id) this.guideTarget=undefined;
+      if (!retry && this.guideTarget?.id===question.id) {
+        if (this.cycling==='regional' && this.guideTarget.guide==='focus') this.regionalFocusVisited.add(question.id);
+        this.guideTarget=undefined;
+      }
       this.reviewedIds.add(question.id);
       if (result) this.save();
       if (!correct && quiz) {
@@ -803,8 +827,16 @@ export class GardenPlayScene extends Phaser.Scene {
         this.applyFocusSettings();
       }),toggled:this.focusMode===mode,
     }));
+    const cycling=choice('question-cycling',CYCLING_LABELS[this.cycling],()=>{
+      this.cycling=this.cycling==='sequential'?'regional':'sequential';
+      writeShared(`jbqGarden.cycling.${this.profile.id}`,this.cycling);
+      this.guideCursors={};
+      this.guideTarget=undefined;
+      this.regionalFocusVisited.clear();
+      this.questionsAndStudy(true);
+    });
     this.show({id:'questions-study',title:'Questions & Study',onBack:back,
-      studyGrid:{rows,ranges},choices:[...rows.flatMap(row=>row.choices),...ranges]},keep);
+      studyGrid:{rows,ranges,cycling},choices:[...rows.flatMap(row=>row.choices),...ranges,cycling]},keep);
   }
 
   private applyFocusSettings() {
@@ -1013,9 +1045,14 @@ export class GardenPlayScene extends Phaser.Scene {
   }
   private refreshStudyIds() {
     delete this.guideCursors.focus;
+    this.regionalFocusVisited.clear();
     if (this.guideTarget?.guide==='focus') this.guideTarget=undefined;
     const mode=this.focusMode;
     this.studyIds.clear();
+    if (mode==='none') {
+      this.focusActive=false;
+      return;
+    }
     for (const points of this.state.enabled) {
       if (!this.focusPoints.includes(points)) continue;
       const {from,to}=jbqRange(points,mode,this.studyDate);

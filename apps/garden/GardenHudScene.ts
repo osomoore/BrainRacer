@@ -36,7 +36,7 @@ export interface GardenPanel {
   prompt?: string;
   body?: string;
   choices: GardenChoice[];
-  studyGrid?: { rows: {label:string; choices: GardenChoice[]}[]; ranges: GardenChoice[] };
+  studyGrid?: { rows: {label:string; choices: GardenChoice[]}[]; ranges: GardenChoice[]; cycling: GardenChoice };
   illustration?: string;
   status?: string[];
   onIllustration?: () => void;
@@ -288,7 +288,7 @@ export class GardenHudScene extends Phaser.Scene {
   }
 
   private moveStudyFocus(action:DeviceAction,grid:NonNullable<GardenPanel['studyGrid']>) {
-    const rows=[...grid.rows.map(row=>row.choices),grid.ranges];
+    const rows=[...grid.rows.map(row=>row.choices),grid.ranges,[grid.cycling]];
     const selected=this.selectedChoice();
     if (!selected) return;
     const row=rows.findIndex(choices=>choices.includes(selected));
@@ -605,10 +605,10 @@ export class GardenHudScene extends Phaser.Scene {
     const x=(width+inset.left-inset.right)/2;
     const y=(height+inset.top-inset.bottom)/2;
     const paneWidth=Math.min(720,width-inset.left-inset.right-24);
-    const rowHeight=Math.min(66,(height-inset.top-inset.bottom-24)/6.7);
+    const rowHeight=Math.min(66,(height-inset.top-inset.bottom-24)/7.8);
     const padding=rowHeight*.28, gap=rowHeight*.14;
     const titleHeight=rowHeight*.95, columnHeight=rowHeight*.55;
-    const paneHeight=padding*2+titleHeight+columnHeight+rowHeight*(grid.rows.length+1)+gap*4;
+    const paneHeight=padding*2+titleHeight+columnHeight+rowHeight*(grid.rows.length+2)+gap*(grid.rows.length+2);
     const top=y-paneHeight/2, left=x-paneWidth/2;
     const labelWidth=(paneWidth-padding*2)*.31;
     const controlLeft=left+padding+labelWidth;
@@ -637,6 +637,9 @@ export class GardenHudScene extends Phaser.Scene {
     const rangeY=rowStart+grid.rows.length*(rowHeight+gap);
     label('Focus Range',rangeY);
     buttons(grid.ranges,rangeY);
+    const cyclingY=rangeY+rowHeight+gap;
+    label('Cycling',cyclingY);
+    buttons([grid.cycling],cyclingY);
   }
 
   private dockLabel(area:DockRect,text:string,size:number,style:Partial<Phaser.Types.GameObjects.Text.TextStyle>={}) {

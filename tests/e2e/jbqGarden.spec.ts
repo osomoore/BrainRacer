@@ -642,7 +642,82 @@ test('keeps Study Focus separate from category locks and remembers the study win
   expect((await snapshot(page)).hud?.body).toContain('start again as seedlings');
   await hud(page,'confirm-allowance');
   expect(await hasSparkle(page,289)).toBe(true);
+  await hud(page,'focus-none');
+  expect(await hasSparkle(page,289)).toBe(false);
+  await page.reload();
+  await titleToProfiles(page);
+  await openProfile(page,'p1');
+  await openQuestions();
+  expect((await snapshot(page)).hud?.choices).toEqual(expect.arrayContaining([
+    expect.objectContaining({id:'focus-none',label:'None',toggled:true}),
+    expect.objectContaining({id:'focus-points:20',label:'On',toggled:true}),
+  ]));
+  expect(await hasSparkle(page,289)).toBe(false);
+  await hud(page,'focus-all');
+  expect(await hasSparkle(page,289)).toBe(true);
 });
+
+for (const category of ['general','focus','wilted'] as const) {
+  test(`cycles ${category} questions by region before moving to the next region`,async({page})=>{
+    const tile=tileId(bundledLayout.cells.find(cell=>cell.questionId===4)!);
+    const state=gardenFixture(tile);
+    state.enabled=[10];
+    const candidates=[5,9,10];
+    for (const question of questions.filter(question=>question.points===10 && !candidates.includes(question.id))) {
+      state.progress[question.id].retryAttempts=[];
+    }
+    if (category==='wilted') {
+      for (const id of candidates) {
+        state.plants[id].state='wilting';
+        state.plants[id].wiltedFrom='seedling';
+      }
+    }
+    await seedProfiles(page,{names:['Robin']});
+    await saveGarden(page,state);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(gardenUrl);
+    await titleToProfiles(page);
+    await openProfile(page,'p1');
+    const openQuestions=async()=>{
+      await hud(page,'main-menu');
+      await hud(page,'menu-settings');
+      await hud(page,'questions-study');
+    };
+    await openQuestions();
+    expect((await snapshot(page)).hud?.choices).toContainEqual(expect.objectContaining({id:'question-cycling',label:'Sequential Cycling'}));
+    await hud(page,'question-cycling');
+    expect((await snapshot(page)).hud?.choices).toContainEqual(expect.objectContaining({id:'question-cycling',label:'Regional Cycling'}));
+    if (category==='focus') {
+      await hud(page,'focus-all');
+      await hud(page,'focus-points:10');
+    }
+    if (category==='general') {
+      await page.reload();
+      await titleToProfiles(page);
+      await openProfile(page,'p1');
+      await openQuestions();
+      expect((await snapshot(page)).hud?.choices).toContainEqual(expect.objectContaining({id:'question-cycling',label:'Regional Cycling'}));
+    }
+    await hud(page,'close');
+    await hud(page,'close');
+    await hud(page,'close');
+    if (category==='focus') {
+      await hud(page,'nav-focus');
+      await hud(page,'continue');
+    } else if (category==='wilted') await hud(page,'nav-wilted');
+    for (const id of [9,10]) {
+      await page.keyboard.press('Space');
+      await expect.poll(()=>snapshot(page)).toMatchObject({questionId:id,hud:{panel:'tend'}});
+      await hud(page,'nav-water');
+      const quiz=(await snapshot(page)).hud!;
+      expect(quiz.panel).toBe('quiz');
+      const answer=questions.find(q=>q.id===id)!.a;
+      await hud(page,quiz.choices.find(option=>option.label===answer)!.id);
+    }
+    await page.keyboard.press('Space');
+    await expect.poll(()=>snapshot(page)).toMatchObject({questionId:5,hud:{panel:'tend'}});
+  });
+}
 
 test('plays a garden with a controller through the native menus',async({page})=>{
   await seedProfiles(page,{names:['Robin']});
@@ -814,10 +889,11 @@ test.describe('landscape touch',()=>{
       const get=(id:string)=>layout.getByName(id) as Phaser.GameObjects.Rectangle;
       return {
         columns:get('focus-points:10').x<get('points:10').x && get('focus-points:10').y===get('points:10').y,
-        rangeBelow:get('focus-week').y>get('points:30').y && get('focus-week').y===get('focus-all').y,
+        rangeBelow:get('focus-week').y>get('points:30').y && get('focus-week').y===get('focus-none').y,
+        cyclingBelow:get('question-cycling').y>get('focus-none').y,
       };
     });
-    expect(grid).toEqual({columns:true,rangeBelow:true});
+    expect(grid).toEqual({columns:true,rangeBelow:true,cyclingBelow:true});
     await hud(page,'focus-month',true);
     expect((await snapshot(page)).hud?.choices.filter(choice=>choice.toggled).map(choice=>choice.id)).toEqual(['focus-month']);
     await hud(page,'close',true);
