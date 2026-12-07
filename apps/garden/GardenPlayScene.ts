@@ -527,8 +527,10 @@ export class GardenPlayScene extends Phaser.Scene {
     }
     if (result.type==='dismiss') { this.closeZone();return; }
     if (result.type==='open' && tile.question) {
-      this.selectTile(id,false);
-      if (!this.tendPlantArtwork(tile)) this.tend();
+      // The plant panel has to open before the question: the dock keeps its plant art and name
+      // alongside the question only when `tend` is the panel the question replaces.
+      this.selectTile(id);
+      this.tendPlantArtwork(tile);
       return;
     }
     if (id===this.selected && this.hud?.tending && !this.hud.zonePanelOpen) {
@@ -587,10 +589,9 @@ export class GardenPlayScene extends Phaser.Scene {
 
   private tendPlantArtwork(tile:GardenTile) {
     const question=tile.question && this.byId.get(tile.question.id);
-    if (!question) return false;
+    if (!question) return;
     const action=this.plantAction(question);
     if (action) this.ask(tile,question,action);
-    return !!action;
   }
 
   private cooldownCopy(question:GardenQuestion) {
