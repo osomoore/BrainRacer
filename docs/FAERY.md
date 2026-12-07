@@ -468,7 +468,35 @@ Two defences, use both:
    multiple of 5. Derive the requirement from the checks via the solver rather than hand-maintaining a
    `needs:` list, which would drift.
 
-Open: whether an authored story may also carry a `shopPart`-style grant, the way starters do.
+### Story-granted parts
+
+**Settled 2026-12-07:** each authored story grants a part obtainable no other way. It may be a pure visual reskin
+of an existing part (same stats, same tags, new name and look) — a trophy, not a power creep.
+
+**Grant on win, not on offer.** The story must be winnable *without* the part it grants; the part is the prize
+for finishing it. Granting on offer would hand the player the answer to the challenge they are holding. This also
+means grants **do not** relax the ordering rule above: story *N* must still be winnable with the stations a New
+Reader has at win 5*N*. (An earlier note in this doc suggested grants could loosen that constraint — they cannot,
+given grant-on-win.)
+
+Three things this collides with:
+
+1. **It breaks the catalog partition.** `validateCatalog` requires `unlockOrder` to list every non-starter
+   variant exactly once, so a part that is neither a starter nor purchasable currently fails validation. Add a
+   third bucket — a variant flagged as story-granted — and update the validator so the partition stays total:
+   every variant is exactly one of **starter**, **unlockOrder**, or **story grant**. Assert that in
+   `catalog.test.ts`; a part in none of the three is unreachable and a silent content bug.
+2. **A reskin must carry every tag of the part it reskins.** `computeModel` adds a `variant:<id>` tag per part,
+   so a reskin has a *different* variant id. If any requirement names a part by `variant:` tag, the reskin will
+   not satisfy it — a kid earns the Queen's own slippers and then fails the slipper challenge. Gate on
+   **capability tags, not variant ids**, wherever a reskin may exist. `palaceBall.slipper` already does this
+   correctly: it checks `tag('glass')`, not `variant:shoes.glass`.
+3. **A granted part needs a visible station.** Parts live in an aspect, and a hidden station shows nothing. Grant
+   only into a station the player can already see at that point in the progression, or have the grant reveal the
+   station too. Prefer the former: a surprise station is confusing.
+
+Art cost is real: ten stories means ten more parts to draw and paint, side and top, even as reskins. Budget it
+with the rig work rather than treating reskins as free.
 
 ## Files
 
