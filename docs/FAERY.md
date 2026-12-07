@@ -468,10 +468,14 @@ Two defences, use both:
    multiple of 5. Derive the requirement from the checks via the solver rather than hand-maintaining a
    `needs:` list, which would drift.
 
-### Story-granted parts
+### Story-granted parts — DEFERRED, not in the current plan
 
-**Settled 2026-12-07:** each authored story grants a part obtainable no other way. It may be a pure visual reskin
-of an existing part (same stats, same tags, new name and look) — a trophy, not a power creep.
+**Parked 2026-12-07 (user).** The idea below is kept for later; do not build it with the first ten authored
+stories. Those stories deal and are won without granting anything, which keeps the authored-story engine to its
+smallest useful shape: the `'authored'` source, `nextAuthored`, deal-time gating, and the ordering test.
+
+The idea when it returns: each authored story grants a part obtainable no other way. It may be a pure visual
+reskin of an existing part (same stats, same tags, new name and look) — a trophy, not a power creep.
 
 **Grant on win, not on offer.** The story must be winnable *without* the part it grants; the part is the prize
 for finishing it. Granting on offer would hand the player the answer to the challenge they are holding. This also
