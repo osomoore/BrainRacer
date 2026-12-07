@@ -12,6 +12,16 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 1258292977
   },
+  "ws:bg:faery": {
+   "file": "ws_bg_faery.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "1d20856ee3e534",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1773926660
+  },
   "ws:bg:garage": {
    "file": "ws_bg_garage.png",
    "w": 1024,

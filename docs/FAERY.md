@@ -321,6 +321,37 @@ combinatorial. Anything not yet painted shows its code shape, so the game always
 - Every part needs a shape job in `art/paint/jobs.ts` (key, subject word, prompt, size), same as the race and
   dino parts, so `art:shapes` → `art:paint` → `picks.json` voting works without special cases.
 
+### Approved look (2026-12-07)
+
+The character is settled. Build the rig to match these, not to a fresh interpretation.
+
+| What | Where | Seed |
+|---|---|---|
+| **Character reference** | `docs/art/faery-reference.png` | `ws:study:faery` 2047291103 |
+| **Workshop backdrop** | `public/art/workshop/ws_bg_faery.png` | `ws:bg:faery` 1773926660 |
+
+Both votes are recorded in `art/paint/picks.json`, so `npm run art:paint --only "<key>"` reproduces them exactly.
+She is a **tiny grown woman**, Tinker Bell proportions — adult face (narrow chin, defined cheekbones, normal-sized
+almond eyes), petite adult build, modest knee-length leaf dress, bare feet, translucent leaf wings, small wand.
+Her face must not read as a child: the user rejected an earlier pass because mild adult body features under a
+child's face were dissonant.
+
+Keep the two prompt concerns separate when regenerating. Pushing against `teenager` while also saying "for kids"
+collapses the model onto "child"; state adult features **positively** and keep the modesty negatives
+(`FAERY_STUDY_NEGATIVE`) as a separate axis. That list is not optional — "Tinker Bell" plus SDXL drifts
+somewhere unsuitable for a 5-9 audience without it.
+
+### Two pipeline facts learned from the first run
+
+- **txt2img will not give you orthographic views.** Eight seeds asking for a "strict side profile facing right"
+  all came back front-facing three-quarters. Side and top views have to come from the code shapes; do not plan
+  any art step that depends on prompting for a view.
+- **Studies do not show the final finish.** Prompt jobs run with only the speed LoRA — `StickersRedmond` is
+  applied to shape jobs only. So the studies are painterly and soft-outlined, where the real parts will be flat
+  colour with a thick navy outline. Judge a study for face, build, costume and palette; never for finish.
+- `promptJob` now honours `picks.json` the same way `shapeJob` does. Before that a vote on a backdrop had no
+  effect and a re-paint would silently produce a different image.
+
 ### The face is the open art risk
 
 **Do a one-part spike before painting the other 54.** Faery Tale is the first *humanoid* through this pipeline,

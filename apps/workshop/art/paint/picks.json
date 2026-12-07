@@ -82,5 +82,13 @@
  },
  "ws:r:tbody:body.jeep:shape.boxy:paint.blue": {
   "pick": 2285758649
+ },
+ "ws:bg:faery": {
+  "pick": 1773926660,
+  "comment": "toadstool off centre, clear path through the middle"
+ },
+ "ws:study:faery": {
+  "pick": 2047291103,
+  "comment": "approved character reference: adult face, tiny adult build"
  }
 }

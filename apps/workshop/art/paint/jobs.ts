@@ -75,6 +75,10 @@ export const PICKS = picksData as unknown as Record<string, ArtPick>;
 
 export const HOUSE_STYLE = 'Stickers, cute cartoon game asset, thick dark navy outline, bold saturated flat colors with soft cel shading and a glossy highlight, friendly, for kids, clean sharp edges, plain light grey background, centered, full object visible';
 export const NEGATIVE = 'realistic, photo, 3d render, scary, blood, text, letters, watermark, blurry, noisy, extra limbs, cropped, background scenery, shadow on the ground';
+/** Faery Tale character studies: Tinker Bell proportions, kept wholesome for a 5-9 audience. */
+export const FAERY_STUDY_STYLE = 'Cute cartoon game asset for a storybook game, thick dark navy outline, bold saturated flat colors with soft cel shading and a glossy highlight, friendly, clean sharp edges, plain light grey background, centered, full object visible, a tiny grown woman flower faery, petite adult pixie, clearly an adult face with a narrow chin, defined cheekbones, a slim nose and calm almond shaped eyes of normal adult size, adult head to body proportions, shoulder length hair tied up, simple green leaf dress with a modest knee length skirt, bare feet, translucent leaf shaped insect wings, holding a small wooden wand with a sparkle tip, warm closed mouth smile';
+export const FAERY_STUDY_NEGATIVE = ', sexy, suggestive, pinup, cleavage, bare midriff, lingerie, swimsuit, short skirt, high heels, long slender legs, realistic skin, makeup, adult content, nudity, scary, sharp teeth, child, little girl, toddler, baby face, round baby cheeks, chibi, huge round eyes, oversized head, kawaii, young teenager, schoolgirl';
+
 export const BACKDROP_STYLE = 'cute cartoon illustration for a kids game, bold colors, soft cel shading, thick friendly shapes, cheerful, no people, no text, no letters';
 
 /** Tuning knobs (the only numbers to touch when a look needs adjusting). */
@@ -264,10 +268,12 @@ function dinoJobs(m: Model, aspect: string, out: Map<string, ArtJob>): void {
 
 // ------------------------------------------------------------------ prompt-only jobs
 
-function promptJob(key: string, part: string, subject: string, prompt: string, w: number, h: number, genW: number, genH: number, tileable = false): ArtJob {
+function promptJob(key: string, part: string, subject: string, prompt: string, w: number, h: number, genW: number, genH: number, tileable = false, extraNegative = ''): ArtJob {
+  // A vote in picks.json pins the seed, so a normal `art:paint` reproduces the chosen image (same rule as shape jobs).
+  const seed = hashStr(key), picked = PICKS[key]?.pick;
   const j: ArtJob = {
     key, file: artFile(key), kind: 'prompt', workshop: 'scene', part, aspect: 'backdrop', subject,
-    prompt, negative: NEGATIVE.replace('background scenery, ', ''), seed: hashStr(key), defaultSeed: hashStr(key), w, h, denoise: 1, control: 0, sticker: 0, genW, genH, tileable, specHash: '',
+    prompt, negative: NEGATIVE.replace('background scenery, ', '') + extraNegative, seed: typeof picked === 'number' ? picked : seed, defaultSeed: seed, w, h, denoise: 1, control: 0, sticker: 0, genW, genH, tileable, specHash: '',
   };
   j.specHash = jobSpecHash(j);
   return j;
@@ -276,6 +282,13 @@ function promptJob(key: string, part: string, subject: string, prompt: string, w
 export const PROMPT_JOBS: readonly ArtJob[] = [
   promptJob('ws:bg:garage', 'backdrop', 'Race Shop garage', `${BACKDROP_STYLE}, wide view of a cozy car workshop garage interior, tool wall with wrenches, a workbench, tire stack, oil cans, big open garage door with blue sky, warm light, empty floor in the middle`, 1024, 576, 1024, 576),
   promptJob('ws:bg:dinolab', 'backdrop', 'Dino Lab', `${BACKDROP_STYLE}, wide view of a friendly dinosaur science lab with colorful machines, glowing green tubes, big round window showing a jungle and volcano, fern plants, empty floor in the middle`, 1024, 576, 1024, 576),
+  // ---------------------------------------------------------------- Faery Tale look studies
+  // Not game assets: txt2img character studies to settle the faery's proportions, face and palette
+  // BEFORE the rig is built. Tinker Bell proportions (a tiny grown-up pixie), decided with the user.
+  // Keep these wholesome: the audience is 5-9 (rule 11), so the build is modest and childlike in spirit.
+  promptJob('ws:study:faery', 'study', 'faery look study, three quarter view', `${FAERY_STUDY_STYLE}, standing in a relaxed three quarter view, full body visible from head to bare feet`, 576, 1024, 576, 1024, false, FAERY_STUDY_NEGATIVE),
+  promptJob('ws:study:faeryside', 'study', 'faery look study, side view', `${FAERY_STUDY_STYLE}, strict side profile facing right, full body visible from head to bare feet, arms clear of the body so the silhouette reads`, 576, 1024, 576, 1024, false, FAERY_STUDY_NEGATIVE),
+  promptJob('ws:bg:faery', 'backdrop', 'Faery Tale glade', `${BACKDROP_STYLE}, wide view of a sunlit woodland glade workshop, round toadstool table, hanging glowing lanterns, flower petals and leaves laid out like cloth, a spool of thread, acorn cups, tall ferns and bluebells framing the edges, soft shafts of light, empty mossy floor in the middle`, 1024, 576, 1024, 576),
   promptJob('ws:tex:skin', 'texture', 'mottled skin texture', 'seamless tileable texture, soft mottled orange reptile skin with tiny round scales, flat cartoon pattern, top-down, even lighting, no outline, no objects', 512, 512, 768, 768, true),
 ];
 
