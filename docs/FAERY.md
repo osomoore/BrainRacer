@@ -74,7 +74,8 @@ song 1 · warmth 2 · tough 1`. This build must fail every starter challenge —
 
 ## Variants
 
-56 parts. Stats below are the *additions* on top of the bases. The first variant of each aspect is the default.
+55 parts (Clothes 5, Wings 5, Wand 6, Element 5, Shoes 6, Lantern 5, Head 5, Song 6, Extra 6, Steed 6). Stats
+below are the *additions* on top of the bases. The first variant of each aspect is the default.
 
 ### `clothes` — Clothes
 | id | Name | Stats | Tags |
@@ -138,7 +139,11 @@ Ice's `warmth -2` is the earliest place a kid meets "this part helps here and hu
 | `lantern.moonBeam` | Moon Beam | `glow +3`, `magic +1` | — |
 | `lantern.starlight` | Starlight | `glow +3`, `magic +2`, `style +2` | `fancy` |
 | `lantern.sunrise` | Sunrise Shine | `glow +4`, `warmth +2` | — |
-| `lantern.lightning` | Lightning Lantern | `glow +5`, `quiet -1` | — |
+
+The table's Lightning Lantern is **dropped** (user, 2026-12-06): it read storm/steampunk rather than storybook,
+and its niche duplicated Sunrise Shine with a worse tradeoff. Sunrise Shine is now the brightest single part, so
+the top of the `glow` ladder requires *combining* (Fire 2 + Sunrise 4 + Dazzle 2 + Pixie Dust 1 = 9, or 11–12
+with the Firefly steed) — which is the behaviour level 3 wants anyway.
 
 ### `head` — Head
 | id | Name | Stats | Tags |
@@ -175,14 +180,21 @@ Ice's `warmth -2` is the earliest place a kid meets "this part helps here and hu
 | id | Name | Stats | Tags |
 |---|---|---|---|
 | `steed.onFoot` | On Foot | — | — |
-| `steed.firefly` | Firefly | `fly +2`, `glow +3`, `speed +1` | `steed`, `steed:air` |
-| `steed.mouse` | Mouse | `speed +2`, `quiet +2`, `carry +2` | `steed`, `steed:ground` |
+| `steed.firefly` | Fire Fly | `fly +2`, `glow +3`, `speed +1` | `steed`, `steed:air` |
+| `steed.squirrel` | Squirrel | `climb +4`, `speed +2`, `carry +1` | `steed`, `steed:ground` |
 | `steed.frog` | Frog | `swim +3`, `climb +1`, `carry +1` | `steed`, `steed:water` |
 | `steed.bumblebee` | Bumblebee | `fly +3`, `speed +2`, `carry +1` | `steed`, `steed:air` |
 | `steed.seahorse` | Seahorse | `swim +5`, `carry +1` | `steed`, `steed:water` |
 
-`Firefly` rather than Lightning Bug: shorter, and it avoids colliding with `lantern.lightning` in guideline text,
-which the validator scans for part names. **Open item** — confirm with the user.
+`Squirrel` replaces the table's Mouse (user, 2026-12-06). Only one steed can be equipped, so the Squirrel is what
+lifts the `climb` ceiling to 9 (base 1 + Climbing Boots 4 + Squirrel 4) and makes the tower and beanstalk ladders
+work. Nothing depended on the Mouse mechanically: mice appear in `mouseDoor` and `piedPiper` as *characters*,
+not as a mount. The line-up is now two air, two water, one climber and no ground-speed steed — `speed` is already
+well served by Ruby Slippers and Dragonfly Wings.
+
+`Fire Fly` replaces the table's Lightning Bug (user, 2026-12-06): easier for a New Reader. Two words rather than
+one on purpose — "Fire" and "Fly" are both decodable alone, where "Firefly" is a four-syllable blend. The id
+stays `steed.firefly`.
 
 ## Missions (scenarios and facets)
 
@@ -209,9 +221,9 @@ the kid can actually see when the facet can appear.
 | `sunnyMeadow` The Hot Sunny Meadow | — | 1 | `sunnyMeadow.cool` | `warmth ≤1` / `≤0` | `clothes` |
 | `darkWood` Crumbs in the Dark Wood | Hansel & Gretel | 1 | `darkWood.light` | `glow ≥3` / `≥6` / `≥9` | `lantern` |
 | `frogPond` The Frog by the Pond | The Frog Prince | 1 | `frogPond.spell` | any of [`disenchant`] [`swim ≥6`] | `wand` |
-| `tallTower` The Tall Tower | Rapunzel | 2 | `tallTower.up` | any of [`climb ≥5`] [`fly ≥6`] / any of [`climb ≥6`] [`fly ≥9`] | `shoes` |
+| `tallTower` The Tall Tower | Rapunzel | 2 | `tallTower.up` | any of [`climb ≥5`] [`fly ≥6`] / any of [`climb ≥8`] [`fly ≥9`] | `shoes` |
 | `trollBridge` The Troll's Bridge | Billy Goats Gruff | 2 | `trollBridge.past` | any of [`quiet ≥7`] [`song:working` + `song ≥5`] | `shoes` |
-| `beanstalk` The Beanstalk | Jack | 2 | `beanstalk.grow` | `element:earth` / `+ climb ≥3` / `+ climb ≥5` | `element` |
+| `beanstalk` The Beanstalk | Jack | 2 | `beanstalk.grow` | `element:earth` / `+ climb ≥4` / `+ climb ≥7` | `element` |
 | `piedPiper` The Mice Follow the Tune | Pied Piper | 3 | `piedPiper.tune` | `song ≥4` / `≥6` | `song` |
 | `pumpkinCoach` The Pumpkin Coach | Cinderella | 3 | `pumpkinCoach.grow` | `enlarge` + `carry ≥5` | `wand` |
 | `strawToGold` Straw into Gold | Rumpelstiltskin | 3 | `strawToGold.spin` | `enchant` + `magic ≥7` | `wand` |
@@ -242,9 +254,9 @@ Gentle ramp: a useful basic at each new station first, the showy and fancy parts
 element.fire, wings.dragonfly, clothes.furCoat, wand.shrink, shoes.climbing, lantern.glowMoss,
 element.water, shoes.flippers, head.woolenCap, wand.enlarge, song.lullaby, element.ice,
 wings.feathery, clothes.shadowCloak, lantern.moonBeam, head.leafBonnet, extra.umbrella,
-song.working, shoes.ballet, steed.mouse, element.earth, wand.disenchant, head.helmet,
+song.working, shoes.ballet, steed.squirrel, element.earth, wand.disenchant, head.helmet,
 clothes.barkArmor, wings.beetle, lantern.sunrise, extra.basket, steed.frog, song.morning,
-shoes.ruby, extra.bell, steed.firefly, lantern.lightning, song.love, wand.enchant,
+shoes.ruby, extra.bell, steed.firefly, song.love, wand.enchant,
 steed.bumblebee, head.pointyHat, wings.butterfly, clothes.ballGown, song.wish,
 extra.pixieDust, extra.loveNote, steed.seahorse, lantern.starlight, shoes.glass
 ```
@@ -310,9 +322,10 @@ apps/workshop/run/faery/   per-scenario players; generic fallback until then
 
 ## Open items
 
-- `steed.firefly` name — "Firefly" vs the table's "Lightning Bug" (recommend Firefly; see above).
 - `wings.leaf` `fly +1` must stay below `thornHedge.over` level 1 (`fly ≥4`). It does: default `fly` is 2.
-- **`climb` is thin**: only Climbing Boots (+4) and the Frog (+1) grant it, so the ceiling is 6 against a
-  typical 10–11 for `fly`, `style` and `glow`. The tower and beanstalk ladders above are tuned down to fit, but
-  level 3 of either leaves almost no build choice. If the ladders should go higher, add `climb` to a second part
-  (a `steed.squirrel`, or `climb +2` on `extra.basket`'s replacement) — a content decision, not a balance tweak.
+
+Closed:
+
+- `climb` was capped at 6 and forced the tower and beanstalk ladders down. The Squirrel steed raised it to 9 and
+  both ladders are back at their intended heights.
+- Steed naming — `Fire Fly`, settled.
