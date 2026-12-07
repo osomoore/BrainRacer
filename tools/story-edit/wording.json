@@ -1,0 +1,2509 @@
+{
+ "workshop": "faery",
+ "title": "Faery Tale",
+ "names": [
+  "Leaf Dress",
+  "Ball Gown",
+  "Bark Armor",
+  "Shadow Cloak",
+  "Fur Coat",
+  "Leaf Wings",
+  "Butterfly Wings",
+  "Dragonfly Wings",
+  "Feathery Wings",
+  "Beetle Wings",
+  "Sparkle",
+  "Dazzle",
+  "Enlarge",
+  "Shrink",
+  "Disenchant",
+  "Enchant",
+  "Wind",
+  "Fire",
+  "Ice",
+  "Water",
+  "Earth",
+  "Barefoot",
+  "Ballet Shoes",
+  "Climbing Boots",
+  "Flippers",
+  "Ruby Slippers",
+  "Glass Slippers",
+  "No Lantern",
+  "Glow Moss",
+  "Moon Beam",
+  "Starlight",
+  "Sunrise Shine",
+  "Hairstyle",
+  "Leaf Bonnet",
+  "Woolen Cap",
+  "Pointy Hat",
+  "Helmet",
+  "Humming",
+  "Love Song",
+  "Lullaby",
+  "Morning Song",
+  "Working Song",
+  "Wish Song",
+  "Empty Handed",
+  "Bell",
+  "Love Note",
+  "Umbrella",
+  "Pixie Dust",
+  "Picnic Basket",
+  "On Foot",
+  "Fire Fly",
+  "Squirrel",
+  "Frog",
+  "Bumblebee",
+  "Seahorse",
+  "Clothes",
+  "Wings",
+  "Wand",
+  "Element",
+  "Shoes",
+  "Lantern",
+  "Head",
+  "Song",
+  "Extra",
+  "Steed"
+ ],
+ "limits": {
+  "phrase": {
+   "1": 5,
+   "2": 8,
+   "3": 12
+  },
+  "story": {
+   "1": 12,
+   "2": 12,
+   "3": 14
+  },
+  "fail": {
+   "1": 14,
+   "2": 14,
+   "3": 16
+  },
+  "title": 4
+ },
+ "scenarios": [
+  {
+   "id": "thornHedge",
+   "label": "The Thorn Bush",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Nest"
+    ],
+    "starterTitle": [
+     "Bad Nest"
+    ]
+   },
+   "facets": [
+    {
+     "id": "thornHedge.over",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "hintAspect": "wings",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "fly",
+        "min": 4
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "fly",
+        "min": 6
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "fly",
+        "min": 8
+       }
+      ]
+     ],
+     "title": [
+      "Big Hill",
+      "Big Path",
+      "Big Tree"
+     ],
+     "starterTitle": [
+      "Big Hill",
+      "Big Path",
+      "Big Tree"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Dragonfly Wings.",
+        "Try Butterfly Wings."
+       ],
+       "2": [
+        "Pick Dragonfly Wings to help.",
+        "Try Butterfly Wings to help."
+       ],
+       "3": [
+        "Pick Dragonfly Wings so it can help your faery.",
+        "Try Butterfly Wings so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Dragonfly Wings.",
+        "Pick Fire Fly."
+       ],
+       "2": [
+        "Get Dragonfly Wings to help.",
+        "Pick Fire Fly to help."
+       ],
+       "3": [
+        "Get Dragonfly Wings so it can help your faery.",
+        "Pick Fire Fly so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Try Dragonfly Wings.",
+        "Get Bumblebee."
+       ],
+       "2": [
+        "Try Dragonfly Wings to help.",
+        "Get Bumblebee to help."
+       ],
+       "3": [
+        "Try Dragonfly Wings so it can help your faery.",
+        "Get Bumblebee so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wings.",
+       "Try Wings."
+      ],
+      "2": [
+       "Look at Wings for help.",
+       "Try Wings for help."
+      ],
+      "3": [
+       "Look at Wings for help.",
+       "Try Wings for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "Plants block the path."
+       ],
+       "2": [
+        "A tall thorn bush blocks the path."
+       ],
+       "3": [
+        "A tall thorn bush covers the path ahead."
+       ]
+      },
+      {
+       "1": [
+        "The plants are very tall."
+       ],
+       "2": [
+        "The thorn bush grows much taller."
+       ],
+       "3": [
+        "The thorn bush grows taller than before."
+       ]
+      },
+      {
+       "1": [
+        "The plants are the tallest."
+       ],
+       "2": [
+        "The tallest thorn bush blocks the way."
+       ],
+       "3": [
+        "The tallest thorn bush blocks the whole path."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you fly over the bush."
+      ],
+      "3": [
+       "{parts} could help your faery fly over the tall bush."
+      ]
+     }
+    },
+    {
+     "id": "thornHedge.push",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "clothes",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "tough",
+        "min": 5
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "tough",
+        "min": 7
+       }
+      ]
+     ],
+     "title": [
+      "Big Rock",
+      "Big Sun"
+     ],
+     "starterTitle": [
+      "Big Rock",
+      "Big Sun"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Bark Armor.",
+        "Try Beetle Wings."
+       ],
+       "2": [
+        "Pick Bark Armor to help.",
+        "Try Beetle Wings to help."
+       ],
+       "3": [
+        "Pick Bark Armor so it can help your faery.",
+        "Try Beetle Wings so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Bark Armor.",
+        "Pick Helmet."
+       ],
+       "2": [
+        "Get Bark Armor to help.",
+        "Pick Helmet to help."
+       ],
+       "3": [
+        "Get Bark Armor so it can help your faery.",
+        "Pick Helmet so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Clothes.",
+       "Try Clothes."
+      ],
+      "2": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ],
+      "3": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "Sharp plants block the path."
+       ],
+       "2": [
+        "Sharp thorns block the path."
+       ],
+       "3": [
+        "Sharp thorns cover the path ahead."
+       ]
+      },
+      {
+       "1": [
+        "The plants are thick and sharp."
+       ],
+       "2": [
+        "Thick thorns make this path hard."
+       ],
+       "3": [
+        "Thick thorns make this path very hard."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you push past thorns."
+      ],
+      "3": [
+       "{parts} could help your faery push past the thorns."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "frozenDoor",
+   "label": "The Frozen Door",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Den"
+    ],
+    "starterTitle": [
+     "Bad Den"
+    ]
+   },
+   "facets": [
+    {
+     "id": "frozenDoor.melt",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "hintAspect": "element",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "element:fire"
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "element:fire"
+       },
+       {
+        "kind": "statMin",
+        "stat": "magic",
+        "min": 4
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "element:fire"
+       },
+       {
+        "kind": "statMin",
+        "stat": "magic",
+        "min": 7
+       }
+      ]
+     ],
+     "title": [
+      "Big Night",
+      "Big Nest",
+      "Big Den"
+     ],
+     "starterTitle": [
+      "Big Night",
+      "Big Nest",
+      "Big Den"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Fire.",
+        "Try Fire."
+       ],
+       "2": [
+        "Pick Fire to help.",
+        "Try Fire to help."
+       ],
+       "3": [
+        "Pick Fire so it can help your faery.",
+        "Try Fire so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Fire, Disenchant, hat.",
+        "Pick Fire, Disenchant, hat."
+       ],
+       "2": [
+        "Get Fire, Disenchant, hat to help.",
+        "Pick Fire, Disenchant, hat to help."
+       ],
+       "3": [
+        "Get Fire, Disenchant, hat so it can help your faery.",
+        "Pick Fire, Disenchant, hat so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Try Fire, Disenchant, hat, light.",
+        "Get Fire, Disenchant, hat, light."
+       ],
+       "2": [
+        "Try Fire, Disenchant, hat, light to help.",
+        "Get Fire, Disenchant, hat, light to help."
+       ],
+       "3": [
+        "Try Fire, Disenchant, hat, light so it can help your faery.",
+        "Get Fire, Disenchant, hat, light so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Element.",
+       "Try Element."
+      ],
+      "2": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ],
+      "3": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "Ice blocks the path."
+       ],
+       "2": [
+        "The door is frozen shut."
+       ],
+       "3": [
+        "The old door is frozen shut."
+       ]
+      },
+      {
+       "1": [
+        "The ice is very thick."
+       ],
+       "2": [
+        "The frost is hard to melt."
+       ],
+       "3": [
+        "The frost is very hard to melt."
+       ]
+      },
+      {
+       "1": [
+        "The ice is thick as a wall."
+       ],
+       "2": [
+        "The frost is thick as a wall."
+       ],
+       "3": [
+        "The frost will not melt at all."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help melt the ice door."
+      ],
+      "3": [
+       "{parts} could help your faery melt the thick ice."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "palaceBall",
+   "label": "The Ball at the Palace",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Gap"
+    ],
+    "starterTitle": [
+     "Bad Gap"
+    ]
+   },
+   "facets": [
+    {
+     "id": "palaceBall.style",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "hintAspect": "clothes",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "style",
+        "min": 5
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "style",
+        "min": 8
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "style",
+        "min": 11
+       }
+      ]
+     ],
+     "title": [
+      "Big Gap",
+      "Big Bug",
+      "Big Fish"
+     ],
+     "starterTitle": [
+      "Big Gap",
+      "Big Bug",
+      "Big Fish"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Ball Gown.",
+        "Try Glass Slippers."
+       ],
+       "2": [
+        "Pick Ball Gown to help.",
+        "Try Glass Slippers to help."
+       ],
+       "3": [
+        "Pick Ball Gown so it can help your faery.",
+        "Try Glass Slippers so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Ball Gown, quick.",
+        "Pick Ball Gown, Glass Slippers."
+       ],
+       "2": [
+        "Get Ball Gown, quick to help.",
+        "Pick Ball Gown, Glass Slippers to help."
+       ],
+       "3": [
+        "Get Ball Gown, quick so it can help your faery.",
+        "Pick Ball Gown, Glass Slippers so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Try Ball Gown, Glass Slippers.",
+        "Get Ball Gown, Glass Slippers."
+       ],
+       "2": [
+        "Try Ball Gown, Glass Slippers to help.",
+        "Get Ball Gown, Glass Slippers to help."
+       ],
+       "3": [
+        "Try Ball Gown, Glass Slippers so it can help your faery.",
+        "Get Ball Gown, Glass Slippers so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Clothes.",
+       "Try Clothes."
+      ],
+      "2": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ],
+      "3": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A big night is here."
+       ],
+       "2": [
+        "A palace ball starts at sundown."
+       ],
+       "3": [
+        "A grand palace ball starts at sundown."
+       ]
+      },
+      {
+       "1": [
+        "It is the biggest night."
+       ],
+       "2": [
+        "The queen plans a very grand ball."
+       ],
+       "3": [
+        "The queen plans the grandest ball of all."
+       ]
+      },
+      {
+       "1": [
+        "It is the biggest night of all."
+       ],
+       "2": [
+        "The king plans the grandest ball yet."
+       ],
+       "3": [
+        "The king plans the grandest ball in the land."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you look grand."
+      ],
+      "3": [
+       "{parts} could help your faery look grand at the ball."
+      ]
+     }
+    },
+    {
+     "id": "palaceBall.arrive",
+     "levels": [
+      1
+     ],
+     "hintAspect": "wings",
+     "minTier": 2,
+     "checks": [
+      [
+       {
+        "kind": "anyOf",
+        "options": [
+         [
+          {
+           "kind": "statMin",
+           "stat": "fly",
+           "min": 4
+          }
+         ],
+         [
+          {
+           "kind": "statMin",
+           "stat": "speed",
+           "min": 6
+          }
+         ]
+        ]
+       }
+      ]
+     ],
+     "title": [
+      "Big Dirt"
+     ],
+     "starterTitle": [
+      "Big Dirt"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Dragonfly Wings and Ruby Slippers.",
+        "Try Butterfly Wings and Ruby Slippers."
+       ],
+       "2": [
+        "Pick Dragonfly Wings and Ruby Slippers to help.",
+        "Try Butterfly Wings and Ruby Slippers to help."
+       ],
+       "3": [
+        "Pick Dragonfly Wings and Ruby Slippers so it can help your faery.",
+        "Try Butterfly Wings and Ruby Slippers so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wings.",
+       "Try Wings."
+      ],
+      "2": [
+       "Look at Wings for help.",
+       "Try Wings for help."
+      ],
+      "3": [
+       "Look at Wings for help.",
+       "Try Wings for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "The path is long."
+       ],
+       "2": [
+        "The path to the ball is long."
+       ],
+       "3": [
+        "The path to the palace ball is long."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you get there in time."
+      ],
+      "3": [
+       "{parts} could help your faery get there in time."
+      ]
+     }
+    },
+    {
+     "id": "palaceBall.slipper",
+     "levels": [
+      1
+     ],
+     "hintAspect": "shoes",
+     "minTier": 4,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "glass"
+       }
+      ]
+     ],
+     "title": [
+      "Big Mud"
+     ],
+     "starterTitle": [
+      "Big Mud"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Glass Slippers that fit.",
+        "Try Glass Slippers that fit."
+       ],
+       "2": [
+        "Pick Glass Slippers that fit to help.",
+        "Try Glass Slippers that fit to help."
+       ],
+       "3": [
+        "Pick Glass Slippers that fit so it can help your faery.",
+        "Try Glass Slippers that fit so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Shoes.",
+       "Try Shoes."
+      ],
+      "2": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ],
+      "3": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "The Glass Slippers fit."
+       ],
+       "2": [
+        "Only one shoe will fit."
+       ],
+       "3": [
+        "Only one shoe will fit at the ball."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help at the ball."
+      ],
+      "3": [
+       "{parts} could help your faery at the palace ball."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "mouseDoor",
+   "label": "The Mouse's Little Door",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Bug"
+    ],
+    "starterTitle": [
+     "Bad Bug"
+    ]
+   },
+   "facets": [
+    {
+     "id": "mouseDoor.shrink",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "wand",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "shrink"
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "shrink"
+       },
+       {
+        "kind": "statMin",
+        "stat": "magic",
+        "min": 5
+       }
+      ]
+     ],
+     "title": [
+      "Big Grass",
+      "Big Box"
+     ],
+     "starterTitle": [
+      "Big Grass",
+      "Big Box"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Shrink.",
+        "Try Shrink."
+       ],
+       "2": [
+        "Pick Shrink to help.",
+        "Try Shrink to help."
+       ],
+       "3": [
+        "Pick Shrink so it can help your faery.",
+        "Try Shrink so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Shrink, hat, light.",
+        "Pick Shrink, hat, light."
+       ],
+       "2": [
+        "Get Shrink, hat, light to help.",
+        "Pick Shrink, hat, light to help."
+       ],
+       "3": [
+        "Get Shrink, hat, light so it can help your faery.",
+        "Pick Shrink, hat, light so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wand.",
+       "Try Wand."
+      ],
+      "2": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ],
+      "3": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A small hole is here."
+       ],
+       "2": [
+        "A mouse has a tiny door to use."
+       ],
+       "3": [
+        "A mouse waits by its tiny home door."
+       ]
+      },
+      {
+       "1": [
+        "The hole is too small."
+       ],
+       "2": [
+        "The mouse door is much too small."
+       ],
+       "3": [
+        "The mouse door is far too small to use."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help the mouse get in."
+      ],
+      "3": [
+       "{parts} could help the mouse get back through its door."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rainyWalk",
+   "label": "Caught in the Rain",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Fish"
+    ],
+    "starterTitle": [
+     "Bad Fish"
+    ]
+   },
+   "facets": [
+    {
+     "id": "rainyWalk.warm",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "clothes",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "warmth",
+        "min": 4
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "warmth",
+        "min": 6
+       }
+      ]
+     ],
+     "title": [
+      "Big Flag",
+      "Big Plant"
+     ],
+     "starterTitle": [
+      "Big Flag",
+      "Big Plant"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Fur Coat.",
+        "Try Fur Coat."
+       ],
+       "2": [
+        "Pick Fur Coat to help.",
+        "Try Fur Coat to help."
+       ],
+       "3": [
+        "Pick Fur Coat so it can help your faery.",
+        "Try Fur Coat so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Fur Coat and Woolen Cap.",
+        "Pick Fur Coat and Woolen Cap."
+       ],
+       "2": [
+        "Get Fur Coat and Woolen Cap to help.",
+        "Pick Fur Coat and Woolen Cap to help."
+       ],
+       "3": [
+        "Get Fur Coat and Woolen Cap so it can help your faery.",
+        "Pick Fur Coat and Woolen Cap so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Clothes.",
+       "Try Clothes."
+      ],
+      "2": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ],
+      "3": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "It is cold on the path."
+       ],
+       "2": [
+        "Cold rain falls on the path."
+       ],
+       "3": [
+        "Cold rain falls all along the path."
+       ]
+      },
+      {
+       "1": [
+        "Cold water is on the path."
+       ],
+       "2": [
+        "Cold rain pours down on the path."
+       ],
+       "3": [
+        "Cold rain pours down harder than before."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help keep you warm."
+      ],
+      "3": [
+       "{parts} could help your faery stay warm in the rain."
+      ]
+     }
+    },
+    {
+     "id": "rainyWalk.dry",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "extra",
+     "minTier": 2,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "tough",
+        "min": 3
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "tough",
+        "min": 6
+       }
+      ]
+     ],
+     "title": [
+      "Big Snack",
+      "Big Log"
+     ],
+     "starterTitle": [
+      "Big Snack",
+      "Big Log"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Umbrella.",
+        "Try Umbrella."
+       ],
+       "2": [
+        "Pick Umbrella to help.",
+        "Try Umbrella to help."
+       ],
+       "3": [
+        "Pick Umbrella so it can help your faery.",
+        "Try Umbrella so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Umbrella and Bark Armor.",
+        "Pick Umbrella and Bark Armor."
+       ],
+       "2": [
+        "Get Umbrella and Bark Armor to help.",
+        "Pick Umbrella and Bark Armor to help."
+       ],
+       "3": [
+        "Get Umbrella and Bark Armor so it can help your faery.",
+        "Pick Umbrella and Bark Armor so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Extra.",
+       "Try Extra."
+      ],
+      "2": [
+       "Look at Extra for help.",
+       "Try Extra for help."
+      ],
+      "3": [
+       "Look at Extra for help.",
+       "Try Extra for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "The path has water on it."
+       ],
+       "2": [
+        "Rain pours down on the long walk."
+       ],
+       "3": [
+        "Rain pours down all along the walk."
+       ]
+      },
+      {
+       "1": [
+        "Water is deep on the path."
+       ],
+       "2": [
+        "The hard rain makes the path wet."
+       ],
+       "3": [
+        "The hard rain makes the whole path wet."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you in the rain."
+      ],
+      "3": [
+       "{parts} could help your faery stay safe in the rain."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bigBadWind",
+   "label": "The Big Bad Wind",
+   "minTier": 0,
+   "phrases": {
+    "title": [
+     "Bad Dirt"
+    ],
+    "starterTitle": [
+     "Bad Dirt"
+    ]
+   },
+   "facets": [
+    {
+     "id": "bigBadWind.calm",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "element",
+     "minTier": 0,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "element:wind"
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "element:wind"
+       },
+       {
+        "kind": "statMin",
+        "stat": "tough",
+        "min": 4
+       }
+      ]
+     ],
+     "title": [
+      "Big Wall",
+      "Big Shell"
+     ],
+     "starterTitle": [
+      "Big Wall",
+      "Big Shell"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Wind.",
+        "Try Wind."
+       ],
+       "2": [
+        "Pick Wind to help.",
+        "Try Wind to help."
+       ],
+       "3": [
+        "Pick Wind so it can help your faery.",
+        "Try Wind so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Wind and Umbrella.",
+        "Pick Wind and Umbrella."
+       ],
+       "2": [
+        "Get Wind and Umbrella to help.",
+        "Pick Wind and Umbrella to help."
+       ],
+       "3": [
+        "Get Wind and Umbrella so it can help your faery.",
+        "Pick Wind and Umbrella so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Element.",
+       "Try Element."
+      ],
+      "2": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ],
+      "3": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A big wind shakes the trees."
+       ],
+       "2": [
+        "A big gale shakes the trees."
+       ],
+       "3": [
+        "A big gale shakes every tree."
+       ]
+      },
+      {
+       "1": [
+        "The wind is very big."
+       ],
+       "2": [
+        "The gale blows hard across the hill."
+       ],
+       "3": [
+        "The gale blows hard across the whole hill."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you in the wind."
+      ],
+      "3": [
+       "{parts} could help your faery stand firm in the wind."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "sunnyMeadow",
+   "label": "The Hot Sunny Field",
+   "minTier": 1,
+   "phrases": {
+    "title": [
+     "Bad Mud"
+    ],
+    "starterTitle": [
+     "Bad Mud"
+    ]
+   },
+   "facets": [
+    {
+     "id": "sunnyMeadow.cool",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "clothes",
+     "minTier": 1,
+     "checks": [
+      [
+       {
+        "kind": "statMax",
+        "stat": "warmth",
+        "max": 1
+       }
+      ],
+      [
+       {
+        "kind": "statMax",
+        "stat": "warmth",
+        "max": 0
+       }
+      ]
+     ],
+     "title": [
+      "Big Branch",
+      "Big Cliff"
+     ],
+     "starterTitle": [
+      "Big Branch",
+      "Big Cliff"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Ice.",
+        "Try Ice."
+       ],
+       "2": [
+        "Pick Ice to help.",
+        "Try Ice to help."
+       ],
+       "3": [
+        "Pick Ice so it can help your faery.",
+        "Try Ice so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Ice and Shadow Cloak.",
+        "Pick Ice and Shadow Cloak."
+       ],
+       "2": [
+        "Get Ice and Shadow Cloak to help.",
+        "Pick Ice and Shadow Cloak to help."
+       ],
+       "3": [
+        "Get Ice and Shadow Cloak so it can help your faery.",
+        "Pick Ice and Shadow Cloak so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Clothes.",
+       "Try Clothes."
+      ],
+      "2": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ],
+      "3": [
+       "Look at Clothes for help.",
+       "Try Clothes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "The sun is very hot."
+       ],
+       "2": [
+        "The hot sun warms the field."
+       ],
+       "3": [
+        "The hot sun warms the whole field."
+       ]
+      },
+      {
+       "1": [
+        "The sun is too hot."
+       ],
+       "2": [
+        "The hot sun beats down on you."
+       ],
+       "3": [
+        "The hot sun beats down all day long."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you stay cool."
+      ],
+      "3": [
+       "{parts} could help your faery stay cool in the hot sun."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "darkWood",
+   "label": "Crumbs in the Dark Wood",
+   "minTier": 1,
+   "phrases": {
+    "title": [
+     "Bad Grass"
+    ],
+    "starterTitle": [
+     "Bad Grass"
+    ]
+   },
+   "facets": [
+    {
+     "id": "darkWood.light",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "hintAspect": "lantern",
+     "minTier": 1,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "glow",
+        "min": 3
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "glow",
+        "min": 6
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "glow",
+        "min": 9
+       }
+      ]
+     ],
+     "title": [
+      "Big Track",
+      "Big Road",
+      "Big Ruts"
+     ],
+     "starterTitle": [
+      "Big Track",
+      "Big Road",
+      "Big Ruts"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Fire and Glow Moss.",
+        "Try Fire and Dazzle."
+       ],
+       "2": [
+        "Pick Fire and Glow Moss to help.",
+        "Try Fire and Dazzle to help."
+       ],
+       "3": [
+        "Pick Fire and Glow Moss so it can help your faery.",
+        "Try Fire and Dazzle so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Fire and Moon Beam.",
+        "Pick Fire and Sunrise Shine."
+       ],
+       "2": [
+        "Get Fire and Moon Beam to help.",
+        "Pick Fire and Sunrise Shine to help."
+       ],
+       "3": [
+        "Get Fire and Moon Beam so it can help your faery.",
+        "Pick Fire and Sunrise Shine so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Try Fire and Starlight.",
+        "Get Fire and Sunrise Shine."
+       ],
+       "2": [
+        "Try Fire and Starlight to help.",
+        "Get Fire and Sunrise Shine to help."
+       ],
+       "3": [
+        "Try Fire and Starlight so it can help your faery.",
+        "Get Fire and Sunrise Shine so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Lantern.",
+       "Try Lantern."
+      ],
+      "2": [
+       "Look at Lantern for help.",
+       "Try Lantern for help."
+      ],
+      "3": [
+       "Look at Lantern for help.",
+       "Try Lantern for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "The trees are dark."
+       ],
+       "2": [
+        "The dark wood hides the path."
+       ],
+       "3": [
+        "The dark wood hides the path ahead."
+       ]
+      },
+      {
+       "1": [
+        "The path is hard to see."
+       ],
+       "2": [
+        "The dark path is hard to see."
+       ],
+       "3": [
+        "The dark path is very hard to see."
+       ]
+      },
+      {
+       "1": [
+        "It is dark as night."
+       ],
+       "2": [
+        "The wood is dark as night now."
+       ],
+       "3": [
+        "The wood is dark as night with no moon."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could light the path ahead."
+      ],
+      "3": [
+       "{parts} could help your faery see along the dark path."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "frogPond",
+   "label": "The Frog by the Pond",
+   "minTier": 1,
+   "phrases": {
+    "title": [
+     "Bad Box"
+    ],
+    "starterTitle": [
+     "Bad Box"
+    ]
+   },
+   "facets": [
+    {
+     "id": "frogPond.spell",
+     "levels": [
+      1
+     ],
+     "hintAspect": "wand",
+     "minTier": 1,
+     "checks": [
+      [
+       {
+        "kind": "anyOf",
+        "options": [
+         [
+          {
+           "kind": "tag",
+           "tag": "disenchant"
+          }
+         ],
+         [
+          {
+           "kind": "statMin",
+           "stat": "swim",
+           "min": 6
+          }
+         ]
+        ]
+       }
+      ]
+     ],
+     "title": [
+      "Big Bridge"
+     ],
+     "starterTitle": [
+      "Big Bridge"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Disenchant, Water, Flippers.",
+        "Try Disenchant, Water, Flippers."
+       ],
+       "2": [
+        "Pick Disenchant, Water, Flippers to help.",
+        "Try Disenchant, Water, Flippers to help."
+       ],
+       "3": [
+        "Pick Disenchant, Water, Flippers so it can help your faery.",
+        "Try Disenchant, Water, Flippers so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wand.",
+       "Try Wand."
+      ],
+      "2": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ],
+      "3": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A frog is on a rock."
+       ],
+       "2": [
+        "Someone sits by the pond."
+       ],
+       "3": [
+        "Someone sits by the pond under a spell."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help break the spell."
+      ],
+      "3": [
+       "{parts} could help your faery break the spell."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "tallTower",
+   "label": "The Tall Tower",
+   "minTier": 2,
+   "phrases": {
+    "title": [
+     "Bad Flag"
+    ],
+    "starterTitle": [
+     "Bad Flag"
+    ]
+   },
+   "facets": [
+    {
+     "id": "tallTower.up",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "shoes",
+     "minTier": 2,
+     "checks": [
+      [
+       {
+        "kind": "anyOf",
+        "options": [
+         [
+          {
+           "kind": "statMin",
+           "stat": "climb",
+           "min": 5
+          }
+         ],
+         [
+          {
+           "kind": "statMin",
+           "stat": "fly",
+           "min": 6
+          }
+         ]
+        ]
+       }
+      ],
+      [
+       {
+        "kind": "anyOf",
+        "options": [
+         [
+          {
+           "kind": "statMin",
+           "stat": "climb",
+           "min": 8
+          }
+         ],
+         [
+          {
+           "kind": "statMin",
+           "stat": "fly",
+           "min": 9
+          }
+         ]
+        ]
+       }
+      ]
+     ],
+     "title": [
+      "Big Bump",
+      "Big Jump"
+     ],
+     "starterTitle": [
+      "Big Bump",
+      "Big Jump"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick climb, fly, Fire Fly.",
+        "Try climb, fly, Fire Fly."
+       ],
+       "2": [
+        "Pick climb, fly, Fire Fly to help.",
+        "Try climb, fly, Fire Fly to help."
+       ],
+       "3": [
+        "Pick climb, fly, Fire Fly so it can help your faery.",
+        "Try climb, fly, Fire Fly so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Squirrel, climb, fly, bug.",
+        "Pick Squirrel, climb, fly, bug."
+       ],
+       "2": [
+        "Get Squirrel, climb, fly, bug to help.",
+        "Pick Squirrel, climb, fly, bug to help."
+       ],
+       "3": [
+        "Get Squirrel, climb, fly, bug so it can help your faery.",
+        "Pick Squirrel, climb, fly, bug so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Shoes.",
+       "Try Shoes."
+      ],
+      "2": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ],
+      "3": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A pal is up high."
+       ],
+       "2": [
+        "A friend waits at the top."
+       ],
+       "3": [
+        "A friend waits at the top of the tower."
+       ]
+      },
+      {
+       "1": [
+        "The pal is up very high."
+       ],
+       "2": [
+        "The tower is taller than before."
+       ],
+       "3": [
+        "The tower is taller than ever before."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you get up high."
+      ],
+      "3": [
+       "{parts} could help your faery reach the top of the tower."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "trollBridge",
+   "label": "The Troll's Bridge",
+   "minTier": 2,
+   "phrases": {
+    "title": [
+     "Bad Plant"
+    ],
+    "starterTitle": [
+     "Bad Plant"
+    ]
+   },
+   "facets": [
+    {
+     "id": "trollBridge.past",
+     "levels": [
+      1
+     ],
+     "hintAspect": "shoes",
+     "minTier": 2,
+     "checks": [
+      [
+       {
+        "kind": "anyOf",
+        "options": [
+         [
+          {
+           "kind": "statMin",
+           "stat": "quiet",
+           "min": 7
+          }
+         ],
+         [
+          {
+           "kind": "tag",
+           "tag": "song:working"
+          },
+          {
+           "kind": "statMin",
+           "stat": "song",
+           "min": 5
+          }
+         ]
+        ]
+       }
+      ]
+     ],
+     "title": [
+      "Big Hop"
+     ],
+     "starterTitle": [
+      "Big Hop"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Quiet, Leaf Bonnet, Working Song, Bell.",
+        "Quiet, Leaf Bonnet, Working Song, Bell!"
+       ],
+       "2": [
+        "Quiet, Leaf Bonnet, Working Song, Bell to help.",
+        "Quiet, Leaf Bonnet, Working Song, Bell to help!"
+       ],
+       "3": [
+        "Quiet, Leaf Bonnet, Working Song, Bell can help.",
+        "Quiet, Leaf Bonnet, Working Song, Bell can help!"
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Shoes.",
+       "Try Shoes."
+      ],
+      "2": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ],
+      "3": [
+       "Look at Shoes for help.",
+       "Try Shoes for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A big pest is on the bridge."
+       ],
+       "2": [
+        "A big pest is on the bridge today."
+       ],
+       "3": [
+        "A big pest is on the bridge here today."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you pass the troll."
+      ],
+      "3": [
+       "{parts} could help your faery you pass the troll."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "beanstalk",
+   "label": "The Beanstalk",
+   "minTier": 2,
+   "phrases": {
+    "title": [
+     "Bad Snack"
+    ],
+    "starterTitle": [
+     "Bad Snack"
+    ]
+   },
+   "facets": [
+    {
+     "id": "beanstalk.grow",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "hintAspect": "element",
+     "minTier": 2,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "element:earth"
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "element:earth"
+       },
+       {
+        "kind": "statMin",
+        "stat": "climb",
+        "min": 4
+       }
+      ],
+      [
+       {
+        "kind": "tag",
+        "tag": "element:earth"
+       },
+       {
+        "kind": "statMin",
+        "stat": "climb",
+        "min": 7
+       }
+      ]
+     ],
+     "title": [
+      "Big Dash",
+      "Bad Hill",
+      "Bad Path"
+     ],
+     "starterTitle": [
+      "Big Dash",
+      "Bad Hill",
+      "Bad Path"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Earth.",
+        "Try Earth."
+       ],
+       "2": [
+        "Pick Earth to help.",
+        "Try Earth to help."
+       ],
+       "3": [
+        "Pick Earth so it can help your faery.",
+        "Try Earth so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Earth and Climbing Boots.",
+        "Pick Earth and Squirrel."
+       ],
+       "2": [
+        "Get Earth and Climbing Boots to help.",
+        "Pick Earth and Squirrel to help."
+       ],
+       "3": [
+        "Get Earth and Climbing Boots so it can help your faery.",
+        "Pick Earth and Squirrel so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Try Earth, Climbing Boots, and Squirrel.",
+        "Get Earth and Squirrel."
+       ],
+       "2": [
+        "Try Earth, Climbing Boots, and Squirrel to help.",
+        "Get Earth and Squirrel to help."
+       ],
+       "3": [
+        "Try Earth, Climbing Boots, and Squirrel so it can help your faery.",
+        "Get Earth and Squirrel so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Element.",
+       "Try Element."
+      ],
+      "2": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ],
+      "3": [
+       "Look at Element for help.",
+       "Try Element for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A plant is very tall."
+       ],
+       "2": [
+        "A beanstalk reaches up to the sky."
+       ],
+       "3": [
+        "A beanstalk reaches high into the sky."
+       ]
+      },
+      {
+       "1": [
+        "The plant is very high."
+       ],
+       "2": [
+        "The beanstalk grows much higher now."
+       ],
+       "3": [
+        "The beanstalk grows higher than before."
+       ]
+      },
+      {
+       "1": [
+        "The plant is the tallest."
+       ],
+       "2": [
+        "The beanstalk reaches past the clouds."
+       ],
+       "3": [
+        "The beanstalk reaches far past the clouds."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help the beanstalk grow."
+      ],
+      "3": [
+       "{parts} could help your faery grow the beanstalk and climb."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "piedPiper",
+   "label": "The Mice Follow the Tune",
+   "minTier": 3,
+   "phrases": {
+    "title": [
+     "Bad Log"
+    ],
+    "starterTitle": [
+     "Bad Log"
+    ]
+   },
+   "facets": [
+    {
+     "id": "piedPiper.tune",
+     "levels": [
+      1,
+      2
+     ],
+     "hintAspect": "song",
+     "minTier": 3,
+     "checks": [
+      [
+       {
+        "kind": "statMin",
+        "stat": "song",
+        "min": 4
+       }
+      ],
+      [
+       {
+        "kind": "statMin",
+        "stat": "song",
+        "min": 6
+       }
+      ]
+     ],
+     "title": [
+      "Bad Tree",
+      "Bad Rock"
+     ],
+     "starterTitle": [
+      "Bad Tree",
+      "Bad Rock"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Love Song, Bell.",
+        "Try Working Song, Bell."
+       ],
+       "2": [
+        "Pick Love Song, Bell to help.",
+        "Try Working Song, Bell to help."
+       ],
+       "3": [
+        "Pick Love Song, Bell so it can help your faery.",
+        "Try Working Song, Bell so it can help your faery."
+       ]
+      },
+      {
+       "1": [
+        "Get Wish Song, Bell.",
+        "Pick Wish Song, Bell."
+       ],
+       "2": [
+        "Get Wish Song, Bell to help.",
+        "Pick Wish Song, Bell to help."
+       ],
+       "3": [
+        "Get Wish Song, Bell so it can help your faery.",
+        "Pick Wish Song, Bell so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Song.",
+       "Try Song."
+      ],
+      "2": [
+       "Look at Song for help.",
+       "Try Song for help."
+      ],
+      "3": [
+       "Look at Song for help.",
+       "Try Song for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "Many of them hear you."
+       ],
+       "2": [
+        "Mice hear a sweet tune nearby."
+       ],
+       "3": [
+        "Mice hear a sweet tune from the town."
+       ]
+      },
+      {
+       "1": [
+        "Ten of them hear you."
+       ],
+       "2": [
+        "More mice hear the tune and come."
+       ],
+       "3": [
+        "More mice hear the tune and follow along."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help you play a tune."
+      ],
+      "3": [
+       "{parts} could help your faery play a tune for the mice."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pumpkinCoach",
+   "label": "The Pumpkin Cart",
+   "minTier": 3,
+   "phrases": {
+    "title": [
+     "Bad Wall"
+    ],
+    "starterTitle": [
+     "Bad Wall"
+    ]
+   },
+   "facets": [
+    {
+     "id": "pumpkinCoach.grow",
+     "levels": [
+      1
+     ],
+     "hintAspect": "wand",
+     "minTier": 3,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "enlarge"
+       },
+       {
+        "kind": "statMin",
+        "stat": "carry",
+        "min": 5
+       }
+      ]
+     ],
+     "title": [
+      "Bad Sun"
+     ],
+     "starterTitle": [
+      "Bad Sun"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Enlarge and Picnic Basket.",
+        "Try Enlarge and Picnic Basket."
+       ],
+       "2": [
+        "Pick Enlarge and Picnic Basket to help.",
+        "Try Enlarge and Picnic Basket to help."
+       ],
+       "3": [
+        "Pick Enlarge and Picnic Basket so it can help your faery.",
+        "Try Enlarge and Picnic Basket so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wand.",
+       "Try Wand."
+      ],
+      "2": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ],
+      "3": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A small plant must get big."
+       ],
+       "2": [
+        "A small plant must get big today."
+       ],
+       "3": [
+        "A small plant must get big here today."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help the pumpkin can grow."
+      ],
+      "3": [
+       "{parts} could help your faery the pumpkin can grow."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "strawToGold",
+   "label": "Straw into Gold",
+   "minTier": 3,
+   "phrases": {
+    "title": [
+     "Bad Shell"
+    ],
+    "starterTitle": [
+     "Bad Shell"
+    ]
+   },
+   "facets": [
+    {
+     "id": "strawToGold.spin",
+     "levels": [
+      1
+     ],
+     "hintAspect": "wand",
+     "minTier": 3,
+     "checks": [
+      [
+       {
+        "kind": "tag",
+        "tag": "enchant"
+       },
+       {
+        "kind": "statMin",
+        "stat": "magic",
+        "min": 7
+       }
+      ]
+     ],
+     "title": [
+      "Bad Night"
+     ],
+     "starterTitle": [
+      "Bad Night"
+     ],
+     "requirement": [
+      {
+       "1": [
+        "Pick Enchant and Starlight.",
+        "Try Enchant and Starlight."
+       ],
+       "2": [
+        "Pick Enchant and Starlight to help.",
+        "Try Enchant and Starlight to help."
+       ],
+       "3": [
+        "Pick Enchant and Starlight so it can help your faery.",
+        "Try Enchant and Starlight so it can help your faery."
+       ]
+      }
+     ],
+     "hint": {
+      "1": [
+       "Look at Wand.",
+       "Try Wand."
+      ],
+      "2": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ],
+      "3": [
+       "Look at Wand for help.",
+       "Try Wand for help."
+      ]
+     },
+     "story": [
+      {
+       "1": [
+        "A big pile of grass is here."
+       ],
+       "2": [
+        "A room is full of straw to spin."
+       ],
+       "3": [
+        "A room is full of straw to spin into gold."
+       ]
+      }
+     ],
+     "fail": {
+      "1": [
+       "{parts} can help."
+      ],
+      "2": [
+       "{parts} could help here."
+      ],
+      "3": [
+       "{parts} could help your faery here."
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
