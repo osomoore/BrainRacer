@@ -409,6 +409,67 @@ facet **ids stay frozen** — only the display text moved.
 first and met the word list afterwards. If a new story needs a word that is not on the list, add the word
 deliberately with the user, or pick a different word — never quietly reword the story into mush.
 
+**The approved list is permission, not instruction.** At level 1, prefer the plainest word that is still true:
+`Plants block the path.` beats `A thorn bush blocks the path.` even though `bush` and `thorn` are both approved
+now. The flavour belongs at levels 2 and 3, where there is no word check and room for 12. Reach for an approved
+faery noun at level 1 only when no plain word carries the scene (`mouse`, `pond`, `faery`).
+
+## Authored stories (set pieces) — designed 2026-12-07, not built
+
+Two kinds of content, deliberately:
+
+- **Ladder facets (mechanic-first)** — reusable stat ladders. Generator food; teaching and replay live here.
+  This is everything the catalog has today.
+- **Authored stories (flavour-first)** — hand-written set pieces with a fixed stage sequence and bespoke prose.
+  Faery-tale recognisability lives here. **Start with ten**, grow over time.
+
+Mapping rule, to keep facet count bounded: for each beat of a story, prefer an existing ladder, and only invent
+a facet when the beat is a *verb the catalog cannot express*. "Arrive before midnight" is `speed`/`fly` in a
+costume. "Break a spell" genuinely was not — that earned a tag. Prefer **new tags over new facets**: a tag costs
+no wording, a facet costs rows x hints x stories x success phrases at three reading levels.
+
+### Delivery cadence
+
+`Challenge.source` gains `'authored'` (contract change, `core/types.ts`). Only a few places read `source` today
+(`admin.ts`, `board.ts:126`, `learning.ts`, `text.ts`) and none of them is an exhaustive switch, so this is
+additive. Note `board.ts` already uses a local named `authored` for starters — rename it to avoid confusion.
+
+Progress gains `nextAuthored: number`, mirroring the existing `nextStarter`.
+
+**Cadence: every 5th first-time win** (`firstWins`), offered on the next board refill. Use `firstWins`, not
+"challenges offered" — offers churn, a rules-version bump re-deals open cards, and `firstWins` is already the
+progression spine (it drives both tier and station unlocks). Ten stories covers wins 5 through 50.
+
+### The solvability trap — the thing that will break this
+
+Generated challenges are built against `avail` (what the player owns or can buy), so they are always winnable.
+**An authored challenge has fixed requirements and can be dealt to a player who cannot possibly satisfy it.**
+Starters dodge this with `shopPart`; authored stories have no such escape.
+
+The numbers make this concrete, not theoretical:
+
+| | |
+|---|---|
+| Authored cadence | every **5** wins |
+| Station unlock (`WS_BUDDIES.winsPerUnlock`) | every **10** wins |
+| New Reader starting stations (`WS_START_ASPECTS`) | **4** |
+| So the 10th station is visible at | win **60** |
+
+Story 10 lands at win 50, ten wins before the last station even appears. A set piece needing a Steed or a Lantern
+would be dealt unsolvable to a New Reader.
+
+Two defences, use both:
+
+1. **Order the ten by what they need.** Story *N* must be winnable using only the stations a New Reader has at
+   win 5*N*. Early set pieces lean on Clothes / Wings / Wand / Element; Glass Slipper and Pumpkin Cart are late.
+   This is testable — assert it in `catalog.test.ts` with the existing `solvable(cat, checks, avail)`.
+2. **Gate at deal time.** Walk the authored list from `nextAuthored` and offer the first story that is
+   `solvable` against the player's current `avail`; if none is, deal a generated card and retry at the next
+   multiple of 5. Derive the requirement from the checks via the solver rather than hand-maintaining a
+   `needs:` list, which would drift.
+
+Open: whether an authored story may also carry a `shopPart`-style grant, the way starters do.
+
 ## Files
 
 ```
