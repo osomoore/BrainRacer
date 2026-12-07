@@ -25,6 +25,36 @@ export function carIconTexture(scene: Phaser.Scene): string {
   return key;
 }
 
+/** Placeholder Faery Tale tile icon: wings, a leaf dress and a wand. Replaced by real art in the art phase. */
+export function faeryIconTexture(scene: Phaser.Scene): string {
+  const key = 'ws:icon:faery';
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({}, false);
+  g.lineStyle(8, 0x1b1b3a, 1);
+  // wings behind the body
+  g.fillStyle(0xd9c8ff, 1);
+  g.fillEllipse(108, 78, 86, 116); g.strokeEllipse(108, 78, 86, 116);
+  g.fillEllipse(192, 78, 86, 116); g.strokeEllipse(192, 78, 86, 116);
+  // leaf dress (the default outfit)
+  g.fillStyle(0x4fae3f, 1);
+  const dress = [new Phaser.Geom.Point(150, 88), new Phaser.Geom.Point(112, 172), new Phaser.Geom.Point(188, 172)];
+  g.fillPoints(dress, true); g.strokePoints(dress, true);
+  // head and hair
+  g.fillStyle(0xffd9b3, 1).fillCircle(150, 66, 32); g.strokeCircle(150, 66, 32);
+  g.fillStyle(0xb05a28, 1);
+  const hair = [new Phaser.Geom.Point(118, 60), new Phaser.Geom.Point(150, 28), new Phaser.Geom.Point(182, 60)];
+  g.fillPoints(hair, true); g.strokePoints(hair, true);
+  g.fillStyle(0x1b1b3a, 1).fillCircle(140, 70, 5).fillCircle(160, 70, 5);
+  // wand with a sparkle tip
+  g.lineStyle(9, 0x8a6a3f, 1).lineBetween(190, 138, 236, 92);
+  g.fillStyle(0xffd23f, 1);
+  g.fillTriangle(222, 92, 240, 62, 258, 92);
+  g.fillTriangle(222, 80, 240, 110, 258, 80);
+  g.generateTexture(key, ICON_W, ICON_H);
+  g.destroy();
+  return key;
+}
+
 export function dinoIconTexture(scene: Phaser.Scene): string {
   const key = 'ws:icon:dino';
   if (scene.textures.exists(key)) return key;

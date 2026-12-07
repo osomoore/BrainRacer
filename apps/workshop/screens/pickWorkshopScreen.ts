@@ -5,7 +5,7 @@ import { engine } from '../logic';
 import type { ShellPaneContext } from '../shell/paneContext';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
-import { carIconTexture, dinoIconTexture } from '../ui/icons';
+import { carIconTexture, dinoIconTexture, faeryIconTexture } from '../ui/icons';
 import { addBackButton, addHeader } from '../ui/screenChrome';
 import { COLORS, makeText } from '../ui/style';
 
@@ -17,7 +17,7 @@ const TILES: { id: WorkshopId; label: string; color: number }[] = [
 const ICONS: Record<WorkshopId, typeof carIconTexture> = {
   race: carIconTexture,
   dino: dinoIconTexture,
-  faery: dinoIconTexture,
+  faery: faeryIconTexture,
 };
 
 const pickWorkshopScreen: ScreenFactory = (): Screen => {

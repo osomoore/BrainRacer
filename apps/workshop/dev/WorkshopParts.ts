@@ -1,6 +1,6 @@
 /**
- * Art review sheet. `workshop.html?dev=WorkshopParts[&workshop=dino][&aspect=size&head=head.horned&extra=extra.feathers][&page=random|beaks][&seed=3]`
- * Keys: Left/Right = aspect, Up/Down or 1/2 = workshop, R = random combos page / reseed, A = aspect page.
+ * Art review sheet. `workshop.html?dev=WorkshopParts[&workshop=race|dino|faery][&aspect=size&head=head.horned&extra=extra.feathers][&page=random|beaks][&seed=3]`
+ * Keys: Left/Right = aspect, Up/Down or 1/2/3 = workshop, R = random combos page / reseed, A = aspect page.
  * Every variant of the aspect is drawn on the default model, side view on top and top view below.
  * Race springs: &page=springs&body=body.truck&shape=shape.boxy&size=size.medium draws every wheel (columns) x spring (rows).
  * Race attachments: &page=jeep|winch&body=body.truck&size=size.tiny compares every wheel on that build.
@@ -13,6 +13,7 @@ import { DinoRig } from '../art/dino/rig';
 import { CATALOGS } from '../content';
 import type { ModelRig } from '../core/runtime';
 import { Rng } from '../core/rng';
+import { WORKSHOP_IDS } from '../core/types';
 import type { Model, WorkshopId } from '../core/types';
 
 interface RowItem {
@@ -35,7 +36,8 @@ export default class WorkshopParts extends Phaser.Scene {
 
   create(): void {
     const q = new URLSearchParams(location.search);
-    if (q.get('workshop') === 'dino') this.workshop = 'dino';
+    const asked = q.get('workshop');
+    if (asked && (WORKSHOP_IDS as readonly string[]).includes(asked)) this.workshop = asked as WorkshopId;
     const cat = CATALOGS[this.workshop];
     const ai = cat.aspects.findIndex((a) => a.id === q.get('aspect'));
     if (ai >= 0) this.aspectIdx = ai;
@@ -49,6 +51,7 @@ export default class WorkshopParts extends Phaser.Scene {
     k.on('keydown-DOWN', () => this.setWorkshop('dino'));
     k.on('keydown-ONE', () => this.setWorkshop('race'));
     k.on('keydown-TWO', () => this.setWorkshop('dino'));
+    k.on('keydown-THREE', () => this.setWorkshop('faery'));
     k.on('keydown-R', () => { this.beaks = false; this.random = true; this.seed++; this.draw(); });
     k.on('keydown-A', () => { this.beaks = false; this.random = false; this.draw(); });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.step(p.x > 960 ? 1 : -1));
