@@ -4,4 +4,5 @@ import type { VariantId, WorkshopId } from '../core/types';
 export const STARTING_PARTS: Readonly<Record<WorkshopId, readonly VariantId[]>> = {
   race: ['wheels.mud'],
   dino: ['color.green'],
+  faery: ['clothes.furCoat'],
 };

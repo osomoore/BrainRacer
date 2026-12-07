@@ -24,7 +24,7 @@ import { dinoRunJobs } from './jobsDinoRun';
 import picksData from './picks.json';
 import { addRaceRunShapes } from './jobsRaceRun';
 
-export type ArtGroup = 'race' | 'dino' | 'scene';
+export type ArtGroup = 'race' | 'dino' | 'faery' | 'scene';
 
 export interface ArtJob {
   /** Texture key (`ws:...`), also the key in the painted manifest. */

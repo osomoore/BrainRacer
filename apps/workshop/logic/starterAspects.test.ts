@@ -17,7 +17,9 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
   const cat = CATALOGS[id];
   const order = id === 'race'
     ? ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra']
-    : ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'];
+    : id === 'dino'
+      ? ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra']
+      : ['clothes', 'wings', 'wand', 'element', 'shoes', 'lantern', 'head', 'song', 'extra', 'steed'];
 
   it.each(READING_LEVELS)('level %i starts with its prefix and one free variant per station', level => {
     const p = newProgress(cat, undefined, level);

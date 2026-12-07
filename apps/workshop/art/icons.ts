@@ -5,6 +5,7 @@ import { OUTLINE, ensureTexture } from './bake';
 export const CURRENCY_ICON_TEXTURES: Readonly<Record<WorkshopId, string>> = {
   race: 'ws:currency:coin',
   dino: 'ws:currency:juice',
+  faery: 'ws:currency:juice',
 };
 
 function coin(g: CanvasRenderingContext2D): void {

@@ -52,7 +52,7 @@ const resultsScreen: ScreenFactory = (): Screen => {
       challengeId = data.challengeId ?? '';
       const ws = ctx.workshop;
       const result: RunResult | undefined = data.result;
-      if (ws) ctx.audio.music(WS_AUDIO.sceneMusic[ws]);
+      if (ws) ctx.audio.music(WS_AUDIO.sceneMusic[ws === 'faery' ? 'dino' : ws]);
       const progress = ws ? currentProgress(ctx, ws) : undefined;
       const challenge: Challenge | undefined = progress?.challenges[challengeId];
       if (!ws || !progress || !result || !challenge) { toBoard(); return; }
@@ -190,7 +190,7 @@ const resultsScreen: ScreenFactory = (): Screen => {
       const bw = wide ? 460 : 270;
       const gapX = wide ? 500 : 300;
       const fs = wide ? 56 : 44;
-      const roomLabel = ws === 'race' ? STARTER_RESULTS.shop : STARTER_RESULTS.lab;
+      const roomLabel = ws === 'race' ? STARTER_RESULTS.shop : ws === 'faery' ? 'Back to Faery Tale' : STARTER_RESULTS.lab;
       const labels = starter
         ? (result.passed ? [STARTER_RESULTS.board, roomLabel] : [STARTER_RESULTS.retry, STARTER_RESULTS.board, roomLabel])
         : result.passed ? ['New Tests', 'Workshop'] : ['Run again', 'Pick a Test', 'Workshop'];

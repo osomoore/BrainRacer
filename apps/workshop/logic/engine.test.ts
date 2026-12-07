@@ -15,7 +15,7 @@ import { practiceTitle } from './practice';
 import { STARTER_TEST_TITLE } from './wording';
 import * as solverModule from './solver';
 
-const pair = (cat: WorkshopCatalog): Readonly<Record<WorkshopId, WorkshopCatalog>> => ({ race: cat, dino: { ...cat, id: 'dino' } });
+const pair = (cat: WorkshopCatalog): Readonly<Record<WorkshopId, WorkshopCatalog>> => ({ race: cat, dino: { ...cat, id: 'dino' }, faery: { ...cat, id: 'faery' } });
 const eng: WorkshopEngine = createEngine(pair(C));
 const fresh = (): WorkshopProgress => eng.refreshBoard('race', eng.newProgress('race'));
 const starter = (id: string): Challenge => starterChallenge(C, C.starters.find((spec) => spec.id === id)!);

@@ -1,5 +1,5 @@
 /**
- * One model cycling through every RigAnim. `workshop.html?dev=RigAnims[&workshop=dino][&model=rex][&view=top][&anim=jump]`
+ * One model cycling through every RigAnim. `workshop.html?dev=RigAnims[&workshop=dino|faery][&model=rex][&view=top][&anim=jump]`
  * Keys: Left/Right = previous/next anim, Up/Down = next model, 1/2 = workshop, V = side/top, Space = pause auto-advance.
  */
 import Phaser from 'phaser';
@@ -25,6 +25,7 @@ const MODELS: Record<WorkshopId, { name: string; set: Model }[]> = {
     { name: 'leaf pattern', set: { extra: 'extra.camo' } },
     { name: 'long neck', set: { head: 'head.longNeck', body: 'body.belly', legs: 'legs.long', tail: 'tail.long', extra: 'extra.stripes' } },
   ],
+  faery: [{ name: 'default', set: {} }],
 };
 
 export default class RigAnims extends Phaser.Scene {
@@ -42,6 +43,7 @@ export default class RigAnims extends Phaser.Scene {
   create(): void {
     const q = new URLSearchParams(location.search);
     if (q.get('workshop') === 'dino') this.workshop = 'dino';
+    if (q.get('workshop') === 'faery') this.workshop = 'faery';
     if (q.get('view') === 'top') this.view = 'top';
     const want = (q.get('model') ?? '').toLowerCase();
     const mi = want ? MODELS[this.workshop].findIndex((m) => m.name.toLowerCase().includes(want)) : -1;
@@ -58,6 +60,7 @@ export default class RigAnims extends Phaser.Scene {
     k.on('keydown-DOWN', () => { this.mi = (this.mi + n() - 1) % n(); this.build(); });
     k.on('keydown-ONE', () => { this.workshop = 'race'; this.mi = 0; this.build(); });
     k.on('keydown-TWO', () => { this.workshop = 'dino'; this.mi = 0; this.build(); });
+    k.on('keydown-THREE', () => { this.workshop = 'faery'; this.mi = 0; this.build(); });
     k.on('keydown-V', () => { this.view = this.view === 'side' ? 'top' : 'side'; this.build(); });
     k.on('keydown-SPACE', () => { this.auto = !this.auto; });
     this.build();

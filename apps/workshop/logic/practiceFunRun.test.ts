@@ -13,10 +13,12 @@ import { solve } from './solver';
 import { flatChecks } from './util';
 import { shopOffers } from './shop';
 
-const plain = { race: RACE_PLAIN_DEFAULTS, dino: DINO_PLAIN_DEFAULTS } as const;
+const plain = { race: RACE_PLAIN_DEFAULTS, dino: DINO_PLAIN_DEFAULTS,
+  faery: CATALOGS.faery.aspects.flatMap(aspect => aspect.starters.slice(0, 1)) } as const;
 const EXPECTED_STORIES = {
   race: { 1: 'Take your car for a fun run!', 2: 'The sun is out. Take your car for a fun run!', 3: 'The track is clear today, so take your car out for a spin.' },
   dino: { 1: 'Take your dino for a fun run!', 2: 'The sun is out. Take your dino for a fun run!', 3: 'The path is clear today, so take your dino out for a stroll.' },
+  faery: { 1: 'Go on a fun run!', 2: 'The sun is out. Go on a fun run!', 3: 'The path is clear today, so take your faery out for an adventure.' },
 } as const;
 
 describe.each(Object.values(CATALOGS))('$title Fun Run practice', (cat) => {
@@ -63,7 +65,7 @@ describe.each(Object.values(CATALOGS))('$title Fun Run practice', (cat) => {
   });
 });
 
-it.each((['race', 'dino'] as const).flatMap(id => READING_LEVELS.map(level => [id, level] as const)))(
+it.each((['race', 'dino', 'faery'] as const).flatMap(id => READING_LEVELS.map(level => [id, level] as const)))(
   '%s level %i starts with a passing Fun Run and never deals plain-default practice over 10 seeds',
   (id: WorkshopId, level) => {
     const cat = CATALOGS[id];

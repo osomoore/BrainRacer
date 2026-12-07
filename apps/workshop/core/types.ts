@@ -7,8 +7,8 @@
 
 import type { BuddyKind } from '../../../shared/buddies/catalog';
 
-export type WorkshopId = 'race' | 'dino';
-export const WORKSHOP_IDS: readonly WorkshopId[] = ['race', 'dino'];
+export type WorkshopId = 'race' | 'dino' | 'faery';
+export const WORKSHOP_IDS: readonly WorkshopId[] = ['race', 'dino', 'faery'];
 
 export const READING_LEVELS = [1, 2, 3] as const;
 export type ReadingLevel = typeof READING_LEVELS[number];

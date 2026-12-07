@@ -7,7 +7,7 @@ import { FIXTURE_CATALOG as C } from './testing/fixtureCatalog';
 import { hashSeed } from './util';
 import { normalizeBuddies, startingBuddy } from './buddies';
 
-const catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>> = { race: C, dino: { ...C, id: 'dino' } };
+const catalogs: Readonly<Record<WorkshopId, WorkshopCatalog>> = { race: C, dino: { ...C, id: 'dino' }, faery: { ...C, id: 'faery' } };
 const engine = createEngine(catalogs);
 const fresh = (id: WorkshopId = 'race') => engine.refreshBoard(id, engine.newProgress(id));
 const mudChallenge = fresh().challenges['st-mud'];

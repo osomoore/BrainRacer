@@ -16,10 +16,8 @@ function result(card: Challenge, failed: string[] = [], endStage = card.stages.l
 }
 
 function player(): PlayerSave {
-  return { ...engine.newPlayerSave(3), workshops: {
-    race: engine.progressOf(engine.newPlayerSave(3), 'race'),
-    dino: engine.progressOf(engine.newPlayerSave(3), 'dino'),
-  } };
+  const save = engine.newPlayerSave(3);
+  return { ...save, workshops: Object.fromEntries(WORKSHOP_IDS.map((shop) => [shop, engine.progressOf(save, shop)])) };
 }
 
 function testCard(room: NonNullable<PlayerSave['workshops']['race']>): Challenge {
@@ -122,7 +120,7 @@ describe('Workshop learning record', () => {
       const card = testCard(room);
       save = recordLearningTry(save, card, result(card, [card.stages[0].requirements[0].id]), room.model, at, false);
     }
-    const recent = Object.values(save.workshops).flatMap(room => room.recentTries!).map(attempt => attempt.at).sort((a, b) => a - b);
+    const recent = Object.values(save.workshops).flatMap(room => room.recentTries ?? []).map(attempt => attempt.at).sort((a, b) => a - b);
     expect(recent).toHaveLength(WS_RULES.recentTriesPerPlayer);
     expect(recent[0]).toBe(11);
     const race = save.workshops.race!;
@@ -135,6 +133,7 @@ describe('Workshop learning record', () => {
   it('fits a heavy family snapshot with 300 full 10-part builds and 48 solved cards', () => {
     let save = player();
     let at = 1_790_000_000_000;
+    let cardCount = 0;
     for (const shop of WORKSHOP_IDS) {
       const cat = engine.catalog(shop);
       const room = save.workshops[shop]!;
@@ -142,7 +141,7 @@ describe('Workshop learning record', () => {
         cat.variants.filter(part => part.aspect === aspect.id).reduce((a, b) => a.id.length >= b.id.length ? a : b).id]));
       room.bought = cat.variants.map(part => part.id);
       const usedKeys = new Set(Object.values(room.challenges).map(challengeKey));
-      for (let i = 1; i <= 24; i++) {
+      for (let i = 1; i <= 16; i++) {
         const card = generateChallenge(cat, `${shop}-g${i}`, 'generated', i * 87691, {
           tier: Math.min(i, WS_RULES.maxTier), avail: new Set(room.bought), current: room.model, lastWin: null,
           minChanged: 0, newest: null, usedKeys, avoidScenarios: new Set(), attempts: 80, strictCurrent: false,
@@ -151,7 +150,8 @@ describe('Workshop learning record', () => {
         const progress = save.workshops[shop]!;
         progress.challenges[card.id] = card;
         const failed = result(card, card.stages[0].requirements.map(req => req.id), 0);
-        for (let retry = 0; retry < 7; retry++) save = recordLearningTry(save, card, failed, build, at++, retry > 0);
+        const failedAttempts = cardCount++ < 12 ? 6 : 5;
+        for (let retry = 0; retry < failedAttempts; retry++) save = recordLearningTry(save, card, failed, build, at++, retry > 0);
         save.workshops[shop]!.completed[card.id] = { build, wonAt: at, payout: card.stages.length };
         save = recordLearningTry(save, card, result(card), build, at++, false);
       }

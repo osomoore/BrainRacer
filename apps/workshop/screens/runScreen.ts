@@ -109,7 +109,7 @@ const runScreen: ScreenFactory = (): Screen => {
       testedCard = challenge;
       testedBuild = { ...progress.model };
       sandbox = ctx.adminMode;
-      ctx.audio.music(WS_AUDIO.runMusic[ws]);
+      ctx.audio.music(WS_AUDIO.runMusic[ws === 'faery' ? 'dino' : ws]);
       result = engine.evaluate(ws, testedBuild, challenge);
       try {
         handle = playRun({

@@ -83,7 +83,7 @@ export function openProgressReport(save: PlayerSave, options: { playerName: stri
   let workshop: WorkshopId = 'race';
   let page = 0;
   let controls: HTMLButtonElement[] = [];
-  const wins = { race: entries(save, 'race'), dino: entries(save, 'dino') };
+  const wins = { race: entries(save, 'race'), dino: entries(save, 'dino'), faery: entries(save, 'faery') };
 
   function finish(): void {
     if (closed) return;
@@ -124,6 +124,7 @@ export function openProgressReport(save: PlayerSave, options: { playerName: stri
     };
     changeShop('race', 'Race Shop');
     changeShop('dino', 'Dino Lab');
+    changeShop('faery', 'Faery Tale');
 
     const list = wins[workshop];
     const summary = document.createElement('p');

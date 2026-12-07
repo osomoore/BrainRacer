@@ -57,7 +57,7 @@ describe('SaveStore', () => {
             })),
           })),
         };
-        const owned = id === 'race' ? 'wheels.mud' : 'teeth.sharp';
+        const owned = id === 'race' ? 'wheels.mud' : id === 'dino' ? 'teeth.sharp' : 'clothes.barkArmor';
         const part = engine.catalog(id).variants.find(v => v.id === owned)!;
         const model = { ...board.model, [part.aspect]: part.id };
         return [id, {

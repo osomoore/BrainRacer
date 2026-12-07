@@ -209,6 +209,8 @@ the kid can actually see when the facet can appear.
 | | | `thornHedge.push` | `tough ≥5` / `≥7` | `clothes` |
 | `frozenDoor` The Frozen Door | — | `frozenDoor.melt` | `element:fire` / `+ magic ≥4` / `+ magic ≥7` | `element` |
 | `palaceBall` The Ball at the Palace | Cinderella | `palaceBall.style` | `style ≥5` / `≥8` / `≥11` | `clothes` |
+| | | `palaceBall.arrive` (`minTier 2`) | any of [`fly ≥4`] [`speed ≥6`] / any of [`fly ≥6`] [`speed ≥8`] | `wings` |
+| | | `palaceBall.slipper` (`minTier 4`) | `glass` | `shoes` |
 | `mouseDoor` The Mouse's Little Door | Thumbelina | `mouseDoor.shrink` | `shrink` / `+ magic ≥5` | `wand` |
 | `rainyWalk` Caught in the Rain | — | `rainyWalk.warm` | `warmth ≥4` / `≥6` | `clothes` |
 | | | `rainyWalk.dry` (`minTier 2`) | `tough ≥3` / `≥6` | `extra` |
@@ -231,35 +233,62 @@ the kid can actually see when the facet can appear.
 `sunnyMeadow` is the lesson mission: the Fur Coat that saved you in `rainyWalk` now cooks you, and the only cure
 is Ice (or taking the coat off). It mirrors Dino Lab's desert, which is proven.
 
+## Starters array (per aspect)
+
+`validateCatalog` enforces a strict partition: **`unlockOrder` must list exactly the non-starter variants, each
+once, and no starter.** So each aspect's `starters` and the unlock order are two halves of one list — change one
+and you must change the other. Every aspect gets exactly two starters: the default, plus the second below.
+That is 20 starter parts, leaving 35 for the unlock order.
+
+| Aspect | starters |
+|---|---|
+| `clothes` | `clothes.leafDress`, `clothes.furCoat` |
+| `wings` | `wings.leaf`, `wings.dragonfly` |
+| `wand` | `wand.sparkle`, `wand.shrink` |
+| `element` | `element.wind`, `element.fire` |
+| `shoes` | `shoes.barefoot`, `shoes.climbing` |
+| `lantern` | `lantern.none`, `lantern.glowMoss` |
+| `head` | `head.hair`, `head.woolenCap` |
+| `song` | `song.humming`, `song.lullaby` |
+| `extra` | `extra.none`, `extra.umbrella` |
+| `steed` | `steed.onFoot`, `steed.squirrel` |
+
+The Ball Gown is deliberately **not** a starter (user, 2026-12-06): the fanciest dress in the game has to be
+earned, not owned on day one. `STARTING_PARTS.faery` is `['clothes.furCoat']`.
+
 ## Starters
 
-One-fix, one-facet challenges for a brand-new save. Each fix lives in a starter station, and the default build
-fails all seven.
+One-fix, one-facet challenges for a brand-new save. The default build fails all seven. A fix that is not a
+second starter needs a `shopPart` so it is purchasable.
 
-| id | Scenario / facet | Fix |
-|---|---|---|
-| `faery-start-fly` | `thornHedge` / `thornHedge.over` | `wings.dragonfly` |
-| `faery-start-tough` | `thornHedge` / `thornHedge.push` | `clothes.barkArmor` |
-| `faery-start-fire` | `frozenDoor` / `frozenDoor.melt` | `element.fire` |
-| `faery-start-gown` | `palaceBall` / `palaceBall.style` | `clothes.ballGown` |
-| `faery-start-shrink` | `mouseDoor` / `mouseDoor.shrink` | `wand.shrink` |
-| `faery-start-rain` | `rainyWalk` / `rainyWalk.warm` | `clothes.furCoat` |
-| `faery-start-cool` | `sunnyMeadow` / `sunnyMeadow.cool` | `element.ice` |
+| id | Scenario / facet | Fix | How reached |
+|---|---|---|---|
+| `faery-start-fly` | `thornHedge` / `thornHedge.over` | `wings.dragonfly` | second starter |
+| `faery-start-tough` | `thornHedge` / `thornHedge.push` | `clothes.barkArmor` | `shopPart` |
+| `faery-start-fire` | `frozenDoor` / `frozenDoor.melt` | `element.fire` | second starter |
+| `faery-start-gown` | `palaceBall` / `palaceBall.style` | `clothes.ballGown` | `shopPart` |
+| `faery-start-shrink` | `mouseDoor` / `mouseDoor.shrink` | `wand.shrink` | second starter |
+| `faery-start-rain` | `rainyWalk` / `rainyWalk.warm` | `clothes.furCoat` | second starter |
+| `faery-start-cool` | `sunnyMeadow` / `sunnyMeadow.cool` | `element.ice` | `shopPart` |
 
 ## Unlock order
 
-Gentle ramp: a useful basic at each new station first, the showy and fancy parts last.
+Exactly 35 entries — the 55 parts minus the 20 starters. Gentle ramp: a useful basic at each new station first,
+the showy and fancy parts last.
 
 ```
-element.fire, wings.dragonfly, clothes.furCoat, wand.shrink, shoes.climbing, lantern.glowMoss,
-element.water, shoes.flippers, head.woolenCap, wand.enlarge, song.lullaby, element.ice,
-wings.feathery, clothes.shadowCloak, lantern.moonBeam, head.leafBonnet, extra.umbrella,
-song.working, shoes.ballet, steed.squirrel, element.earth, wand.disenchant, head.helmet,
+element.water, wand.dazzle, shoes.flippers, wand.enlarge, element.ice,
+wings.feathery, clothes.shadowCloak, lantern.moonBeam, head.leafBonnet,
+song.working, shoes.ballet, element.earth, wand.disenchant, head.helmet,
 clothes.barkArmor, wings.beetle, lantern.sunrise, extra.basket, steed.frog, song.morning,
 shoes.ruby, extra.bell, steed.firefly, song.love, wand.enchant,
 steed.bumblebee, head.pointyHat, wings.butterfly, clothes.ballGown, song.wish,
 extra.pixieDust, extra.loveNote, steed.seahorse, lantern.starlight, shoes.glass
 ```
+
+`wand.dazzle` sits at position 2 on purpose: Dazzle (`glow +2`) plus Fire (`glow +2`) is how a kid clears Dark
+Wood level 1 (`glow ≥3`) before the Lantern station exists. It was missing from the first draft of this list,
+which is why that draft had 44 entries instead of 45 non-default parts.
 
 ## Art contract
 
@@ -332,6 +361,22 @@ apps/workshop/run/faery/   per-scenario players; generic fallback until then
    'lantern', 'head', 'song', 'extra', 'steed']`.
 3. `apps/workshop/content/index.ts` — register `FAERY_CATALOG` in `CATALOGS`.
 4. `CHALLENGE_RULES_VERSION` — bump when Faery Tale ships (new catalog, so open cards re-deal).
+
+### Every site that enumerates workshops
+
+Adding a third member to `WorkshopId` breaks every exhaustive `Record<WorkshopId, …>` and every two-way branch on
+the workshop. These all needed a faery entry in Phase 1, and anything similar added later will too — the compiler
+finds them better than this list can:
+
+`art/icons.ts` (`CURRENCY_ICON_TEXTURES`) · `art/paint/jobs.ts` (`ArtGroup` — but **zero** faery art jobs) ·
+`content/funRun.ts` · `content/practiceTitles.ts` · `content/startingParts.ts` · `dev/RigAnims.ts` ·
+`screens/pickWorkshopScreen.ts` (the tile list, and its icon ternary — a third tile silently inherited the dino
+icon until it became a per-id lookup) · `screens/runScreen.ts` · `screens/resultsScreen.ts` ·
+`shell/admin/AdminScene.ts` (`WS_TITLE`) · `shared/progressReport.ts` · and the fixtures in
+`logic/{buddies,engine,learning,practiceFunRun,starterAspects}.test.ts`, `shell/store.test.ts`.
+
+Rule for all of them: add the faery case beside the existing ones. Do not refactor, and never loosen a test
+assertion to accommodate a third workshop — extend its coverage instead.
 
 ## Phases
 

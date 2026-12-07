@@ -26,7 +26,7 @@ import { openProgressReport } from '../../../../shared/progressReport';
 type View = { kind: 'gate' } | { kind: 'main' } | { kind: 'player'; profile: string } | { kind: 'workshop'; profile: string; ws: WorkshopId };
 
 const NAVY = 0x14213d;
-const WS_TITLE: Record<WorkshopId, string> = { race: 'Race Shop', dino: 'Dino Lab' };
+const WS_TITLE: Record<WorkshopId, string> = { race: 'Race Shop', dino: 'Dino Lab', faery: 'Faery Tale' };
 const LIST_X = 150, LIST_W = 1500, LIST_Y = 170;
 
 export class AdminScene extends Phaser.Scene {

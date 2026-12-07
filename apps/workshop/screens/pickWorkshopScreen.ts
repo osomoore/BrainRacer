@@ -1,4 +1,4 @@
-/** pickWorkshop: two big tiles, Race Shop and Dino Lab. Preselects the last workshop. B returns to the profiles. */
+/** pickWorkshop: one tile per workshop. Preselects the last workshop. B returns to the profiles. */
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import type { WorkshopId } from '../core/types';
 import { engine } from '../logic';
@@ -12,7 +12,13 @@ import { COLORS, makeText } from '../ui/style';
 const TILES: { id: WorkshopId; label: string; color: number }[] = [
   { id: 'race', label: 'Race Shop', color: 0xffb3b3 },
   { id: 'dino', label: 'Dino Lab', color: 0xa8e6a1 },
+  { id: 'faery', label: 'Faery Tale', color: 0xd9c8ff },
 ];
+const ICONS: Record<WorkshopId, typeof carIconTexture> = {
+  race: carIconTexture,
+  dino: dinoIconTexture,
+  faery: dinoIconTexture,
+};
 
 const pickWorkshopScreen: ScreenFactory = (): Screen => {
   let ctx: ShellPaneContext;
@@ -40,13 +46,13 @@ const pickWorkshopScreen: ScreenFactory = (): Screen => {
       const wide = ctx.layout === 'wide';
       objs.push(addHeader(ctx, 'Where do you want to work?', 110));
       const tiles = TILES.map((t, i) => {
-        const tw = wide ? 780 : Math.min(860, w - 60);
-        const th = wide ? 640 : 340;
-        const x = wide ? w / 2 + (i === 0 ? -420 : 420) : w / 2;
-        const y = wide ? 560 : 330 + i * 380;
+        const tw = wide ? Math.min(560, (w - 100) / 3) : Math.min(860, w - 60);
+        const th = wide ? 640 : 280;
+        const x = wide ? w / 2 + (i - 1) * (tw + 24) : w / 2;
+        const y = wide ? 560 : 250 + i * 310;
         const b = new Button(ctx.scene, { x, y, w: tw, h: th, color: t.color, onClick: () => pick(t.id) });
-        const icon = ctx.scene.add.image(0, wide ? -90 : -35, t.id === 'race' ? carIconTexture(ctx.scene) : dinoIconTexture(ctx.scene)).setScale(wide ? 1.7 : 1.05);
-        b.add([icon, makeText(ctx.scene, 0, wide ? 210 : 120, t.label, { size: wide ? 96 : 76, color: COLORS.ink })]);
+        const icon = ctx.scene.add.image(0, wide ? -90 : -30, ICONS[t.id](ctx.scene)).setScale(wide ? 1.45 : 0.9);
+        b.add([icon, makeText(ctx.scene, 0, wide ? 210 : 105, t.label, { size: wide ? 68 : 64, color: COLORS.ink })]);
         return b;
       });
       const back = addBackButton(ctx, backToProfiles);
