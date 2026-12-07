@@ -263,10 +263,17 @@ extra.pixieDust, extra.loveNote, steed.seahorse, lantern.starlight, shoes.glass
 
 ## Art contract
 
-**Style: storybook paper doll.** Flat layered shapes, one ink outline weight, two-tone shading, visible paper-cut
-joints. Charm comes from silhouette and face, not from rendering. This is not a compromise — it is how
-`art/rigBase.ts` already works, and with 10 stations it keeps part composition *additive* instead of
-combinatorial (a shaded style would need every hat redrawn against every hairstyle).
+**The look is not a choice.** Faery Tale uses the existing workshop art pipeline unchanged — see
+`docs/WORKSHOP_ART_PIPELINE.md`. Code owns geometry, ComfyUI owns the painting: each part is drawn in code as a
+shape layer (silhouette, navy `#1b1b3a` outline, flat base + accent colors, correct proportions, both views), and
+`npm run art:paint` paints over it with ControlNet + img2img, cutting the result back to the shape's own alpha.
+The house style is locked in `art/paint/jobs.ts` (`HOUSE_STYLE`: cute cartoon sticker, thick navy outline, bold
+flat colors, soft cel shading, glossy highlight). Faery Tale **must** match it, or the three variants stop
+reading as one game.
+
+So "paper doll" describes the *substrate*, not the style: flat layered shapes on named anchors, which is what the
+rig needs and what ControlNet paints over. With 10 stations it also keeps part composition additive instead of
+combinatorial. Anything not yet painted shows its code shape, so the game always works.
 
 - New rig under `art/faery/`: `skeleton.ts`, `rig.ts`, `drawSide.ts`, `drawTop.ts`, `looks.ts`, plus `skin.ts`
   equivalents for the element palettes. It cannot reuse the dino or car rig — a small winged humanoid needs its
@@ -282,6 +289,23 @@ combinatorial (a shaded style would need every hat redrawn against every hairsty
 - All magic effects are **light, never impact**: glow, motes, soft rings. Keeps rule 11 (nothing scary) and
   rule 14 (no word popups).
 - Bake to textures; never draw paths in a live `Graphics` (rule 15).
+- Every part needs a shape job in `art/paint/jobs.ts` (key, subject word, prompt, size), same as the race and
+  dino parts, so `art:shapes` → `art:paint` → `picks.json` voting works without special cases.
+
+### The face is the open art risk
+
+**Do a one-part spike before painting the other 54.** Faery Tale is the first *humanoid* through this pipeline,
+and the paint pass has a known habit of inventing faces: on a dino head it drew a second mouth on the side of the
+skull. The guard is `protect: 'features'` in `jobs.ts`, which builds a feature mask from outline-navy and
+near-white pixels, runs masked img2img so those pixels are never regenerated, scrubs invented strokes, and copies
+the real features back from the code shape.
+
+That guard was tuned for a dino head carrying *only* an eye, a nostril and a brow — `FACE_NEGATIVE` suppresses
+"mouth, lips, teeth, smile, face, nose, eyebrows" outright. A faery's face is her whole charm, so the existing
+recipe may fight the subject rather than protect it. Spike: one `head.hair` side-view job, `--candidates 4`,
+through `npm run art:pick`. Decide from the results whether the faery face wants its own `protect` mode and a
+`FAERY_FACE_NEGATIVE`, or whether the face should be a separate always-protected rig part drawn only in code.
+Settle this before Phase 4 scales up.
 
 ## Files
 
@@ -316,7 +340,7 @@ apps/workshop/run/faery/   per-scenario players; generic fallback until then
 | 1 | Contracts + catalog skeleton: all 56 parts with stats/tags, the 7 starter-tier scenarios, placeholder art, generic run player. Playable end to end, ugly but real. | delegated |
 | 2 | Remaining 8 scenarios + `catalog.test.ts` balance (default fails every starter, every level solvable, payoff build) | delegated |
 | 3 | `phrases.ts` — three reading levels, two rows per level | **Opus + user** |
-| 4 | Paper-doll art: rig, draws, looks, station icons | delegated, user does the visual check |
+| 4 | Art: rig, code shapes, `jobs.ts` entries, looks, station icons — then `art:shapes` → `art:paint` → voting. **Face spike first.** | delegated, user does the visual check |
 | 5 | Per-scenario run players + `sceneNotes.ts` | delegated |
 | 6 | Wiring: shop prices, hub entry, e2e | delegated |
 
