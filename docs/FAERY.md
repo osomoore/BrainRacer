@@ -1,0 +1,318 @@
+# Faery Tale — Mix-Up Maker variant spec
+
+A third `WorkshopCatalog` alongside Race Shop and Dino Lab. Same engine, no new engine concepts: the kid builds a
+faery out of 10 stations, a challenge names a problem, the kid picks parts that satisfy the checks, the run plays out.
+
+Read `docs/WORKSHOP.md` first for the engine. This doc is the content contract for Faery Tale: ids, stats, tags,
+missions and the art rules. **Ids and names in this doc are frozen** — art, phrases and tests all key on them.
+Propose changes in your final report rather than renaming in place.
+
+## Design decisions (settled with the user, 2026-12-06)
+
+- **Element seeds a stat; a later station owns the ladder.** Fire gives a little `glow` (lights your own hands,
+  enough for a dark mission's level 1); the Lantern station gives the ladder (levels 2–3). Same shape for
+  Water/`swim` → Flippers and the Seahorse. This keeps the four starter stations useful all game instead of
+  being superseded the moment something unlocks.
+- **The wand points at the world, not at the faery.** Enlarge and Shrink change *something else* — the pumpkin,
+  the mouse's door. They are tags plus a `magic` ladder; they do not resize the faery. (The faery has no `size`
+  stat for this reason — see Stats.)
+- **Defaults may have flavor, but not invisible consequences.** A default part may carry a small benefit on a stat
+  its own station ladders, provided that stat's missions appear no earlier than the station does (`minTier`).
+  No default may carry a penalty, because a New Reader sees only 4 of 10 stations and cannot fix what it cannot see.
+- **Paper-doll art.** Flat layered shapes on named anchors — which is what the existing rig system already does.
+  See Art contract.
+- **Missions are classic faery tales.** A 5-year-old should recognise the situation before reading a word of it.
+
+## Stations (aspects)
+
+Station order is the unlock order. A New Reader sees the first 4, Learning More 5, Confident Reader 6
+(`WS_START_ASPECTS = {1: 4, 2: 5, 3: 6}`); the rest unlock on wins.
+
+| # | Aspect id | Label | Default (variant 1) | Why here |
+|---|---|---|---|---|
+| 1 | `clothes` | Clothes | Leaf Dress | Biggest visual change; carries `style`, `tough`, `warmth`, `quiet` |
+| 2 | `wings` | Wings | Leaf Wings | The faery fantasy; owns `fly` |
+| 3 | `wand` | Wand | Sparkle | The clever station: world-changing tags |
+| 4 | `element` | Element | Wind | Seeds seven stats and all the element tags |
+| 5 | `shoes` | Shoes | Barefoot | Owns `speed`, `climb`, `swim` ladders |
+| 6 | `lantern` | Lantern | No Lantern | Owns the `glow` ladder |
+| 7 | `head` | Head | Hairstyle | Obvious on the doll, modest stats |
+| 8 | `song` | Song | Humming | Owns the `song` ladder |
+| 9 | `extra` | Extra | Empty Handed | Odds and ends, several strong tags |
+| 10 | `steed` | Steed | On Foot | Largest art cost, so last |
+
+The four starter stations (Clothes, Wings, Wand, Element) give access to `fly`, `tough`, `warmth`, `style`,
+`magic`, `glow`, `quiet`, `swim`, `speed`, `carry` — but **not** `climb`, `song`, or the `glow`/`swim`/`speed`
+ladders. Every tier-0 starter challenge below is solvable from those four alone.
+
+## Stats
+
+12 stats. Kids never see the numbers; requirements check them (`stat = clamp(base + sum of parts)`, `min 0 max 14`).
+Label text appears only in dev tools.
+
+| Stat id | Base | Label | Gates |
+|---|---|---|---|
+| `fly` | 0 | Flying | over hedges, up towers |
+| `speed` | 2 | Speed | races, dashes |
+| `climb` | 1 | Climbing | towers, beanstalks |
+| `swim` | 0 | Swimming | ponds, sea caves |
+| `quiet` | 2 | Quietness | sneaking past |
+| `glow` | 0 | Glow | dark woods, caves |
+| `magic` | 0 | Magic | spell strength |
+| `carry` | 1 | Carrying | hauling, lifting |
+| `style` | 1 | Style | balls, parades |
+| `song` | 0 | Singing | waking, calming, calling |
+| `warmth` | 2 | Warmth | snow — and too hot in sun |
+| `tough` | 1 | Toughness | thorns, bonks, rain |
+
+There is deliberately **no `size` stat**: nothing in the catalog changes the faery's own size, because Enlarge and
+Shrink act on the world. If a later wave adds Tiny/Giant faeries, add the stat then.
+
+**Default build stats** (Leaf Dress, Leaf Wings, Sparkle, Wind, Barefoot, No Lantern, Hairstyle, Humming,
+Empty Handed, On Foot): `fly 2 · speed 3 · climb 1 · swim 0 · quiet 3 · glow 0 · magic 1 · carry 1 · style 1 ·
+song 1 · warmth 2 · tough 1`. This build must fail every starter challenge — `catalog.test.ts` enforces it.
+
+## Variants
+
+56 parts. Stats below are the *additions* on top of the bases. The first variant of each aspect is the default.
+
+### `clothes` — Clothes
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `clothes.leafDress` | Leaf Dress | — | `natural`, `camo:leaf` |
+| `clothes.ballGown` | Ball Gown | `style +5`, `quiet -1`, `speed -1`, `fly -1` | `fancy` |
+| `clothes.barkArmor` | Bark Armor | `tough +5`, `speed -1`, `fly -1`, `quiet -1` | `armor`, `natural` |
+| `clothes.shadowCloak` | Shadow Cloak | `quiet +4`, `glow -1`, `style -1` | `cloak` |
+| `clothes.furCoat` | Fur Coat | `warmth +5`, `tough +1`, `speed -1`, `swim -2` | `furry` |
+
+### `wings` — Wings
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `wings.leaf` | Leaf Wings | `fly +1` | `wings`, `natural`, `camo:leaf` |
+| `wings.butterfly` | Butterfly Wings | `fly +3`, `style +4` | `wings`, `fancy` |
+| `wings.dragonfly` | Dragonfly Wings | `fly +4`, `speed +3`, `quiet -1` | `wings` |
+| `wings.feathery` | Feathery Wings | `fly +3`, `quiet +3`, `warmth +2` | `wings` |
+| `wings.beetle` | Beetle Wings | `fly +2`, `tough +4`, `speed -1` | `wings`, `armor` |
+
+### `wand` — Wand
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `wand.sparkle` | Sparkle | `magic +1` | — |
+| `wand.dazzle` | Dazzle | `glow +2`, `magic +1`, `quiet -1` | `dazzle` |
+| `wand.enlarge` | Enlarge | `magic +2`, `carry +1` | `enlarge` |
+| `wand.shrink` | Shrink | `magic +2`, `quiet +1` | `shrink` |
+| `wand.disenchant` | Disenchant | `magic +3` | `disenchant` |
+| `wand.enchant` | Enchant | `magic +3`, `style +1` | `enchant` |
+
+`Disenchant` is kept deliberately: breaking spells is core to what faeries do, and `validateCatalog` exempts part
+names from the decodable-word check, so it is legal at every reading level. The New Reader wording teaches it
+("Disenchant breaks a spell.").
+
+### `element` — Element
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `element.wind` | Wind | `fly +1`, `speed +1` | `element:wind` |
+| `element.fire` | Fire | `glow +2`, `warmth +2` | `element:fire` |
+| `element.ice` | Ice | `tough +1`, `warmth -2` | `element:ice` |
+| `element.water` | Water | `swim +3` | `element:water` |
+| `element.earth` | Earth | `carry +2`, `tough +1` | `element:earth` |
+
+Ice's `warmth -2` is the earliest place a kid meets "this part helps here and hurts there" — and it is on a
+*visible* starter station, so it is always fixable.
+
+### `shoes` — Shoes
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `shoes.barefoot` | Barefoot | `quiet +1` | `natural` |
+| `shoes.ballet` | Ballet Shoes | `quiet +2`, `speed +1`, `style +2` | — |
+| `shoes.climbing` | Climbing Boots | `climb +4`, `tough +1`, `quiet -1` | `boots` |
+| `shoes.flippers` | Flippers | `swim +4`, `speed -1`, `climb -1` | `flippers` |
+| `shoes.ruby` | Ruby Slippers | `speed +4`, `style +3` | `fancy` |
+| `shoes.glass` | Glass Slippers | `style +5`, `speed -1`, `tough -1` | `fancy`, `glass` |
+
+### `lantern` — Lantern
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `lantern.none` | No Lantern | — | — |
+| `lantern.glowMoss` | Glow Moss | `glow +2`, `quiet +1` | `natural` |
+| `lantern.moonBeam` | Moon Beam | `glow +3`, `magic +1` | — |
+| `lantern.starlight` | Starlight | `glow +3`, `magic +2`, `style +2` | `fancy` |
+| `lantern.sunrise` | Sunrise Shine | `glow +4`, `warmth +2` | — |
+| `lantern.lightning` | Lightning Lantern | `glow +5`, `quiet -1` | — |
+
+### `head` — Head
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `head.hair` | Hairstyle | — | — |
+| `head.leafBonnet` | Leaf Bonnet | `quiet +2` | `natural`, `camo:leaf` |
+| `head.woolenCap` | Woolen Cap | `warmth +3` | `furry` |
+| `head.pointyHat` | Pointy Hat | `magic +2`, `style +2` | — |
+| `head.helmet` | Helmet | `tough +4`, `quiet -1`, `style -1` | `armor` |
+
+### `song` — Song
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `song.humming` | Humming | `song +1` | — |
+| `song.love` | Love Song | `song +3`, `style +2` | `song:love` |
+| `song.lullaby` | Lullaby | `song +3`, `quiet +2` | `song:lullaby` |
+| `song.morning` | Morning Song | `song +3`, `glow +1` | `song:morning` |
+| `song.working` | Working Song | `song +3`, `carry +2` | `song:working` |
+| `song.wish` | Wish Song | `song +4`, `magic +2` | `song:wish` |
+
+### `extra` — Extra
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `extra.none` | Empty Handed | — | — |
+| `extra.bell` | Bell | `song +2` | `bell` |
+| `extra.loveNote` | Love Note | `style +1` | `loveNote` |
+| `extra.umbrella` | Umbrella | `tough +2`, `warmth +1`, `fly +1` | `umbrella` |
+| `extra.pixieDust` | Pixie Dust | `magic +3`, `fly +2`, `glow +1` | `pixieDust` |
+| `extra.basket` | Picnic Basket | `carry +4`, `fly -1`, `quiet -1` | `basket` |
+
+`Umbrella` rather than Parasol: it is a common teaching word for "U".
+
+### `steed` — Steed
+| id | Name | Stats | Tags |
+|---|---|---|---|
+| `steed.onFoot` | On Foot | — | — |
+| `steed.firefly` | Firefly | `fly +2`, `glow +3`, `speed +1` | `steed`, `steed:air` |
+| `steed.mouse` | Mouse | `speed +2`, `quiet +2`, `carry +2` | `steed`, `steed:ground` |
+| `steed.frog` | Frog | `swim +3`, `climb +1`, `carry +1` | `steed`, `steed:water` |
+| `steed.bumblebee` | Bumblebee | `fly +3`, `speed +2`, `carry +1` | `steed`, `steed:air` |
+| `steed.seahorse` | Seahorse | `swim +5`, `carry +1` | `steed`, `steed:water` |
+
+`Firefly` rather than Lightning Bug: shorter, and it avoids colliding with `lantern.lightning` in guideline text,
+which the validator scans for part names. **Open item** — confirm with the user.
+
+## Missions (scenarios and facets)
+
+15 scenarios. Each facet is a 2–3 level ladder; `table[i]` = checks for level `i+1`. `hintAspect` must be a station
+the kid can actually see when the facet can appear.
+
+### Starter tier (`minTier 0`) — solvable from Clothes / Wings / Wand / Element alone
+
+| Scenario | Tale | Facet | Levels | Hint |
+|---|---|---|---|---|
+| `thornHedge` The Thorn Hedge | Sleeping Beauty | `thornHedge.over` | `fly ≥4` / `≥6` / `≥8` | `wings` |
+| | | `thornHedge.push` | `tough ≥5` / `≥7` | `clothes` |
+| `frozenDoor` The Frozen Door | — | `frozenDoor.melt` | `element:fire` / `+ magic ≥4` / `+ magic ≥7` | `element` |
+| `palaceBall` The Ball at the Palace | Cinderella | `palaceBall.style` | `style ≥5` / `≥8` / `≥11` | `clothes` |
+| `mouseDoor` The Mouse's Little Door | Thumbelina | `mouseDoor.shrink` | `shrink` / `+ magic ≥5` | `wand` |
+| `rainyWalk` Caught in the Rain | — | `rainyWalk.warm` | `warmth ≥4` / `≥6` | `clothes` |
+| | | `rainyWalk.dry` (`minTier 2`) | `tough ≥3` / `≥6` | `extra` |
+| `bigBadWind` The Big Bad Wind | Three Little Pigs | `bigBadWind.calm` | `element:wind` / `+ tough ≥4` | `element` |
+
+### Later tier
+
+| Scenario | Tale | `minTier` | Facet | Levels | Hint |
+|---|---|---|---|---|---|
+| `sunnyMeadow` The Hot Sunny Meadow | — | 1 | `sunnyMeadow.cool` | `warmth ≤1` / `≤0` | `clothes` |
+| `darkWood` Crumbs in the Dark Wood | Hansel & Gretel | 1 | `darkWood.light` | `glow ≥3` / `≥6` / `≥9` | `lantern` |
+| `frogPond` The Frog by the Pond | The Frog Prince | 1 | `frogPond.spell` | any of [`disenchant`] [`swim ≥6`] | `wand` |
+| `tallTower` The Tall Tower | Rapunzel | 2 | `tallTower.up` | any of [`climb ≥5`] [`fly ≥6`] / any of [`climb ≥6`] [`fly ≥9`] | `shoes` |
+| `trollBridge` The Troll's Bridge | Billy Goats Gruff | 2 | `trollBridge.past` | any of [`quiet ≥7`] [`song:working` + `song ≥5`] | `shoes` |
+| `beanstalk` The Beanstalk | Jack | 2 | `beanstalk.grow` | `element:earth` / `+ climb ≥3` / `+ climb ≥5` | `element` |
+| `piedPiper` The Mice Follow the Tune | Pied Piper | 3 | `piedPiper.tune` | `song ≥4` / `≥6` | `song` |
+| `pumpkinCoach` The Pumpkin Coach | Cinderella | 3 | `pumpkinCoach.grow` | `enlarge` + `carry ≥5` | `wand` |
+| `strawToGold` Straw into Gold | Rumpelstiltskin | 3 | `strawToGold.spin` | `enchant` + `magic ≥7` | `wand` |
+
+`sunnyMeadow` is the lesson mission: the Fur Coat that saved you in `rainyWalk` now cooks you, and the only cure
+is Ice (or taking the coat off). It mirrors Dino Lab's desert, which is proven.
+
+## Starters
+
+One-fix, one-facet challenges for a brand-new save. Each fix lives in a starter station, and the default build
+fails all seven.
+
+| id | Scenario / facet | Fix |
+|---|---|---|
+| `faery-start-fly` | `thornHedge` / `thornHedge.over` | `wings.dragonfly` |
+| `faery-start-tough` | `thornHedge` / `thornHedge.push` | `clothes.barkArmor` |
+| `faery-start-fire` | `frozenDoor` / `frozenDoor.melt` | `element.fire` |
+| `faery-start-gown` | `palaceBall` / `palaceBall.style` | `clothes.ballGown` |
+| `faery-start-shrink` | `mouseDoor` / `mouseDoor.shrink` | `wand.shrink` |
+| `faery-start-rain` | `rainyWalk` / `rainyWalk.warm` | `clothes.furCoat` |
+| `faery-start-cool` | `sunnyMeadow` / `sunnyMeadow.cool` | `element.ice` |
+
+## Unlock order
+
+Gentle ramp: a useful basic at each new station first, the showy and fancy parts last.
+
+```
+element.fire, wings.dragonfly, clothes.furCoat, wand.shrink, shoes.climbing, lantern.glowMoss,
+element.water, shoes.flippers, head.woolenCap, wand.enlarge, song.lullaby, element.ice,
+wings.feathery, clothes.shadowCloak, lantern.moonBeam, head.leafBonnet, extra.umbrella,
+song.working, shoes.ballet, steed.mouse, element.earth, wand.disenchant, head.helmet,
+clothes.barkArmor, wings.beetle, lantern.sunrise, extra.basket, steed.frog, song.morning,
+shoes.ruby, extra.bell, steed.firefly, lantern.lightning, song.love, wand.enchant,
+steed.bumblebee, head.pointyHat, wings.butterfly, clothes.ballGown, song.wish,
+extra.pixieDust, extra.loveNote, steed.seahorse, lantern.starlight, shoes.glass
+```
+
+## Art contract
+
+**Style: storybook paper doll.** Flat layered shapes, one ink outline weight, two-tone shading, visible paper-cut
+joints. Charm comes from silhouette and face, not from rendering. This is not a compromise — it is how
+`art/rigBase.ts` already works, and with 10 stations it keeps part composition *additive* instead of
+combinatorial (a shaded style would need every hat redrawn against every hairstyle).
+
+- New rig under `art/faery/`: `skeleton.ts`, `rig.ts`, `drawSide.ts`, `drawTop.ts`, `looks.ts`, plus `skin.ts`
+  equivalents for the element palettes. It cannot reuse the dino or car rig — a small winged humanoid needs its
+  own anchors.
+- **Anchors**: `head`, `hair`, `torso`, `armL`, `armR`, `legL`, `legR`, `footL`, `footR`, `wingL`, `wingR`,
+  `handItem` (wand), `hangItem` (lantern), `beside` (steed).
+- **Z-order, back to front**: steed · wings · legs/shoes · torso/clothes · arms · head · hair · headwear ·
+  held wand · hung lantern · extra.
+- **Element palette** keyed to the five elements, driving a tint on the faery's glow, wand tip and wing edges —
+  not on her clothes, so Clothes stays readable as its own station.
+- **Steed** is drawn beside the faery in profile in the builder (simplified, cheaper), and animated by motion
+  when ridden in run scenes. Agreed with the user.
+- All magic effects are **light, never impact**: glow, motes, soft rings. Keeps rule 11 (nothing scary) and
+  rule 14 (no word popups).
+- Bake to textures; never draw paths in a live `Graphics` (rule 15).
+
+## Files
+
+```
+apps/workshop/content/faery/
+  variants.ts      aspects + the 56 parts (ids/names frozen by this doc)
+  stats.ts         the 12 stats and bases
+  scenarios.ts     the 15 scenarios and their facets
+  phrases.ts       facet + scenario phrase banks, three reading levels   <- Opus + user, not delegated
+  stories.ts       run stories
+  successPhrases.ts
+  sceneNotes.ts    art notes per scene
+  balance.ts       payoff builds
+  catalog.ts       assembles FAERY_CATALOG
+  catalog.test.ts  default fails every starter, every facet level solvable, payoff build
+apps/workshop/art/faery/   paper-doll rig (see Art contract)
+apps/workshop/run/faery/   per-scenario players; generic fallback until then
+```
+
+## Contract changes needed (orchestrator-owned files)
+
+1. `apps/workshop/core/types.ts` — `WorkshopId` gains `'faery'`; `WORKSHOP_IDS` gains `'faery'`.
+2. `apps/workshop/config.ts` — `WS_ASPECT_ORDER.faery = ['clothes', 'wings', 'wand', 'element', 'shoes',
+   'lantern', 'head', 'song', 'extra', 'steed']`.
+3. `apps/workshop/content/index.ts` — register `FAERY_CATALOG` in `CATALOGS`.
+4. `CHALLENGE_RULES_VERSION` — bump when Faery Tale ships (new catalog, so open cards re-deal).
+
+## Phases
+
+| # | Work | Who |
+|---|---|---|
+| 1 | Contracts + catalog skeleton: all 56 parts with stats/tags, the 7 starter-tier scenarios, placeholder art, generic run player. Playable end to end, ugly but real. | delegated |
+| 2 | Remaining 8 scenarios + `catalog.test.ts` balance (default fails every starter, every level solvable, payoff build) | delegated |
+| 3 | `phrases.ts` — three reading levels, two rows per level | **Opus + user** |
+| 4 | Paper-doll art: rig, draws, looks, station icons | delegated, user does the visual check |
+| 5 | Per-scenario run players + `sceneNotes.ts` | delegated |
+| 6 | Wiring: shop prices, hub entry, e2e | delegated |
+
+## Open items
+
+- `steed.firefly` name — "Firefly" vs the table's "Lightning Bug" (recommend Firefly; see above).
+- `wings.leaf` `fly +1` must stay below `thornHedge.over` level 1 (`fly ≥4`). It does: default `fly` is 2.
+- **`climb` is thin**: only Climbing Boots (+4) and the Frog (+1) grant it, so the ceiling is 6 against a
+  typical 10–11 for `fly`, `style` and `glow`. The tower and beanstalk ladders above are tuned down to fit, but
+  level 3 of either leaves almost no build choice. If the ladders should go higher, add `climb` to a second part
+  (a `steed.squirrel`, or `climb +2` on `extra.basket`'s replacement) — a content decision, not a balance tweak.
