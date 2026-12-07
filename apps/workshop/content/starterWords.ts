@@ -22,9 +22,22 @@ const SOUND_OUT_MORE = `
   need night pal pull push quiet road roll runs seek shade shakes shh sneak sniffs snow so stay stops stream
   lowest old shaky tallest ten too toys tree trees under wake warm wide wiggle wind wobbles
 `;
+// Added 2026-12-07 for Faery Tale, reviewed with the parent: regular words using patterns already taught
+// (blends, digraphs, silent e, -ll, ow, ee, ar, or). "bush" not "hedge", "dress" not "gown", "cart" not
+// "coach", "field" not "meadow", and "bean stalk" as two words -- all picked for decodability over flavour.
+const SOUND_OUT_FAERY = `
+  pond troll king ball gold bell song sing sings spell wish wand wings wing melt melts frost wet damp
+  wood woods leaf leaves seed root moss stone flap rope steps drip storm trick helps sunny taller climbs
+  thorn thorns bush door straw rain moon star stars glow glows grow grows blows shine shines vine tune
+  creep sweet sleep huge tiny wakes dress crown mouse queen bean stalk cart field
+  flower tower ladder carry carries flies pumpkin
+`;
 const SIGHT_WORDS = 'a the is to you it of and I go no do put on are they there your have from many water';
 /** Words a Starter line may need even though a beginner can't sound them out (they name the thing in the scene). */
-const NEEDED_WORDS = 'dino tractor parade river purple size paint';
+const NEEDED_WORDS = 'dino tractor parade river purple size paint'
+  // Faery Tale (2026-12-07): irregular, but they name the thing in the scene. "faery" is the game's own
+  // name, the same exemption "dino" already has.
+  + ' faery palace lantern magic friend pixie charm';
 /** Words a grown-up reviewer approved for Starter lines in the 2026-11-29 wording review. */
 const REVIEWED_WORDS = 'across away color crossed find fly found free open gulped heavy helped hurt landed matched parts pulled pushed saw stopped very was';
 /** Starter lines a grown-up reviewer approved past the usual word limit (matched as the end of the rendered line). */
@@ -41,7 +54,7 @@ export const STARTER_DENYLIST = new Set([
   'efficiency', 'acceleration', 'traction', 'slippery', 'vehicle', 'insulation', 'maneuver',
 ]);
 
-const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
+const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SOUND_OUT_FAERY} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
 const escape = (s: string) => s.replace(/[.*+?${}()|[\]\\]/g, '\\$&');
 const masks = new WeakMap<WorkshopCatalog, RegExp>();
 

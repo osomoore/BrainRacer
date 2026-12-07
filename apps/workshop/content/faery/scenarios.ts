@@ -21,7 +21,7 @@ const scenario = (id: string, label: string, minTier: number, facets: FacetDef[]
 const anyOf = (...options: BasicCheck[][]): Check => ({ kind: 'anyOf', options });
 
 export const FAERY_SCENARIOS: readonly ScenarioDef[] = [
-  scenario('thornHedge', 'The Thorn Hedge', 0, [
+  scenario('thornHedge', 'The Thorn Bush', 0, [
     facet('thornHedge.over', [
       [atLeast('fly', 4)], [atLeast('fly', 6)], [atLeast('fly', 8)],
     ], 'wings', 0),
@@ -70,7 +70,7 @@ export const FAERY_SCENARIOS: readonly ScenarioDef[] = [
       [tag('element:wind'), atLeast('tough', 4)],
     ], 'element', 0),
   ]),
-  scenario('sunnyMeadow', 'The Hot Sunny Meadow', 1, [
+  scenario('sunnyMeadow', 'The Hot Sunny Field', 1, [
     facet('sunnyMeadow.cool', [
       [atMost('warmth', 1)], [atMost('warmth', 0)],
     ], 'clothes', 1),
@@ -108,7 +108,7 @@ export const FAERY_SCENARIOS: readonly ScenarioDef[] = [
       [atLeast('song', 4)], [atLeast('song', 6)],
     ], 'song', 3),
   ]),
-  scenario('pumpkinCoach', 'The Pumpkin Coach', 3, [
+  scenario('pumpkinCoach', 'The Pumpkin Cart', 3, [
     facet('pumpkinCoach.grow', [
       [tag('enlarge'), atLeast('carry', 5)],
     ], 'wand', 3),

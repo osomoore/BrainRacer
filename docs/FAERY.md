@@ -367,6 +367,48 @@ through `npm run art:pick`. Decide from the results whether the faery face wants
 `FAERY_FACE_NEGATIVE`, or whether the face should be a separate always-protected rig part drawn only in code.
 Settle this before Phase 4 scales up.
 
+## Word complexity
+
+Three rules stack, and they are asymmetric on purpose — that asymmetry *is* the teaching ladder, so draft every
+line with it in mind.
+
+| | Level 1 (New Reader) | Levels 2-3 |
+|---|---|---|
+| Word count (`logic/wording.ts`) | phrase 5 · story 12 · fail 14 | phrase 8 / 12 · story 12-14 · fail 14-16 |
+| Decodable-word check | **enforced** | not checked |
+| May name the fix | **yes** | **no** — the reader has to infer it |
+
+So a New Reader is handed the answer in words they can sound out; a Confident Reader gets richer prose and has to
+work it out. Part names and station labels are masked before the decodable check, so a line may always name a part.
+
+### Faery Tale vocabulary (approved 2026-12-07)
+
+Faery Tale's natural vocabulary failed the check wholesale — 46 words in the first draft alone. The words below
+were reviewed with the user and added to `content/starterWords.ts`:
+
+- **`SOUND_OUT_FAERY`** — regular words using patterns already taught (blends, digraphs, silent e, `-ll`, `ow`,
+  `ee`, `ar`, `or`). This is the bulk of it.
+- **`NEEDED_WORDS` +** `faery palace lantern magic friend pixie charm` — irregular, but they name the thing in
+  the scene, the same exemption `dino` already has.
+
+The user chose the plainer word wherever one existed, and **decodability beats flavour**:
+
+| Instead of | Use | Why |
+|---|---|---|
+| hedge | **bush** | `sh` digraph, one syllable |
+| gown | **dress** | regular blend |
+| coach | **cart** | `ar`, already a taught pattern |
+| meadow | **field** | shorter, far more common |
+| beanstalk | **bean stalk** | two short words, not a compound |
+| mice | **mouse** | irregular plural; write around the plural instead |
+
+Scenario *labels* follow these words (`The Thorn Bush`, `The Hot Sunny Field`, `The Pumpkin Cart`). Scenario and
+facet **ids stay frozen** — only the display text moved.
+
+**Write the vocabulary before the stories.** Phase 1 produced its filler stories precisely because it wrote lines
+first and met the word list afterwards. If a new story needs a word that is not on the list, add the word
+deliberately with the user, or pick a different word — never quietly reword the story into mush.
+
 ## Files
 
 ```
