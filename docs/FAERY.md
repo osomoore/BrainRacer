@@ -502,6 +502,30 @@ Three things this collides with:
 Art cost is real: ten stories means ten more parts to draw and paint, side and top, even as reskins. Budget it
 with the rig work rather than treating reskins as free.
 
+## Future: authoring new challenges in the editor
+
+`tools/story-edit` currently edits existing text. The obvious next step is letting it **create** a facet, because
+facets are the only lever that grows the single-stage deck (37 cards today) and they are the expensive axis.
+
+The mechanics half is a form, not a problem: a check is a stat from the twelve plus a min or max and a number,
+or a tag; a facet adds a hint station, a `minTier`, and one check row per difficulty step. All of that is
+pickable from fixed lists already in the dump.
+
+The half worth building carefully is **live validation**, because that is where every hour went when writing
+content by hand:
+
+- The page already checks word limits and New Reader decodability.
+- Ship the variants with their stats and tags in the dump, and the page can also compute, client-side, **which
+  parts satisfy a check** — then show them while the fix line is being written. `validateCatalog` demands that a
+  guideline name a helping part for every check (and for every option of an any-of), so showing the author the
+  valid parts turns the most failure-prone rule into a pick-list.
+- It can equally enforce the rule that Learning More and Confident Reader lines must *not* name a part.
+
+Output should be a patch to `content/faery/{scenarios,phrases,stories,successPhrases}.ts` that Claude applies
+and runs the validator over — the repo stays the source of truth, the editor stays the drafting surface.
+
+Not scheduled. Pick it up when hand-writing the next batch of facets starts to hurt.
+
 ## Files
 
 ```
