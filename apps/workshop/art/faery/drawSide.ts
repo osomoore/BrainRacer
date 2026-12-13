@@ -18,8 +18,10 @@ export const sideHead: PartSpec = {
     line('M 72 50 C 68 32 80 13 96 18 C 105 21 107 32 102 36', OUTLINE, 3);
     fill('M 47 76 C 53 62 74 69 82 87 L 89 151 C 76 160 51 154 43 143 C 49 136 48 124 43 114 C 39 101 40 88 47 76 Z', HAIR, true);
 
-    // The forehead, nose, lips and chin read directly in the silhouette.
-    fill('M 111 67 C 136 64 152 79 154 99 C 155 107 153 113 157 119 L 169 132 Q 174 138 166 141 L 159 142 Q 155 143 159 148 Q 161 152 154 154 Q 159 160 154 163 Q 156 175 143 177 Q 127 177 115 170 L 111 185 Q 98 192 84 183 L 88 160 C 70 145 65 123 70 98 C 75 79 91 67 111 67 Z', SKIN, true);
+    // The visible mouth corner leads to the point where the lips meet on the silhouette.
+    const lipJoin = '155 154';
+    const lowerLipEdge = 'Q 158 156 157 159';
+    fill(`M 111 67 C 136 64 152 79 154 99 C 155 107 153 113 157 119 L 169 132 Q 174 138 166 141 L 159 142 Q 153 143 155 147 Q 158 149 159 151 Q 158 153 ${lipJoin} ${lowerLipEdge} Q 156 161 153 163 Q 156 175 143 177 Q 127 177 115 170 L 111 185 Q 98 192 84 183 L 88 160 C 70 145 65 123 70 98 C 75 79 91 67 111 67 Z`, SKIN, true);
     fill('M 88 149 Q 99 162 115 170 L 111 181 Q 99 177 88 166 Z', '#dd956e');
     fill('M 89 115 C 78 101 65 112 68 127 C 70 140 82 147 89 137 Z', SKIN, true);
     line('M 75 121 C 76 114 86 120 84 129 Q 78 126 79 133', '#a36056', 2);
@@ -41,7 +43,7 @@ export const sideHead: PartSpec = {
     g.restore();
     line('M 117 122 C 123 111 137 110 145 119 L 148 115');
     line('M 156 140 Q 153 137 150 140', '#a36056', 1.6);
-    fill('M 139 152 Q 147 153 157 150 Q 152 160 143 157 Z', '#d88370');
-    line('M 139 152 Q 146 155 157 151', OUTLINE, 1.8);
+    fill(`M 140 151 Q 146 154 ${lipJoin} ${lowerLipEdge} Q 151 162 145 157 Z`, '#d88370');
+    fill(`M 140 150 C 144 153 149 154 ${lipJoin} C 150 156 144 155 140 151 Z`, '#4a303d');
   },
 };
