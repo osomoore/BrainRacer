@@ -1,5 +1,10 @@
 import type Phaser from 'phaser';
-import { partImage, type PartSpec } from '../bake';
+import { partImage, Q, type PartSpec } from '../bake';
+import {
+  EXTRA_ART_ANCHOR, HAT_DROP, HAT_FIT, LANTERN_BODY, LANTERN_BODY_TOP, LANTERN_CROP_TOP,
+  LANTERN_TETHER_LENGTH, OFFHAND, PROFILE_WAND_GRIP,
+} from './fit';
+import { headDetails } from './headDetails';
 import frontHead from './heads/front.png';
 import sideHead from './heads/side.png';
 import type { FaeryView } from './lineupParts';
@@ -12,36 +17,104 @@ const HEADS = {
 };
 const PARTS = { front: faeryWardrobe('front'), side: faeryWardrobe('side') };
 const headKey = (view: FaeryView): string => `faery:head:${view}`;
+const HEAD_SCALE = 0.32;
+const HEAD_NECK_Y = 380;
 
 export function preloadFaeryHeads(scene: Phaser.Scene): void {
   for (const view of FAERY_VIEWS) scene.load.image(headKey(view), HEADS[view].url);
 }
 
-/** Assemble a standing character anchored at the neck. Painted layers retain the same anchors as code shapes. */
-export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe): Phaser.GameObjects.Container {
+function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: FaeryView, hatId: string, hat: PartSpec | null): void {
+  const { width, neckX } = HEADS[view];
+  const head = scene.add.image(0, 0, headKey(view)).setOrigin(neckX / width, HEAD_NECK_Y / 396).setScale(HEAD_SCALE);
+  const fit = HAT_FIT[hatId];
+  if (!fit || !hat) {
+    root.add(head);
+    return;
+  }
+  const cutY = Math.round(HEAD_NECK_Y + (fit.hairCut + HAT_DROP) / HEAD_SCALE);
+  head.setCrop(0, cutY, width, 396 - cutY);
+  const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP;
+  const layer = () => partImage(scene, hat, 0, seatY).setScale(fit.scale / Q);
+  if (view === 'side' && hatId === 'head.pointyHat') {
+    // The far brim passes behind the profile hair. The crown and near brim remain in front.
+    const split = Math.round((hat.ox - 17) * Q);
+    const w = Math.ceil(hat.w * Q);
+    const h = Math.ceil(hat.h * Q);
+    root.add(layer().setCrop(0, 0, split, h));
+    root.add(head);
+    root.add(layer().setCrop(split, 0, w - split, h));
+    return;
+  }
+  root.add(head);
+  root.add(layer());
+}
+
+function makeTether(offset: number, length: number): PartSpec {
+  return {
+    key: `ws:faery:lanternTether:${offset}`, w: 80, h: 32, ox: 40, oy: 4,
+    draw(g) {
+      const { line } = headDetails(g);
+      const curve = `M 0 0 Q ${offset * 0.3} ${length * 0.7} ${offset} ${length}`;
+      line(curve, '#64485a', 2.8);
+      line(curve, '#d5a76b', 1.3);
+    },
+  };
+}
+
+function attachLantern(scene: Phaser.Scene, view: FaeryView, spec: PartSpec, sharesHand: boolean): Phaser.GameObjects.Container {
+  const hand = OFFHAND[view];
+  const body = LANTERN_BODY[view];
+  const pivot = scene.add.container(hand.x, hand.y);
+  const offset = sharesHand ? (view === 'side' ? 33 : -33) : 0;
+  const length = sharesHand ? 22 : LANTERN_TETHER_LENGTH;
+  const lantern = partImage(scene, spec, offset - body.x, length - LANTERN_BODY_TOP - body.y);
+  const clipTop = Math.round((spec.oy + body.y + LANTERN_CROP_TOP) * Q);
+  lantern.setCrop(0, clipTop, Math.ceil(spec.w * Q), Math.ceil(spec.h * Q) - clipTop);
+  pivot.add([partImage(scene, makeTether(offset, length)), lantern]);
+  return pivot;
+}
+
+function attachProfileWand(scene: Phaser.Scene, spec: PartSpec): Phaser.GameObjects.Container {
+  const { drawn, leftHand } = PROFILE_WAND_GRIP;
+  const grip = scene.add.container(leftHand.x, leftHand.y).setScale(-1, 1);
+  grip.add(partImage(scene, spec, -drawn.x, -drawn.y));
+  return grip;
+}
+
+/** Assemble a standing character and expose the lantern pivot to its movement controller. */
+export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe) {
   const { core, gear } = PARTS[view];
   const root = scene.add.container(0, 0);
+  const lantern = gear[build.lantern];
+  const extra = gear[build.extra];
+  const wand = gear[build.wand];
   const add = (spec: PartSpec | null): void => {
     if (spec) root.add(partImage(scene, spec));
   };
   add(gear[build.wings]);
-  add(gear[build.extra]);
-  if (view === 'side' && gear[build.extra]) {
+  const lanternPivot = lantern ? attachLantern(scene, view, lantern, extra !== null) : null;
+  if (view === 'front') add(extra);
+  if (view === 'side' && wand) {
+    root.add(attachProfileWand(scene, wand));
     add(core.profileOffArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileOffSleeve);
   }
   add(core.body);
   add(gear[build.shoes]);
-  const { width, neckX } = HEADS[view];
-  root.add(scene.add.image(0, 0, headKey(view)).setOrigin(neckX / width, 380 / 396).setScale(0.32));
+  addHead(scene, root, view, build.head, gear[build.head]);
   add(gear[build.clothes]);
-  add(gear[build.wand]);
+  if (view === 'front') add(wand);
   if (view === 'side') {
+    if (extra) {
+      const hand = OFFHAND.side;
+      const anchor = EXTRA_ART_ANCHOR.side;
+      root.add(partImage(scene, extra, hand.x - anchor.x, hand.y - anchor.y));
+    }
     add(core.profileArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileSleeve);
     if (build.clothes === 'clothes.barkArmor') add(core.profileBarkPad);
   }
-  add(gear[build.lantern]);
-  add(gear[build.head]);
-  return root;
+  if (lanternPivot) root.add(lanternPivot);
+  return { root, lanternPivot };
 }

@@ -17,6 +17,8 @@ const STYLE = { fontFamily: 'Arial, sans-serif', fontSize: '42px', color: '#272f
 export default class FaeryLineup extends Phaser.Scene {
   private build = WINTER;
   private catalogIndex: number | null = null;
+  private motion = false;
+  private motionTargets: Phaser.GameObjects.Container[] = [];
 
   constructor() { super('FaeryLineup'); }
 
@@ -28,6 +30,7 @@ export default class FaeryLineup extends Phaser.Scene {
   async create(): Promise<void> {
     const params = new URLSearchParams(location.search);
     const gear = params.get('gear');
+    this.motion = params.get('motion') === '1';
     this.build = params.get('batch') === 'palace' ? PALACE : WINTER;
     if (gear || params.get('catalog') === '1') {
       this.catalogIndex = Math.max(0, CHOICES.findIndex(({ id }) => id === gear));
@@ -45,6 +48,8 @@ export default class FaeryLineup extends Phaser.Scene {
   }
 
   private draw(): void {
+    this.tweens.killTweensOf(this.motionTargets);
+    this.motionTargets = [];
     this.children.removeAll(true);
     this.cameras.main.setBackgroundColor('#eeedf6');
     const item = this.catalogIndex === null ? null : CHOICES[this.catalogIndex];
@@ -58,7 +63,14 @@ export default class FaeryLineup extends Phaser.Scene {
         this.add.rectangle(x, y, 610, 440, 0xfafaff).setStrokeStyle(2, 0xd8d7e5);
         this.add.ellipse(x, y + 192, 162, 24, 0xd9d8e6, 0.65);
         const scale = item ? 0.88 : 1.06;
-        createFaeryComposite(this, view, build).setPosition(x, y + 187 - 261 * scale).setScale(scale);
+        const { root, lanternPivot } = createFaeryComposite(this, view, build);
+        root.setPosition(x, y + 187 - 261 * scale).setScale(scale);
+        if (this.motion && lanternPivot) {
+          this.motionTargets.push(root, lanternPivot);
+          const cycle = { duration: 720, ease: 'Sine.inOut', yoyo: true, repeat: -1 };
+          this.tweens.add({ ...cycle, targets: root, x: { from: x - 8, to: x + 8 } });
+          this.tweens.add({ ...cycle, targets: lanternPivot, angle: { from: 7, to: -7 } });
+        }
       }
     }
     for (const [row, name] of ['Leaf Dress', label].entries()) {

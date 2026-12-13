@@ -1,4 +1,5 @@
 import { headDetails } from './headDetails';
+import { EXTRA_ART_ANCHOR, LANTERN_BODY } from './fit';
 import type { FaeryView } from './lineupParts';
 import { paintedWornPart, type FaeryPaintPart, type WearableBounds } from './wornParts';
 
@@ -74,7 +75,7 @@ export function wornLanterns(view: FaeryView): FaeryPaintPart[] {
   return LIGHTS.map(({ id, name, frame, core, glow }) =>
     paintedWornPart(view, `lantern.${id}`, LANTERN, `isolated miniature woodland fairy belt lantern, ${name}, single lantern, no hand or body`, (g) => {
       const { fill, line, oval } = headDetails(g);
-      g.translate(front ? 38 : 30, front ? 108 : 106);
+      g.translate(LANTERN_BODY[view].x, LANTERN_BODY[view].y);
       line('M -11 -33 Q 1 -38 0 -16', NAVY, 6);
       line('M -11 -33 Q 1 -38 0 -16', frame, 3);
       fill('M -17 -12 Q -14 -20 -5 -22 L 8 -22 Q 16 -19 18 -12 L 17 15 Q 11 25 0 27 Q -12 25 -17 15 Z', frame, true);
@@ -98,7 +99,7 @@ export function wornExtras(view: FaeryView): FaeryPaintPart[] {
   const front = view === 'front';
   const held = (name: string, subject: string, draw: FaeryPaintPart['spec']['draw'], bounds: WearableBounds = EXTRA) =>
     paintedWornPart(view, `extra.${name}`, bounds, subject, (g) => {
-      g.translate(front ? -56 : -48, front ? 119 : 114);
+      g.translate(EXTRA_ART_ANCHOR[view].x, EXTRA_ART_ANCHOR[view].y);
       draw(g);
     });
   return [

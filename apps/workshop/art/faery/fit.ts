@@ -1,0 +1,41 @@
+import type { FaeryView } from './lineupParts';
+
+export const EXTRA_ART_ANCHOR = {
+  front: { x: -56, y: 119 },
+  side: { x: -48, y: 114 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
+
+export const OFFHAND = {
+  front: EXTRA_ART_ANCHOR.front,
+  side: { x: 55, y: 91 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
+
+export const PROFILE_WAND_GRIP = {
+  drawn: { x: 58, y: 92 },
+  leftHand: EXTRA_ART_ANCHOR.side,
+};
+
+export const LANTERN_BODY = {
+  front: { x: 38, y: 108 },
+  side: { x: 30, y: 106 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
+
+export const LANTERN_TETHER_LENGTH = 17;
+export const LANTERN_BODY_TOP = -22;
+export const LANTERN_CROP_TOP = -24;
+
+interface HatFit {
+  scale: number;
+  seatY: number;
+  hairCut: number;
+}
+
+export const HAT_DROP = 4;
+
+/** Resize about the brim so the cap still sits at the same height on the brow. */
+export const HAT_FIT: Readonly<Record<string, HatFit>> = {
+  'head.leafBonnet': { scale: 0.79, seatY: -66, hairCut: -91 },
+  'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90 },
+  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73 },
+  'head.helmet': { scale: 0.79, seatY: -69, hairCut: -89 },
+};
