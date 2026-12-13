@@ -29,6 +29,12 @@ silhouette before painting. Review a four-candidate batch for the shelter alongs
 then use the chosen look to guide the smaller props. Set up the art preview before wiring any
 challenge or results behavior.
 
+The rainy meadow preview is at `workshop.html?dev=FaeryRainyWalk` on the port described below.
+Add `&split=1` for the narrow pane, `&outfit=umbrella` for Winter Dress with Umbrella, or
+`&outfit=shelter` for Leaf Dress inside the nook. The shelter paint key is
+`wsr:faery:rainyWalk:shelter`. Review its four candidates and the original in the local picker
+before applying a vote.
+
 Other ready briefs are **The Hot Sunny Field**, which can reuse the meadow and shows why a warm
 outfit can be uncomfortable in sun, and **profile movement**, which starts by splitting one pair of
 profile shoes into near and far layers. For movement, fit Ballet Shoes first in Stand, Step and Hover

@@ -17,7 +17,7 @@ const sideFaces = [
 const topFaces = ['duckTop', 'squirrelTop'] satisfies (keyof typeof TOP_SCENERY)[];
 
 describe('Race Shop run paint jobs', () => {
-  const jobs = allArtJobs().filter((job) => job.key.startsWith('wsr:'));
+  const jobs = allArtJobs().filter((job) => job.workshop === 'race' && job.aspect === 'run');
   const byKey = new Map(jobs.map((job) => [job.key, job]));
 
   it('accounts for every prop drawer and every Race Shop backlog entry', () => {
