@@ -324,11 +324,14 @@ export function allArtJobs(): ArtJob[] {
     'adult faery head with dark navy hair in a bun, yellow flower, round green eyes, warm peach skin and a subtle closed smile', true, faerySide.defaultSeed);
   out.set(faeryFront.key, faeryFront);
   for (const view of ['front', 'side'] as const) {
-    const { leafDress, winterDress, wings } = lineupParts(view);
+    const { leafDress, winterDress, wings, ballGown, dragonfly, glass } = lineupParts(view);
     for (const [spec, aspect, subject] of [
       [leafDress, 'clothes', 'isolated small green leaf dress, knee-length overlapping leaf panels, leaf veins, deep green belt, no person, no skin, no face'],
       [winterDress, 'clothes', 'isolated warm icy blue winter dress, thick quilted fabric, modest high collar, frosted pale blue trim and embroidery, soft snowflake details, no fur, no person, no skin, no face'],
       [wings, 'wings', 'isolated pale jade leaf fairy wings, soft mint and green leaf colors, botanical veins, no body, no face'],
+      [ballGown, 'clothes', 'isolated violet palace ball gown, modest rounded neckline, lilac silk skirt, muted plum folds and thin gold braid, ankle length, no person, no skin, no face'],
+      [dragonfly, 'wings', 'isolated pale aqua and blue dragonfly fairy wings, long narrow transparent insect wings with delicate fine veins, no body, no face'],
+      [glass, 'shoes', 'isolated pair of pale aqua flat glass slippers, translucent pale blue, small crystalline reflections, low flat sole, no feet, no high heels'],
     ] as const) {
       out.set(spec.key, shapeJob('faery', view, aspect, aspect, spec, subject));
     }

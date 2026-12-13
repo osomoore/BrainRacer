@@ -2,7 +2,7 @@ import type { PartSpec } from '../bake';
 import { headDetails } from './headDetails';
 
 export type FaeryView = 'front' | 'side';
-export type LineupOutfit = 'clothes.leafDress' | 'clothes.furCoat';
+export type LineupOutfit = 'clothes.leafDress' | 'clothes.furCoat' | 'clothes.ballGown';
 
 const PEACH = '#ffbf91';
 const SHADOW = '#d88f66';
@@ -36,6 +36,26 @@ export function lineupParts(view: FaeryView) {
       fill('M -8 53 C -36 12 -90 -22 -150 -26 C -146 29 -94 72 -18 73 Z', '#9acfa0', true);
       fill('M -14 68 C -62 51 -110 65 -131 100 C -91 128 -47 110 -12 85 Z', '#79b9a0', true);
       line('M -19 57 Q -83 28 -141 -19 M -72 32 L -85 9 M -96 17 L -124 16 M -21 76 Q -76 78 -124 100 M -70 81 L -89 104', '#d9efaf', 3);
+    }
+  });
+
+  const dragonfly = part(view, 'dragonfly', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      for (const direction of [-1, 1]) {
+        g.save();
+        g.scale(direction, 1);
+        fill('M 17 56 Q 54 59 117 68 Q 148 75 162 101 Q 141 112 110 103 Q 59 92 17 68 Z', '#9fc9eb', true);
+        fill('M 16 53 Q 61 15 127 -18 Q 153 -29 173 -24 Q 174 -3 146 14 Q 89 48 18 65 Z', '#bce8e6', true);
+        line('M 24 56 Q 103 18 161 -20 M 34 64 Q 108 79 153 96 M 86 29 L 98 7 M 112 14 L 141 13 M 91 78 L 112 94', '#f1f8fa', 2.5);
+        g.restore();
+      }
+    } else {
+      fill('M -13 58 Q -71 61 -119 67 Q -151 71 -168 86 Q -158 98 -129 97 L -18 75 Z', '#86b4da', true);
+      fill('M -16 54 Q -76 17 -122 -11 Q -149 -25 -172 -22 Q -170 -2 -149 10 Q -88 48 -20 66 Z', '#a2d5dd', true);
+      fill('M -14 59 Q -64 71 -122 82 Q -146 87 -159 104 Q -142 116 -113 108 Q -64 98 -16 75 Z', '#9fc9eb', true);
+      fill('M -16 52 Q -73 13 -129 -21 Q -153 -35 -173 -32 Q -174 -11 -151 6 Q -91 47 -19 66 Z', '#bce8e6', true);
+      line('M -25 57 Q -96 19 -161 -28 M -29 70 Q -95 84 -149 102 M -83 27 L -97 6 M -112 12 L -139 8 M -82 82 L -108 99', '#f1f8fa', 2.5);
     }
   });
 
@@ -97,15 +117,63 @@ export function lineupParts(view: FaeryView) {
     line(front ? 'M -20 65 Q 0 74 20 65' : 'M -21 66 Q -3 74 14 64', DARK_ICE, 4);
   });
 
-  const wand = part(view, 'wand', (g) => {
+  const ballGown = part(view, 'ballGown', (g) => {
+    const { fill, line, oval } = headDetails(g);
+    const silk = '#9662a6';
+    const shade = '#704983';
+    const petal = '#c997ce';
+    const gold = '#f8d58b';
+    if (front) {
+      fill('M -34 7 Q -24 -2 -15 4 Q 0 15 15 4 Q 24 -2 34 7 L 25 28 Q 24 48 18 62 C 37 80 58 141 74 223 Q 58 235 36 228 Q 17 238 0 231 Q -18 238 -36 228 Q -58 235 -74 223 C -57 141 -37 79 -18 62 Q -24 48 -25 28 Z', silk, true);
+      fill('M -19 67 Q -2 76 19 67 C 23 110 34 180 35 225 Q 18 234 0 228 Q -19 234 -35 225 C -32 176 -25 111 -19 67 Z', petal);
+      fill('M -19 69 Q -32 145 -36 225 Q -54 230 -70 221 C -57 153 -40 98 -19 69 Z M 19 69 Q 32 145 36 225 Q 54 230 70 221 C 57 153 40 98 19 69 Z', shade);
+      line('M -30 10 Q 0 29 30 10 M -20 63 Q 0 77 20 63 M -19 72 Q -31 154 -34 225 M 19 72 Q 31 154 34 225 M -69 220 Q -53 228 -36 224 Q -18 234 0 227 Q 18 234 36 224 Q 53 228 69 220', gold, 3);
+      oval(0, 70, 5.3, 6.2, gold);
+      oval(0, 69, 2.2, 2.5, '#fff0b6');
+    } else {
+      fill('M -23 6 Q -10 0 6 2 Q 19 7 23 18 L 18 47 Q 16 55 12 64 C 27 97 35 149 46 226 Q 31 236 13 229 Q -5 238 -28 229 Q -52 233 -67 223 Q -51 127 -22 64 Q -26 33 -23 6 Z', silk, true);
+      fill('M 10 67 Q 30 136 42 224 Q 30 231 14 225 Q 8 142 -4 71 Z', petal);
+      fill('M -21 67 Q -13 70 -8 73 Q -30 162 -29 225 Q -52 230 -63 222 C -48 140 -39 110 -21 67 Z', shade);
+      line('M -22 9 Q -1 8 21 20 M -22 64 Q -4 74 13 65 M -8 72 Q -27 163 -28 225 M 10 73 Q 17 140 24 226 M -62 222 Q -50 228 -27 226 Q -5 234 13 225 Q 31 232 43 224', gold, 3);
+      oval(13, 66, 4, 5.1, gold);
+    }
+  });
+
+  const glass = part(view, 'glass', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      for (const direction of [-1, 1]) {
+        g.save();
+        g.scale(direction, 1);
+        fill('M 7 242 Q 15 246 27 241 Q 33 242 38 249 Q 44 258 34 261 Q 26 264 13 262 Q 6 261 6 254 Z', '#83c2e6', true);
+        fill('M 11 245 Q 21 250 30 245 L 35 250 Q 23 255 9 252 Z', '#d7f1fa');
+        line('M 10 256 Q 24 260 37 256 M 22 254 L 28 247', '#e7fbfe', 2);
+        g.restore();
+      }
+    } else {
+      fill('M -28 239 Q -21 242 -11 238 Q -8 243 1 247 Q 10 251 7 258 L -26 259 Q -33 257 -29 248 Z', '#76a8d0', true);
+      fill('M -13 239 Q -5 244 5 240 Q 8 243 17 245 Q 31 248 28 257 Q 24 263 -6 262 Q -15 261 -14 253 Z', '#83c2e6', true);
+      fill('M -12 242 Q -5 246 6 243 Q 17 249 25 250 Q 14 255 -13 251 Z', '#d7f1fa');
+      line('M -10 256 Q 9 259 25 255 M 6 254 L 13 247', '#e7fbfe', 2);
+    }
+  });
+
+  const drawWand = (shrink: boolean): PartSpec['draw'] => (g) => {
     const { fill, line } = headDetails(g);
     const grip = front ? 81 : 58;
     const tip = grip + 44;
     line(`M ${grip - 12} 103 L ${tip} 48`, '#1b1b3a', 9);
-    line(`M ${grip - 12} 103 L ${tip} 48`, '#b0794d', 4.5);
+    line(`M ${grip - 12} 103 L ${tip} 48`, shrink ? '#8563ad' : '#b0794d', 4.5);
+    if (shrink) {
+      fill(`M ${tip} 35 L ${tip + 9} 47 L ${tip} 60 L ${tip - 9} 47 Z`, '#b58ee3', true);
+      line(`M ${tip} 40 L ${tip - 4} 47 L ${tip} 53`, '#ead9ff', 2);
+      return;
+    }
     fill(`M ${tip} 34 L ${tip + 4} 44 L ${tip + 14} 48 L ${tip + 4} 52 L ${tip} 62 L ${tip - 4} 52 L ${tip - 14} 48 L ${tip - 4} 44 Z`, GOLD, true);
     fill(`M ${tip + 16} 27 L ${tip + 19} 34 L ${tip + 26} 37 L ${tip + 19} 40 L ${tip + 16} 46 L ${tip + 13} 40 L ${tip + 7} 37 L ${tip + 13} 34 Z`, '#fff2ad');
-  });
+  };
+  const wand = part(view, 'wand', drawWand(false));
+  const shrink = part(view, 'shrink', drawWand(true));
 
   const profileArm = part(view, 'profileArm', (g) => {
     const { fill, line } = headDetails(g);
@@ -119,5 +187,5 @@ export function lineupParts(view: FaeryView) {
     fill('M 45 78 L 53 80 L 50 99 L 43 98 Z', LIGHT_ICE, true);
   });
 
-  return { wings, body, leafDress, winterDress, wand, profileArm, profileSleeve };
+  return { wings, dragonfly, body, leafDress, winterDress, ballGown, glass, wand, shrink, profileArm, profileSleeve };
 }

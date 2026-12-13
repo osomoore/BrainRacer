@@ -335,6 +335,9 @@ The paired head PNGs live in `apps/workshop/art/faery/heads/`. Open `workshop.ht
 to compare the default Leaf Dress and the Winter Dress in front and profile. Add `&paint=1` on the dev
 server after generating candidates with `npm run art:paint -- --only "ws:faery:lineup:*" --candidates 1`.
 The dress and wing shapes use the Cartoon ComfyUI paint pass. The supplied head sprites load directly.
+Add `&batch=palace` to compare the base build with Ball Gown, Dragonfly Wings, Glass Slippers, and Shrink.
+Ball Gown, Dragonfly Wings, and Glass Slippers get paint candidates in both views. Shrink shares the Sparkle
+wand's shaft and grip with a violet palette and a diamond tip. The wand is drawn as a code shape.
 
 Both votes are recorded in `art/paint/picks.json`, so `npm run art:paint --only "<key>"` reproduces them exactly.
 She is a **tiny grown woman**, Tinker Bell proportions — adult face (narrow chin, defined cheekbones, normal-sized

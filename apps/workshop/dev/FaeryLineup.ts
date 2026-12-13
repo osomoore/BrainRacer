@@ -12,23 +12,59 @@ const HEADS = {
   side: { url: sideHead, width: 352, neckX: 182 },
 };
 const VIEWS = ['front', 'side'] as const;
-const OUTFITS = ['clothes.leafDress', 'clothes.furCoat'] as const;
 const PARTS = { front: lineupParts('front'), side: lineupParts('side') };
 const candidateKey = (spec: PartSpec): string => `${spec.key}:preview`;
 
-/** Compare matching layers at the same scale. Add &paint=1 for local ComfyUI candidates. */
+interface LineupBuild {
+  clothes: LineupOutfit;
+  wings: 'wings.leaf' | 'wings.dragonfly';
+  shoes: 'shoes.barefoot' | 'shoes.glass';
+  wand: 'wand.sparkle' | 'wand.shrink';
+}
+
+const DEFAULT: LineupBuild = { clothes: 'clothes.leafDress', wings: 'wings.leaf', shoes: 'shoes.barefoot', wand: 'wand.sparkle' };
+const WINTER: LineupBuild = { ...DEFAULT, clothes: 'clothes.furCoat' };
+const PALACE: LineupBuild = { clothes: 'clothes.ballGown', wings: 'wings.dragonfly', shoes: 'shoes.glass', wand: 'wand.shrink' };
+
+function layers(view: FaeryView, build: LineupBuild) {
+  const parts = PARTS[view];
+  const dress = {
+    'clothes.leafDress': parts.leafDress,
+    'clothes.furCoat': parts.winterDress,
+    'clothes.ballGown': parts.ballGown,
+  }[build.clothes];
+  return {
+    wings: build.wings === 'wings.dragonfly' ? parts.dragonfly : parts.wings,
+    shoes: build.shoes === 'shoes.glass' ? parts.glass : null,
+    wand: build.wand === 'wand.shrink' ? parts.shrink : parts.wand,
+    dress,
+  };
+}
+
+/** Add &batch=palace for the second set and &paint=1 for local ComfyUI candidates. */
 export default class FaeryLineup extends Phaser.Scene {
+  private builds: readonly LineupBuild[] = [];
+
   constructor() { super('FaeryLineup'); }
 
   preload(): void {
+    const params = new URLSearchParams(location.search);
+    this.builds = [DEFAULT, params.get('batch') === 'palace' ? PALACE : WINTER];
     for (const view of VIEWS) {
       this.load.image(`faery-lineup:head:${view}`, HEADS[view].url);
     }
-    if (import.meta.env.DEV && new URLSearchParams(location.search).get('paint') === '1') {
-      for (const { wings, leafDress, winterDress } of Object.values(PARTS)) {
-        for (const spec of [wings, leafDress, winterDress]) {
-          this.load.image(candidateKey(spec), `./art-candidates/${artFile(spec.key)}/${hashStr(spec.key)}.png`);
+    if (import.meta.env.DEV && params.get('paint') === '1') {
+      const paint = new Set<PartSpec>();
+      for (const view of VIEWS) {
+        for (const build of this.builds) {
+          const { dress, wings, shoes } = layers(view, build);
+          paint.add(dress);
+          paint.add(wings);
+          if (shoes) paint.add(shoes);
         }
+      }
+      for (const spec of paint) {
+        this.load.image(candidateKey(spec), `./art-candidates/${artFile(spec.key)}/${hashStr(spec.key)}.png`);
       }
     }
   }
@@ -38,23 +74,23 @@ export default class FaeryLineup extends Phaser.Scene {
     const style = { fontFamily: 'Arial, sans-serif', fontSize: '42px', color: '#272f4c', fontStyle: 'bold' };
     for (const [column, view] of VIEWS.entries()) {
       this.add.text(670 + column * 650, 22, view === 'front' ? 'Front' : 'Profile', style).setOrigin(0.5, 0);
-      for (const [row, outfit] of OUTFITS.entries()) {
+      for (const [row, build] of this.builds.entries()) {
         const x = 670 + column * 650;
         const y = 307 + row * 465;
         this.add.rectangle(x, y, 610, 440, 0xfafaff).setStrokeStyle(2, 0xd8d7e5);
         this.add.ellipse(x, y + 192, 162, 24, 0xd9d8e6, 0.65);
-        this.character(x, y - 90, view, outfit);
+        this.character(x, y - 90, view, build);
       }
     }
-    for (const [row, outfit] of OUTFITS.entries()) {
-      const label = FAERY_VARIANTS.find(({ id }) => id === outfit)!.name;
+    for (const [row, build] of this.builds.entries()) {
+      const label = FAERY_VARIANTS.find(({ id }) => id === build.clothes)!.name;
       this.add.text(330, 305 + row * 465, label, style).setOrigin(1, 0.5);
     }
   }
 
-  private character(x: number, y: number, view: FaeryView, outfit: LineupOutfit): void {
-    const { wings, body, leafDress, winterDress, wand, profileArm, profileSleeve } = PARTS[view];
-    const winter = outfit === 'clothes.furCoat';
+  private character(x: number, y: number, view: FaeryView, build: LineupBuild): void {
+    const { body, profileArm, profileSleeve } = PARTS[view];
+    const { wings, dress, shoes, wand } = layers(view, build);
     const root = this.add.container(x, y).setScale(1.06);
     const add = (spec: PartSpec): void => {
       const candidate = candidateKey(spec);
@@ -65,13 +101,14 @@ export default class FaeryLineup extends Phaser.Scene {
     };
     add(wings);
     add(body);
+    if (shoes) add(shoes);
     const { width, neckX } = HEADS[view];
     root.add(this.add.image(0, 0, `faery-lineup:head:${view}`).setOrigin(neckX / width, 380 / 396).setScale(0.32));
-    add(winter ? winterDress : leafDress);
+    add(dress);
     add(wand);
     if (view === 'side') {
       add(profileArm);
-      if (winter) add(profileSleeve);
+      if (build.clothes === 'clothes.furCoat') add(profileSleeve);
     }
   }
 }
