@@ -24,7 +24,8 @@ export const FAERY_VARIANTS: readonly Variant[] = [
   v('clothes.ballGown', 'Ball Gown', { style: 5, quiet: -1, speed: -1, fly: -1 }, ['fancy'], 'A fancy gown for the palace ball.'),
   v('clothes.barkArmor', 'Bark Armor', { tough: 5, speed: -1, fly: -1, quiet: -1 }, ['armor', 'natural'], 'Strong armor made from bark.'),
   v('clothes.shadowCloak', 'Shadow Cloak', { quiet: 4, glow: -1, style: -1 }, ['cloak'], 'A quiet cloak that dims your glow.'),
-  v('clothes.furCoat', 'Fur Coat', { warmth: 5, tough: 1, speed: -1, swim: -2 }, ['furry'], 'A warm coat that is tough, slow and hard to swim in.'),
+  // Keep the saved part ID so existing owners and equipped outfits carry over.
+  v('clothes.furCoat', 'Winter Dress', { warmth: 5, tough: 1, speed: -1, swim: -2 }, [], 'An icy-blue dress with warm quilted lining. It slows you down in water.'),
 
   // Wings
   v('wings.leaf', 'Leaf Wings', { fly: 1 }, ['wings', 'natural', 'camo:leaf'], 'Default wings; help you fly a little.'),

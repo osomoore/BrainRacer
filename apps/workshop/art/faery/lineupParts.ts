@@ -1,0 +1,123 @@
+import type { PartSpec } from '../bake';
+import { headDetails } from './headDetails';
+
+export type FaeryView = 'front' | 'side';
+export type LineupOutfit = 'clothes.leafDress' | 'clothes.furCoat';
+
+const PEACH = '#ffbf91';
+const SHADOW = '#d88f66';
+const GREEN = '#5f9948';
+const LIGHT_LEAF = '#86b55b';
+const DARK_LEAF = '#316753';
+const ICE = '#87bddb';
+const LIGHT_ICE = '#d8eff8';
+const DARK_ICE = '#427498';
+const GOLD = '#ffcd64';
+
+function part(view: FaeryView, name: string, draw: PartSpec['draw']): PartSpec {
+  return { key: `ws:faery:lineup:${name}:${view}`, w: 370, h: 324, ox: 185, oy: 48, draw };
+}
+
+export function lineupParts(view: FaeryView) {
+  const front = view === 'front';
+  const wings = part(view, 'wings', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      for (const direction of [-1, 1]) {
+        g.save();
+        g.scale(direction, 1);
+        fill('M 13 40 C 44 8 97 -23 155 -24 C 159 18 104 62 27 65 Z', '#9acfa0', true);
+        fill('M 24 60 C 74 44 115 57 136 92 C 106 123 53 112 20 80 Z', '#79b9a0', true);
+        line('M 21 55 Q 75 31 145 -18 M 75 30 L 87 8 M 92 22 L 121 22 M 25 69 Q 79 70 128 92 M 75 76 L 89 96', '#d9efaf', 3);
+        g.restore();
+      }
+    } else {
+      fill('M -6 50 C -56 6 -102 -4 -148 5 C -139 45 -74 85 -8 70 Z', '#79b9a0', true);
+      fill('M -8 53 C -36 12 -90 -22 -150 -26 C -146 29 -94 72 -18 73 Z', '#9acfa0', true);
+      fill('M -14 68 C -62 51 -110 65 -131 100 C -91 128 -47 110 -12 85 Z', '#79b9a0', true);
+      line('M -19 57 Q -83 28 -141 -19 M -72 32 L -85 9 M -96 17 L -124 16 M -21 76 Q -76 78 -124 100 M -70 81 L -89 104', '#d9efaf', 3);
+    }
+  });
+
+  const body = part(view, 'body', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      for (const direction of [-1, 1]) {
+        g.save();
+        g.scale(direction, 1);
+        fill('M 1 124 Q 23 121 38 133 L 34 186 Q 32 203 27 232 Q 25 239 30 242 Q 40 248 39 255 Q 36 261 17 261 Q 7 261 7 253 L 8 236 Q 6 204 10 184 Z', PEACH, true);
+        fill('M 6 136 L 16 166 Q 10 201 15 232 L 9 247 L 8 236 Q 6 204 10 184 Z', SHADOW);
+        g.restore();
+      }
+      fill('M -24 5 Q -44 4 -49 25 L -54 70 L -61 104 Q -66 109 -64 123 Q -60 133 -53 128 L -50 119 Q -46 123 -45 117 L -46 107 L -37 73 L -30 35 Z', PEACH, true);
+      fill('M 24 5 Q 45 6 47 23 L 50 64 Q 58 79 72 82 Q 82 78 86 84 L 88 93 Q 86 102 76 102 L 66 98 Q 44 94 34 76 L 27 43 Z', PEACH, true);
+      fill('M -27 6 Q 0 -5 27 6 Q 24 37 17 53 L 31 111 L -31 111 L -17 53 Q -24 37 -27 6 Z', PEACH, true);
+      line('M -57 119 L -58 125 M 78 88 L 85 88', SHADOW, 2);
+    } else {
+      fill('M -18 125 L 5 125 L 2 186 L -11 237 Q -11 243 0 246 Q 9 250 6 257 L -27 257 Q -32 254 -28 247 L -27 229 L -23 184 Z', '#d99870', true);
+      fill('M -11 120 L 18 120 Q 18 154 12 186 L 4 235 Q 3 242 14 244 Q 29 249 27 257 Q 23 262 -7 261 Q -15 258 -13 251 L -12 234 L -11 184 Z', PEACH, true);
+      fill('M -22 5 Q -15 0 11 2 Q 22 9 23 28 Q 27 43 17 55 Q 13 59 16 69 L 25 113 L -25 113 Q -22 72 -25 46 Z', PEACH, true);
+    }
+  });
+
+  const leafDress = part(view, 'leafDress', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      fill('M -33 6 Q -20 0 -11 2 Q 0 16 11 2 Q 22 0 33 6 L 24 38 L 19 63 C 30 83 47 117 54 143 Q 40 152 25 150 L 13 160 L 0 153 L -15 160 L -26 151 Q -43 151 -53 143 C -48 115 -30 83 -19 63 L -24 38 Z', GREEN, true);
+      fill('M -19 66 Q -9 69 0 64 Q -4 113 -15 154 L -27 145 L -45 143 Q -34 101 -19 66 Z', DARK_LEAF);
+      fill('M 19 66 Q 9 70 0 64 Q 6 115 15 156 L 26 146 L 46 143 Q 34 99 19 66 Z', LIGHT_LEAF);
+      line('M 1 21 L 0 62 M -17 31 L -1 44 L 17 31 M 0 76 L 0 143 M -12 93 L -22 139 M 13 95 L 24 139', '#b1cd77', 2.8);
+      fill('M -21 60 Q 0 65 21 60 L 23 68 Q 0 75 -23 68 Z', DARK_LEAF, true);
+    } else {
+      fill('M -23 5 Q -9 0 7 1 Q 16 7 22 17 L 17 48 L 11 62 Q 24 84 36 144 L 24 150 L 13 160 L 3 153 L -11 160 L -24 152 L -39 145 Q -32 100 -21 63 L -24 36 Z', GREEN, true);
+      fill('M -21 66 L -9 70 Q -15 108 -11 156 L -25 148 L -35 144 Q -32 108 -21 66 Z', DARK_LEAF);
+      fill('M 11 66 Q 21 92 31 143 L 23 146 L 13 154 Q 7 112 5 71 Z', LIGHT_LEAF);
+      line('M -10 18 Q -1 28 13 29 M -9 76 Q -1 113 -1 145 M 9 92 L 17 141', '#b1cd77', 2.8);
+      fill('M -22 61 Q -6 67 13 60 L 16 69 Q -6 75 -24 68 Z', DARK_LEAF, true);
+    }
+  });
+
+  const winterDress = part(view, 'winterDress', (g) => {
+    const { fill, line } = headDetails(g);
+    if (front) {
+      fill('M -24 8 Q -44 4 -49 24 L -54 70 L -62 108 L -46 111 L -38 74 L -27 42 Z', DARK_ICE, true);
+      fill('M 24 8 Q 44 5 47 23 L 50 62 Q 57 78 74 82 L 68 100 Q 43 94 33 76 L 24 42 Z', DARK_ICE, true);
+      fill('M -33 7 L -13 -3 Q 0 6 13 -3 L 33 7 L 26 39 L 20 65 Q 38 106 56 166 Q 27 182 0 183 Q -28 182 -56 166 Q -41 106 -20 65 L -26 39 Z', ICE, true);
+      fill('M -20 70 L -5 72 L -16 171 Q -34 170 -48 163 Q -36 115 -20 70 Z M 20 70 L 5 72 L 16 171 Q 34 170 48 163 Q 36 115 20 70 Z', '#6ba5cb');
+      fill('M -13 -3 Q 0 5 13 -3 L 20 8 Q 0 24 -20 8 Z', LIGHT_ICE, true);
+      fill('M -55 165 Q 0 181 55 165 L 56 171 Q 0 192 -55 171 Z', LIGHT_ICE, true);
+      line('M -52 97 L -46 100 M 65 83 L 62 92 M -17 30 L 0 43 L 17 30 M -17 48 L 0 60 L 17 48 M -24 92 L 0 114 L 24 92 M -35 121 L 0 149 L 35 121', LIGHT_ICE, 3);
+    } else {
+      fill('M -20 6 L 7 -3 Q 18 2 22 18 L 19 44 L 13 63 Q 29 107 40 167 Q 7 186 -43 170 Q -34 113 -22 66 L -25 35 Z', ICE, true);
+      fill('M -21 72 L -8 72 L -11 172 Q -27 171 -37 166 Q -29 112 -21 72 Z', '#6ba5cb');
+      fill('M -20 6 L 7 -3 L 17 5 Q 3 19 -19 16 Z', LIGHT_ICE, true);
+      fill('M -43 169 Q 11 183 39 165 L 40 173 Q 8 192 -43 175 Z', LIGHT_ICE, true);
+      line('M -18 89 L -2 107 L 22 94 M -26 117 L -6 140 L 31 122 M -31 145 L -10 164 L 35 146', LIGHT_ICE, 3);
+    }
+    line(front ? 'M -20 65 Q 0 74 20 65' : 'M -21 66 Q -3 74 14 64', DARK_ICE, 4);
+  });
+
+  const wand = part(view, 'wand', (g) => {
+    const { fill, line } = headDetails(g);
+    const grip = front ? 81 : 58;
+    const tip = grip + 44;
+    line(`M ${grip - 12} 103 L ${tip} 48`, '#1b1b3a', 9);
+    line(`M ${grip - 12} 103 L ${tip} 48`, '#b0794d', 4.5);
+    fill(`M ${tip} 34 L ${tip + 4} 44 L ${tip + 14} 48 L ${tip + 4} 52 L ${tip} 62 L ${tip - 4} 52 L ${tip - 14} 48 L ${tip - 4} 44 Z`, GOLD, true);
+    fill(`M ${tip + 16} 27 L ${tip + 19} 34 L ${tip + 26} 37 L ${tip + 19} 40 L ${tip + 16} 46 L ${tip + 13} 40 L ${tip + 7} 37 L ${tip + 13} 34 Z`, '#fff2ad');
+  });
+
+  const profileArm = part(view, 'profileArm', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -15 11 Q -5 5 2 15 Q 9 29 4 50 L 12 68 Q 25 79 47 81 Q 59 78 64 85 L 64 93 Q 62 102 52 101 L 45 97 Q 17 96 2 83 L -12 63 Q -21 46 -19 23 Z', PEACH, true);
+    line('M 56 87 L 62 88', SHADOW, 2);
+  });
+
+  const profileSleeve = part(view, 'profileSleeve', (g) => {
+    const { fill } = headDetails(g);
+    fill('M -15 15 Q -5 6 3 18 Q 9 31 4 52 L 12 68 Q 27 79 49 81 L 46 97 Q 17 96 2 83 L -12 63 Q -20 46 -19 25 Z', DARK_ICE, true);
+    fill('M 45 78 L 53 80 L 50 99 L 43 98 Z', LIGHT_ICE, true);
+  });
+
+  return { wings, body, leafDress, winterDress, wand, profileArm, profileSleeve };
+}

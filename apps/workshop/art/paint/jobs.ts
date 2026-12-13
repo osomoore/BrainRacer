@@ -16,6 +16,7 @@ import * as DS from '../dino/drawSide';
 import * as DT from '../dino/drawTop';
 import { frontHead } from '../faery/drawFront';
 import { sideHead } from '../faery/drawSide';
+import { lineupParts } from '../faery/lineupParts';
 import { dinoLooks, skeleton } from '../dino/skeleton';
 import { type PatternedPartSpec, skinSpec } from '../dino/skin';
 import { raceGeom, raceLooks } from '../race/geometry';
@@ -322,6 +323,16 @@ export function allArtJobs(): ArtJob[] {
   const faeryFront = shapeJob('faery', 'front', 'head', 'head', frontHead,
     'adult faery head with dark navy hair in a bun, yellow flower, round green eyes, warm peach skin and a subtle closed smile', true, faerySide.defaultSeed);
   out.set(faeryFront.key, faeryFront);
+  for (const view of ['front', 'side'] as const) {
+    const { leafDress, winterDress, wings } = lineupParts(view);
+    for (const [spec, aspect, subject] of [
+      [leafDress, 'clothes', 'isolated small green leaf dress, knee-length overlapping leaf panels, leaf veins, deep green belt, no person, no skin, no face'],
+      [winterDress, 'clothes', 'isolated warm icy blue winter dress, thick quilted fabric, modest high collar, frosted pale blue trim and embroidery, soft snowflake details, no fur, no person, no skin, no face'],
+      [wings, 'wings', 'isolated pale jade leaf fairy wings, soft mint and green leaf colors, botanical veins, no body, no face'],
+    ] as const) {
+      out.set(spec.key, shapeJob('faery', view, aspect, aspect, spec, subject));
+    }
+  }
   for (const job of dinoRunJobs(SPECS)) out.set(job.key, job);
   addRaceRunShapes((view, part, [spec, subject, faceSafe]) => {
     out.set(spec.key, shapeJob('race', view, part, 'run', spec, subject, faceSafe));

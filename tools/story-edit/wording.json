@@ -6,7 +6,7 @@
   "Ball Gown",
   "Bark Armor",
   "Shadow Cloak",
-  "Fur Coat",
+  "Winter Dress",
   "Leaf Wings",
   "Butterfly Wings",
   "Dragonfly Wings",
@@ -1037,30 +1037,30 @@
      "requirement": [
       {
        "1": [
-        "Pick Fur Coat.",
-        "Try Fur Coat."
+        "Pick Winter Dress.",
+        "Try Winter Dress."
        ],
        "2": [
-        "Pick Fur Coat to help.",
-        "Try Fur Coat to help."
+        "Pick Winter Dress to help.",
+        "Try Winter Dress to help."
        ],
        "3": [
-        "Pick Fur Coat so it can help your faery.",
-        "Try Fur Coat so it can help your faery."
+        "Pick Winter Dress so it can help your faery.",
+        "Try Winter Dress so it can help your faery."
        ]
       },
       {
        "1": [
-        "Get Fur Coat and Woolen Cap.",
-        "Pick Fur Coat and Woolen Cap."
+        "Get Winter Dress and Woolen Cap.",
+        "Pick Winter Dress and Woolen Cap."
        ],
        "2": [
-        "Get Fur Coat and Woolen Cap to help.",
-        "Pick Fur Coat and Woolen Cap to help."
+        "Get Winter Dress and Woolen Cap to help.",
+        "Pick Winter Dress and Woolen Cap to help."
        ],
        "3": [
-        "Get Fur Coat and Woolen Cap so it can help your faery.",
-        "Pick Fur Coat and Woolen Cap so it can help your faery."
+        "Get Winter Dress and Woolen Cap so it can help your faery.",
+        "Pick Winter Dress and Woolen Cap so it can help your faery."
        ]
       }
      ],

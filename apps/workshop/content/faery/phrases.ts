@@ -62,7 +62,7 @@ export const FAERY_FACET_PHRASES: readonly FacetPhrases[] = [
   facet('palaceBall.arrive', ['In Good Time'], ['In Time'], [['Dragonfly Wings and Ruby Slippers', 'Butterfly Wings and Ruby Slippers']], 'Wings'),
   facet('palaceBall.slipper', ['Glass Slipper'], ['Glass Slipper'], [['Glass Slippers that fit']], 'Shoes'),
   facet('mouseDoor.shrink', ['Mouse Door', 'Tiny Door'], ['Mouse Door', 'Tiny Door'], [['Shrink'], ['Shrink, Hat, Light']], 'Wand'),
-  facet('rainyWalk.warm', ['Cold Rain', 'Hard Rain'], ['Cold Rain', 'Hard Rain'], [['Fur Coat'], ['Fur Coat and Woolen Cap']], 'Clothes'),
+  facet('rainyWalk.warm', ['Cold Rain', 'Hard Rain'], ['Cold Rain', 'Hard Rain'], [['Winter Dress'], ['Winter Dress and Woolen Cap']], 'Clothes'),
   facet('rainyWalk.dry', ['Rainy Walk', 'Hard Rain'], ['Rainy Walk', 'Hard Rain'], [['Umbrella'], ['Umbrella and Bark Armor']], 'Extra'),
   facet('bigBadWind.calm', ['Big Bad Wind', 'Strong Wind'], ['Big Wind', 'Strong Wind'], [['Wind'], ['Wind and Umbrella']], 'Element'),
   facet('sunnyMeadow.cool', ['Hot Meadow', 'Hot Sun'], ['Hot Meadow', 'Hot Sun'], [['Ice'], ['Ice and Shadow Cloak']], 'Clothes'),

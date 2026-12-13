@@ -84,7 +84,7 @@ below are the *additions* on top of the bases. The first variant of each aspect 
 | `clothes.ballGown` | Ball Gown | `style +5`, `quiet -1`, `speed -1`, `fly -1` | `fancy` |
 | `clothes.barkArmor` | Bark Armor | `tough +5`, `speed -1`, `fly -1`, `quiet -1` | `armor`, `natural` |
 | `clothes.shadowCloak` | Shadow Cloak | `quiet +4`, `glow -1`, `style -1` | `cloak` |
-| `clothes.furCoat` | Fur Coat | `warmth +5`, `tough +1`, `speed -1`, `swim -2` | `furry` |
+| `clothes.furCoat` | Winter Dress | `warmth +5`, `tough +1`, `speed -1`, `swim -2` | Icy blue with a warm quilted lining. The ID preserves saved ownership. |
 
 ### `wings` — Wings
 | id | Name | Stats | Tags |
@@ -230,8 +230,8 @@ the kid can actually see when the facet can appear.
 | `pumpkinCoach` The Pumpkin Coach | Cinderella | 3 | `pumpkinCoach.grow` | `enlarge` + `carry ≥5` | `wand` |
 | `strawToGold` Straw into Gold | Rumpelstiltskin | 3 | `strawToGold.spin` | `enchant` + `magic ≥7` | `wand` |
 
-`sunnyMeadow` is the lesson mission: the Fur Coat that saved you in `rainyWalk` now cooks you, and the only cure
-is Ice (or taking the coat off). It mirrors Dino Lab's desert, which is proven.
+`sunnyMeadow` is the lesson mission: the Winter Dress that kept you warm in `rainyWalk` is too warm now.
+Ice or a lighter outfit helps. It mirrors the Dino Lab desert.
 
 ## Starters array (per aspect)
 
@@ -323,12 +323,18 @@ combinatorial. Anything not yet painted shows its code shape, so the game always
 
 ### Approved look (2026-12-07)
 
-The character is settled. Build the rig to match these, not to a fresh interpretation.
+The original character study establishes costume and palette. The matching front and profile heads supplied
+later are the sprite sources for the lineup and should be placed directly at the neck anchors.
 
 | What | Where | Seed |
 |---|---|---|
 | **Character reference** | `docs/art/faery-reference.png` | `ws:study:faery` 2047291103 |
 | **Workshop backdrop** | `public/art/workshop/ws_bg_faery.png` | `ws:bg:faery` 1773926660 |
+
+The paired head PNGs live in `apps/workshop/art/faery/heads/`. Open `workshop.html?dev=FaeryLineup`
+to compare the default Leaf Dress and the Winter Dress in front and profile. Add `&paint=1` on the dev
+server after generating candidates with `npm run art:paint -- --only "ws:faery:lineup:*" --candidates 1`.
+The dress and wing shapes use the Cartoon ComfyUI paint pass. The supplied head sprites load directly.
 
 Both votes are recorded in `art/paint/picks.json`, so `npm run art:paint --only "<key>"` reproduces them exactly.
 She is a **tiny grown woman**, Tinker Bell proportions — adult face (narrow chin, defined cheekbones, normal-sized
