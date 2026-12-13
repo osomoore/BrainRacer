@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FILES = ['apps/workshop/art/bake.ts', 'apps/workshop/art/geom.ts'];
-const DIRS = ['apps/workshop/art/race', 'apps/workshop/art/dino'];
+const DIRS = ['apps/workshop/art/race', 'apps/workshop/art/dino', 'apps/workshop/art/faery'];
 
 function walk(dir: string, out: string[]): void {
   for (const name of readdirSync(dir).sort()) {

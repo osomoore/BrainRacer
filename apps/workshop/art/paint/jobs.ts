@@ -14,6 +14,7 @@ import { hashStr } from '../geom';
 import { BEAK_LOOKS, CLAWS } from '../dino/looks';
 import * as DS from '../dino/drawSide';
 import * as DT from '../dino/drawTop';
+import { sideHead } from '../faery/drawSide';
 import { dinoLooks, skeleton } from '../dino/skeleton';
 import { type PatternedPartSpec, skinSpec } from '../dino/skin';
 import { raceGeom, raceLooks } from '../race/geometry';
@@ -308,6 +309,8 @@ export function allArtJobs(): ArtJob[] {
       }
     }
   }
+  out.set(sideHead.key, shapeJob('faery', 'side', 'head', 'head', sideHead,
+    'right-facing profile of an adult faery head with dark navy hair in a bun, yellow flower, almond-shaped green eye, warm peach skin and a subtle closed smile', true));
   for (const job of dinoRunJobs(SPECS)) out.set(job.key, job);
   addRaceRunShapes((view, part, [spec, subject, faceSafe]) => {
     out.set(spec.key, shapeJob('race', view, part, 'run', spec, subject, faceSafe));
