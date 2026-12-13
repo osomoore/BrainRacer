@@ -405,6 +405,566 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 1581563423
   },
+  "ws:faery:lineup:ballGown:front": {
+   "file": "ws_faery_lineup_ballGown_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "05c3ff975efb3a",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "287c24ddfdb189f2",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1881077966
+  },
+  "ws:faery:lineup:ballGown:side": {
+   "file": "ws_faery_lineup_ballGown_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0bdc05c14f42e6",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a9a6eb0e63754c14",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 705249404
+  },
+  "ws:faery:lineup:dragonfly:front": {
+   "file": "ws_faery_lineup_dragonfly_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0dfa89d041cf3d",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "8f52307806b96f61",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2775796354
+  },
+  "ws:faery:lineup:dragonfly:side": {
+   "file": "ws_faery_lineup_dragonfly_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0eb35a367bc2e9",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "80dd45e16ec4a813",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3199558248
+  },
+  "ws:faery:lineup:glass:front": {
+   "file": "ws_faery_lineup_glass_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0bf82ca1412158",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a092fcb3b8be3641",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 876244814
+  },
+  "ws:faery:lineup:glass:side": {
+   "file": "ws_faery_lineup_glass_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "00556f499ddbc9",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "0858844921cbd566",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3894673404
+  },
+  "ws:faery:lineup:leafDress:front": {
+   "file": "ws_faery_lineup_leafDress_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "1588d35eb6210c",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "2b724938c74dc504",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4202444717
+  },
+  "ws:faery:lineup:leafDress:side": {
+   "file": "ws_faery_lineup_leafDress_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "14e928cf83b96c",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "e6339f4df2908fda",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1970266425
+  },
+  "ws:faery:lineup:wings:front": {
+   "file": "ws_faery_lineup_wings_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0750a0872e423d",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "b0608c7fc06d073e",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1632151398
+  },
+  "ws:faery:lineup:wings:side": {
+   "file": "ws_faery_lineup_wings_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "1da978772dc9f2",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "9136d138063354ff",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1179986804
+  },
+  "ws:faery:lineup:winterDress:front": {
+   "file": "ws_faery_lineup_winterDress_front.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0b4be20e465b1b",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "e81876b3532f8805",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 114862642
+  },
+  "ws:faery:lineup:winterDress:side": {
+   "file": "ws_faery_lineup_winterDress_side.png",
+   "w": 555,
+   "h": 486,
+   "specHash": "0428d817064084",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "da50c5784ca25aa7",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2164824856
+  },
+  "ws:faery:worn:clothes.barkArmor:front": {
+   "file": "ws_faery_worn_clothes.barkArmor_front.png",
+   "w": 336,
+   "h": 369,
+   "specHash": "0007b4bc39369a",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "7b627e37cb07b160",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2221315392
+  },
+  "ws:faery:worn:clothes.barkArmor:side": {
+   "file": "ws_faery_worn_clothes.barkArmor_side.png",
+   "w": 336,
+   "h": 369,
+   "specHash": "173f2f51db027a",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "d5376b9b3f4487ad",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1607382086
+  },
+  "ws:faery:worn:clothes.shadowCloak:front": {
+   "file": "ws_faery_worn_clothes.shadowCloak_front.png",
+   "w": 336,
+   "h": 369,
+   "specHash": "11f9c4e15e2818",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "11c5d049289329d7",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4152185017
+  },
+  "ws:faery:worn:clothes.shadowCloak:side": {
+   "file": "ws_faery_worn_clothes.shadowCloak_side.png",
+   "w": 336,
+   "h": 369,
+   "specHash": "1d8a4fae956b01",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "bc42cb37db77c8c4",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2753099229
+  },
+  "ws:faery:worn:extra.basket:front": {
+   "file": "ws_faery_worn_extra.basket_front.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "130ca1817a53a9",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "b88e3333dee46f07",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4137701769
+  },
+  "ws:faery:worn:extra.basket:side": {
+   "file": "ws_faery_worn_extra.basket_side.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "18425165ec1118",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "f28205797af17f50",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 394344493
+  },
+  "ws:faery:worn:extra.bell:front": {
+   "file": "ws_faery_worn_extra.bell_front.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "13b91552ea18b2",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a07f29bb5a3e2e18",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 577006286
+  },
+  "ws:faery:worn:extra.bell:side": {
+   "file": "ws_faery_worn_extra.bell_side.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "16b6d0776b454f",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "2bc10065516e84d1",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 73221756
+  },
+  "ws:faery:worn:extra.loveNote:front": {
+   "file": "ws_faery_worn_extra.loveNote_front.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "1e8d94be7b5e43",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "c39ebfefdb4862e5",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2228417115
+  },
+  "ws:faery:worn:extra.loveNote:side": {
+   "file": "ws_faery_worn_extra.loveNote_side.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "0a56da3f305f30",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "0c4e3522e51e76fd",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3749803655
+  },
+  "ws:faery:worn:extra.pixieDust:front": {
+   "file": "ws_faery_worn_extra.pixieDust_front.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "132ee281390ed2",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "fb177b0c402e4397",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1368826008
+  },
+  "ws:faery:worn:extra.pixieDust:side": {
+   "file": "ws_faery_worn_extra.pixieDust_side.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "1d664962f2f7db",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "8b09144d0e0c5e95",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1114144542
+  },
+  "ws:faery:worn:extra.umbrella:front": {
+   "file": "ws_faery_worn_extra.umbrella_front.png",
+   "w": 333,
+   "h": 437,
+   "specHash": "17d864f2f2fdc9",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "e8d3004c42fbb33f",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3228405643
+  },
+  "ws:faery:worn:extra.umbrella:side": {
+   "file": "ws_faery_worn_extra.umbrella_side.png",
+   "w": 333,
+   "h": 437,
+   "specHash": "173b7f2f028021",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "c4f092080a0ae3d4",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3312738807
+  },
+  "ws:faery:worn:head.helmet:front": {
+   "file": "ws_faery_worn_head.helmet_front.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "0d2b2066567ffb",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "9ab2657bcf9347ac",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1139008722
+  },
+  "ws:faery:worn:head.helmet:side": {
+   "file": "ws_faery_worn_head.helmet_side.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "05cfd248d57331",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "0795ed8f30324f0b",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1273572664
+  },
+  "ws:faery:worn:head.leafBonnet:front": {
+   "file": "ws_faery_worn_head.leafBonnet_front.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "0a6626fb2857a3",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "5b170b96f87b7a63",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 581143717
+  },
+  "ws:faery:worn:head.leafBonnet:side": {
+   "file": "ws_faery_worn_head.leafBonnet_side.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "0f2239fe759f52",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a2d2d69669117b62",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 390491057
+  },
+  "ws:faery:worn:head.pointyHat:front": {
+   "file": "ws_faery_worn_head.pointyHat_front.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "106c993ed48c08",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "c73a773588d84175",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3877533269
+  },
+  "ws:faery:worn:head.pointyHat:side": {
+   "file": "ws_faery_worn_head.pointyHat_side.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "1673bd8b8552ec",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "2fe8cc373f52ca56",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2829475233
+  },
+  "ws:faery:worn:head.woolenCap:front": {
+   "file": "ws_faery_worn_head.woolenCap_front.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "0ba950d679aaaa",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "d3ef9eae525dd7c4",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1701844169
+  },
+  "ws:faery:worn:head.woolenCap:side": {
+   "file": "ws_faery_worn_head.woolenCap_side.png",
+   "w": 336,
+   "h": 281,
+   "specHash": "0647e3ec682872",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "8b9e457852a2519b",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2161949549
+  },
+  "ws:faery:worn:lantern.glowMoss:front": {
+   "file": "ws_faery_worn_lantern.glowMoss_front.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "0e3662513d7d3b",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "77c854651b4ccd9f",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1565824410
+  },
+  "ws:faery:worn:lantern.glowMoss:side": {
+   "file": "ws_faery_worn_lantern.glowMoss_side.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "1d05cceadc829d",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "7e9e75c5911b63fe",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 24798816
+  },
+  "ws:faery:worn:lantern.moonBeam:front": {
+   "file": "ws_faery_worn_lantern.moonBeam_front.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "0fac2919d91754",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a8ae23378f1a2bb3",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2401412407
+  },
+  "ws:faery:worn:lantern.moonBeam:side": {
+   "file": "ws_faery_worn_lantern.moonBeam_side.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "07232823331ef5",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "2d191a8208491645",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2034487547
+  },
+  "ws:faery:worn:lantern.starlight:front": {
+   "file": "ws_faery_worn_lantern.starlight_front.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "125f6bcb6ee7c2",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "a53a7b447bb8e035",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 585697545
+  },
+  "ws:faery:worn:lantern.starlight:side": {
+   "file": "ws_faery_worn_lantern.starlight_side.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "0552f24c0b0095",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "81a9b1454509a70a",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2319864493
+  },
+  "ws:faery:worn:lantern.sunrise:front": {
+   "file": "ws_faery_worn_lantern.sunrise_front.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "09affe8ad80ea8",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "ea8ae6e9b399d5f3",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2628171990
+  },
+  "ws:faery:worn:lantern.sunrise:side": {
+   "file": "ws_faery_worn_lantern.sunrise_side.png",
+   "w": 132,
+   "h": 180,
+   "specHash": "0d4f95f4433c18",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "3d97626124e74ab8",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3900817956
+  },
+  "ws:faery:worn:shoes.ballet:front": {
+   "file": "ws_faery_worn_shoes.ballet_front.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "18fbdd12911b10",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "1b6929689ebbc1bd",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3880987441
+  },
+  "ws:faery:worn:shoes.ballet:side": {
+   "file": "ws_faery_worn_shoes.ballet_side.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "0478b51de2c47a",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "975fdfb9a4d7183e",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2209727509
+  },
+  "ws:faery:worn:shoes.climbing:front": {
+   "file": "ws_faery_worn_shoes.climbing_front.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "1ca6d51f4c5e91",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "0b478a871a759db7",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4089914294
+  },
+  "ws:faery:worn:shoes.climbing:side": {
+   "file": "ws_faery_worn_shoes.climbing_side.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "1f74724f9d489f",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "732a3d38d54a2f0c",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2897822340
+  },
+  "ws:faery:worn:shoes.flippers:front": {
+   "file": "ws_faery_worn_shoes.flippers_front.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "07ad46bf80c970",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "86d7b301c15f9994",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3476216694
+  },
+  "ws:faery:worn:shoes.flippers:side": {
+   "file": "ws_faery_worn_shoes.flippers_side.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "18f79789bd66fe",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "05b7aca57a97ae07",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4128061508
+  },
+  "ws:faery:worn:shoes.ruby:front": {
+   "file": "ws_faery_worn_shoes.ruby_front.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "0dbd39a7631633",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "4a24793e505b9be2",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3814450501
+  },
+  "ws:faery:worn:shoes.ruby:side": {
+   "file": "ws_faery_worn_shoes.ruby_side.png",
+   "w": 267,
+   "h": 134,
+   "specHash": "169c2fdb072cac",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "487cb0f05501573a",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3756851665
+  },
+  "ws:faery:worn:wings.beetle:front": {
+   "file": "ws_faery_worn_wings.beetle_front.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "0d8a5a6ffb49e3",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "e2327a01dccdeaa9",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1557880042
+  },
+  "ws:faery:worn:wings.beetle:side": {
+   "file": "ws_faery_worn_wings.beetle_side.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "09d2d845e9b427",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "1b98e9c4c9d5ccf3",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1814339440
+  },
+  "ws:faery:worn:wings.butterfly:front": {
+   "file": "ws_faery_worn_wings.butterfly_front.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "0f66255ef051d4",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "93c7a6c1def3d660",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 393127810
+  },
+  "ws:faery:worn:wings.butterfly:side": {
+   "file": "ws_faery_worn_wings.butterfly_side.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "0aadec5b0ca436",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "6b92ca6238e5f032",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 848998760
+  },
+  "ws:faery:worn:wings.feathery:front": {
+   "file": "ws_faery_worn_wings.feathery_front.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "09000a59e435c1",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "21104bd09eacbbb4",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3704586791
+  },
+  "ws:faery:worn:wings.feathery:side": {
+   "file": "ws_faery_worn_wings.feathery_side.png",
+   "w": 552,
+   "h": 339,
+   "specHash": "0b9920e9f0ec9b",
+   "srcHash": "562c31d40f09dcbc",
+   "shapeHash": "c4caee74430d68a5",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1614495083
+  },
   "ws:r:body:body.car:shape.boxy:paint.black:38:16": {
    "file": "ws_r_body_body.car_shape.boxy_paint.black_38_16.png",
    "w": 642,

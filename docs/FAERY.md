@@ -304,9 +304,8 @@ So "paper doll" describes the *substrate*, not the style: flat layered shapes on
 rig needs and what ControlNet paints over. With 10 stations it also keeps part composition additive instead of
 combinatorial. Anything not yet painted shows its code shape, so the game always works.
 
-- New rig under `art/faery/`: `skeleton.ts`, `rig.ts`, `drawSide.ts`, `drawTop.ts`, `looks.ts`, plus `skin.ts`
-  equivalents for the element palettes. It cannot reuse the dino or car rig — a small winged humanoid needs its
-  own anchors.
+- The standing faery composite in `art/faery/composite.ts` uses front and profile layers on shared
+  attachment points. Mission-specific movement and mounted poses will build on the standing artwork.
 - **Anchors**: `head`, `hair`, `torso`, `armL`, `armR`, `legL`, `legR`, `footL`, `footR`, `wingL`, `wingR`,
   `handItem` (wand), `hangItem` (lantern), `beside` (steed).
 - **Z-order, back to front**: steed · wings · legs/shoes · torso/clothes · arms · head · hair · headwear ·
@@ -318,8 +317,8 @@ combinatorial. Anything not yet painted shows its code shape, so the game always
 - All magic effects are **light, never impact**: glow, motes, soft rings. Keeps rule 11 (nothing scary) and
   rule 14 (no word popups).
 - Bake to textures; never draw paths in a live `Graphics` (rule 15).
-- Every part needs a shape job in `art/paint/jobs.ts` (key, subject word, prompt, size), same as the race and
-  dino parts, so `art:shapes` → `art:paint` → `picks.json` voting works without special cases.
+- Painted wearables have a shape job in `art/paint/jobs.ts` with a key, prompt, and texture size. The
+  supplied heads, empty slots, bare feet, and simple wand variants are handled directly by the rig.
 
 ### Approved look (2026-12-07)
 
@@ -331,13 +330,20 @@ later are the sprite sources for the lineup and should be placed directly at the
 | **Character reference** | `docs/art/faery-reference.png` | `ws:study:faery` 2047291103 |
 | **Workshop backdrop** | `public/art/workshop/ws_bg_faery.png` | `ws:bg:faery` 1773926660 |
 
-The paired head PNGs live in `apps/workshop/art/faery/heads/`. Open `workshop.html?dev=FaeryLineup`
-to compare the default Leaf Dress and the Winter Dress in front and profile. Add `&paint=1` on the dev
-server after generating candidates with `npm run art:paint -- --only "ws:faery:lineup:*" --candidates 1`.
-The dress and wing shapes use the Cartoon ComfyUI paint pass. The supplied head sprites load directly.
-Add `&batch=palace` to compare the base build with Ball Gown, Dragonfly Wings, Glass Slippers, and Shrink.
-Ball Gown, Dragonfly Wings, and Glass Slippers get paint candidates in both views. Shrink shares the Sparkle
-wand's shaft and grip with a violet palette and a diamond tip. The wand is drawn as a code shape.
+The paired head PNGs live in `apps/workshop/art/faery/heads/`. Open
+`workshop.html?dev=FaeryLineup&catalog=1` to inspect the 38 wearable and carried choices in front and
+profile, or use `&gear=head.leafBonnet` to open a specific part. The lineup uses the Workshop painted
+manifest, and `&art=shapes` previews the source shapes. Plain `?dev=FaeryLineup` compares the Leaf
+Dress and Winter Dress. Add `&batch=palace` for the assembled palace build.
+
+The six wand choices share the same shaft and grip and vary in palette and tip shape. This character
+wardrobe contains clothes, wings, shoes, hats, lanterns and handheld extras. Steeds, song and element
+effects, and mission scenery belong to their own passes.
+
+Render individual variants with a key filter such as
+`npm run art:paint -- --only "ws:faery:worn:head.leafBonnet:*"`. The reviewed initial layers use
+`ws:faery:lineup:*` keys. New garment and accessory jobs use a smaller ComfyUI working size while
+preserving their baked texture dimensions and alpha. PNGs and their seeds are saved in the painted manifest.
 
 Both votes are recorded in `art/paint/picks.json`, so `npm run art:paint --only "<key>"` reproduces them exactly.
 She is a **tiny grown woman**, Tinker Bell proportions — adult face (narrow chin, defined cheekbones, normal-sized

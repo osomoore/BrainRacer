@@ -2,7 +2,7 @@ import type { PartSpec } from '../bake';
 import { headDetails } from './headDetails';
 
 export type FaeryView = 'front' | 'side';
-export type LineupOutfit = 'clothes.leafDress' | 'clothes.furCoat' | 'clothes.ballGown';
+type WandLook = 'sparkle' | 'shrink' | 'dazzle' | 'enlarge' | 'disenchant' | 'enchant';
 
 const PEACH = '#ffbf91';
 const SHADOW = '#d88f66';
@@ -158,22 +158,42 @@ export function lineupParts(view: FaeryView) {
     }
   });
 
-  const drawWand = (shrink: boolean): PartSpec['draw'] => (g) => {
+  const wandColors: Record<WandLook, string> = {
+    sparkle: '#b0794d', shrink: '#8563ad', dazzle: '#be8c47',
+    enlarge: '#587f65', disenchant: '#647bac', enchant: '#aa678a',
+  };
+  const drawWand = (look: WandLook): PartSpec['draw'] => (g) => {
     const { fill, line } = headDetails(g);
     const grip = front ? 81 : 58;
     const tip = grip + 44;
     line(`M ${grip - 12} 103 L ${tip} 48`, '#1b1b3a', 9);
-    line(`M ${grip - 12} 103 L ${tip} 48`, shrink ? '#8563ad' : '#b0794d', 4.5);
-    if (shrink) {
+    line(`M ${grip - 12} 103 L ${tip} 48`, wandColors[look], 4.5);
+    if (look === 'sparkle') {
+      fill(`M ${tip} 34 L ${tip + 4} 44 L ${tip + 14} 48 L ${tip + 4} 52 L ${tip} 62 L ${tip - 4} 52 L ${tip - 14} 48 L ${tip - 4} 44 Z`, GOLD, true);
+      fill(`M ${tip + 16} 27 L ${tip + 19} 34 L ${tip + 26} 37 L ${tip + 19} 40 L ${tip + 16} 46 L ${tip + 13} 40 L ${tip + 7} 37 L ${tip + 13} 34 Z`, '#fff2ad');
+    } else if (look === 'shrink') {
       fill(`M ${tip} 35 L ${tip + 9} 47 L ${tip} 60 L ${tip - 9} 47 Z`, '#b58ee3', true);
       line(`M ${tip} 40 L ${tip - 4} 47 L ${tip} 53`, '#ead9ff', 2);
-      return;
+    } else {
+      g.translate(tip, 48);
+      const tips = {
+        dazzle: ['M 0 -16 L 5 -6 L 15 -8 L 9 1 L 15 10 L 4 9 L 0 16 L -4 9 L -15 10 L -9 1 L -15 -8 L -5 -6 Z', '#f9bb58'],
+        enlarge: ['M 0 -16 L 12 3 L 7 3 L 7 12 L -7 12 L -7 3 L -12 3 Z', '#8bc886'],
+        disenchant: ['M 8 -13 Q -3 -7 -2 2 Q 0 10 10 10 Q 0 19 -9 8 Q -16 -4 -6 -12 Q 1 -16 8 -13 Z', '#c4dcf6'],
+        enchant: ['M 0 12 Q -17 0 -12 -8 Q -7 -15 0 -8 Q 7 -15 12 -8 Q 17 0 0 12 Z', '#eca5c2'],
+      } as const;
+      const [shape, color] = tips[look];
+      fill(shape, color, true);
     }
-    fill(`M ${tip} 34 L ${tip + 4} 44 L ${tip + 14} 48 L ${tip + 4} 52 L ${tip} 62 L ${tip - 4} 52 L ${tip - 14} 48 L ${tip - 4} 44 Z`, GOLD, true);
-    fill(`M ${tip + 16} 27 L ${tip + 19} 34 L ${tip + 26} 37 L ${tip + 19} 40 L ${tip + 16} 46 L ${tip + 13} 40 L ${tip + 7} 37 L ${tip + 13} 34 Z`, '#fff2ad');
   };
-  const wand = part(view, 'wand', drawWand(false));
-  const shrink = part(view, 'shrink', drawWand(true));
+  const wands: Record<WandLook, PartSpec> = {
+    sparkle: part(view, 'wand', drawWand('sparkle')),
+    shrink: part(view, 'shrink', drawWand('shrink')),
+    dazzle: part(view, 'dazzle', drawWand('dazzle')),
+    enlarge: part(view, 'enlarge', drawWand('enlarge')),
+    disenchant: part(view, 'disenchant', drawWand('disenchant')),
+    enchant: part(view, 'enchant', drawWand('enchant')),
+  };
 
   const profileArm = part(view, 'profileArm', (g) => {
     const { fill, line } = headDetails(g);
@@ -187,5 +207,25 @@ export function lineupParts(view: FaeryView) {
     fill('M 45 78 L 53 80 L 50 99 L 43 98 Z', LIGHT_ICE, true);
   });
 
-  return { wings, dragonfly, body, leafDress, winterDress, ballGown, glass, wand, shrink, profileArm, profileSleeve };
+  const profileBarkPad = part(view, 'barkPad', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -18 11 Q -7 4 4 15 L 8 30 Q -2 42 -18 35 L -24 25 Z', '#b8834e', true);
+    line('M -16 17 Q -9 12 0 18 M -17 25 Q -9 20 2 26', '#74503a', 2.8);
+  });
+
+  const profileOffArm = part(view, 'profileOffArm', (g) => {
+    const { fill } = headDetails(g);
+    fill('M -21 13 Q -9 14 -10 33 L -23 73 L -42 109 Q -39 117 -47 123 Q -55 125 -56 117 L -53 105 L -39 65 L -32 30 Q -30 17 -21 13 Z', '#e2a47b', true);
+  });
+
+  const profileOffSleeve = part(view, 'profileOffSleeve', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -21 13 Q -9 14 -10 33 L -23 73 L -42 109 L -53 105 L -39 65 L -32 30 Q -30 17 -21 13 Z', DARK_ICE, true);
+    line('M -49 101 L -42 104', LIGHT_ICE, 3);
+  });
+
+  return {
+    wings, dragonfly, body, leafDress, winterDress, ballGown, glass, wands,
+    profileArm, profileSleeve, profileBarkPad, profileOffArm, profileOffSleeve,
+  };
 }

@@ -17,6 +17,7 @@ import * as DT from '../dino/drawTop';
 import { frontHead } from '../faery/drawFront';
 import { sideHead } from '../faery/drawSide';
 import { lineupParts } from '../faery/lineupParts';
+import { wardrobePaintParts } from '../faery/wardrobe';
 import { dinoLooks, skeleton } from '../dino/skeleton';
 import { type PatternedPartSpec, skinSpec } from '../dino/skin';
 import { raceGeom, raceLooks } from '../race/geometry';
@@ -58,6 +59,8 @@ export interface ArtJob {
   /** Prompt jobs: native generation size before downscaling to w x h. */
   genW?: number;
   genH?: number;
+  /** Shape jobs may use a smaller working size for small sprites. */
+  genLong?: number;
   /** Prompt jobs: make the result tile seamlessly. */
   tileable?: boolean;
   /**
@@ -105,9 +108,10 @@ export function hash53(s: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-export function jobSpecHash(j: Pick<ArtJob, 'key' | 'kind' | 'prompt' | 'negative' | 'seed' | 'w' | 'h' | 'denoise' | 'control' | 'sticker' | 'genW' | 'genH' | 'tileable' | 'protect' | 'patternSeed'>): string {
+export function jobSpecHash(j: Pick<ArtJob, 'key' | 'kind' | 'prompt' | 'negative' | 'seed' | 'w' | 'h' | 'denoise' | 'control' | 'sticker' | 'genW' | 'genH' | 'genLong' | 'tileable' | 'protect' | 'patternSeed'>): string {
   const base: unknown[] = [j.key, j.kind, j.prompt, j.negative, j.seed, j.w, j.h, j.denoise, j.control, j.sticker, j.genW ?? 0, j.genH ?? 0, !!j.tileable];
   if (j.protect) base.push(j.protect); // only when set, so existing hashes stay valid
+  if (j.genLong !== undefined) base.push(['genLong', j.genLong]);
   if (j.patternSeed !== undefined) base.push(['patternSeed', j.patternSeed]);
   return hash53(JSON.stringify(base));
 }
@@ -334,6 +338,13 @@ export function allArtJobs(): ArtJob[] {
       [glass, 'shoes', 'isolated pair of pale aqua flat glass slippers, translucent pale blue, small crystalline reflections, low flat sole, no feet, no high heels'],
     ] as const) {
       out.set(spec.key, shapeJob('faery', view, aspect, aspect, spec, subject));
+    }
+    for (const { id, spec, subject, paintSize } of wardrobePaintParts(view)) {
+      const aspect = id.split('.')[0];
+      const job = shapeJob('faery', view, aspect, aspect, spec, subject);
+      job.genLong = paintSize;
+      job.specHash = jobSpecHash(job);
+      out.set(job.key, job);
     }
   }
   for (const job of dinoRunJobs(SPECS)) out.set(job.key, job);

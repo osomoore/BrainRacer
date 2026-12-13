@@ -257,15 +257,16 @@ def paint_shape(model: str, job: dict, o: dict) -> Image.Image:
     box = (bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad)
     # keep the crop's aspect at most 1 : (1024/384) so SDXL never sees a sliver
     cw, ch = box[2] - box[0], box[3] - box[1]
-    if ch * GEN_LONG / cw < GEN_MIN_SHORT:
-        extra = int(cw * GEN_MIN_SHORT / GEN_LONG - ch)
+    gen_long = job.get("genLong", GEN_LONG)
+    if ch * gen_long / cw < GEN_MIN_SHORT:
+        extra = int(cw * GEN_MIN_SHORT / gen_long - ch)
         box = (box[0], box[1] - extra // 2, box[2], box[3] + extra - extra // 2)
-    elif cw * GEN_LONG / ch < GEN_MIN_SHORT:
-        extra = int(ch * GEN_MIN_SHORT / GEN_LONG - cw)
+    elif cw * gen_long / ch < GEN_MIN_SHORT:
+        extra = int(ch * GEN_MIN_SHORT / gen_long - cw)
         box = (box[0] - extra // 2, box[1], box[2] + extra - extra // 2, box[3])
     crop = shape.crop(box)  # outside the texture it is transparent
     cw, ch = crop.size
-    s = GEN_LONG / max(cw, ch)
+    s = gen_long / max(cw, ch)
     gw, gh = multiple8(cw * s), multiple8(ch * s)
     bg = Image.new("RGBA", crop.size, BG + (255,))
     bg.alpha_composite(crop)
