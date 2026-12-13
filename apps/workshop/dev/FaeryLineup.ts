@@ -66,10 +66,8 @@ export default class FaeryLineup extends Phaser.Scene {
         const { root, lanternPivot } = createFaeryComposite(this, view, build);
         root.setPosition(x, y + 187 - 261 * scale).setScale(scale);
         if (this.motion && lanternPivot) {
-          this.motionTargets.push(root, lanternPivot);
-          const cycle = { duration: 720, ease: 'Sine.inOut', yoyo: true, repeat: -1 };
-          this.tweens.add({ ...cycle, targets: root, x: { from: x - 8, to: x + 8 } });
-          this.tweens.add({ ...cycle, targets: lanternPivot, angle: { from: 7, to: -7 } });
+          this.motionTargets.push(lanternPivot);
+          this.tweens.add({ targets: lanternPivot, angle: { from: 7, to: -7 }, duration: 720, ease: 'Sine.inOut', yoyo: true, repeat: -1 });
         }
       }
     }

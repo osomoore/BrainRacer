@@ -12,7 +12,7 @@ export const OFFHAND = {
 
 export const PROFILE_WAND_GRIP = {
   drawn: { x: 58, y: 92 },
-  leftHand: EXTRA_ART_ANCHOR.side,
+  leftHand: { x: 34, y: 67 },
 };
 
 export const LANTERN_BODY = {

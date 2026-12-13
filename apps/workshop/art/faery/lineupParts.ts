@@ -213,19 +213,20 @@ export function lineupParts(view: FaeryView) {
     line('M -16 17 Q -9 12 0 18 M -17 25 Q -9 20 2 26', '#74503a', 2.8);
   });
 
-  const profileOffArm = part(view, 'profileOffArm', (g) => {
-    const { fill } = headDetails(g);
-    fill('M -21 13 Q -9 14 -10 33 L -23 73 L -42 109 Q -39 117 -47 123 Q -55 125 -56 117 L -53 105 L -39 65 L -32 30 Q -30 17 -21 13 Z', '#e2a47b', true);
+  const profileWandArm = part(view, 'profileWandArm', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -22 14 Q -9 9 -5 23 L -4 44 Q 7 55 26 61 Q 33 57 38 62 L 41 68 Q 40 76 32 77 L 24 73 Q 2 70 -12 59 Q -24 51 -25 29 Z', '#e2a47b', true);
+    line('M 34 63 L 39 65', SHADOW, 2);
   });
 
-  const profileOffSleeve = part(view, 'profileOffSleeve', (g) => {
+  const profileWandSleeve = part(view, 'profileWandSleeve', (g) => {
     const { fill, line } = headDetails(g);
-    fill('M -21 13 Q -9 14 -10 33 L -23 73 L -42 109 L -53 105 L -39 65 L -32 30 Q -30 17 -21 13 Z', DARK_ICE, true);
-    line('M -49 101 L -42 104', LIGHT_ICE, 3);
+    fill('M -22 14 Q -9 9 -5 23 L -4 44 Q 7 55 26 61 L 24 73 Q 2 70 -12 59 Q -24 51 -25 29 Z', DARK_ICE, true);
+    line('M 21 61 L 20 71', LIGHT_ICE, 3);
   });
 
   return {
     wings, dragonfly, body, leafDress, winterDress, ballGown, glass, wands,
-    profileArm, profileSleeve, profileBarkPad, profileOffArm, profileOffSleeve,
+    profileArm, profileSleeve, profileBarkPad, profileWandArm, profileWandSleeve,
   };
 }

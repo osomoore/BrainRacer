@@ -77,7 +77,7 @@ function attachLantern(scene: Phaser.Scene, view: FaeryView, spec: PartSpec, sha
 
 function attachProfileWand(scene: Phaser.Scene, spec: PartSpec): Phaser.GameObjects.Container {
   const { drawn, leftHand } = PROFILE_WAND_GRIP;
-  const grip = scene.add.container(leftHand.x, leftHand.y).setScale(-1, 1);
+  const grip = scene.add.container(leftHand.x, leftHand.y);
   grip.add(partImage(scene, spec, -drawn.x, -drawn.y));
   return grip;
 }
@@ -97,8 +97,8 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {
     root.add(attachProfileWand(scene, wand));
-    add(core.profileOffArm);
-    if (build.clothes === 'clothes.furCoat') add(core.profileOffSleeve);
+    add(core.profileWandArm);
+    if (build.clothes === 'clothes.furCoat') add(core.profileWandSleeve);
   }
   add(core.body);
   add(gear[build.shoes]);

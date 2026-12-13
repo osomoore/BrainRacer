@@ -333,8 +333,8 @@ later are the sprite sources for the lineup and should be placed directly at the
 The paired head PNGs live in `apps/workshop/art/faery/heads/`. Open
 `workshop.html?dev=FaeryLineup&catalog=1` to inspect the 38 wearable and carried choices in front and
 profile, or use `&gear=head.leafBonnet` to open a specific part. Add `&motion=1` with a lantern
-selected to see the offhand tether swing. In profile, the left hand holds the wand behind the body,
-and the near hand carries the lantern. The lineup uses the Workshop painted
+selected to see the offhand tether swing on the standing faery. In profile, the left hand points
+the wand forward and the near hand carries the lantern. The lineup uses the Workshop painted
 manifest, and `&art=shapes` previews the source shapes. Plain `?dev=FaeryLineup` compares the Leaf
 Dress and Winter Dress. Add `&batch=palace` for the assembled palace build.
 
