@@ -1,0 +1,53 @@
+import Phaser from 'phaser';
+import { createFaeryComposite, preloadFaeryHeads } from '../art/faery/composite';
+import type { FaeryProfilePose } from '../art/faery/lineupParts';
+import { FAERY_DEFAULT_WARDROBE } from '../art/faery/wardrobe';
+import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
+
+const POSES: readonly { id: FaeryProfilePose; label: string; lift: number; sway: number }[] = [
+  { id: 'stand', label: 'Stand', lift: 0, sway: 0 },
+  { id: 'step', label: 'Step', lift: 0, sway: 5 },
+  { id: 'hover', label: 'Hover', lift: 34, sway: -4 },
+];
+
+const BUILDS = [
+  { label: 'Winter Dress\nMoon Beam', model: { ...FAERY_DEFAULT_WARDROBE, clothes: 'clothes.furCoat', lantern: 'lantern.moonBeam' } },
+  { label: 'Ball Gown\nDragonfly Wings', model: { ...FAERY_DEFAULT_WARDROBE, clothes: 'clothes.ballGown', wings: 'wings.dragonfly', wand: 'wand.shrink' } },
+];
+
+const STYLE = { fontFamily: 'Arial, sans-serif', fontSize: '37px', color: '#272f4c', fontStyle: 'bold' };
+
+/** Review profile poses against the same ground line with the current painted outfits. */
+export default class FaeryPoseStudy extends Phaser.Scene {
+  constructor() { super('FaeryPoseStudy'); }
+
+  preload(): void {
+    preloadFaeryHeads(this);
+    preloadPaintedArt();
+  }
+
+  async create(): Promise<void> {
+    await paintedReady();
+    if (!this.scene.isActive()) return;
+    this.cameras.main.setBackgroundColor('#eeedf6');
+    const scale = 0.94;
+    for (const [column, pose] of POSES.entries()) {
+      const x = 565 + column * 505;
+      this.add.text(x, 23, pose.label, STYLE).setOrigin(0.5, 0);
+      for (const [row, { model }] of BUILDS.entries()) {
+        const y = 304 + row * 459;
+        const ground = y + 186;
+        this.add.rectangle(x, y, 478, 439, 0xfafaff).setStrokeStyle(2, 0xd8d7e5);
+        this.add.ellipse(x, ground + 7, 160, 22, 0xd9d8e6, pose.lift ? 0.36 : 0.65);
+        const { root, lanternPivot } = createFaeryComposite(this, 'side', model, pose.id);
+        root.setScale(scale).setPosition(x, ground - (261 + pose.lift) * scale);
+        lanternPivot?.setAngle(pose.sway);
+      }
+    }
+    for (const [row, { label }] of BUILDS.entries()) {
+      this.add.text(295, 304 + row * 459, label, {
+        ...STYLE, fontSize: '33px', align: 'right', lineSpacing: 8,
+      }).setOrigin(1, 0.5);
+    }
+  }
+}

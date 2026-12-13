@@ -7,7 +7,7 @@ import {
 import { headDetails } from './headDetails';
 import frontHead from './heads/front.png';
 import sideHead from './heads/side.png';
-import type { FaeryView } from './lineupParts';
+import type { FaeryProfilePose, FaeryView } from './lineupParts';
 import { faeryWardrobe, type FaeryWardrobe } from './wardrobe';
 
 export const FAERY_VIEWS = ['front', 'side'] as const;
@@ -82,9 +82,11 @@ function attachProfileWand(scene: Phaser.Scene, spec: PartSpec): Phaser.GameObje
   return grip;
 }
 
-/** Assemble a standing character and expose the lantern pivot to its movement controller. */
-export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe) {
+/** Assemble the character at the neck anchor and expose the lantern pivot to movement. */
+export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe, pose: FaeryProfilePose = 'stand') {
   const { core, gear } = PARTS[view];
+  // The study has separate bare leg shapes. Current painted shoes share a single standing texture.
+  const profilePose = view === 'side' && build.shoes === 'shoes.barefoot' ? pose : 'stand';
   const root = scene.add.container(0, 0);
   const lantern = gear[build.lantern];
   const extra = gear[build.extra];
@@ -92,7 +94,14 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const add = (spec: PartSpec | null): void => {
     if (spec) root.add(partImage(scene, spec));
   };
-  add(gear[build.wings]);
+  const wings = gear[build.wings];
+  if (profilePose === 'hover' && wings) {
+    const wingRoot = scene.add.container(-18, 56).setAngle(12);
+    wingRoot.add(partImage(scene, wings, 18, -56));
+    root.add(wingRoot);
+  } else {
+    add(wings);
+  }
   const lanternPivot = lantern ? attachLantern(scene, view, lantern, extra !== null) : null;
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {
@@ -100,7 +109,7 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     add(core.profileWandArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileWandSleeve);
   }
-  add(core.body);
+  add(view === 'side' ? core.profileBodies[profilePose] : core.body);
   add(gear[build.shoes]);
   addHead(scene, root, view, build.head, gear[build.head]);
   add(gear[build.clothes]);

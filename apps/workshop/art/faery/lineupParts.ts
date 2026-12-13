@@ -2,6 +2,7 @@ import type { PartSpec } from '../bake';
 import { headDetails } from './headDetails';
 
 export type FaeryView = 'front' | 'side';
+export type FaeryProfilePose = 'stand' | 'step' | 'hover';
 type WandLook = 'sparkle' | 'shrink' | 'dazzle' | 'enlarge' | 'disenchant' | 'enchant';
 
 const PEACH = '#ffbf91';
@@ -13,6 +14,18 @@ const ICE = '#87bddb';
 const LIGHT_ICE = '#d8eff8';
 const DARK_ICE = '#427498';
 const GOLD = '#ffcd64';
+const PROFILE_TORSO = 'M -22 5 Q -15 0 11 2 Q 22 9 23 28 Q 27 43 17 55 Q 13 59 16 69 L 25 113 L -25 113 Q -22 72 -25 46 Z';
+
+const PROFILE_LEGS: Record<Exclude<FaeryProfilePose, 'stand'>, readonly [string, string]> = {
+  step: [
+    'M -20 123 L 2 128 Q -6 165 -22 192 L -53 240 Q -56 247 -49 251 Q -47 256 -56 260 L -70 260 Q -78 257 -72 250 L -68 236 L -43 185 Z',
+    'M -9 121 L 17 121 Q 29 158 39 186 L 53 239 Q 56 246 69 246 Q 79 250 76 257 Q 72 263 46 261 Q 38 260 38 253 L 36 241 L 14 188 Z',
+  ],
+  hover: [
+    'M -19 124 L 5 125 Q -3 166 -18 188 Q -22 198 -31 202 L -49 221 Q -55 227 -53 235 Q -56 243 -63 238 Q -68 233 -63 222 L -59 214 L -41 184 Z',
+    'M -9 124 L 17 120 Q 24 145 33 170 Q 37 181 31 191 L 15 226 Q 10 232 8 244 Q 5 251 -1 245 Q -11 237 -7 230 L 0 218 L 13 181 L 0 161 Z',
+  ],
+};
 
 function part(view: FaeryView, name: string, draw: PartSpec['draw']): PartSpec {
   return { key: `ws:faery:lineup:${name}:${view}`, w: 370, h: 324, ox: 185, oy: 48, draw };
@@ -76,9 +89,18 @@ export function lineupParts(view: FaeryView) {
     } else {
       fill('M -18 125 L 5 125 L 2 186 L -11 237 Q -11 243 0 246 Q 9 250 6 257 L -27 257 Q -32 254 -28 247 L -27 229 L -23 184 Z', '#d99870', true);
       fill('M -11 120 L 18 120 Q 18 154 12 186 L 4 235 Q 3 242 14 244 Q 29 249 27 257 Q 23 262 -7 261 Q -15 258 -13 251 L -12 234 L -11 184 Z', PEACH, true);
-      fill('M -22 5 Q -15 0 11 2 Q 22 9 23 28 Q 27 43 17 55 Q 13 59 16 69 L 25 113 L -25 113 Q -22 72 -25 46 Z', PEACH, true);
+      fill(PROFILE_TORSO, PEACH, true);
     }
   });
+
+  const poseBody = (pose: Exclude<FaeryProfilePose, 'stand'>) => part(view, `body:${pose}`, (g) => {
+    const { fill } = headDetails(g);
+    const [farLeg, nearLeg] = PROFILE_LEGS[pose];
+    fill(farLeg, '#d99870', true);
+    fill(nearLeg, PEACH, true);
+    fill(PROFILE_TORSO, PEACH, true);
+  });
+  const profileBodies = { stand: body, step: poseBody('step'), hover: poseBody('hover') };
 
   const leafDress = part(view, 'leafDress', (g) => {
     const { fill, line } = headDetails(g);
@@ -226,7 +248,7 @@ export function lineupParts(view: FaeryView) {
   });
 
   return {
-    wings, dragonfly, body, leafDress, winterDress, ballGown, glass, wands,
+    wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands,
     profileArm, profileSleeve, profileBarkPad, profileWandArm, profileWandSleeve,
   };
 }

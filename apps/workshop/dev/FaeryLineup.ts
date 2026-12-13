@@ -1,14 +1,10 @@
 import Phaser from 'phaser';
 import { createFaeryComposite, FAERY_VIEWS, preloadFaeryHeads } from '../art/faery/composite';
-import { FAERY_WEARABLE_ASPECTS, type FaeryWardrobe, type FaeryWearableAspect } from '../art/faery/wardrobe';
+import { FAERY_DEFAULT_WARDROBE as DEFAULT, FAERY_WEARABLE_ASPECTS, type FaeryWardrobe, type FaeryWearableAspect } from '../art/faery/wardrobe';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_VARIANTS } from '../content/faery/variants';
 
 const CHOICES = FAERY_WEARABLE_ASPECTS.flatMap((aspect) => FAERY_VARIANTS.filter((variant) => variant.aspect === aspect));
-const DEFAULT: FaeryWardrobe = {
-  clothes: 'clothes.leafDress', wings: 'wings.leaf', shoes: 'shoes.barefoot', wand: 'wand.sparkle',
-  lantern: 'lantern.none', head: 'head.hair', extra: 'extra.none',
-};
 const WINTER: FaeryWardrobe = { ...DEFAULT, clothes: 'clothes.furCoat' };
 const PALACE: FaeryWardrobe = { ...DEFAULT, clothes: 'clothes.ballGown', wings: 'wings.dragonfly', shoes: 'shoes.glass', wand: 'wand.shrink' };
 const STYLE = { fontFamily: 'Arial, sans-serif', fontSize: '42px', color: '#272f4c', fontStyle: 'bold' };

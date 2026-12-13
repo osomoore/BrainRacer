@@ -7,6 +7,11 @@ export const FAERY_WEARABLE_ASPECTS = ['clothes', 'wings', 'wand', 'shoes', 'lan
 export type FaeryWearableAspect = typeof FAERY_WEARABLE_ASPECTS[number];
 export type FaeryWardrobe = Record<FaeryWearableAspect, string>;
 
+export const FAERY_DEFAULT_WARDROBE: Readonly<FaeryWardrobe> = {
+  clothes: 'clothes.leafDress', wings: 'wings.leaf', shoes: 'shoes.barefoot', wand: 'wand.sparkle',
+  lantern: 'lantern.none', head: 'head.hair', extra: 'extra.none',
+};
+
 export function wardrobePaintParts(view: FaeryView): FaeryPaintPart[] {
   return [
     ...wornClothes(view), ...wornWings(view), ...wornShoes(view),
