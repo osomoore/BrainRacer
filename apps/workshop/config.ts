@@ -235,6 +235,14 @@ export const WS_RUN = {
     pushMs: 1900, recoilMs: 700, finishMs: 900,
     canopyHeight: [255, 335, 410], thicketWidth: [290, 385],
   },
+  faeryWand: {
+    chargeMs: 420, flightMs: 560, haloMs: 340,
+    frozenDoor: {
+      approachMs: 1550, meltMs: 1500, fizzleMs: 700, openMs: 620, enterMs: 1050,
+      iceWidth: [250, 300, 355], iceHeight: [295, 335, 385],
+    },
+    mouseDoor: { approachMs: 1450, reactionMs: 550, shrinkMs: 1050, enterMs: 1200 },
+  },
   /** Target length of one stage animation, seconds (keep runs short so kids retry a lot). */
   stageSec: 7,
   /** Fake camera roll between side and top views, seconds. */

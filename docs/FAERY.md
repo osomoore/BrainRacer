@@ -44,7 +44,17 @@ When a card asks for both, the run shows each obstacle in order and stops at the
 
 Use the normal board controls to launch the test. During a run, A or Space toggles fast-forward, and
 B or Escape opens results. Touch players can tap **Test it!** and watch the run through to results.
-Other Faery scenarios use the generic meadow with the equipped faery until they get their own scenes.
+## Wand runs
+
+- **The Frozen Door** uses Fire to melt the seal into a puddle and open the wooden door. The ice gets
+  thicker with the level. A failed cast leaves the doorway frozen.
+- **The Mouse’s Little Door** uses Shrink to remove the wooden plug so the mouse can get home.
+  An underpowered cast leaves the plug in place.
+
+Preview Frozen Door at `workshop.html?dev=FaeryWandRuns`. Add `&scenario=mouseDoor` for the mouse.
+Both previews accept `&level=2`, `&pass=0`, and `&split=1`. Frozen Door also accepts `&level=3`.
+The board uses the existing Faery challenge checks and records the results. Scenarios without a
+dedicated run use the generic meadow with the equipped faery.
 
 ## Design decisions (settled with the user, 2026-12-06)
 

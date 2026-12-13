@@ -3,6 +3,7 @@ import type { ModelRig, RigAnim } from '../../core/runtime';
 import type { Model, View } from '../../core/types';
 import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
 import { createFaeryComposite } from './composite';
+import { PROFILE_WAND_GRIP } from './fit';
 import type { FaeryProfilePose } from './lineupParts';
 import { equippedWardrobe } from './wardrobe';
 
@@ -27,6 +28,10 @@ export class FaeryRunRig implements ModelRig {
   focus() { return { x: 0, y: -FAERY_GROUND / 2, zoom: 1 }; }
 
   anchor(name: string) {
+    if (name === 'wandTip') {
+      const { leftHand, drawn } = PROFILE_WAND_GRIP;
+      return { x: leftHand.x + 44, y: leftHand.y + 48 - drawn.y - FAERY_GROUND };
+    }
     return { x: 0, y: name === 'headTop' || name === 'roof' ? -385 : 0 };
   }
 
