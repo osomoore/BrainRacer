@@ -4,10 +4,11 @@
  */
 import Phaser from 'phaser';
 import { buildDetail } from '../art';
+import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { ensureCurrencyIcon, ensurePriceTagIcon } from '../art/icons';
 import { playWorkshopSfx } from '../audio';
 import { WS_ROOM } from '../config';
-import type { ModelRig, PaneContext, Screen, ScreenFactory } from '../core/runtime';
+import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
 import { showBanner } from '../ui/Banner';
@@ -24,6 +25,7 @@ import { guardBackAfterPreview, isBackGuarded } from './backGuard';
 import { cameraTarget, clampIndex, stationLayout, stripOffset, swatchLeft, withVariant } from './station/layout';
 import { swatchTexture } from './station/swatch';
 import { roomReferenceFit } from './modelFit';
+import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 
 const BAND = 0x232a66;
@@ -39,7 +41,7 @@ const stationScreen: ScreenFactory = (): Screen => {
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
   let timer: Phaser.Time.TimerEvent | undefined;
-  let rig: ModelRig | undefined;
+  let rig: BuilderRig | undefined;
   let detail: Phaser.GameObjects.Container | null = null;
   let busy = false;
   let popup: Confirm | undefined;
@@ -47,6 +49,9 @@ const stationScreen: ScreenFactory = (): Screen => {
   let doApply: () => void = () => {};
   let doLeave: () => void = () => {};
   let cleanSwatches: () => void = () => {};
+  let setViewFocus: ((focused: boolean) => void) | undefined;
+  let viewButton: Button | undefined;
+  let viewFocused = false;
 
   return {
     create(c, data) {
@@ -76,10 +81,11 @@ const stationScreen: ScreenFactory = (): Screen => {
       const bg = roomBackdrop(scene, ws, ctx.layout, RL.floorY);
       world.add(scene.add.image(0, 0, bg.key).setOrigin(0));
       const shade = scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.28).setOrigin(0).setDepth(-400);
-      objs.push(shade);
+      if (ws === 'faery') world.add(shade);
+      else objs.push(shade);
 
       const candidate = () => withVariant(progress.model, aspect, options[index]);
-      const revealSprings = (modelRig: ModelRig) => {
+      const revealSprings = (modelRig: BuilderRig) => {
         for (const wheel of modelRig.parts.wheels as Phaser.GameObjects.Image[]) wheel.setAlpha(WS_ROOM.stationSpringsWheelAlpha);
       };
       const placeDetail = (preview: Phaser.GameObjects.Container) => {
@@ -99,18 +105,15 @@ const stationScreen: ScreenFactory = (): Screen => {
       if (detail) {
         placeDetail(detail);
       } else {
-        const modelRig = rig = ctx.buildRig(scene, ws, progress.model, 'side');
+        const modelRig = rig = buildBuilderModel(ctx, ws, progress.model);
         const baseW = modelRig.width; // measured before the root is scaled (setModel re-measures including the scale)
-        const largestModel = { ...progress.model, size: ws === 'dino' ? 'size.huge' : 'size.big' };
-        const largestRig = ctx.buildRig(scene, ws, largestModel, 'side');
-        const largestBounds = largestRig.root.getBounds();
-        largestRig.destroy();
-        const roomBounds = { x: largestBounds.x, y: largestBounds.y, width: largestBounds.width, height: largestBounds.height };
-        let s0 = roomReferenceFit(roomBounds, RL, ctx.layout, ws, ctx.input.touch).scale;
-        if (aspect === 'size') {
+        const roomBounds = builderReferenceBounds(ctx, ws, progress.model);
+        let s0 = roomReferenceFit(roomBounds, RL, ctx.layout, ws, ctx.input.touch,
+          ws === 'faery' ? [faeryRoomViewPosition(RL, ctx.layout)] : []).scale;
+        if (aspect === 'size' || ws === 'faery') {
           const availableW = L.size.w - 2 * WS_ROOM.modelTopClearancePx;
           const availableH = L.strip.bandY - L.topBandH - 2 * WS_ROOM.modelTopClearancePx;
-          s0 = Math.min(s0, availableW / largestBounds.width, availableH / largestBounds.height);
+          s0 = Math.min(s0, availableW / roomBounds.width, availableH / roomBounds.height);
         }
         let springsFrame: { x: number; y: number; scale: number } | undefined;
         if (springsCloseup) {
@@ -136,7 +139,15 @@ const stationScreen: ScreenFactory = (): Screen => {
         world.add(modelRig.root);
         zoomTo = (ms) => {
           const f = { ...modelRig.focus(aspect) };
-          if (springsFrame) {
+          if (ws === 'faery') {
+            const margin = WS_ROOM.modelTopClearancePx;
+            f.x = roomBounds.x + roomBounds.width / 2;
+            f.y = roomBounds.y + roomBounds.height / 2;
+            f.zoom = Math.min(
+              (L.size.w - 2 * margin) / roomBounds.width,
+              (L.strip.bandY - L.topBandH - 2 * margin) / roomBounds.height,
+            ) / s0;
+          } else if (springsFrame) {
             f.x = springsFrame.x;
             f.y = springsFrame.y;
             f.zoom = springsFrame.scale / s0;
@@ -151,7 +162,7 @@ const stationScreen: ScreenFactory = (): Screen => {
             f.zoom = 1;
           }
           const focus = { x: RL.model.x + f.x * s0, y: RL.model.groundY + f.y * s0 };
-          const stage = springsFrame || aspect === 'size'
+          const stage = ws === 'faery' || springsFrame || aspect === 'size'
             ? { cx: L.stage.cx, cy: (L.topBandH + L.strip.bandY) / 2 }
             : L.stage;
           const t = cameraTarget(focus, f.zoom, stage, WS_ROOM.stationMaxScale / s0);
@@ -184,6 +195,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         const b = new Button(scene, { x: 0, y: L.strip.y, w: L.strip.swatch, h: L.strip.swatch, color: offer ? (offer.affordable ? 0xffe4b8 : 0xe3dce5) : cardColor(i + 2), onClick: () => {
           if (busy) return;
           if (popup) return;
+          setViewFocus?.(false);
           if (ctx.input.touch) {
             if (lastTouchTap !== i) {
               if (i !== index) select(i);
@@ -264,7 +276,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         scrollTo(!firstRefresh);
         firstRefresh = false;
         swatches.forEach((b, i) => {
-          b.setFocused(i === index);
+          b.setFocused(!viewFocused && i === index);
           b.setEnabled(true);
         });
         left.setEnabled(index > 0).setVisible(options.length > 1);
@@ -381,14 +393,32 @@ const stationScreen: ScreenFactory = (): Screen => {
       moveBy = (d) => select(index + d); doApply = apply; doLeave = leave;
       swatches = buildSwatches();
       cleanSwatches = () => swatches.forEach((b) => b.destroy());
+      if (rig instanceof FaeryBuilderRig) {
+        viewButton = faeryViewButton(ctx, rig, WS_ROOM.faeryViewToggle.station[ctx.layout], () => !busy && !popup, () => {
+          lastTouchTap = undefined;
+          cleanSwatches();
+          swatches = buildSwatches();
+          refresh();
+        }).setDepth(16);
+        objs.push(viewButton);
+        setViewFocus = (focused) => {
+          viewFocused = focused;
+          viewButton?.setFocused(focused);
+          swatches[index]?.setFocused(!focused);
+        };
+      }
       refresh();
     },
     update() {
       for (const a of ctx.input.poll()) {
         if (popup) { popup.handle(a); continue; }
         if (busy) continue;
-        if (a === 'left') moveBy(-1);
-        else if (a === 'right') moveBy(1);
+        if (a === 'left' || a === 'right') {
+          setViewFocus?.(false);
+          moveBy(a === 'left' ? -1 : 1);
+        } else if (a === 'up' && viewButton) setViewFocus?.(true);
+        else if (a === 'down' && viewButton) setViewFocus?.(false);
+        else if (a === 'confirm' && viewFocused) viewButton?.activate();
         else if (a === 'confirm') doApply();
         else if (a === 'back') doLeave();
       }

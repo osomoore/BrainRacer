@@ -3,12 +3,14 @@ import Phaser from 'phaser';
 import type { PaneContext } from '../../core/runtime';
 import type { Model, WorkshopId } from '../../core/types';
 import { engine } from '../../logic';
+import { buildBuilderModel, faeryBuilderView } from '../builderModel';
 import { modelKey, withVariant } from './layout';
 
 /** Returns the texture key of the swatch (rendered once, then cached by workshop, aspect, variant and the rest of the model). */
 export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, aspect: string, variant: string, size: number): string {
   const scene = ctx.scene;
-  const key = `ws:sw:${ws}:${aspect}:${variant}:${size}:${modelKey(model, aspect)}`;
+  const viewKey = ws === 'faery' ? `:${faeryBuilderView(scene)}` : '';
+  const key = `ws:sw:${ws}${viewKey}:${aspect}:${variant}:${size}:${modelKey(model, aspect)}`;
   if (scene.textures.exists(key)) return key;
   if (ws === 'race' && aspect === 'extra' && variant === 'extra.none') {
     const icon = scene.add.graphics();
@@ -20,7 +22,7 @@ export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, as
     icon.destroy();
     return key;
   }
-  const rig = ctx.buildRig(scene, ws, withVariant(model, aspect, variant), 'side');
+  const rig = buildBuilderModel(ctx, ws, withVariant(model, aspect, variant));
   const f = rig.focus(aspect);
   // Size swatches share one scale (fit to the biggest size), so Small, Medium and Large really look different.
   const region = aspect === 'size' ? sharedRegion(ctx, ws, model, aspect)

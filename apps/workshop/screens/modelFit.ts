@@ -75,8 +75,9 @@ export function roomReferenceFit(
   kind: LayoutKind,
   workshop: WorkshopId,
   touch: boolean,
+  overlays: readonly Rect[] = [],
 ): { scale: number; width: number } {
-  const buttons: Rect[] = [...layout.stations, layout.buddyStation, layout.board, layout.worldButton, layout.buddyBar];
+  const buttons: Rect[] = [...layout.stations, layout.buddyStation, layout.board, layout.worldButton, layout.buddyBar, ...overlays];
   if (touch) buttons.push(WS_UI.roomBack);
   const width = layout.model.maxW;
   const obstacles = buttons.map((o) => ({ x: o.x, y: o.y, width: o.w, height: o.h }));

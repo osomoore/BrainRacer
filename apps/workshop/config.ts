@@ -186,6 +186,11 @@ export const WS_ROOM = {
   modelBelowFloorPx: 20,
   /** Keep the tallest room silhouette this far below the pane edge and buttons. */
   modelTopClearancePx: 16,
+  faeryViewToggle: {
+    w: 266, h: 70,
+    roomY: { wide: 238, tall: 151 },
+    station: { wide: { x: 166, y: 302 }, tall: { x: 166, y: 337 } },
+  },
   /** Station sign size per layout (px). */
   signSize: { wide: { w: 300, h: 170 }, tall: { w: 172, h: 144 } },
   /** Station screen: camera zoom tween, sparkle burst before returning to the room (ms), max total scale. */

@@ -1,5 +1,6 @@
 /** Boot: preloads the audio package's files, then shows the title. */
 import Phaser from 'phaser';
+import { preloadFaeryHeads } from '../art/faery/composite';
 import { preloadWorkshopAudio } from '../audio';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { takeHandoff } from '../../../shared/handoff';
@@ -9,7 +10,7 @@ import { isStore } from '../platform/target';
 export class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
 
-  preload(): void { preloadWorkshopAudio(this); preloadPaintedArt(); }
+  preload(): void { preloadWorkshopAudio(this); preloadPaintedArt(); preloadFaeryHeads(this); }
 
   create(): void {
     shell.initAudio();

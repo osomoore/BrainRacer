@@ -7,8 +7,9 @@ import type Phaser from 'phaser';
 import { animateBuddyIdle, bakeBuddyTextures } from '../../../shared/buddies';
 import { getProfile } from '../../../shared/profiles';
 import { playWorkshopSfx } from '../audio';
+import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { WS_BUDDIES, WS_ROOM, WS_UI } from '../config';
-import type { ModelRig, PaneContext, Screen, ScreenFactory } from '../core/runtime';
+import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
 import { Button } from '../ui/Button';
@@ -28,6 +29,7 @@ import { shell } from '../shell/shell';
 import { goToWorld } from '../shell/worldSwap';
 import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
+import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
@@ -36,7 +38,7 @@ const roomScreen: ScreenFactory = (): Screen => {
   let ctx: PaneContext;
   let group: FocusGroup;
   let character: Character | undefined;
-  let rig: ModelRig | undefined;
+  let rig: BuilderRig | undefined;
   let celebration: Phaser.GameObjects.Container | undefined;
   let celebrationTimer: Phaser.Time.TimerEvent | undefined;
   let updateBuddyFocus: (() => void) | undefined;
@@ -99,18 +101,19 @@ const roomScreen: ScreenFactory = (): Screen => {
       }
 
       // model
-      rig = ctx.buildRig(scene, ws, progress.model, 'side');
-      const largestModel = { ...progress.model, size: ws === 'dino' ? 'size.huge' : 'size.big' };
-      const largestRig = ctx.buildRig(scene, ws, largestModel, 'side');
-      const largestBounds = largestRig.root.getBounds();
-      largestRig.destroy();
+      rig = buildBuilderModel(ctx, ws, progress.model);
+      const togglePosition = faeryRoomViewPosition(L, ctx.layout);
       // The root is grounded at y=0, so clamp by the silhouette's height above that anchor.
-      const referenceBounds = { x: largestBounds.x, y: largestBounds.y, width: largestBounds.width, height: largestBounds.height };
-      const roomFit = roomReferenceFit(referenceBounds, L, ctx.layout, ws, ctx.input.touch);
+      const referenceBounds = builderReferenceBounds(ctx, ws, progress.model);
+      const roomFit = roomReferenceFit(referenceBounds, L, ctx.layout, ws, ctx.input.touch, ws === 'faery' ? [togglePosition] : []);
       const s = roomFit.scale;
       objs.push(scene.add.ellipse(L.model.x, L.model.groundY + 6, Math.min(roomFit.width, rig.width * s * 1.05), 40, 0x000000, 0.22).setDepth(90));
       rig.root.setPosition(L.model.x, L.model.groundY).setScale(s).setDepth(100);
       rig.play('idle');
+      const viewButton = rig instanceof FaeryBuilderRig
+        ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration).setDepth(130)
+        : undefined;
+      if (viewButton) objs.push(viewButton);
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
       const buddy = buddyImage(scene, progress.buddies.selected, home.x, home.y, L.buddy.size);
       const buddyPose = { ...home, angle: 0 };
@@ -232,7 +235,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         zone.on('pointerdown', requestWorld);
         objs.push(image, zone);
       }
-      group.set([...signs, buddies, board]);
+      group.set([...signs, buddies, ...(viewButton ? [viewButton] : []), board]);
       const from = data.from;
       const fi = L.stations.findIndex((st) => st.aspect === from);
       group.focus(from === 'buddies' ? buddies : fi >= 0 ? signs[fi] : board);

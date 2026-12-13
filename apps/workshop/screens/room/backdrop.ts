@@ -1,5 +1,7 @@
-/** Baked room backdrops: Race Shop garage and Dino Lab laboratory, one texture per (workshop, layout). */
+/** Baked room backdrops, one texture per workshop and layout. */
 import type Phaser from 'phaser';
+import { bakeCanvas } from '../../art/bake';
+import { ensurePaintedTexture } from '../../art/paint/painted';
 import type { WorkshopId } from '../../core/types';
 import type { LayoutKind } from './layout';
 import { paneSize } from './layout';
@@ -145,6 +147,24 @@ export function roomBackdrop(scene: Phaser.Scene, workshop: WorkshopId, kind: La
   const { w, h } = paneSize(kind);
   const key = `ws:room:${workshop}:${kind}`;
   const tanks: TankSpot[] = [];
+  if (workshop === 'faery') {
+    const glade = ensurePaintedTexture(scene, 'ws:bg:faery');
+    const texture = glade ? `${key}:glade` : key;
+    const source = glade ? scene.textures.get(glade).getSourceImage() : null;
+    if (!scene.textures.exists(texture)) bakeCanvas(scene, texture, w, h, (canvas) => {
+      if (source instanceof HTMLImageElement) {
+        const scale = Math.max(w / source.naturalWidth, h / source.naturalHeight);
+        const dw = source.naturalWidth * scale, dh = source.naturalHeight * scale;
+        canvas.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        canvas.fillStyle = '#c6ddae';
+        canvas.fillRect(0, 0, w, floorY);
+        canvas.fillStyle = '#89aa73';
+        canvas.fillRect(0, floorY, w, h - floorY);
+      }
+    });
+    return { key: texture, tanks };
+  }
   if (workshop === 'dino') {
     if (kind === 'wide') tanks.push({ x: 440, y: 260, w: 110, h: 330 }, { x: w - 550, y: 260, w: 110, h: 330 }, { x: 590, y: 330, w: 90, h: 260 }, { x: w - 680, y: 330, w: 90, h: 260 });
     else tanks.push({ x: 285, y: 200, w: 100, h: 340 }, { x: w - 385, y: 200, w: 100, h: 340 });

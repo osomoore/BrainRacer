@@ -18,15 +18,22 @@ points forward from the left hand, the lantern hangs from the right, and headwea
 - `workshop.html?dev=FaeryPoseStudy` compares Stand, Step, and Hover with Winter Dress / Moon Beam
   and Ball Gown / Dragonfly Wings. The study reuses the painted outfits and checks the profile leg shapes,
   wing rotation around the back, and hand anchors. Its step and hover use bare legs and feet.
-- **Next job** — connect the standing composite in `art/faery/composite.ts` to the existing Workshop
-  room and part pickers. Use the catalog IDs and add a front/profile choice for the Faery builder.
-  `art/index.ts` still falls through to Dino Lab for Faery. The builder's front view and the run
-  engine's top view are distinct camera angles.
+- **Play the builder** — run `npm run dev`, open `workshop.html`, select a profile, and choose
+  **Faery Tale**. The room uses the glade backdrop, and the existing station pickers use the standing
+  composite for the equipped model, live part previews, and swatches. Tap **View: Front/Profile** or
+  focus it and confirm. In a station, Up moves focus to the view button and Down returns to the parts.
+  The selected view follows that pane between room and station.
+- **Next job** — build the Thorn Hedge run on its own branch from this checkpoint. Use the standing
+  composite as the source for the character art, and give the run its own movement and camera handling.
+  Builder front/profile is separate from the run engine's side/top contract. The run factory in
+  `art/index.ts` currently still falls through to Dino Lab for Faery.
 - **Movement follow-up** — separate the front and rear profile shoes into individual layers, then
   animate foot contact and the longer skirt hem. Reuse the pose study as the comparison sheet. Steeds,
   mission scenery, and scenario animation are separate jobs.
 
-This art pass used typecheck, the unit suite, and direct Phaser browser review.
+Verification used typecheck, the unit suite, and direct Phaser browser review. The builder smoke
+check selected Winter Dress, switched views, equipped it, and confirmed it in the room. Touch and a
+two-pane check with simulated controllers covered the view button and its pane-local state.
 
 ## Design decisions (settled with the user, 2026-12-06)
 
