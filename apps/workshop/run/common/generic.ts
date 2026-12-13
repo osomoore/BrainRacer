@@ -16,7 +16,7 @@ export function genericPlayer(workshop: WorkshopId, scenario: string): ScenarioP
       for (let i = 0; i < 9; i++) S.put('back', i % 3 === 0 ? P.tree() : P.bush(), 500 + i * 330 + ctx.rng.int(-60, 60));
       const ok = ctx.result.passed;
       S.place(200);
-      const walk = ctx.workshop === 'dino' ? 'walk' : 'drive';
+      const walk = ctx.workshop === 'race' ? 'drive' : 'walk';
       ctx.rig.play(walk);
       ctx.audio.sfx(walk === 'walk' ? 'step' : 'engine', { volume: 0.4 });
       if (ok) {

@@ -1,0 +1,84 @@
+import type Phaser from 'phaser';
+import type { ModelRig, RigAnim } from '../../core/runtime';
+import type { Model, View } from '../../core/types';
+import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
+import { createFaeryComposite } from './composite';
+import type { FaeryProfilePose } from './lineupParts';
+import { equippedWardrobe } from './wardrobe';
+
+type Pose = ReturnType<typeof createFaeryComposite>;
+
+/** Profile character for the side-view run world, with its origin under the feet. */
+export class FaeryRunRig implements ModelRig {
+  readonly root: Phaser.GameObjects.Container;
+  readonly width = FAERY_BUILDER_BOUNDS.width;
+  readonly height = FAERY_BUILDER_BOUNDS.height;
+  readonly parts = {};
+  private readonly poses = new Map<FaeryProfilePose, Pose>();
+  private active?: Pose;
+  private motion?: Phaser.Tweens.Tween;
+
+  constructor(private readonly scene: Phaser.Scene, private model: Model, readonly view: View) {
+    this.root = scene.add.container(0, 0).setName('faery-run-model');
+    this.root.once('destroy', () => this.motion?.remove());
+    this.show('stand');
+  }
+
+  focus() { return { x: 0, y: -FAERY_GROUND / 2, zoom: 1 }; }
+
+  anchor(name: string) {
+    return { x: 0, y: name === 'headTop' || name === 'roof' ? -385 : 0 };
+  }
+
+  play(anim: RigAnim): void {
+    this.motion?.remove();
+    this.motion = undefined;
+    this.show(anim === 'flap' ? 'hover' : 'stand');
+    const walking = anim === 'walk' || anim === 'run' || anim === 'drive';
+    const flying = anim === 'flap';
+    const happy = anim === 'happy' || anim === 'celebrate';
+    if (!walking && !flying && !happy) return;
+
+    const phase = { t: 0 };
+    this.motion = this.scene.tweens.add({
+      targets: phase, t: 1, duration: flying ? 230 : walking ? 500 : 360,
+      repeat: happy ? 1 : -1,
+      onUpdate: () => {
+        const wave = Math.sin(phase.t * 2 * Math.PI);
+        const pose = this.show(flying ? 'hover' : walking && phase.t < 0.5 ? 'step' : 'stand');
+        pose.root.y = -FAERY_GROUND - Math.abs(wave) * (happy ? 22 : 7);
+        pose.wingPivot?.setAngle(flying ? 12 + wave * 14 : wave * 3);
+        pose.wingPivot?.setScale(flying ? 0.88 + wave * 0.12 : 1, 1);
+        pose.lanternPivot?.setAngle(wave * (flying ? 5 : 12));
+      },
+      onComplete: () => { this.motion = undefined; this.show('stand'); },
+    });
+  }
+
+  setModel(model: Model): void {
+    this.motion?.remove();
+    this.motion = undefined;
+    this.root.removeAll(true);
+    this.poses.clear();
+    this.active = undefined;
+    this.model = model;
+    this.show('stand');
+  }
+
+  destroy(): void { this.root.destroy(); }
+
+  private show(id: FaeryProfilePose): Pose {
+    let pose = this.poses.get(id);
+    if (!pose) {
+      pose = createFaeryComposite(this.scene, 'side', equippedWardrobe(this.model), id);
+      this.root.add(pose.root);
+      this.poses.set(id, pose);
+    }
+    if (this.active !== pose) this.active?.root.setVisible(false);
+    this.active = pose;
+    pose.root.setVisible(true).setY(-FAERY_GROUND);
+    pose.wingPivot?.setAngle(id === 'hover' ? 12 : 0).setScale(1);
+    pose.lanternPivot?.setAngle(0);
+    return pose;
+  }
+}

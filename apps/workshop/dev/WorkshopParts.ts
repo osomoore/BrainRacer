@@ -7,6 +7,7 @@
  */
 import Phaser from 'phaser';
 import { buildDetail, buildRig } from '../art';
+import { preloadFaeryHeads } from '../art/faery/composite';
 import { WS_ART } from '../config';
 import { BEAK_LOOKS } from '../art/dino/looks';
 import { DinoRig } from '../art/dino/rig';
@@ -33,6 +34,8 @@ export default class WorkshopParts extends Phaser.Scene {
   private annotations: Phaser.GameObjects.GameObject[] = [];
 
   constructor() { super('WorkshopParts'); }
+
+  preload(): void { preloadFaeryHeads(this); }
 
   create(): void {
     const q = new URLSearchParams(location.search);

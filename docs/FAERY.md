@@ -23,10 +23,6 @@ points forward from the left hand, the lantern hangs from the right, and headwea
   composite for the equipped model, live part previews, and swatches. Tap **View: Front/Profile** or
   focus it and confirm. In a station, Up moves focus to the view button and Down returns to the parts.
   The selected view follows that pane between room and station.
-- **Next job** — build the Thorn Hedge run on its own branch from this checkpoint. Use the standing
-  composite as the source for the character art, and give the run its own movement and camera handling.
-  Builder front/profile is separate from the run engine's side/top contract. The run factory in
-  `art/index.ts` currently still falls through to Dino Lab for Faery.
 - **Movement follow-up** — separate the front and rear profile shoes into individual layers, then
   animate foot contact and the longer skirt hem. Reuse the pose study as the comparison sheet. Steeds,
   mission scenery, and scenario animation are separate jobs.
@@ -34,6 +30,21 @@ points forward from the left hand, the lantern hangs from the right, and headwea
 Verification used typecheck, the unit suite, and direct Phaser browser review. The builder smoke
 check selected Winter Dress, switched views, equipped it, and confirmed it in the room. Touch and a
 two-pane check with simulated controllers covered the view button and its pane-local state.
+
+## Thorn Hedge run
+
+Choose **Faery Tale** in the Workshop and test **Fly Over** or **Push Past** from the board. The run
+uses the equipped faery in profile. The flight path clears increasingly tall hedges, and stronger
+builds part thicker brambles. A failed attempt ends with a soft bounce and the usual build hint.
+When a card asks for both, the run shows each obstacle in order and stops at the first missed check.
+
+- `workshop.html?dev=FaeryThornHedge` previews a flight clear. Add `&level=3` for the tallest hedge.
+- `workshop.html?dev=FaeryThornHedge&facet=push&level=2&split=1` previews a push in a 960 px pane.
+- Add `&pass=0` to preview a bounce, or use `&facet=both` to show both checks in one run.
+
+Use the normal board controls to launch the test. During a run, A or Space toggles fast-forward, and
+B or Escape opens results. Touch players can tap **Test it!** and watch the run through to results.
+Other Faery scenarios use the generic meadow with the equipped faery until they get their own scenes.
 
 ## Design decisions (settled with the user, 2026-12-06)
 

@@ -1,4 +1,5 @@
 import type { PartSpec } from '../bake';
+import type { Model } from '../../core/types';
 import { wornExtras, wornHats, wornLanterns } from './accessories';
 import { lineupParts, type FaeryView } from './lineupParts';
 import { wornClothes, wornShoes, wornWings, type FaeryPaintPart } from './wornParts';
@@ -11,6 +12,12 @@ export const FAERY_DEFAULT_WARDROBE: Readonly<FaeryWardrobe> = {
   clothes: 'clothes.leafDress', wings: 'wings.leaf', shoes: 'shoes.barefoot', wand: 'wand.sparkle',
   lantern: 'lantern.none', head: 'head.hair', extra: 'extra.none',
 };
+
+export function equippedWardrobe(model: Model): FaeryWardrobe {
+  const wardrobe = { ...FAERY_DEFAULT_WARDROBE };
+  for (const aspect of FAERY_WEARABLE_ASPECTS) wardrobe[aspect] = model[aspect] ?? wardrobe[aspect];
+  return wardrobe;
+}
 
 export function wardrobePaintParts(view: FaeryView): FaeryPaintPart[] {
   return [

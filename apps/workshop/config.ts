@@ -230,6 +230,11 @@ export const WS_RUN = {
   /** Timing shared by the short, one-part practice scenes. */
   practice: { approachMs: 1350, actionMs: 1650, reactionMs: 450, holdMs: 1250, cutMs: 180 },
   funRun: { enterMs: 1000, bumpsMs: 1200, rampMs: 400, hopMs: 900, splashMs: 1200, finishMs: 850, cheerMs: 1250 },
+  thornHedge: {
+    approachMs: 1500, riseMs: 950, crossMs: 1050, landMs: 850,
+    pushMs: 1900, recoilMs: 700, finishMs: 900,
+    canopyHeight: [255, 335, 410], thicketWidth: [290, 385],
+  },
   /** Target length of one stage animation, seconds (keep runs short so kids retry a lot). */
   stageSec: 7,
   /** Fake camera roll between side and top views, seconds. */

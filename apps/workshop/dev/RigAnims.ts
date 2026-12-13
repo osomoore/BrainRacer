@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { buildRig } from '../art';
+import { preloadFaeryHeads } from '../art/faery/composite';
 import { CATALOGS } from '../content';
 import type { ModelRig, RigAnim } from '../core/runtime';
 import type { Model, View, WorkshopId } from '../core/types';
@@ -39,6 +40,8 @@ export default class RigAnims extends Phaser.Scene {
   private timer = 0;
 
   constructor() { super('RigAnims'); }
+
+  preload(): void { preloadFaeryHeads(this); }
 
   create(): void {
     const q = new URLSearchParams(location.search);

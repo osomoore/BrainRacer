@@ -95,13 +95,12 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     if (spec) root.add(partImage(scene, spec));
   };
   const wings = gear[build.wings];
-  if (profilePose === 'hover' && wings) {
-    const wingRoot = scene.add.container(-18, 56).setAngle(12);
-    wingRoot.add(partImage(scene, wings, 18, -56));
-    root.add(wingRoot);
-  } else {
-    add(wings);
-  }
+  const wingPivot = view === 'side' && wings ? scene.add.container(-18, 56) : null;
+  if (wingPivot && wings) {
+    wingPivot.setAngle(pose === 'hover' ? 12 : 0);
+    wingPivot.add(partImage(scene, wings, 18, -56));
+    root.add(wingPivot);
+  } else add(wings);
   const lanternPivot = lantern ? attachLantern(scene, view, lantern, extra !== null) : null;
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {
@@ -125,5 +124,5 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     if (build.clothes === 'clothes.barkArmor') add(core.profileBarkPad);
   }
   if (lanternPivot) root.add(lanternPivot);
-  return { root, lanternPivot };
+  return { root, lanternPivot, wingPivot };
 }

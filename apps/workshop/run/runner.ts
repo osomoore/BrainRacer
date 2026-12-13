@@ -6,7 +6,7 @@
  *   await run.done;         // resolves after the last stage (the final frame stays on screen)
  *   run.destroy();          // always call when leaving the run screen: kills tweens/timers/loops, destroys everything
  *
- * Players are found by glob: `./race/*.ts` and `./dino/*.ts` (default export = ScenarioPlayer). A scenario without a
+ * Players are found by workshop and scenario (default export = ScenarioPlayer). A scenario without a
  * player uses the generic fallback. Pass/fail is decided in `result`; nothing here depends on physics or frame rate.
  */
 import Phaser from 'phaser';
@@ -44,7 +44,7 @@ export interface RunHandle {
   destroy(): void;
 }
 
-const modules = import.meta.glob<ScenarioPlayer>(['./race/*.ts', './dino/*.ts', '!./**/*.test.ts'], { eager: true, import: 'default' });
+const modules = import.meta.glob<ScenarioPlayer>(['./race/*.ts', './dino/*.ts', './faery/*.ts', '!./**/*.test.ts'], { eager: true, import: 'default' });
 const PLAYERS = new Map<string, ScenarioPlayer>();
 for (const p of Object.values(modules)) if (p && typeof p.play === 'function') PLAYERS.set(`${p.workshop}:${p.scenario}`, p);
 

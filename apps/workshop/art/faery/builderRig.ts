@@ -3,9 +3,9 @@ import type { ModelRig } from '../../core/runtime';
 import type { Model } from '../../core/types';
 import { createFaeryComposite } from './composite';
 import type { FaeryView } from './lineupParts';
-import { FAERY_DEFAULT_WARDROBE, FAERY_WEARABLE_ASPECTS } from './wardrobe';
+import { equippedWardrobe } from './wardrobe';
 
-const GROUND = 261;
+export const FAERY_GROUND = 261;
 
 /** Envelope for the standing wardrobe, including the widest wings and tallest hat. */
 export const FAERY_BUILDER_BOUNDS = { x: -195, y: -435, width: 390, height: 449 };
@@ -50,16 +50,16 @@ export class FaeryBuilderRig implements BuilderRig {
   focus(aspect: string) {
     const [x, y, zoom] = FOCUS[this.view][aspect] ?? [0, 44, 1.15];
     // Umbrellas extend above the grip and need the whole character in their swatch.
-    if (aspect === 'extra' && this.model.extra === 'extra.umbrella') return { x: 0, y: 45 - GROUND, zoom: 1.05 };
-    return { x, y: y - GROUND, zoom };
+    if (aspect === 'extra' && this.model.extra === 'extra.umbrella') return { x: 0, y: 45 - FAERY_GROUND, zoom: 1.05 };
+    return { x, y: y - FAERY_GROUND, zoom };
   }
 
   play(anim: Parameters<ModelRig['play']>[0]): void {
     const part = this.composite;
     if (!part || anim !== 'happy') return;
     this.scene.tweens.killTweensOf(part);
-    part.y = -GROUND;
-    this.scene.tweens.add({ targets: part, y: -GROUND - 14, duration: 135, ease: 'Sine.easeOut', yoyo: true });
+    part.y = -FAERY_GROUND;
+    this.scene.tweens.add({ targets: part, y: -FAERY_GROUND - 14, duration: 135, ease: 'Sine.easeOut', yoyo: true });
   }
 
   destroy(): void {
@@ -72,9 +72,7 @@ export class FaeryBuilderRig implements BuilderRig {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
     }
-    const wardrobe = { ...FAERY_DEFAULT_WARDROBE };
-    for (const aspect of FAERY_WEARABLE_ASPECTS) wardrobe[aspect] = this.model[aspect] ?? wardrobe[aspect];
-    this.composite = createFaeryComposite(this.scene, this.view, wardrobe).root.setY(-GROUND);
+    this.composite = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model)).root.setY(-FAERY_GROUND);
     this.root.add(this.composite);
   }
 }
