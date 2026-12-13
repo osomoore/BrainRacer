@@ -1,8 +1,5 @@
 import { OUTLINE, type PartSpec } from '../bake';
-
-const HAIR = '#323e63';
-const SKIN = '#f6b78e';
-const IRIS = '#57883c';
+import { HAIR, IRIS, SKIN, headDetails } from './headDetails';
 
 /** Right-facing default head. The origin is the neck joint. */
 export const sideHead: PartSpec = {
@@ -13,27 +10,7 @@ export const sideHead: PartSpec = {
   oy: 181,
   draw(g) {
     g.translate(-96, -181);
-    const fill = (path: string, color: string, outline = false): void => {
-      const shape = new Path2D(path);
-      if (outline) {
-        g.strokeStyle = OUTLINE;
-        g.lineWidth = 6;
-        g.stroke(shape);
-      }
-      g.fillStyle = color;
-      g.fill(shape);
-    };
-    const line = (path: string, color = OUTLINE, width = 2.5): void => {
-      g.strokeStyle = color;
-      g.lineWidth = width;
-      g.stroke(new Path2D(path));
-    };
-    const oval = (x: number, y: number, rx: number, ry: number, color: string): void => {
-      g.beginPath();
-      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      g.fillStyle = color;
-      g.fill();
-    };
+    const { fill, line, oval, flower } = headDetails(g);
 
     // Bun, loose strand and nape sit behind the head.
     fill('M 49 71 C 23 75 13 57 19 40 C 22 20 50 10 69 20 C 84 26 87 48 74 66 Z', HAIR, true);
@@ -51,21 +28,18 @@ export const sideHead: PartSpec = {
     fill('M 65 120 C 45 110 43 86 54 68 C 67 45 96 39 119 51 C 140 58 153 71 155 93 C 142 90 130 85 117 73 C 111 90 96 99 87 103 C 80 107 75 114 73 122 Z', HAIR, true);
     line('M 59 95 C 64 70 87 56 109 57 M 65 106 C 75 82 102 78 115 62 M 121 60 C 133 66 144 76 148 84', '#596b96', 3);
     fill('M 68 66 Q 55 63 55 53 Q 69 52 72 63 Q 78 55 86 59 Q 82 69 73 71 Z', '#527541', true);
-    g.save();
-    g.translate(71, 60);
-    for (let petal = 0; petal < 6; petal++) {
-      oval(0, -8, 4.4, 8.5, '#f7cd50');
-      g.rotate(Math.PI / 3);
-    }
-    oval(0, 0, 4.4, 4.4, '#a96129');
-    g.restore();
+    flower(71, 60);
 
     fill('M 119 107 Q 132 100 144 108 Q 145 111 141 111 Q 133 107 122 111 Q 119 111 119 107 Z', OUTLINE);
-    fill('M 118 122 Q 131 113 144 121 Q 136 133 123 127 Z', '#fff8e9');
-    oval(137, 122, 5.5, 5.8, IRIS);
-    oval(139, 122, 2.5, 3.7, OUTLINE);
-    oval(140, 120, 1.4, 1.4, '#fff8e9');
-    line('M 118 122 Q 131 113 144 121 L 147 117');
+    const eye = 'M 117 122 C 123 111 137 110 145 119 C 140 131 126 135 117 122 Z';
+    fill(eye, '#fff8e9');
+    g.save();
+    g.clip(new Path2D(eye));
+    oval(135, 121, 7, 8.5, IRIS);
+    oval(136.5, 121, 4.1, 5.3, OUTLINE);
+    oval(133.5, 117, 2, 2, '#fff8e9');
+    g.restore();
+    line('M 117 122 C 123 111 137 110 145 119 L 148 115');
     line('M 156 140 Q 153 137 150 140', '#a36056', 1.6);
     fill('M 139 152 Q 147 153 157 150 Q 152 160 143 157 Z', '#d88370');
     line('M 139 152 Q 146 155 157 151', OUTLINE, 1.8);

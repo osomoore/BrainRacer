@@ -14,6 +14,7 @@ import { hashStr } from '../geom';
 import { BEAK_LOOKS, CLAWS } from '../dino/looks';
 import * as DS from '../dino/drawSide';
 import * as DT from '../dino/drawTop';
+import { frontHead } from '../faery/drawFront';
 import { sideHead } from '../faery/drawSide';
 import { dinoLooks, skeleton } from '../dino/skeleton';
 import { type PatternedPartSpec, skinSpec } from '../dino/skin';
@@ -26,6 +27,7 @@ import picksData from './picks.json';
 import { addRaceRunShapes } from './jobsRaceRun';
 
 export type ArtGroup = 'race' | 'dino' | 'faery' | 'scene';
+type ArtView = View | 'front';
 
 export interface ArtJob {
   /** Texture key (`ws:...`), also the key in the painted manifest. */
@@ -34,7 +36,7 @@ export interface ArtJob {
   file: string;
   kind: 'shape' | 'prompt';
   workshop: ArtGroup;
-  view?: View;
+  view?: ArtView;
   /** Part family (`head`, `torso`, `body`, `wheel`...). */
   part: string;
   /** Aspect whose variants this job belongs to (`color`, `head`, `paint`...), for `--only`-style grouping. */
@@ -110,7 +112,11 @@ export function jobSpecHash(j: Pick<ArtJob, 'key' | 'kind' | 'prompt' | 'negativ
 }
 
 const words = (id: string): string => (id.split('.')[1] ?? id).replace(/([A-Z])/g, ' $1').toLowerCase();
-const viewText = (v: View): string => (v === 'side' ? 'side view' : 'seen from directly above, top-down view');
+const viewText: Record<ArtView, string> = {
+  side: 'side view',
+  front: 'straight-on front view',
+  top: 'seen from directly above, top-down view',
+};
 
 // ------------------------------------------------------------------ shape job builder
 
@@ -128,23 +134,24 @@ function negativeFor(part: string, workshop: WorkshopId): string {
   return n;
 }
 
-function shapeJob(workshop: WorkshopId, view: View, part: string, aspect: string, spec: PatternedPartSpec, subject: string,
+function shapeJob(workshop: WorkshopId, view: ArtView, part: string, aspect: string, spec: PatternedPartSpec, subject: string,
   faceSafe = workshop === 'dino' && part === 'head',
+  defaultSeed = hashStr(spec.key),
 ): ArtJob {
   const w = Math.ceil(spec.w * Q), h = Math.ceil(spec.h * Q);
-  const full = `${subject}, ${viewText(view)}`;
+  const full = `${subject}, ${viewText[view]}`;
   // Plain body pieces get a face-free "flat vector" template: the cute sticker style invents eyes and limbs on them.
   const plain = workshop === 'dino' && BODYISH_PARTS.has(part);
   const facePrompt = workshop === 'dino'
     ? ', smooth skin, the eye is the only facial feature'
     : ', preserve the existing facial features and expression';
-  const seed = hashStr(spec.key), picked = PICKS[spec.key]?.pick;
+  const picked = PICKS[spec.key]?.pick;
   const j: ArtJob = {
     key: spec.key, file: artFile(spec.key), kind: 'shape', workshop, view, part, aspect, subject: full,
     prompt: plain
       ? `flat cartoon vector illustration, ${full}, soft cel shading, thick dark navy outline, plain light grey background, a single smooth abstract shape with no face, no eyes, no mouth`
       : `${HOUSE_STYLE}, ${full}${faceSafe ? facePrompt : ''}`,
-    negative: negativeFor(part, workshop) + (faceSafe ? `, ${FACE_NEGATIVE}` : ''), seed: typeof picked === 'number' ? picked : seed, defaultSeed: seed, w, h,
+    negative: negativeFor(part, workshop) + (faceSafe ? `, ${FACE_NEGATIVE}` : ''), seed: typeof picked === 'number' ? picked : defaultSeed, defaultSeed, w, h,
     denoise: plain ? PAINT_TUNE.bodyDenoise : faceSafe ? PAINT_TUNE.faceDenoise : PAINT_TUNE.denoise,
     control: faceSafe ? PAINT_TUNE.faceControl : PAINT_TUNE.control,
     sticker: plain ? PAINT_TUNE.bodySticker : faceSafe ? PAINT_TUNE.faceSticker : PAINT_TUNE.sticker, specHash: '',
@@ -309,8 +316,12 @@ export function allArtJobs(): ArtJob[] {
       }
     }
   }
-  out.set(sideHead.key, shapeJob('faery', 'side', 'head', 'head', sideHead,
-    'right-facing profile of an adult faery head with dark navy hair in a bun, yellow flower, almond-shaped green eye, warm peach skin and a subtle closed smile', true));
+  const faerySide = shapeJob('faery', 'side', 'head', 'head', sideHead,
+    'right-facing profile of an adult faery head with dark navy hair in a bun, yellow flower, round green eye, warm peach skin and a subtle closed smile', true);
+  out.set(faerySide.key, faerySide);
+  const faeryFront = shapeJob('faery', 'front', 'head', 'head', frontHead,
+    'adult faery head with dark navy hair in a bun, yellow flower, round green eyes, warm peach skin and a subtle closed smile', true, faerySide.defaultSeed);
+  out.set(faeryFront.key, faeryFront);
   for (const job of dinoRunJobs(SPECS)) out.set(job.key, job);
   addRaceRunShapes((view, part, [spec, subject, faceSafe]) => {
     out.set(spec.key, shapeJob('race', view, part, 'run', spec, subject, faceSafe));
