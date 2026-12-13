@@ -56,6 +56,18 @@ Both previews accept `&level=2`, `&pass=0`, and `&split=1`. Frozen Door also acc
 The board uses the existing Faery challenge checks and records the results. Scenarios without a
 dedicated run use the generic meadow with the equipped faery.
 
+## The Ball at the Palace
+
+The starter card tests style. A passing faery twirls in the spotlight while the guests clap, and a
+failed attempt ends with a shy curtsey. Later cards can ask the faery to fly or run through the gate
+before midnight or show that the Glass Slippers fit. A card with multiple checks plays the arrival,
+dance and fitting in story order up to the first failed check.
+
+Open `workshop.html?dev=FaeryPalaceBall` for the style preview. Add `&level=3` for the highest style
+check, `&facet=arrive` for the race to the gate, `&facet=arrive&route=run` for the running route, or
+`&facet=slipper` for the fitting. Use `&facet=all` for the full sequence, `&pass=0` for a miss and
+`&split=1` for the narrow pane.
+
 ## Design decisions (settled with the user, 2026-12-06)
 
 - **Element seeds a stat; a later station owns the ladder.** Fire gives a little `glow` (lights your own hands,
@@ -258,7 +270,7 @@ the kid can actually see when the facet can appear.
 | | | `thornHedge.push` | `tough ≥5` / `≥7` | `clothes` |
 | `frozenDoor` The Frozen Door | — | `frozenDoor.melt` | `element:fire` / `+ magic ≥4` / `+ magic ≥7` | `element` |
 | `palaceBall` The Ball at the Palace | Cinderella | `palaceBall.style` | `style ≥5` / `≥8` / `≥11` | `clothes` |
-| | | `palaceBall.arrive` (`minTier 2`) | any of [`fly ≥4`] [`speed ≥6`] / any of [`fly ≥6`] [`speed ≥8`] | `wings` |
+| | | `palaceBall.arrive` (`minTier 2`) | any of [`fly ≥4`] [`speed ≥6`] | `wings` |
 | | | `palaceBall.slipper` (`minTier 4`) | `glass` | `shoes` |
 | `mouseDoor` The Mouse's Little Door | Thumbelina | `mouseDoor.shrink` | `shrink` / `+ magic ≥5` | `wand` |
 | `rainyWalk` Caught in the Rain | — | `rainyWalk.warm` | `warmth ≥4` / `≥6` | `clothes` |

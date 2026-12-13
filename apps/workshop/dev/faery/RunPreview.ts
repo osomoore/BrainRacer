@@ -27,8 +27,10 @@ export class FaeryRunPreview extends Phaser.Scene {
     const catalog = FAERY_CATALOG;
     const scenario = catalog.scenarios.find((s) => s.id === params.get('scenario') && this.scenarioIds.includes(s.id))
       ?? catalog.scenarios.find((s) => s.id === this.scenarioIds[0])!;
-    const facets = scenario.id !== 'thornHedge' || params.get('facet') === 'both'
-      ? scenario.facets : [scenario.facets[params.get('facet') === 'push' ? 1 : 0]];
+    const requestedFacet = params.get('facet');
+    const facets = requestedFacet === 'all' || requestedFacet === 'both'
+      ? scenario.facets
+      : [scenario.facets.find((f) => f.id === `${scenario.id}.${requestedFacet}`) ?? scenario.facets[0]];
     const challenge = starterChallenge(catalog, {
       id: `preview-${scenario.id}`,
       stages: [{ scenario: scenario.id, facets: facets.map((f) => ({
@@ -41,6 +43,7 @@ export class FaeryRunPreview extends Phaser.Scene {
     // At advanced levels the wrong build can have the right effect and still lack strength.
     if (level > 1 && scenario.id === 'frozenDoor') base.element = 'element.fire';
     if (level > 1 && scenario.id === 'mouseDoor') base.wand = 'wand.shrink';
+    if (level > 1 && requirements[0].facet === 'palaceBall.style') base.clothes = 'clothes.ballGown';
     const passing = params.get('pass') === '0' ? requirements.slice(0, -1) : requirements;
     const checks = passing.flatMap((r) => r.checks);
     const preferred = { ...base };
@@ -48,6 +51,12 @@ export class FaeryRunPreview extends Phaser.Scene {
       if (req.facet === 'thornHedge.over') preferred.wings = 'wings.dragonfly';
       if (req.facet === 'frozenDoor.melt') preferred.element = 'element.fire';
       if (req.facet === 'mouseDoor.shrink') preferred.wand = 'wand.shrink';
+      if (req.facet === 'palaceBall.style') preferred.clothes = 'clothes.ballGown';
+      if (req.facet === 'palaceBall.arrive') {
+        if (params.get('route') === 'run') preferred.shoes = 'shoes.ruby';
+        else preferred.wings = 'wings.dragonfly';
+      }
+      if (req.facet === 'palaceBall.slipper') preferred.shoes = 'shoes.glass';
       if (req.facet === 'thornHedge.push') {
         preferred.clothes = 'clothes.barkArmor';
         if (req.level > 1) preferred.head = 'head.helmet';

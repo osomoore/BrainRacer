@@ -243,6 +243,10 @@ export const WS_RUN = {
     },
     mouseDoor: { approachMs: 1450, reactionMs: 550, shrinkMs: 1050, enterMs: 1200 },
   },
+  palaceBall: {
+    hurryMs: 2180, lateMs: 2550, approachMs: 1370, danceMs: 1720, curtseyMs: 820,
+    fittingMs: 860, lightMs: 420, lateHoldMs: 580,
+  },
   /** Target length of one stage animation, seconds (keep runs short so kids retry a lot). */
   stageSec: 7,
   /** Fake camera roll between side and top views, seconds. */

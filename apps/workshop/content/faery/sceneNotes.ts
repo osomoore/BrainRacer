@@ -18,7 +18,19 @@ export const FAERY_SCENE_NOTES: Readonly<Record<ScenarioId, FaerySceneNote>> = {
     failure: { 'thornHedge.over': 'The faery taps the hedge and bounces back gently.', 'thornHedge.push': 'The faery bumps the hedge and lands softly.' },
   },
   frozenDoor: note('Side view. A little wooden door is sealed in blue ice.', 'frozenDoor.melt', 'Warm light melts the ice into a small puddle.', 'The wand sparkles, but the ice stays in place.'),
-  palaceBall: note('Side view. A palace hall has bright flags, flowers and a dance floor.', 'palaceBall.style', 'The faery twirls as guests clap along.', 'The faery gives a shy wave and joins the dance.'),
+  palaceBall: {
+    scene: 'Side view. A clock overlooks the palace entrance. An amber spotlight warms the ballroom floor.',
+    success: {
+      'palaceBall.arrive': 'The faery runs or flies through the gate before midnight.',
+      'palaceBall.style': 'The faery twirls as guests clap along.',
+      'palaceBall.slipper': 'Light sparkles around the faery’s glass slippers and the matching display.',
+    },
+    failure: {
+      'palaceBall.arrive': 'The clock strikes midnight with the faery still outside the gate.',
+      'palaceBall.style': 'The faery gives the guests a shy curtsey.',
+      'palaceBall.slipper': 'The faery tries a step, but the display slipper does not match.',
+    },
+  },
   mouseDoor: note('Side view. A mouse waits beside a tiny round door in a tree.', 'mouseDoor.shrink', 'The mouse slips through the door and waves.', 'The mouse tries the door, then gives a puzzled look.'),
   rainyWalk: {
     scene: 'Side view. A path crosses a green meadow in a gentle rain.',
