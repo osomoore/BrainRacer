@@ -90,5 +90,8 @@
  "ws:study:faery": {
   "pick": 2047291103,
   "comment": "approved character reference: adult face, tiny adult build"
+ },
+ "wsr:faery:rainyWalk:shelter": {
+  "pick": 2372324336
  }
 }

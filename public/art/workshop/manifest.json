@@ -1154,6 +1154,16 @@
    "shapeHash": "",
    "model": "realcartoonXL_v6.safetensors",
    "seed": 2661766487
+  },
+  "wsr:faery:rainyWalk:shelter": {
+   "file": "wsr_faery_rainyWalk_shelter.png",
+   "w": 645,
+   "h": 615,
+   "specHash": "0955e9d2844c8a",
+   "srcHash": "31e8594e72b0fd45",
+   "shapeHash": "407b646633ec28cc",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2372324336
   }
  }
 }
