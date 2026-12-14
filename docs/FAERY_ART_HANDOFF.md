@@ -76,6 +76,19 @@ The twilight preview pairs the scenery with the existing lanterns.
 - Start the picker with `ART_PICK_PORT=5302`. Resume the batch with
   `npm run art:paint -- --only 'wsr:faery:darkWood:*' --candidates 4`.
 
+## The Mice Follow the Tune art
+
+Review the open cottage doorway, walking mouse, and cobbled lane edge under
+`wsr:faery:piedPiper:*`. The village preview uses the existing mouse at the doorstep
+and the new walking silhouette in the parade. The doorway frame leaves the arch
+transparent for paint and uses a separate dark interior behind it.
+
+- Start Vite from the mice worktree on port 5304 and open `workshop.html?dev=FaeryPiperArt`.
+  Add `&split=1` for a narrow pane, `&pose=peek` for mice in the doorways, or
+  `&candidate=1` through `&candidate=4` to compare the paint in context.
+- Start the picker with `ART_PICK_PORT=5306`. Resume the batch with
+  `npm run art:paint -- --only 'wsr:faery:piedPiper:*' --candidates 4`.
+
 ## Launch a worktree and preview
 
 From the repository root, after reading `AGENTS.md` and `CLAUDE.md`:

@@ -2,6 +2,7 @@
 import { Q, type PartSpec } from '../bake';
 import { faeryBuddyArt } from '../faery/buddyArt';
 import { faeryDarkWoodArt } from '../faery/darkWoodArt';
+import { faeryPiperArt } from '../faery/piperArt';
 import { faeryPondArt } from '../faery/pondArt';
 import { hashStr } from '../geom';
 import { artFile, FACE_NEGATIVE, HOUSE_STYLE, jobSpecHash, NEGATIVE, PAINT_TUNE, PICKS, type ArtJob } from './jobs';
@@ -28,6 +29,7 @@ const buddy = { aspect: 'animal buddies', exclude: 'saddle, reins, clothes, hat,
 const scenery = { aspect: 'Sunny Field', exclude: 'characters, faces, buildings, scene, text', genLong: 640, face: false };
 const pond = { ...scenery, aspect: 'Frog Pond', exclude: 'characters, frog, faces, buildings, water surface, scenery, text' };
 const darkWood = { ...scenery, aspect: 'Dark Wood', exclude: 'people, faces, animals, horror, glowing eyes, moon, background landscape, text' };
+const village = { ...scenery, aspect: 'Mice Follow the Tune', exclude: 'people, faces, animals, extra houses, background landscape, text' };
 const RECIPES = [
   {
     ...buddy, spec: faeryBuddyArt.frog, part: 'frog',
@@ -110,6 +112,21 @@ const RECIPES = [
     ...darkWood, spec: faeryDarkWoodArt.breadcrumbs, part: 'breadcrumbs', genLong: 512,
     subject: 'three small golden brown bread crumb pieces scattered individually, slight side angle, each piece a separate low irregular lump',
     detail: 'one simple toasted crust edge and a soft warm bread-colored highlight, no glowing lights or magic',
+  },
+  {
+    ...village, spec: faeryPiperArt.cottageDoor, part: 'cottage doorway', genLong: 640,
+    subject: 'one tiny storybook mouse cottage frontage, rounded warm stucco wall under a scalloped terracotta eave with an open arch and low stone doorstep',
+    detail: 'warm cream plaster, softly shaded red roof, keep doorway interior empty, dark plum and clear',
+  },
+  {
+    ...buddy, aspect: village.aspect, spec: faeryPiperArt.walkingMouse, part: 'walking mouse', genLong: 608,
+    subject: 'single little warm grey beige mouse in mid-step facing right with large round pink ears, slender curled pink tail and small rosy nose',
+    detail: 'simple soft cel shading, preserve the existing facial expression and paw positions',
+  },
+  {
+    ...village, spec: faeryPiperArt.cobbledEdge, part: 'cobbled lane edge', genLong: 576,
+    subject: 'two staggered rows of small softly rounded grey and sand cobblestones at a village lane edge, low three-quarter side view',
+    detail: 'little sunlit stone highlights, preserve space between each stone',
   },
 ];
 
