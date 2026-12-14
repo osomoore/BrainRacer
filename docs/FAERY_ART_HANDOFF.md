@@ -38,7 +38,20 @@ before applying a vote.
 Other ready briefs are **The Hot Sunny Field**, which can reuse the meadow and shows why a warm
 outfit can be uncomfortable in sun, and **profile movement**, which starts by splitting one pair of
 profile shoes into near and far layers. For movement, fit Ballet Shoes first in Stand, Step and Hover
-before extending to other footwear or the long skirt hem. Mounted poses can follow as their own art pass.
+before extending to other footwear or the long skirt hem.
+
+## Animal buddies, butterfly currency, and Sunny Field art
+
+The next review batch has eight jobs under `wsr:faery:buddyArt:*`. Review the frog, squirrel, and
+wren at the faery's scale, the gold butterfly at wallet size, the violet pendant as a jewelry
+swatch, and the shade tree, flowers, and basking stone together in a sunny meadow.
+
+- Phaser preview: `workshop.html?dev=FaeryBuddyArt`. Add `&split=1` to check a narrow pane,
+  `&frog=hop` to see the frog travel ahead, or `&outfit=winter` to see Winter Dress in the sun.
+- While running Vite from the batch worktree, add `&candidate=1` through `&candidate=4` to try
+  the equivalent picker candidates together in the scene. Each asset can be voted on independently.
+- Run `npm run art:paint -- --only 'wsr:faery:buddyArt:*' --candidates 4` to resume or regenerate
+  the batch. Use `ART_PICK_PORT=5294` for the separate picker instance when port 5203 is in use.
 
 ## Launch a worktree and preview
 
