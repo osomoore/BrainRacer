@@ -83,10 +83,10 @@ const bridge = spec('faery:lateArt:bridge', 390, 165, (g) => {
   line(g, 323, 89, 352, 99, 3, '#e9b46e');
 });
 
-const troll = spec('faery:lateArt:troll', 188, 215, (g) => {
+function drawTroll(g: CanvasRenderingContext2D, aside: boolean): void {
   // Round, low, soft-shaped guardian with an open friendly expression.
-  ol(g, '#625848', ell(54, 200, 21, 10, -0.07), 3.6);
-  ol(g, '#625848', ell(133, 200, 21, 10, -0.04), 3.6);
+  ol(g, '#625848', ell(aside ? 42 : 54, 200, 21, 10, -0.07), 3.6);
+  ol(g, '#625848', ell(aside ? 146 : 133, aside ? 196 : 200, 21, 10, -0.04), 3.6);
   ol(g, '#779b70', (p) => {
     p.moveTo(28, 198); p.quadraticCurveTo(20, 171, 33, 148);
     p.quadraticCurveTo(17, 128, 25, 106); p.quadraticCurveTo(29, 86, 49, 78);
@@ -117,12 +117,28 @@ const troll = spec('faery:lateArt:troll', 188, 215, (g) => {
   }, 3.6);
   line(g, 66, 184, 136, 186, 3, '#b19568');
   ol(g, '#8daf79', ell(48, 171, 16, 13, -0.16), 2.8);
-  ol(g, '#8daf79', ell(151, 170, 14, 11, 0.06), 2.8);
+  if (aside) {
+    ol(g, '#8daf79', (p) => {
+      p.moveTo(147, 162);
+      p.quadraticCurveTo(172, 153, 187, 136);
+      p.quadraticCurveTo(199, 129, 209, 134);
+      p.quadraticCurveTo(222, 141, 210, 149);
+      p.quadraticCurveTo(192, 153, 177, 169);
+      p.quadraticCurveTo(156, 182, 147, 162);
+      p.closePath();
+    }, 3.4);
+    line(g, 194, 138, 207, 140, 2, '#bfd595');
+  } else {
+    ol(g, '#8daf79', ell(151, 170, 14, 11, 0.06), 2.8);
+  }
   // Little soft moss tufts keep the silhouette friendly.
   ol(g, '#5e875f', (p) => { p.moveTo(52, 58); p.quadraticCurveTo(40, 38, 54, 29); p.quadraticCurveTo(68, 36, 64, 57); p.closePath(); }, 3);
   ol(g, '#5e875f', (p) => { p.moveTo(139, 47); p.quadraticCurveTo(145, 27, 159, 25); p.quadraticCurveTo(169, 39, 157, 56); p.closePath(); }, 3);
   fl(g, '#d8e7a8', ell(140, 67, 7, 3, -0.5));
-});
+}
+
+const troll = spec('faery:lateArt:troll', 188, 215, (g) => drawTroll(g, false));
+export const trollAside = spec('faery:newStory:troll-aside', 226, 215, (g) => drawTroll(g, true), 94, 207);
 
 const beanstalk = spec('faery:lateArt:beanstalk', 300, 590, (g) => {
   // Thick twisting stalk: broad bends stay legible at game scale.

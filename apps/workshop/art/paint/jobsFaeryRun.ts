@@ -6,6 +6,9 @@ import { faeryDarkWoodArt } from '../faery/darkWoodArt';
 import { faeryMagicArt } from '../faery/lateMagicArt';
 import { faeryTravelArt } from '../faery/lateTravelArt';
 import { faeryWindArt } from '../faery/lateWindArt';
+import { faeryNewCast } from '../faery/newCastArt';
+import { faeryNewStructures } from '../faery/newStructuresArt';
+import { faeryThawArt } from '../faery/newThawArt';
 import { faeryPiperArt } from '../faery/piperArt';
 import { faeryPondArt } from '../faery/pondArt';
 import { hashStr } from '../geom';
@@ -203,8 +206,53 @@ const LATE = [
     subject: 'single light pink satin ballet flat from the side with a round toe pointing right', detail: 'matching soft pink ribbon and clear satin highlights, isolated shoe' },
 ].map((recipe) => ({ ...STANDARD_PROP, ...recipe }));
 
+const NEW_STORIES = [
+  { spec: faeryNewStructures.towerLedge, aspect: 'Escape from the Tower', part: 'tower ledge',
+    subject: 'one broad rounded blue gray storybook tower balcony ledge with a low stone rim, from the side',
+    detail: 'soft slate highlights and distinct warm mortar seams' },
+  { spec: faeryNewStructures.escapeLadder, aspect: 'Escape from the Tower', part: 'rope ladder', genLong: 640,
+    subject: 'one hanging rope ladder, two tan ropes and evenly spaced golden wood rungs, straight-on side stage view',
+    detail: 'simple twisted rope colors and completely open gaps between rungs' },
+  { spec: faeryNewStructures.iceWall, aspect: 'Build an Ice Castle', part: 'ice wall',
+    subject: 'one small modular ice castle wall with softly faceted pale blue violet blocks and rounded crenellations',
+    detail: 'teal blue undersides, icy white highlights and visible block pattern' },
+  { spec: faeryNewStructures.iceTurret, aspect: 'Build an Ice Castle', part: 'ice turret', genLong: 640,
+    subject: 'one bright fairy tale ice castle turret, cool blue violet crystalline shaft and an icy teal roof',
+    detail: 'friendly outlines, wide pale blue facets with a soft pearl highlight' },
+  { spec: faeryNewStructures.iceGate, aspect: 'Build an Ice Castle', part: 'open ice gate',
+    subject: 'one blue violet castle gate frame made of smooth ice blocks, with a completely empty open round arch in the middle',
+    detail: 'light teal arch, white frosted edges, translucent blue panels around the open arch' },
+  { spec: faeryNewCast.prince, aspect: 'The Frog Prince', part: 'prince', face: true,
+    exclude: 'frog, crown, hat, child, extra person, extra limbs, sword, background landscape, text',
+    subject: 'gentle smiling adult fairy tale prince, green tunic, light cream accents and simple soft boots, side view facing right',
+    detail: 'preserve his face and head silhouette, green colors echo the frog who wore the same crown' },
+  { spec: faeryNewCast.crown, aspect: 'The Frog Prince', part: 'green jewel crown', genLong: 512,
+    subject: 'one small gold circlet with soft rounded tines and a bright leaf green jewel, no head or body',
+    detail: 'clear pearl light on warm gold, tiny and legible' },
+  { spec: faeryNewCast.pony, aspect: 'The Pumpkin Stagecoach', part: 'coach pony', face: true,
+    exclude: 'people, rider, extra horse, wings, weapon, coach, extra limbs, landscape, text',
+    subject: 'single small strong gentle cream and chestnut pony, side profile facing right, rounded muzzle and little hooves',
+    detail: 'coat highlights in warm cream and a chestnut mane, preserve the eye and mild expression' },
+  { spec: faeryNewCast.hitch, aspect: 'The Pumpkin Stagecoach', part: 'coach hitch', genLong: 512,
+    subject: 'single simple strip of brown leather coach tack with small rounded golden buckles from the side',
+    detail: 'visible warm leather and restrained brass details, keep open space around the strap' },
+  { spec: faeryThawArt.curseCrystal, aspect: 'The Frozen Land', part: 'curse crystal', genLong: 640,
+    subject: 'single storybook blue ice crystal cluster with a violet magical jewel in the center, on a small frozen base',
+    detail: 'clear sky blue and violet facets, keep the jewel distinct from the rest of the ice' },
+  { spec: faeryThawArt.frostRim, aspect: 'The Frozen Land', part: 'frosted bank',
+    subject: 'one low patch of snowy frost with small blue white crystals standing above a frozen pond bank, from the side',
+    detail: 'milky white frost specks and ice blue highlights' },
+  { spec: faeryThawArt.frozenPool, aspect: 'The Frozen Land', part: 'frozen pool', genLong: 640,
+    subject: 'one shallow blue pond frozen over with clear pale cyan cracks, wide oval patch seen from a low side angle',
+    detail: 'soft frosty highlights and blue translucent depth, no snow mounds or objects' },
+  { spec: faeryThawArt.trollAside, aspect: 'Troll pose study', part: 'troll steps aside', face: true,
+    exclude: 'scary, fangs, spikes, weapons, extra features, extra limbs, background landscape, text',
+    subject: 'one big stumpy gentle sage green troll with round cheeks in a brown tunic, reaching one hand out to show the way',
+    detail: 'match the existing troll colors and features, one low extended arm and soft highlights' },
+].map((recipe) => ({ ...STANDARD_PROP, ...recipe }));
+
 export function faeryPropJobs(specs: Map<string, PartSpec>): ArtJob[] {
-  return [...RECIPES, ...LEGACY, ...LATE].map(({ spec, part, aspect, subject, detail, exclude, genLong, face }) => {
+  return [...RECIPES, ...LEGACY, ...LATE, ...NEW_STORIES].map(({ spec, part, aspect, subject, detail, exclude, genLong, face }) => {
     const { key, w, h } = spec;
     specs.set(key, spec);
     const defaultSeed = hashStr(key);

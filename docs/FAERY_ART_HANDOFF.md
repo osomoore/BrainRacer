@@ -119,6 +119,27 @@ under both skirt lengths. The motion study is a fitting reference for a later wa
 Resume the new pieces with `npm run art:paint -- --only 'wsr:faery:lateArt:*' --candidates 3`.
 Start the picker with `ART_PICK_PORT=5310`.
 
+## New story ideas
+
+The next picker on port 5314 holds three candidate paints each for 13 new assets.
+It uses the previous scenes as source art and gives each new story beat its own review view.
+Start Vite on port 5312 and open `workshop.html?dev=FaeryNewScenes`.
+
+| Set | Reused art | New pieces to vote on |
+| --- | --- | --- |
+| `escape` | Tall Tower and the blocking troll | Tower ledge and rope ladder |
+| `iceCastle` | Frozen palette and pond base | Repeating wall, turret, and open ice gate |
+| `prince` | Frog and pond plants | Prince and the same small crown for both forms |
+| `stagecoach` | Pumpkin, coach, and village mice | Pony and hitch |
+| `thaw` | Meadow flowers, reeds, and lily pad | Curse crystal, frost bank, and frozen pond surface |
+| `troll` | The bridge and original troll pose | Troll stepping aside |
+
+Use `&split=1` to review the narrow pane, `&state=after` for the payoff, and
+`&candidate=1` through `&candidate=3` to compare paints in context. The ice gate uses
+a transparent arch so the paint pass preserves the opening.
+
+Resume with `npm run art:paint -- --only 'wsr:faery:newStory:*' --candidates 3`.
+
 ## Launch a worktree and preview
 
 From the repository root, after reading `AGENTS.md` and `CLAUDE.md`:
