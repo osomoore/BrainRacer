@@ -53,6 +53,18 @@ swatch, and the shade tree, flowers, and basking stone together in a sunny meado
 - Run `npm run art:paint -- --only 'wsr:faery:buddyArt:*' --candidates 4` to resume or regenerate
   the batch. Use `ART_PICK_PORT=5294` for the separate picker instance when port 5203 is in use.
 
+## Frog Pond art
+
+Review the lily pad, water lily, cattails, and stepping stone independently under
+`wsr:faery:pondArt:*`. The frog from the buddy batch sits on the open pad so the group
+can check where it lands and how much of the leaf stays visible.
+
+- Start Vite from the pond worktree on port 5296 and open `workshop.html?dev=FaeryFrogPondArt`.
+  Add `&split=1` for a narrow pane and `&hop=1` to check the frog's hop in place.
+- Add `&candidate=1` through `&candidate=4` in Vite to compare pond candidates in the scene.
+  Start the separate picker with `ART_PICK_PORT=5298`.
+- Resume the render with `npm run art:paint -- --only 'wsr:faery:pondArt:*' --candidates 4`.
+
 ## Launch a worktree and preview
 
 From the repository root, after reading `AGENTS.md` and `CLAUDE.md`:

@@ -1,6 +1,7 @@
 ﻿import { rainShelter } from '../faery/rainShelter';
 import { Q, type PartSpec } from '../bake';
 import { faeryBuddyArt } from '../faery/buddyArt';
+import { faeryPondArt } from '../faery/pondArt';
 import { hashStr } from '../geom';
 import { artFile, FACE_NEGATIVE, HOUSE_STYLE, jobSpecHash, NEGATIVE, PAINT_TUNE, PICKS, type ArtJob } from './jobs';
 
@@ -24,6 +25,7 @@ export function rainShelterJob(specs: Map<string, PartSpec>): ArtJob {
 
 const buddy = { aspect: 'animal buddies', exclude: 'saddle, reins, clothes, hat, rider, glow, additional animals', genLong: 608, face: true };
 const scenery = { aspect: 'Sunny Field', exclude: 'characters, faces, buildings, scene, text', genLong: 640, face: false };
+const pond = { ...scenery, aspect: 'Frog Pond', exclude: 'characters, frog, faces, buildings, water surface, scenery, text' };
 const RECIPES = [
   {
     ...buddy, spec: faeryBuddyArt.frog, part: 'frog',
@@ -67,9 +69,29 @@ const RECIPES = [
     subject: 'single rounded warm grey and dusty rose meadow stone with a little soft moss at the base, side view',
     detail: 'one broad sunlit facet, clean edge, simple cel shading',
   },
+  {
+    ...pond, spec: faeryPondArt.lilyPad, part: 'lily pad',
+    subject: 'single large green lily pad, low three-quarter side angle, wide flattened leaf with a wedge notch and pale veins',
+    detail: 'crisp leaf edge, slightly darker underside, subtle dew beads, plain leaf without a bloom',
+  },
+  {
+    ...pond, spec: faeryPondArt.waterLily, part: 'water lily', genLong: 576,
+    subject: 'one open pink water lily blossom from the side, layered pointed pink petals and golden center',
+    detail: 'blush highlights with gentle cel shading, single bloom without a stem, no leaf underneath',
+  },
+  {
+    ...pond, spec: faeryPondArt.cattails, part: 'cattails',
+    subject: 'three pond cattails seen from the side, chestnut seed heads on slim olive stalks with long curved green blades',
+    detail: 'clear space around each seed head, small soft highlight on each seed head',
+  },
+  {
+    ...pond, spec: faeryPondArt.steppingStone, part: 'stepping stone', genLong: 544,
+    subject: 'single low rounded blue grey stepping stone, broad flat top, small moss patch at the edge, viewed from the side',
+    detail: 'soft teal cel shading and rounded wet edges, simple surface with one broad highlight',
+  },
 ];
 
-export function faeryBuddyJobs(specs: Map<string, PartSpec>): ArtJob[] {
+export function faeryPropJobs(specs: Map<string, PartSpec>): ArtJob[] {
   return RECIPES.map(({ spec, part, aspect, subject, detail, exclude, genLong, face }) => {
     const { key, w, h } = spec;
     specs.set(key, spec);

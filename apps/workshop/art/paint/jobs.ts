@@ -25,7 +25,7 @@ import { SPRING } from '../race/looks';
 import * as RS from '../race/drawSide';
 import * as RT from '../race/drawTop';
 import { dinoRunJobs } from './jobsDinoRun';
-import { faeryBuddyJobs, rainShelterJob } from './jobsFaeryRun';
+import { faeryPropJobs, rainShelterJob } from './jobsFaeryRun';
 import picksData from './picks.json';
 import { addRaceRunShapes } from './jobsRaceRun';
 
@@ -351,7 +351,7 @@ export function allArtJobs(): ArtJob[] {
   for (const job of dinoRunJobs(SPECS)) out.set(job.key, job);
   const shelter = rainShelterJob(SPECS);
   out.set(shelter.key, shelter);
-  for (const job of faeryBuddyJobs(SPECS)) out.set(job.key, job);
+  for (const job of faeryPropJobs(SPECS)) out.set(job.key, job);
   addRaceRunShapes((view, part, [spec, subject, faceSafe]) => {
     out.set(spec.key, shapeJob('race', view, part, 'run', spec, subject, faceSafe));
   });
