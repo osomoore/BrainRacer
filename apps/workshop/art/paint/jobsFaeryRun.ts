@@ -1,10 +1,19 @@
 ﻿import { rainShelter } from '../faery/rainShelter';
 import { Q, type PartSpec } from '../bake';
+import { balletArt } from '../faery/balletArt';
 import { faeryBuddyArt } from '../faery/buddyArt';
 import { faeryDarkWoodArt } from '../faery/darkWoodArt';
+import { faeryMagicArt } from '../faery/lateMagicArt';
+import { faeryTravelArt } from '../faery/lateTravelArt';
+import { faeryWindArt } from '../faery/lateWindArt';
 import { faeryPiperArt } from '../faery/piperArt';
 import { faeryPondArt } from '../faery/pondArt';
 import { hashStr } from '../geom';
+import { WS_RUN } from '../../config';
+import { frostedArch, iceSeal, woodenDoor } from '../../run/faery/kit/frozenDoorArt';
+import { bramble } from '../../run/faery/kit/hedgeArt';
+import { littleMouse, mousePlug, mouseTree } from '../../run/faery/kit/mouseDoorArt';
+import { palaceGate, palaceGuest, slipperDisplay } from '../../run/faery/kit/palaceArt';
 import { artFile, FACE_NEGATIVE, HOUSE_STYLE, jobSpecHash, NEGATIVE, PAINT_TUNE, PICKS, type ArtJob } from './jobs';
 
 export function rainShelterJob(specs: Map<string, PartSpec>): ArtJob {
@@ -130,8 +139,72 @@ const RECIPES = [
   },
 ];
 
+const STANDARD_PROP = { exclude: 'characters, faces, vehicles, scene, background landscape, text', genLong: 576, face: false };
+const LEGACY = [
+  { spec: bramble(410, WS_RUN.thornHedge.canopyHeight[0], 71), aspect: 'Thorn Hedge', part: 'bramble',
+    genLong: 704, subject: 'friendly rounded bramble hedge with thick overlapping green leaves, amber thorns and tiny rose berries', detail: 'preserve the existing low arch and thorn tips' },
+  { spec: frostedArch(), aspect: 'Frozen Door', part: 'frosted arch',
+    genLong: 736, subject: 'rounded blue gray fieldstone portal arch with snow cap, seen straight on', detail: 'cold blue mortar lines and soft snow' },
+  { spec: woodenDoor(), aspect: 'Frozen Door', part: 'wooden door',
+    subject: 'small arched golden wood door with horizontal iron bands', detail: 'warm grain and rounded bronze fittings' },
+  { spec: iceSeal(WS_RUN.faeryWand.frozenDoor.iceWidth[0], WS_RUN.faeryWand.frozenDoor.iceHeight[0]), aspect: 'Frozen Door', part: 'ice seal',
+    subject: 'arched translucent pale blue ice seal with frosted facets, thin crack lines and icy blue edges', detail: 'clear ice, gentle white reflections' },
+  { spec: mouseTree(), aspect: 'Mouse’s Little Door', part: 'door tree',
+    genLong: 832, subject: 'warm rich chestnut stump with leafy green rounded crown and a tiny arched mouse door at its roots', detail: 'preserve the cozy wood grain and current door trim position' },
+  { spec: mousePlug(), aspect: 'Mouse’s Little Door', part: 'mouse door',
+    subject: 'single little round mouse door, warm honey wood planks and tiny brass knob', detail: 'storybook bark grain and clear plank separation' },
+  { spec: littleMouse(), aspect: 'Mouse’s Little Door', part: 'waiting mouse',
+    face: true, subject: 'little soft taupe mouse with pink interior ears and a curved pink tail, sitting and facing right', detail: 'preserve the friendly face, the eye and pink nose' },
+  { spec: palaceGate(), aspect: 'Palace Ball', part: 'palace gate',
+    genLong: 768, subject: 'storybook palace gate with violet and gold columns and a wide arch, side stage view', detail: 'golden trim with simple floral detail' },
+  { spec: slipperDisplay(), aspect: 'Palace Ball', part: 'glass slipper stand',
+    subject: 'single pale blue glass slipper displayed on a lavender velvet cushion and gold edged pedestal', detail: 'clean crystal highlights and velvet shading' },
+  { spec: palaceGuest(false), aspect: 'Palace Ball', part: 'guest clapping',
+    face: true, subject: 'one small smiling palace guest in violet and gold formal dress with hands lifted to clap', detail: 'restrained soft cel shading, preserve the face and hand positions' },
+  { spec: palaceGuest(true), aspect: 'Palace Ball', part: 'guest waving',
+    face: true, subject: 'one small smiling palace guest in violet and gold formal dress with one hand lifted to wave', detail: 'restrained soft cel shading, preserve the face and hand positions' },
+].map(({ face, ...recipe }) => ({
+  ...STANDARD_PROP, ...recipe, face: face ?? false,
+  exclude: face ? 'extra characters, extra animals, additional limbs, landscape, text' : STANDARD_PROP.exclude,
+}));
+
+const LATE = [
+  { spec: faeryWindArt.windCloud, aspect: 'Big Bad Wind', part: 'wind cloud',
+    subject: 'one low elongated fluffy pale blue cloud stretched by a wind gust', detail: 'ivory highlights and pale sky blue lower shading' },
+  { spec: faeryWindArt.windGrass, aspect: 'Big Bad Wind', part: 'bent meadow flowers',
+    subject: 'one tuft of windy meadow grass with pale yellow and rosy flowers bent right by a gust', detail: 'soft green and rose cel shading, preserve each blade' },
+  { spec: faeryWindArt.windRibbon, aspect: 'Big Bad Wind', part: 'wind curl',
+    subject: 'simple long pale aqua wind streak curling at the right end, with one small lower streak', detail: 'clean light blue-white edge, no object inside the curl' },
+  { spec: faeryTravelArt.tower, aspect: 'The Tall Tower', part: 'round tower',
+    genLong: 768, subject: 'single tall slim rounded fairy tale stone tower, dusky blue slate roof and one arched upper window', detail: 'warm blue gray rounded stone blocks and simple trim, keep window readable' },
+  { spec: faeryTravelArt.bridge, aspect: 'The Troll’s Bridge', part: 'wooden bridge',
+    genLong: 640, subject: 'one small arched timber bridge with warm chestnut decking and short railings, seen from the side', detail: 'visible plank joints and golden ridges, open space below the arch' },
+  { spec: faeryTravelArt.troll, aspect: 'The Troll’s Bridge', part: 'friendly troll',
+    face: true, exclude: 'scary, fear, fangs, claws, weapons, horns, extra features and limbs, background landscape, text',
+    subject: 'one gentle round sage green storybook troll with broad soft cheeks, kind expression, and simple clothes', detail: 'preserve its small eyes, warm smile and rounded pose' },
+  { spec: faeryTravelArt.beanstalk, aspect: 'The Beanstalk', part: 'climbing beanstalk',
+    genLong: 768, subject: 'single tall twisting emerald green magical beanstalk with big spaced leaves like steps and little curling tendrils', detail: 'legible leaf steps and warm green veining' },
+  { spec: faeryTravelArt.cloudPlatform, aspect: 'The Beanstalk', part: 'cloud landing',
+    subject: 'single broad low fluffy white cloud with a flat wide enough top to stand on', detail: 'cream highlights and muted periwinkle shadows' },
+  { spec: faeryMagicArt.pumpkin, aspect: 'The Pumpkin Coach', part: 'pumpkin',
+    subject: 'single round orange pumpkin with strong rounded ribs, amber center, curled green stem and a green leaf', detail: 'clear pumpkin shape, warm highlights and shading' },
+  { spec: faeryMagicArt.coach, aspect: 'The Pumpkin Coach', part: 'pumpkin coach',
+    genLong: 704, exclude: 'characters, faces, horses, second coach, scene, background landscape, text',
+    subject: 'one fairy tale pumpkin coach with a round bright orange ribbed pumpkin body, curled green stem, side window and two wooden wheels', detail: 'keep the orange pumpkin recognizable, deep orange rib shading with gold edges' },
+  { spec: faeryMagicArt.spinningWheel, aspect: 'Straw to Gold', part: 'spinning wheel',
+    subject: 'one friendly storybook wooden spinning wheel with a clear hub, large round spokes and a low treadle', detail: 'warm walnut and honey woodgrain, preserve the fine shapes and gaps' },
+  { spec: faeryMagicArt.straw, aspect: 'Straw to Gold', part: 'straw bundle',
+    subject: 'one loose little bundle of dry straw, individually visible ochre fibers and a simple tied band', detail: 'pale hay highlights, no metallic shine' },
+  { spec: faeryMagicArt.gold, aspect: 'Straw to Gold', part: 'spun gold',
+    subject: 'one small heap of glowing rich yellow spun gold with defined golden facets', detail: 'clean luminous highlights and a friendly warm glow' },
+  { spec: balletArt.far, aspect: 'Ballet shoe study', part: 'far ballet flat', genLong: 512,
+    subject: 'single muted dusty rose satin ballet flat from the side with a round toe pointing right', detail: 'matching soft pink ribbon and muted satin highlights, isolated shoe' },
+  { spec: balletArt.near, aspect: 'Ballet shoe study', part: 'near ballet flat', genLong: 512,
+    subject: 'single light pink satin ballet flat from the side with a round toe pointing right', detail: 'matching soft pink ribbon and clear satin highlights, isolated shoe' },
+].map((recipe) => ({ ...STANDARD_PROP, ...recipe }));
+
 export function faeryPropJobs(specs: Map<string, PartSpec>): ArtJob[] {
-  return RECIPES.map(({ spec, part, aspect, subject, detail, exclude, genLong, face }) => {
+  return [...RECIPES, ...LEGACY, ...LATE].map(({ spec, part, aspect, subject, detail, exclude, genLong, face }) => {
     const { key, w, h } = spec;
     specs.set(key, spec);
     const defaultSeed = hashStr(key);

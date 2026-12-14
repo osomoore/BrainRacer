@@ -89,6 +89,36 @@ transparent for paint and uses a separate dark interior behind it.
 - Start the picker with `ART_PICK_PORT=5306`. Resume the batch with
   `npm run art:paint -- --only 'wsr:faery:piedPiper:*' --candidates 4`.
 
+## Remaining scene art and ballet shoe study
+
+The final scene-art batch covers the six briefs below. Each prop has three paint candidates.
+Open the picker on port 5310 and use the Aspect filter to review one scene at a time.
+
+| Scene | New pieces | Preview set |
+| --- | --- | --- |
+| Big Bad Wind | Wind cloud, bent flowers, wind curl | `wind` |
+| The Tall Tower | Stone tower with a readable upper window | `tower` |
+| The Troll’s Bridge | Timber bridge, friendly troll | `bridge` |
+| The Beanstalk | Climbing stalk, cloud landing | `beanstalk` |
+| The Pumpkin Coach | Small pumpkin and matching coach | `coach` |
+| Straw to Gold | Spinning wheel, straw bundle, gold | `gold` |
+
+Run Vite from the batch worktree on port 5308. Open `workshop.html?dev=FaeryArtFinish&set=coach`
+and change the set for the scene to review. Add `&split=1` and `&candidate=1` through
+`&candidate=3` to compare paint in context. In Wind, Coach, and Gold, `&state=after`
+shows the calm flowers, transformed coach, or gold.
+
+The picker also includes paint for the first Thorn Hedge canopy, Frozen Door arch, door and
+first ice seal, the Mouse Door tree, wooden plug and waiting mouse, and the Palace gate,
+slipper display and two guest poses. Their existing game textures are the source shapes.
+
+The ballet test has separate near and far slippers. Open
+`workshop.html?dev=FaeryPoseStudy&shoes=ballet&candidate=1` to compare Stand, Step, and Hover
+under both skirt lengths. The motion study is a fitting reference for a later wardrobe pass.
+
+Resume the new pieces with `npm run art:paint -- --only 'wsr:faery:lateArt:*' --candidates 3`.
+Start the picker with `ART_PICK_PORT=5310`.
+
 ## Launch a worktree and preview
 
 From the repository root, after reading `AGENTS.md` and `CLAUDE.md`:

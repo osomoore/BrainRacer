@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+import { BALLET_FIT, balletArt } from '../art/faery/balletArt';
 import { createFaeryComposite, preloadFaeryHeads } from '../art/faery/composite';
 import type { FaeryProfilePose } from '../art/faery/lineupParts';
 import { FAERY_DEFAULT_WARDROBE } from '../art/faery/wardrobe';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
+import { loadReviewArt, placeReviewArt } from './faery/candidateArt';
 
 const POSES: readonly { id: FaeryProfilePose; label: string; lift: number; sway: number }[] = [
   { id: 'stand', label: 'Stand', lift: 0, sway: 0 },
@@ -27,7 +29,10 @@ export default class FaeryPoseStudy extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    const params = new URLSearchParams(location.search);
+    const ballet = params.get('shoes') === 'ballet';
     await paintedReady();
+    if (ballet) await loadReviewArt(this, Object.values(balletArt), params);
     if (!this.scene.isActive()) return;
     this.cameras.main.setBackgroundColor('#eeedf6');
     const scale = 0.94;
@@ -40,6 +45,15 @@ export default class FaeryPoseStudy extends Phaser.Scene {
         this.add.rectangle(x, y, 478, 439, 0xfafaff).setStrokeStyle(2, 0xd8d7e5);
         this.add.ellipse(x, ground + 7, 160, 22, 0xd9d8e6, pose.lift ? 0.36 : 0.65);
         const { root, lanternPivot } = createFaeryComposite(this, 'side', model, pose.id);
+        if (ballet) {
+          const body = root.list.findIndex((layer) => layer instanceof Phaser.GameObjects.Image
+            && layer.texture.key.startsWith('ws:faery:lineup:body'));
+          const shoes = [balletArt.far, balletArt.near].map((spec, foot) => {
+            const [x, y, shoeScale, angle] = BALLET_FIT[pose.id][foot];
+            return placeReviewArt(this, spec, x, y, shoeScale).setAngle(angle).setName('ballet-shoe');
+          });
+          root.addAt(shoes, body + 1);
+        }
         root.setScale(scale).setPosition(x, ground - (261 + pose.lift) * scale);
         lanternPivot?.setAngle(pose.sway);
       }
