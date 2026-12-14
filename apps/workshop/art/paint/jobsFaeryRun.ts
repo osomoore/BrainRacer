@@ -1,6 +1,7 @@
 ﻿import { rainShelter } from '../faery/rainShelter';
 import { Q, type PartSpec } from '../bake';
 import { faeryBuddyArt } from '../faery/buddyArt';
+import { faeryDarkWoodArt } from '../faery/darkWoodArt';
 import { faeryPondArt } from '../faery/pondArt';
 import { hashStr } from '../geom';
 import { artFile, FACE_NEGATIVE, HOUSE_STYLE, jobSpecHash, NEGATIVE, PAINT_TUNE, PICKS, type ArtJob } from './jobs';
@@ -26,6 +27,7 @@ export function rainShelterJob(specs: Map<string, PartSpec>): ArtJob {
 const buddy = { aspect: 'animal buddies', exclude: 'saddle, reins, clothes, hat, rider, glow, additional animals', genLong: 608, face: true };
 const scenery = { aspect: 'Sunny Field', exclude: 'characters, faces, buildings, scene, text', genLong: 640, face: false };
 const pond = { ...scenery, aspect: 'Frog Pond', exclude: 'characters, frog, faces, buildings, water surface, scenery, text' };
+const darkWood = { ...scenery, aspect: 'Dark Wood', exclude: 'people, faces, animals, horror, glowing eyes, moon, background landscape, text' };
 const RECIPES = [
   {
     ...buddy, spec: faeryBuddyArt.frog, part: 'frog',
@@ -88,6 +90,26 @@ const RECIPES = [
     ...pond, spec: faeryPondArt.steppingStone, part: 'stepping stone', genLong: 544,
     subject: 'single low rounded blue grey stepping stone, broad flat top, small moss patch at the edge, viewed from the side',
     detail: 'soft teal cel shading and rounded wet edges, simple surface with one broad highlight',
+  },
+  {
+    ...darkWood, spec: faeryDarkWoodArt.forkedOak, part: 'forked oak', genLong: 768,
+    subject: 'single tall storybook oak with a forked dark plum trunk and broad deep teal crown, whole tree side view',
+    detail: 'muted dusk colors, soft silhouette, gentle blue green cel shading, readable bark lines',
+  },
+  {
+    ...darkWood, spec: faeryDarkWoodArt.fern, part: 'forest fern', genLong: 544,
+    subject: 'one small teal and sage forest fern with five curved fronds and individual round leaflets, side view',
+    detail: 'soft pale green leaf highlights with a simple readable silhouette',
+  },
+  {
+    ...darkWood, spec: faeryDarkWoodArt.hollowLog, part: 'hollow log',
+    subject: 'low fallen log from the side, rounded mossy bark and a hollow opening visible on the right end',
+    detail: 'soft muted russet bark, sage green moss along its top edge, warm bark around the dark opening',
+  },
+  {
+    ...darkWood, spec: faeryDarkWoodArt.breadcrumbs, part: 'breadcrumbs', genLong: 512,
+    subject: 'three small golden brown bread crumb pieces scattered individually, slight side angle, each piece a separate low irregular lump',
+    detail: 'one simple toasted crust edge and a soft warm bread-colored highlight, no glowing lights or magic',
   },
 ];
 

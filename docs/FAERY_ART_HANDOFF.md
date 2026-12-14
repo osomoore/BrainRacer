@@ -65,6 +65,17 @@ can check where it lands and how much of the leaf stays visible.
   Start the separate picker with `ART_PICK_PORT=5298`.
 - Resume the render with `npm run art:paint -- --only 'wsr:faery:pondArt:*' --candidates 4`.
 
+## Dark Wood art
+
+Review the forked oak, forest fern, hollow log, and breadcrumbs under `wsr:faery:darkWood:*`.
+The twilight preview pairs the scenery with the existing lanterns.
+
+- Start Vite from the Dark Wood worktree on port 5300 and open `workshop.html?dev=FaeryDarkWoodArt`.
+  Add `&split=1` for a narrow pane and `&candidate=1` through `&candidate=4` to compare the paint.
+- Add `&lantern=off`, `&lantern=moss`, or `&lantern=moon` to check path contrast.
+- Start the picker with `ART_PICK_PORT=5302`. Resume the batch with
+  `npm run art:paint -- --only 'wsr:faery:darkWood:*' --candidates 4`.
+
 ## Launch a worktree and preview
 
 From the repository root, after reading `AGENTS.md` and `CLAUDE.md`:
