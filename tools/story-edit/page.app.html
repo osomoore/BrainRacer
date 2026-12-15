@@ -1,0 +1,218 @@
+<script>
+var DATA=JSON.parse(document.getElementById('data').textContent);
+var WORDS=JSON.parse(document.getElementById('words').textContent);
+var ALLOW=new Set(WORDS.allowed), DENY=new Set(WORDS.deny);
+var NAMES=DATA.names.slice().sort(function(a,b){return b.length-a.length;});
+var LIM=DATA.limits;
+var READER={1:'New Reader',2:'Learning More',3:'Confident Reader'};
+var edits={}, notes={}, db=null, saveTimer=null, dirty=false, pendingPrune=false;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function wordsOf(s){return s.trim().split(/\s+/).filter(Boolean);}
+function maskNames(t){var o=t;for(var i=0;i<NAMES.length;i++){o=o.split(NAMES[i]).join(' ');}return o;}
+function badWords(t){
+  var m=maskNames(t).toLowerCase().match(/[a-z0-9']+/g)||[];
+  var out=[];
+  for(var i=0;i<m.length;i++){var w=m[i];if((DENY.has(w)||!ALLOW.has(w))&&out.indexOf(w)<0)out.push(w);}
+  return out;
+}
+var STAT={fly:'flying',speed:'speed',climb:'climbing',swim:'swimming',quiet:'quietness',glow:'glow',
+  magic:'magic',carry:'carrying',style:'style',song:'singing',warmth:'warmth',tough:'toughness'};
+function describe(c){
+  if(c.kind==='statMin')return 'needs '+(STAT[c.stat]||c.stat)+' of '+c.min+' or more';
+  if(c.kind==='statMax')return 'needs '+(STAT[c.stat]||c.stat)+' of '+c.max+' or less';
+  if(c.kind==='tag')return 'needs '+c.tag;
+  if(c.kind==='noTag')return 'must not have '+c.tag;
+  if(c.kind==='anyOf')return 'either '+c.options.map(function(o){return o.map(describe).join(' and ');}).join(', or ');
+  return JSON.stringify(c);
+}
+function limFor(kind,r){return kind==='title'?LIM.title:LIM[kind][r];}
+
+/* ---- baseline index -------------------------------------------------------
+   Every key render() can produce, mapped to the text the REPO currently holds.
+   Built once, so a saved draft can be compared against today's catalog. */
+var BASE={}, FACETS={};
+function baseOptionGroup(key,leveled){
+  if(!leveled)return;
+  var count=Math.max((leveled[1]||[]).length,(leveled[2]||[]).length,(leveled[3]||[]).length);
+  for(var j=0;j<count;j++){
+    [1,2,3].forEach(function(r){
+      var line=(leveled[r]||[])[j];
+      if(line!==undefined)BASE[key+'|'+r+'|'+j]=line;
+    });
+  }
+}
+function buildBaseline(){
+  DATA.scenarios.forEach(function(sc){
+    if(sc.phrases){
+      sc.phrases.title.forEach(function(t,i){BASE['sc|'+sc.id+'|title|'+i]=t;});
+      sc.phrases.starterTitle.forEach(function(t,i){BASE['sc|'+sc.id+'|starter|'+i]=t;});
+    }
+    sc.facets.forEach(function(f){
+      FACETS[f.id]=true;
+      f.checks.forEach(function(cs,i){
+        if(f.starterTitle[i]!==undefined)BASE['f|'+f.id+'|starter|'+i]=f.starterTitle[i];
+        if(f.title[i]!==undefined)BASE['f|'+f.id+'|title|'+i]=f.title[i];
+        baseOptionGroup('f|'+f.id+'|story|'+i,f.story[i]);
+        baseOptionGroup('f|'+f.id+'|req|'+i,f.requirement[i]);
+      });
+      baseOptionGroup('f|'+f.id+'|hint|0',f.hint);
+      baseOptionGroup('f|'+f.id+'|fail|0',f.fail);
+    });
+  });
+}
+buildBaseline();
+
+/* Drop drafts the catalog has moved past, so this page shows the repo text as
+   the truth. A draft equal to the repo text was already folded in; a draft on a
+   line that no longer exists is dead. Only a real divergence survives, flagged. */
+function reconcile(){
+  var merged=0, orphan=0, diverged=[];
+  Object.keys(edits).forEach(function(k){
+    if(!(k in BASE)){orphan++;delete edits[k];return;}
+    if(edits[k]===BASE[k]){merged++;delete edits[k];return;}
+    diverged.push(k);
+  });
+  Object.keys(notes).forEach(function(k){
+    var id=k.slice(2);
+    if(!FACETS[id]||!String(notes[k]).trim()){orphan++;delete notes[k];}
+  });
+  pendingPrune=merged+orphan>0;
+  return {merged:merged,orphan:orphan,diverged:diverged};
+}
+function banner(rec){
+  var p=[];
+  if(rec.diverged.length)p.push('<b>'+rec.diverged.length+' line'+(rec.diverged.length>1?'s':'')+'</b> still differ'+(rec.diverged.length>1?'':'s')+' from the repo text (green bar). '+
+    '<button id="rvall">Revert all to repo text</button>');
+  if(rec.merged)p.push(rec.merged+' earlier draft'+(rec.merged>1?'s were':' was')+' already folded into the repo.');
+  if(rec.orphan)p.push(rec.orphan+' saved entr'+(rec.orphan>1?'ies no longer match':'y no longer matches')+' the catalog and will be tidied away.');
+  if(!p.length)return '';
+  return '<div class="bn">'+p.join(' ')+(pendingPrune?' <button id="tidy">Tidy now</button>':'')+'</div>';
+}
+function showBanner(rec){document.getElementById('bn').innerHTML=banner(rec);}
+
+function metaHtml(txt,kind,r){
+  var n=wordsOf(txt).length, lim=limFor(kind,r), bad=r===1?badWords(txt):[];
+  var m='<span class="'+(n>lim?'w':'')+'">'+n+'/'+lim+' words</span>';
+  if(bad.length)m+=' &middot; <span class="b">not on the New Reader list: '+esc(bad.join(', '))+'</span>';
+  return {html:m,over:n>lim,bad:bad.length>0};
+}
+function field(key,base,reading,kind){
+  var cur=(key in edits)?edits[key]:base;
+  var m=metaHtml(cur,kind,reading);
+  var cls=[(key in edits)?'edited':'',m.bad?'bad':(m.over?'over':'')].filter(Boolean).join(' ');
+  var rv=(key in edits)?' <button class="rv" data-rv="'+esc(key)+'">revert</button>':'';
+  return '<div><textarea class="'+cls+'" data-k="'+esc(key)+'" data-r="'+reading+'" data-kind="'+kind+'" rows="1">'+esc(cur)+'</textarea><div class="meta">'+m.html+rv+'</div></div>';
+}
+function readerRow(label,key,text,reading,kind){
+  return '<div class="row"><div class="rl">'+esc(label)+'</div>'+field(key,text,reading,kind)+'</div>';
+}
+/** One group, grouped by option: the game picks ONE option and shows it to all three readers. */
+function optionGroup(heading,sub,key,leveled,kind,optionNames){
+  if(!leveled)return '';
+  var count=Math.max((leveled[1]||[]).length,(leveled[2]||[]).length,(leveled[3]||[]).length);
+  var h='<div class="grp"><h4>'+esc(heading)+'</h4><div class="sub">'+sub+'</div>';
+  for(var j=0;j<count;j++){
+    h+='<div class="opt">';
+    if(count>1)h+='<div class="ol">'+esc(optionNames?optionNames[j]:('Wording '+String.fromCharCode(65+j)))+'</div>';
+    [1,2,3].forEach(function(r){
+      var line=(leveled[r]||[])[j];
+      if(line===undefined)return;
+      h+=readerRow(READER[r],key+'|'+r+'|'+j,line,r,kind);
+    });
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function render(){
+  var q=document.getElementById('q').value.trim().toLowerCase();
+  var out=[];
+  DATA.scenarios.forEach(function(sc){
+    if(q&&JSON.stringify(sc).toLowerCase().indexOf(q)<0)return;
+    var h='<details class="sc"><summary>'+esc(sc.label)+' <span class="tier">'+esc(sc.id)+' &middot; unlocks at tier '+sc.minTier+' &middot; '+sc.facets.length+' challenge'+(sc.facets.length>1?'s':'')+'</span></summary>';
+    if(sc.phrases){
+      h+='<div class="facet"><div class="fhead"><b>Whole-scene title.</b> Used instead of the challenge title when one card asks for two or more things at once.</div>';
+      sc.phrases.title.forEach(function(t,i){h+=readerRow('Older readers','sc|'+sc.id+'|title|'+i,t,2,'title');});
+      sc.phrases.starterTitle.forEach(function(t,i){h+=readerRow('New Reader','sc|'+sc.id+'|starter|'+i,t,1,'title');});
+      h+='</div>';
+    }
+    sc.facets.forEach(function(f){
+      h+='<div class="facet"><div class="fhead"><code>'+esc(f.id)+'</code> &middot; hint points at the <b>'+esc(f.hintAspect)+'</b> station &middot; appears from tier '+f.minTier+'</div>';
+      f.checks.forEach(function(cs,i){
+        h+='<div class="step"><div class="sh"><b>Difficulty step '+(i+1)+'</b><span class="need">'+esc(cs.map(describe).join(' and '))+'</span></div>';
+        h+='<p class="why">The lines below are what the player sees at this difficulty.</p>';
+        var tt=f.title[i], st=f.starterTitle[i];
+        if(tt!==undefined||st!==undefined){
+          h+='<div class="grp"><h4>Title</h4><div class="sub">Shown at the top of the card.</div><div class="opt">';
+          if(st!==undefined)h+=readerRow('New Reader','f|'+f.id+'|starter|'+i,st,1,'title');
+          if(tt!==undefined)h+=readerRow('Older readers','f|'+f.id+'|title|'+i,tt,2,'title');
+          h+='</div></div>';
+        }
+        if(f.story[i])h+=optionGroup('The scene','One line saying what is happening. Do not name the part here.','f|'+f.id+'|story|'+i,f.story[i],'story');
+        if(f.requirement[i])h+=optionGroup('The fix','Tells the player which part to pick. The game shows one wording, the same fix said three ways.','f|'+f.id+'|req|'+i,f.requirement[i],'phrase');
+        h+='</div>';
+      });
+      h+=optionGroup('Hint','Shown only after three failed tries. Points at a station; never gives the full answer.','f|'+f.id+'|hint|0',f.hint,'phrase');
+      h+=optionGroup('After a miss','Results screen after a wrong build. <code>{parts}</code> is replaced with the parts that would have worked.','f|'+f.id+'|fail|0',f.fail,'fail');
+      var nk='n|'+f.id, nv=(nk in notes)?notes[nk]:'';
+      h+='<div class="grp notes"><h4>Notes for Claude</h4><div class="sub">New story idea, a mechanic change, anything to pass on.</div><textarea data-note="'+esc(nk)+'" placeholder="Type here and I will read it">'+esc(nv)+'</textarea></div>';
+      h+='</div>';
+    });
+    out.push(h+'</details>');
+  });
+  document.getElementById('list').innerHTML=out.join('')||'<p class="lede">Nothing matches.</p>';
+}
+function setStatus(t){document.getElementById('st').textContent=t;}
+function queueSave(){
+  if(!db){setStatus('not saved - read only');return;}
+  dirty=true;setStatus('saving...');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    db.doc('faery/wording').set({edits:edits,notes:notes,at:Date.now()}).then(function(){
+      dirty=false;pendingPrune=false;setStatus('saved');
+    }).catch(function(e){setStatus('save failed: '+((e&&e.code)||'error'));});
+  },700);
+}
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.k){
+    var k=t.dataset.k;
+    if(t.value===BASE[k])delete edits[k];else edits[k]=t.value;
+    var m=metaHtml(t.value,t.dataset.kind,+t.dataset.r);
+    t.classList.toggle('over',!m.bad&&m.over);
+    t.classList.toggle('bad',m.bad);
+    t.classList.toggle('edited',k in edits);
+    t.nextElementSibling.innerHTML=m.html+((k in edits)?' <button class="rv" data-rv="'+esc(k)+'">revert</button>':'');
+    queueSave();
+  }else if(t.dataset&&t.dataset.note){notes[t.dataset.note]=t.value;queueSave();}
+});
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.rv){
+    delete edits[t.dataset.rv];render();queueSave();
+  }else if(t.id==='rvall'){
+    Object.keys(edits).forEach(function(k){delete edits[k];});
+    render();showBanner({merged:0,orphan:0,diverged:[]});queueSave();
+  }else if(t.id==='tidy'){
+    queueSave();showBanner({merged:0,orphan:0,diverged:Object.keys(edits)});
+  }
+});
+document.getElementById('q').addEventListener('input',render);
+window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue='';}});
+render();setStatus('read only');
+(function(){
+  var timer=setTimeout(function(){
+    if(!db)document.getElementById('ro').innerHTML='<div class="ro">Edits are not being saved. Open this signed in to keep changes.</div>';
+  },10000);
+  claude.use('db').then(function(d){
+    clearTimeout(timer);db=d;
+    if(!db){document.getElementById('ro').innerHTML='<div class="ro">Read-only view: edits will not be kept.</div>';setStatus('read only');return;}
+    return db.doc('faery/wording').get().then(function(snap){
+      if(snap&&snap.exists&&typeof snap.data==='function'){var v=snap.data()||{};edits=v.edits||{};notes=v.notes||{};}
+      var rec=reconcile();
+      render();showBanner(rec);
+      setStatus(rec.diverged.length?rec.diverged.length+' draft line'+(rec.diverged.length>1?'s differ':' differs')+' from the repo':'showing the repo text');
+    });
+  }).catch(function(){clearTimeout(timer);setStatus('read only');});
+})();
+</script>

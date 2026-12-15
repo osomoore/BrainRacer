@@ -1,0 +1,81 @@
+<title>Faery Tale - story editor</title>
+<style>
+:root{--ink:#1b1b3a;--soft:#55506b;--page:#faf8f4;--card:#fff;--edge:#e3dde9;--lilac:#7d5fd0;--leaf:#3f8f33;--warn:#b4541f;--bad:#b3262a;--wash:#f3eff8;--tint:#efe9fa}
+@media(prefers-color-scheme:dark){:root{--ink:#eeeaf6;--soft:#aaa4bd;--page:#141219;--card:#1d1a26;--edge:#322d40;--lilac:#c2a8ff;--leaf:#7cc470;--warn:#e0954f;--bad:#ef7b7b;--wash:#221e2d;--tint:#272136}}
+:root[data-theme=dark]{--ink:#eeeaf6;--soft:#aaa4bd;--page:#141219;--card:#1d1a26;--edge:#322d40;--lilac:#c2a8ff;--leaf:#7cc470;--warn:#e0954f;--bad:#ef7b7b;--wash:#221e2d;--tint:#272136}
+:root[data-theme=light]{--ink:#1b1b3a;--soft:#55506b;--page:#faf8f4;--card:#fff;--edge:#e3dde9;--lilac:#7d5fd0;--leaf:#3f8f33;--warn:#b4541f;--bad:#b3262a;--wash:#f3eff8;--tint:#efe9fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:20px 14px 90px}
+h1{font-family:Georgia,Palatino,serif;font-weight:400;font-size:clamp(26px,6vw,38px);margin:0 0 6px}
+h1 em{color:var(--lilac);font-style:italic}
+.lede{color:var(--soft);margin:0 0 14px;max-width:62ch}
+.legend{background:var(--wash);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin:0 0 16px;font-size:14.5px}
+.legend h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.legend dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.legend dt{font-weight:700;color:var(--lilac);white-space:nowrap}
+.legend dd{margin:0}
+.legend p{margin:10px 0 0}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--edge);padding:8px 0;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar input{flex:1;min-width:140px;padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.status{font-size:13px;color:var(--soft)}
+details.sc{background:var(--card);border:1px solid var(--edge);border-radius:12px;margin:0 0 12px;overflow:hidden}
+details.sc>summary{padding:12px 14px;cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+details.sc>summary::-webkit-details-marker{display:none}
+.tier{font-size:12px;color:var(--soft);font-weight:400}
+.facet{border-top:1px solid var(--edge);padding:14px}
+.fhead{font-size:13px;color:var(--soft);margin-bottom:10px}
+.fhead code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--lilac)}
+.step{border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--page)}
+.step>.sh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.step>.sh b{font-size:14px}
+.need{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--ink);background:var(--tint);border-radius:6px;padding:2px 7px}
+.why{font-size:12.5px;color:var(--soft);margin:0 0 10px}
+.grp{margin:12px 0 0}
+.grp:first-of-type{margin-top:8px}
+.grp>h4{margin:0 0 2px;font-size:13px;color:var(--ink)}
+.grp>.sub{margin:0 0 7px;font-size:12.5px;color:var(--soft)}
+.opt{border-left:2px solid var(--edge);padding-left:9px;margin-bottom:9px}
+.opt>.ol{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.row{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:start;margin-bottom:6px}
+@media(max-width:560px){.row{grid-template-columns:1fr;gap:2px}.rl{padding-top:0}}
+.rl{font-size:11.5px;color:var(--soft);padding-top:9px}
+textarea{width:100%;min-height:38px;padding:7px 9px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+textarea:focus{outline:2px solid var(--lilac);outline-offset:1px}
+textarea.over{border-color:var(--warn)}
+textarea.bad{border-color:var(--bad)}
+textarea.edited{border-left:3px solid var(--leaf)}
+.meta{font-size:11px;color:var(--soft);margin:2px 0 0;min-height:14px}
+.meta .w{color:var(--warn)}.meta .b{color:var(--bad)}
+.notes textarea{min-height:62px}
+.ro{background:var(--wash);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+</style>
+<div class="wrap">
+<h1>Faery Tale &mdash; <em>story editor</em></h1>
+<p class="lede">Every line of text the game can show, pulled straight from the catalog. Edits save as you type
+and I fold them into the repo.</p>
+
+<div class="legend">
+<h3>What a challenge card shows</h3>
+<dl>
+<dt>Title</dt><dd>the name of the problem, at the top of the card</dd>
+<dt>The scene</dt><dd>one line saying what is happening</dd>
+<dt>The fix</dt><dd>one line telling the player which part to go and pick</dd>
+<dt>After a miss</dt><dd>shown on the results screen when they get it wrong</dd>
+<dt>Hint</dt><dd>appears only after three failed tries; points at a station, never gives the answer</dd>
+</dl>
+<p><strong>Two different things are both called &ldquo;level&rdquo;, so this page never uses the word alone.</strong>
+A <strong>difficulty step</strong> is how hard the challenge is &mdash; each one needs a different build, and the grey
+box shows exactly what it demands. A <strong>reading level</strong> is who is reading: New Reader, Learning More,
+or Confident Reader. Every line is written three times, once per reader.</p>
+<p><strong>New Reader</strong> lines are checked against the approved word list and <em>may</em> name the part that
+fixes it. <strong>Learning More</strong> and <strong>Confident Reader</strong> lines are not word-checked and must
+<em>not</em> name the part &mdash; those readers work it out. Part and station names never count against the word check.</p>
+<p>Amber = over the word limit. Red = a word that is not on the New Reader list.</p>
+</div>
+
+<div id="bn"></div>
+<div id="ro"></div>
+<div class="bar"><input id="q" placeholder="Filter scenarios, facets or text"><span class="status" id="st">loading</span></div>
+<div id="list"></div>
+</div>
