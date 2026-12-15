@@ -10,7 +10,13 @@ Read `CLAUDE.md` first: it holds the project conventions and rules, and they app
 - Before every commit: `npm run typecheck && npm test`. Before declaring a feature done: `npm run e2e` (it does a full production build, which also catches file-encoding problems that typecheck and tests miss).
 - Files must be UTF-8. On Windows PowerShell, `Set-Content`/`Out-File` can write Windows-1252 and silently break `vite build` (this happened in session 2 with a "…" character). Prefer your editor's file writes, or pass `-Encoding utf8`.
 
-## Token budget and sub-agents (delegated jobs)
+## Delegation in Codex-led sessions
+
+- Default to lower-tier subagents for bounded work outside art and system architecture. Delegate codebase scans, UI and gameplay implementation, test runs, screenshots, and documentation. Keep art direction, art creation, system architecture, and final integration with the driver.
+- From Sol, request `gpt-6-luna` explicitly with `fork_turns: "none"`. Give the agent the absolute checkout path, task context, owned files, and expected verification. Read-only agents can inspect the same checkout. Parallel writers get exclusive worktrees and distinct ports.
+- Review and verify delegated results before integration. If Luna is unavailable, use an available lower-tier model or handle the work directly and report the fallback when the user requested Luna specifically.
+
+## Token budget and sub-agents (Claude-delegated jobs)
 When Claude hands you a job (e.g. a `docs/CODEX_JOBS.md` entry), the user's Codex quota is shared and limited:
 - **Model choice:** Sol is for drawing art and shapes only (painted/code-drawn artwork, part silhouettes). Everything else goes to a
   lower-tier sub-agent: UI layout and screen code, moving or renaming files, import rewrites, test runs, builds, screenshots,

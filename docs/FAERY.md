@@ -11,7 +11,8 @@ Propose changes in your final report rather than renaming in place.
 
 - **Future art** — add hair color choices for the front and profile heads.
 
-For the current checkpoint and next art batch, see the [Faery Tale art handoff](FAERY_ART_HANDOFF.md).
+For the current build and next playtest, see the [Faery Tale playtest handoff](FAERY_PLAYTEST_HANDOFF.md).
+The [art pipeline handoff](FAERY_ART_HANDOFF.md) records the earlier paint and preview batches.
 The builder art checkpoint is `art/faery-face-test`. The standing faery has supplied front and profile heads,
 all 38 wearable and carried catalog choices, and 56 Cartoon ComfyUI-painted PNG layers in the Workshop manifest. The wand
 points forward from the left hand, the lantern hangs from the right, and headwear fits over the supplied hair.
