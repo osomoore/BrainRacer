@@ -55,6 +55,7 @@ export class FaeryRunRig implements ModelRig {
         pose.wingPivot?.setAngle(flying ? 12 + wave * 14 : wave * 3);
         pose.wingPivot?.setScale(flying ? 0.88 + wave * 0.12 : 1, 1);
         pose.lanternPivot?.setAngle(wave * (flying ? 5 : 12));
+        pose.hemPivot?.setAngle(flying ? 5 + wave * 3 : wave * (walking ? 4 : 2));
       },
       onComplete: () => { this.motion = undefined; this.show('stand'); },
     });
@@ -84,6 +85,7 @@ export class FaeryRunRig implements ModelRig {
     pose.root.setVisible(true).setY(-FAERY_GROUND);
     pose.wingPivot?.setAngle(id === 'hover' ? 12 : 0).setScale(1);
     pose.lanternPivot?.setAngle(0);
+    pose.hemPivot?.setAngle(id === 'hover' ? 5 : id === 'step' ? -3 : 0);
     return pose;
   }
 }

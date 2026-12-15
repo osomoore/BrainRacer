@@ -210,6 +210,10 @@
  "wsr:faery:newStory:iceWall": {
   "pick": 394850877
  },
+ "wsr:faery:newStory:pony": {
+  "pick": 3662419204,
+  "comment": "The initial looks nonsensical, so the the renders."
+ },
  "wsr:faery:newStory:towerLedge": {
   "pick": 951697484
  },

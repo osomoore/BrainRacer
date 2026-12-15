@@ -5,6 +5,7 @@ import { facetPlays, playsUntilGag } from '../common/plan';
 import { P } from '../common/props';
 import { SideStage } from '../common/side';
 import { bramble, MEADOW_DEPTH, meadowPath } from './kit/hedgeArt';
+import { ensurePaintedTexture } from '../../art/paint/painted';
 
 const T = WS_RUN.thornHedge;
 const OVER = 'thornHedge.over';
@@ -49,14 +50,22 @@ const thornHedge: ScenarioPlayer = {
         stage.put('front', P.flower(ctx.rng.pick(['#f4a8bf', '#ffdd8c', '#f2dedb'])), x + ctx.rng.range(-95, 95), ctx.rng.range(46, 110), ctx.rng.range(0.6, 1.2));
       }
     }
+    const paintedBramble = bramble(410, 255, 71);
+    const hasPaintedBramble = ensurePaintedTexture(ctx.scene, paintedBramble.key) !== null;
+    const putBramble = (width: number, height: number, seed: number, x: number) => {
+      if (!hasPaintedBramble) return stage.put('front', bramble(width, height, seed), x, 4);
+      const hedge = stage.put('front', paintedBramble, x, 4);
+      hedge.setScale(hedge.scaleX * width / 410, hedge.scaleY * height / 255);
+      return hedge.setFlipX(seed !== 71);
+    };
     const obstacles = reached.map(({ facet, level, gag }, i) => {
       const x = FIRST_HEDGE + i * HEDGE_SPACING;
       const fly = facet === OVER;
       const height = fly ? T.canopyHeight[Math.min(level, T.canopyHeight.length) - 1] : 325;
       const width = fly ? 410 : T.thicketWidth[Math.min(level, T.thicketWidth.length) - 1];
       const half = width / 2;
-      const left = stage.put('front', bramble(fly ? width : half + 46, height, 71), fly ? x : x - half / 2, 4);
-      const right = fly ? undefined : stage.put('front', bramble(half + 46, height - 30, 117), x + half / 2, 4);
+      const left = putBramble(fly ? width : half + 46, height, 71, fly ? x : x - half / 2);
+      const right = fly ? undefined : putBramble(half + 46, height - 30, 117, x + half / 2);
       return { fail: gag, x, fly, height, half, left, right };
     });
     stage.lead = 0.39;

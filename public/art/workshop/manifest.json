@@ -1580,6 +1580,14 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 394850877
   },
+  "wsr:faery:newStory:pony": {
+   "file": "wsr_faery_newStory_pony.png",
+   "w": 348,
+   "h": 270,
+   "specHash": "1e9eb6f2698904",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3662419204
+  },
   "wsr:faery:newStory:prince": {
    "file": "faery_supplied_prince.png",
    "w": 233,

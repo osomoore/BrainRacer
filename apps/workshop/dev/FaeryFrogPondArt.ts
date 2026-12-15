@@ -1,6 +1,7 @@
 ﻿import Phaser from 'phaser';
 import { buildRig } from '../art';
 import { faeryBuddyArt } from '../art/faery/buddyArt';
+import { frogHop } from '../art/faery/buddyMotion';
 import { preloadFaeryHeads } from '../art/faery/composite';
 import { faeryPondArt } from '../art/faery/pondArt';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
@@ -102,9 +103,10 @@ export default class FaeryFrogPondArt extends Phaser.Scene {
     const frog = placeReviewArt(this, faeryBuddyArt.frog, frogX, frogY, 0.81).setName('pond-frog');
     if (params.get('hop') === '1') {
       const phase = { t: 0 };
+      const hop = frogHop(frog, 57);
       this.tweens.add({
         targets: phase, t: 1, duration: 580, repeatDelay: 1300, repeat: -1,
-        onUpdate: () => frog.setY(frogY - 57 * Math.sin(Math.PI * phase.t)),
+        onUpdate: () => hop(phase.t),
       });
     }
     placeReviewArt(this, faeryBuddyArt.meadowFlowers, w * 0.12, 956, 0.9);

@@ -83,7 +83,7 @@ const mouseDoor: ScenarioPlayer = {
     });
     mouse.setVisible(false);
     wave.setVisible(true);
-    await ctx.wait(440);
+    await along(ctx, 440, (t) => wave.setAngle(-7 * Math.sin(t * Math.PI * 2)));
     await ctx.tween({ targets: wave, x: treeX + 12, alpha: 0, duration: 320, ease: 'Sine.easeIn' });
     wave.setVisible(false);
     rig.play('celebrate');

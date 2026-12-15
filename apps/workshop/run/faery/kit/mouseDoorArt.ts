@@ -54,7 +54,7 @@ export function mouseDoorway() {
 }
 
 export function littleMouse(wave = false) {
-  return spec(`faery:mouseDoor:mouse:${wave}`, 140, 120, (g) => {
+  const mouse = spec(`faery:mouseDoor:mouse:${wave}`, 140, 120, (g) => {
     g.beginPath(); g.moveTo(40, 99); g.quadraticCurveTo(5, 111, 10, 78); g.strokeStyle = '#b38388'; g.lineWidth = 7; g.stroke();
     ol(g, '#c6a7a0', (c) => { c.ellipse(67, 79, 48, 34, 0, 0, Math.PI * 2); }, 6);
     ol(g, '#d7b8b0', ell(48, 54, 20, 22, -0.25), 5);
@@ -67,4 +67,19 @@ export function littleMouse(wave = false) {
       ol(g, '#d7b8b0', circ(120, 64, 8), 3);
     } else line(g, 78, 98, 97, 103, 7, '#ae8984');
   }, 70, 120);
+  if (wave) {
+    mouse.finishPaint = (g) => {
+      // The supplied sitting mouse keeps its face while the near paw waves.
+      g.translate(-70, -120);
+      ol(g, '#b89c85', (p) => {
+        p.moveTo(81, 92); p.quadraticCurveTo(87, 84, 98, 82);
+        p.quadraticCurveTo(104, 78, 109, 68); p.quadraticCurveTo(111, 61, 116, 62);
+        p.quadraticCurveTo(123, 64, 119, 73); p.quadraticCurveTo(114, 86, 106, 92);
+        p.quadraticCurveTo(95, 101, 86, 101); p.quadraticCurveTo(80, 99, 81, 92);
+        p.closePath();
+      }, 3.3);
+      line(g, 95, 90, 107, 80, 2, '#e1c2a8');
+    };
+  }
+  return mouse;
 }

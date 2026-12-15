@@ -30,9 +30,11 @@ export default class FaeryPoseStudy extends Phaser.Scene {
 
   async create(): Promise<void> {
     const params = new URLSearchParams(location.search);
-    const ballet = params.get('shoes') === 'ballet';
+    const shoe = params.get('shoes');
+    const balletReview = shoe === 'ballet' && params.has('candidate');
+    const footwear = ['ballet', 'climbing', 'flippers', 'glass', 'ruby'].find((name) => name === shoe);
     await paintedReady();
-    if (ballet) await loadReviewArt(this, Object.values(balletArt), params);
+    if (balletReview) await loadReviewArt(this, Object.values(balletArt), params);
     if (!this.scene.isActive()) return;
     this.cameras.main.setBackgroundColor('#eeedf6');
     const scale = 0.94;
@@ -44,8 +46,9 @@ export default class FaeryPoseStudy extends Phaser.Scene {
         const ground = y + 186;
         this.add.rectangle(x, y, 478, 439, 0xfafaff).setStrokeStyle(2, 0xd8d7e5);
         this.add.ellipse(x, ground + 7, 160, 22, 0xd9d8e6, pose.lift ? 0.36 : 0.65);
-        const { root, lanternPivot } = createFaeryComposite(this, 'side', model, pose.id);
-        if (ballet) {
+        const outfit = footwear && !balletReview ? { ...model, shoes: 'shoes.' + footwear } : model;
+        const { root, lanternPivot } = createFaeryComposite(this, 'side', outfit, pose.id);
+        if (balletReview) {
           const body = root.list.findIndex((layer) => layer instanceof Phaser.GameObjects.Image
             && layer.texture.key.startsWith('ws:faery:lineup:body'));
           const shoes = [balletArt.far, balletArt.near].map((spec, foot) => {

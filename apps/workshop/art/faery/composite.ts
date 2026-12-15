@@ -8,6 +8,7 @@ import { headDetails } from './headDetails';
 import frontHead from './heads/front.png';
 import sideHead from './heads/side.png';
 import type { FaeryProfilePose, FaeryView } from './lineupParts';
+import { profileFootwear } from './profileFootwear';
 import { faeryWardrobe, type FaeryWardrobe } from './wardrobe';
 
 export const FAERY_VIEWS = ['front', 'side'] as const;
@@ -82,11 +83,21 @@ function attachProfileWand(scene: Phaser.Scene, spec: PartSpec): Phaser.GameObje
   return grip;
 }
 
+function attachSkirt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, spec: PartSpec): Phaser.GameObjects.Container {
+  const hinge = 105;
+  const split = Math.round((spec.oy + hinge) * Q);
+  const width = Math.ceil(spec.w * Q);
+  const height = Math.ceil(spec.h * Q);
+  root.add(partImage(scene, spec).setCrop(0, 0, width, split + 7));
+  const hem = scene.add.container(0, hinge);
+  hem.add(partImage(scene, spec, 0, -hinge).setCrop(0, split, width, height - split));
+  root.add(hem);
+  return hem;
+}
+
 /** Assemble the character at the neck anchor and expose the lantern pivot to movement. */
 export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe, pose: FaeryProfilePose = 'stand') {
   const { core, gear } = PARTS[view];
-  // The study has separate bare leg shapes. Current painted shoes share a single standing texture.
-  const profilePose = view === 'side' && build.shoes === 'shoes.barefoot' ? pose : 'stand';
   const root = scene.add.container(0, 0);
   const lantern = gear[build.lantern];
   const extra = gear[build.extra];
@@ -108,10 +119,17 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     add(core.profileWandArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileWandSleeve);
   }
-  add(view === 'side' ? core.profileBodies[profilePose] : core.body);
-  add(gear[build.shoes]);
+  add(view === 'side' ? core.profileBodies[pose] : core.body);
+  const shoes = view === 'side' ? profileFootwear(scene, build.shoes, pose) : [];
+  if (shoes.length) root.add(shoes);
+  else add(gear[build.shoes]);
   addHead(scene, root, view, build.head, gear[build.head]);
-  add(gear[build.clothes]);
+  const clothes = gear[build.clothes];
+  const skirtMoves = view === 'side' && (build.clothes === 'clothes.ballGown' || build.clothes === 'clothes.furCoat'
+    || build.clothes === 'clothes.shadowCloak');
+  const hemPivot = clothes && skirtMoves ? attachSkirt(scene, root, clothes) : null;
+  if (!hemPivot) add(clothes);
+  hemPivot?.setAngle(pose === 'hover' ? 5 : pose === 'step' ? -3 : 0);
   if (view === 'front') add(wand);
   if (view === 'side') {
     if (extra) {
@@ -124,5 +142,5 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     if (build.clothes === 'clothes.barkArmor') add(core.profileBarkPad);
   }
   if (lanternPivot) root.add(lanternPivot);
-  return { root, lanternPivot, wingPivot };
+  return { root, lanternPivot, wingPivot, hemPivot };
 }

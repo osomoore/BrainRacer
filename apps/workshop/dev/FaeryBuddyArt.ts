@@ -1,6 +1,7 @@
 ﻿import Phaser from 'phaser';
 import { buildRig } from '../art';
 import { faeryBuddyArt } from '../art/faery/buddyArt';
+import { animateSquirrel, animateWren, frogHop } from '../art/faery/buddyMotion';
 import { FAERY_GROUND } from '../art/faery/builderRig';
 import { preloadFaeryHeads } from '../art/faery/composite';
 import { OFFHAND } from '../art/faery/fit';
@@ -98,9 +99,10 @@ export default class FaeryBuddyArt extends Phaser.Scene {
       const startX = faeryX + 99;
       const frog = placeReviewArt(this, faeryBuddyArt.frog, startX, GROUND, 0.61).setName('hopping-frog');
       const progress = { t: 0 };
+      const hop = frogHop(frog, 38, 51);
       this.tweens.add({
         targets: progress, t: 1, duration: 670, hold: 620, repeatDelay: 270, yoyo: true, repeat: -1,
-        onUpdate: () => frog.setPosition(startX + 51 * progress.t, GROUND - Math.sin(progress.t * Math.PI) * 38),
+        onUpdate: () => hop(progress.t),
       });
     } else {
       placeReviewArt(this, faeryBuddyArt.frog, frogX, frogY, 0.52).setName('hand-frog');
@@ -108,9 +110,10 @@ export default class FaeryBuddyArt extends Phaser.Scene {
 
     const squirrelX = width * (split ? 0.56 : 0.57);
     this.add.ellipse(squirrelX - 20, GROUND + 8, 88, 16, 0x314c3b, 0.22);
-    placeReviewArt(this, faeryBuddyArt.squirrel, squirrelX, GROUND + 4, 0.74).setName('meadow-squirrel');
+    const squirrel = placeReviewArt(this, faeryBuddyArt.squirrel, squirrelX, GROUND + 4, 0.74).setName('meadow-squirrel');
+    animateSquirrel(this, squirrel);
     const wren = placeReviewArt(this, faeryBuddyArt.wren, width * 0.65, GROUND - 195, 0.72).setName('flying-wren');
-    this.tweens.add({ targets: wren, y: wren.y - 29, duration: 1350, ease: 'Sine.inOut', yoyo: true, repeat: -1 });
+    animateWren(this, wren, 0.72);
 
     const panel = this.add.rectangle(43, 30, 156, 66, 0xfff7dc, 0.95).setOrigin(0);
     panel.setStrokeStyle(2, 0x789468);

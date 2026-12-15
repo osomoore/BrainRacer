@@ -10,7 +10,8 @@ import { faeryNewStructures } from '../art/faery/newStructuresArt';
 import { faeryThawArt } from '../art/faery/newThawArt';
 import { faeryPiperArt } from '../art/faery/piperArt';
 import { faeryPondArt } from '../art/faery/pondArt';
-import { ensurePaintedTexture, paintedReady, preloadPaintedArt } from '../art/paint/painted';
+import { stepTrollAside } from '../art/faery/trollMotion';
+import { ensurePaintedTexture, paintedEnabled, paintedManifest, paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
 import { defaultModel } from '../logic/stats';
 import { bakeKey, ell, fl, line, vGradient } from '../run/common/draw';
@@ -174,12 +175,17 @@ export default class FaeryNewScenes extends Phaser.Scene {
           put(faeryThawArt.curseCrystal, center + 23, GROUND + 15, 0.88).setName('curse-crystal');
         }
         break;
-      case 'troll':
+      case 'troll': {
         pond(this, center - 22, GROUND + 13, 0.81);
         put(faeryTravelArt.bridge, center - 22, GROUND + 59, 0.86);
-        put(after ? faeryThawArt.trollAside : faeryTravelArt.troll, after ? width * 0.84 : center,
+        const troll = put(after ? faeryThawArt.trollAside : faeryTravelArt.troll, center,
           GROUND + 5, after ? 1.05 : 1.21).setFlipX(!after).setName(after ? 'troll-aside' : 'troll-blocking');
+        if (after) {
+          const supplied = paintedEnabled() && paintedManifest()?.entries[troll.texture.key]?.model === 'supplied';
+          stepTrollAside(troll, width * 0.21, supplied);
+        }
         break;
+      }
     }
 
     if (faeryY === GROUND) this.add.ellipse(faeryX, GROUND + 7, 138, 18, 0x49624a, 0.24);
