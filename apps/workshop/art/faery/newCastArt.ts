@@ -76,21 +76,19 @@ const prince = spec('faery:newStory:prince', 155, 275, (g) => {
 
 // Simple open circlet, with one leaf-green jewel; reusable on the prince or frog.
 const crown = spec('faery:newStory:crown', 66, 48, (g) => {
-  ol(g, '#d9a944', (c) => {
-    c.moveTo(5, 36); c.lineTo(9, 12); c.lineTo(23, 25); c.lineTo(32, 5);
-    c.lineTo(43, 25); c.lineTo(57, 12); c.lineTo(61, 36); c.closePath();
-  }, 3.5);
   ol(g, '#f2cc69', (c) => {
-    c.moveTo(10, 33); c.lineTo(13, 19); c.lineTo(24, 29); c.lineTo(32, 12);
-    c.lineTo(42, 29); c.lineTo(54, 19); c.lineTo(57, 33); c.closePath();
-  }, 2);
-  ol(g, '#d9a944', (c) => {
-    c.moveTo(8, 35); c.quadraticCurveTo(32, 40, 58, 35); c.lineTo(59, 42);
-    c.quadraticCurveTo(33, 48, 7, 42); c.closePath();
-  }, 2.5);
-  ol(g, '#5d9c50', poly([[32, 20], [39, 27], [32, 34], [25, 27]]), 2);
-  fl(g, '#a8d879', ell(30, 25, 2, 3, -0.3));
-  for (const x of [14, 50]) fl(g, '#fff0b1', circ(x, 37, 1.5));
+    c.moveTo(12, 40); c.lineTo(6, 18); c.quadraticCurveTo(5, 12, 11, 15);
+    c.quadraticCurveTo(19, 24, 24, 20); c.lineTo(30, 8);
+    c.quadraticCurveTo(33, 3, 36, 8); c.lineTo(42, 20);
+    c.quadraticCurveTo(47, 24, 55, 15); c.quadraticCurveTo(61, 12, 60, 18);
+    c.lineTo(54, 40); c.quadraticCurveTo(33, 47, 12, 40); c.closePath();
+  }, 3);
+  fl(g, '#cc9336', (c) => {
+    c.moveTo(12, 34); c.quadraticCurveTo(33, 40, 55, 34);
+    c.lineTo(54, 40); c.quadraticCurveTo(33, 46, 12, 40); c.closePath();
+  });
+  ol(g, '#49905b', ell(33, 26, 7, 9), 2);
+  fl(g, '#a8e1a0', ell(31, 23, 2, 3, -0.3));
 }, 33, 44);
 
 // Small side-view pony: soft cream coat, chestnut mane, and sturdy feathered legs.
@@ -101,67 +99,43 @@ const pony = spec('faery:newStory:pony', 232, 180, (g) => {
     c.quadraticCurveTo(14, 108, 25, 114); c.quadraticCurveTo(32, 100, 47, 101); c.closePath();
   }, 3.5);
   fl(g, '#c47c4c', ell(25, 103, 7, 13, -0.45));
-  // Four short draft legs, with rear pair slightly offset for depth.
-  ol(g, '#ead5b1', (c) => {
-    c.moveTo(62, 111); c.lineTo(83, 113); c.lineTo(79, 156); c.lineTo(63, 157); c.closePath();
-  }, 3.5);
-  ol(g, '#f3e4c7', (c) => {
-    c.moveTo(89, 113); c.lineTo(109, 113); c.lineTo(107, 158); c.lineTo(91, 158); c.closePath();
-  }, 3.5);
-  ol(g, '#ead5b1', (c) => {
-    c.moveTo(137, 111); c.lineTo(157, 111); c.lineTo(155, 156); c.lineTo(138, 157); c.closePath();
-  }, 3.5);
-  ol(g, '#f3e4c7', (c) => {
-    c.moveTo(164, 107); c.lineTo(184, 104); c.lineTo(187, 154); c.lineTo(169, 157); c.closePath();
-  }, 3.5);
-  for (const [x, y] of [[71, 157], [99, 158], [146, 157], [178, 155]]) {
-    ol(g, '#715041', (c) => {
-      c.moveTo(x - 8, y - 3); c.lineTo(x + 8, y - 3); c.lineTo(x + 7, y + 4);
-      c.quadraticCurveTo(x, y + 8, x - 8, y + 4); c.closePath();
-    }, 2.5);
-  }
-  // Compact rounded barrel and a cream shoulder highlight.
-  ol(g, '#b8774b', ell(119, 91, 66, 39, -0.04), 4.5);
-  ol(g, '#f1dfbd', ell(123, 83, 53, 29, -0.04), 3.5);
-  fl(g, '#fff1d4', ell(116, 70, 27, 8, -0.12));
-  // Strong neck rises to a small head facing right.
+  // Far legs sit in shadow. Each pair attaches at the rump and shoulder.
+  ol(g, '#c49a78', poly([[68,100],[90,107],[87,128],[76,141],[75,156],[61,156],[62,137],[71,123]]), 3);
+  ol(g, '#c49a78', poly([[149,102],[168,100],[163,127],[163,156],[149,156],[148,131]]), 3);
+  for (const x of [61, 149]) ol(g, '#715041', poly([[x,151],[x+13,151],[x+17,159],[x,159]]), 2);
+  // The near legs, barrel and neck share one outline.
   ol(g, '#f1dfbd', (c) => {
-    c.moveTo(151, 83); c.quadraticCurveTo(160, 53, 174, 35);
-    c.lineTo(194, 37); c.quadraticCurveTo(194, 61, 179, 91);
-    c.lineTo(169, 109); c.lineTo(151, 105); c.closePath();
+    c.moveTo(50, 82); c.quadraticCurveTo(65, 62, 92, 69);
+    c.quadraticCurveTo(129, 78, 151, 68); c.quadraticCurveTo(161, 43, 176, 33);
+    c.quadraticCurveTo(191, 23, 204, 34); c.lineTo(224, 55);
+    c.quadraticCurveTo(231, 63, 222, 71); c.quadraticCurveTo(214, 77, 205, 71);
+    c.lineTo(189, 59); c.quadraticCurveTo(190, 87, 180, 111);
+    c.lineTo(181, 160); c.lineTo(166, 160); c.lineTo(163, 120);
+    c.quadraticCurveTo(136, 132, 102, 118); c.quadraticCurveTo(100, 132, 90, 142);
+    c.lineTo(94, 160); c.lineTo(78, 160); c.lineTo(74, 140); c.lineTo(79, 126);
+    c.quadraticCurveTo(41, 112, 50, 82); c.closePath();
   }, 4);
-  ol(g, '#b8774b', (c) => {
-    c.moveTo(174, 43); c.quadraticCurveTo(183, 22, 204, 29);
-    c.lineTo(218, 43); c.lineTo(211, 56); c.lineTo(188, 60); c.closePath();
-  }, 4);
-  // Muzzle, nostril, bright eye, and upright ears make the tiny face read at scale.
-  ol(g, '#f3e4c7', ell(210, 49, 16, 10, 0.12), 3);
-  fl(g, '#563c36', circ(220, 49, 2.2));
-  fl(g, '#fffdf5', circ(197, 37, 4.2));
-  fl(g, '#243343', circ(199, 38, 2));
-  ol(g, '#b8774b', poly([[183, 32], [178, 12], [191, 27]]), 2.8);
-  ol(g, '#b8774b', poly([[198, 30], [202, 12], [208, 34]]), 2.8);
-  fl(g, '#eaa0a0', poly([[182, 26], [181, 18], [187, 27]]));
-  // Chestnut forelock and swept mane, with a few broad locks.
+  for (const x of [78, 166]) ol(g, '#715041', poly([[x,154],[x+14,154],[x+18,163],[x,163]]), 2.5);
+  fl(g, '#fff1d4', ell(109, 89, 37, 11, 0.08));
+  fl(g, '#d4aa8a', ell(218, 64, 9, 7, 0.23));
+  fl(g, '#563c36', circ(221, 62, 2.1));
+  fl(g, '#243343', ell(197, 44, 3.5, 4.5));
+  fl(g, '#fffdf5', circ(198, 43, 1.2));
+  // Upright ears and chestnut mane follow the back of the neck.
+  ol(g, '#f1dfbd', poly([[180,33],[177,13],[191,28]]), 3);
+  ol(g, '#c78f6b', poly([[191,31],[199,15],[201,34]]), 2.5);
   ol(g, '#8b5038', (c) => {
-    c.moveTo(171, 38); c.quadraticCurveTo(165, 20, 176, 16);
-    c.quadraticCurveTo(181, 9, 188, 19); c.quadraticCurveTo(196, 11, 202, 23);
-    c.lineTo(196, 42); c.quadraticCurveTo(186, 32, 180, 43); c.closePath();
+    c.moveTo(150, 68); c.quadraticCurveTo(147, 50, 173, 30);
+    c.quadraticCurveTo(190, 22, 201, 34); c.quadraticCurveTo(194, 35, 187, 40);
+    c.lineTo(177, 38); c.quadraticCurveTo(165, 49, 161, 68);
+    c.quadraticCurveTo(156, 77, 148, 79); c.closePath();
   }, 3);
-  ol(g, '#8b5038', (c) => {
-    c.moveTo(163, 57); c.quadraticCurveTo(150, 43, 159, 34);
-    c.quadraticCurveTo(160, 48, 168, 46); c.quadraticCurveTo(164, 34, 173, 29);
-    c.lineTo(177, 48); c.closePath();
-  }, 2.8);
-  line(g, 161, 59, 172, 77, 3, '#8b5038');
   // Harness collar and gold ring are positioned for the separate hitch art.
   ol(g, '#80533b', (c) => {
-    c.moveTo(157, 70); c.quadraticCurveTo(166, 75, 175, 72); c.lineTo(170, 83);
-    c.quadraticCurveTo(162, 85, 153, 80); c.closePath();
+    c.moveTo(173, 53); c.quadraticCurveTo(176, 72, 190, 77); c.lineTo(188, 88);
+    c.quadraticCurveTo(171, 84, 166, 61); c.closePath();
   }, 2.8);
   ol(g, '#e0b34f', ell(157, 78, 5, 5), 2);
-  line(g, 111, 117, 111, 150, 2, '#d7c19d');
-  line(g, 148, 117, 148, 149, 2, '#d7c19d');
 }, 116, 172);
 
 // Separate double leather traces and gold snaps; mount horizontally between coach and collar.

@@ -88,12 +88,16 @@ export function palaceGuest(wave: boolean): PartSpec {
     ol(g, '#9a6caa', ell(49, 126, 17, 19, -0.3), 3);
     ol(g, '#9a6caa', ell(125, 126, 17, 19, 0.3), 3);
     if (wave) {
-      ol(g, '#ecc09a', (c) => { c.moveTo(43, 135); c.quadraticCurveTo(27, 106, 34, 76); c.lineTo(39, 52); c.quadraticCurveTo(43, 47, 46, 54); c.lineTo(45, 78); c.lineTo(53, 58); c.quadraticCurveTo(58, 54, 59, 62); c.lineTo(54, 85); c.quadraticCurveTo(65, 103, 62, 124); c.closePath(); }, 3);
+      ol(g, '#ecc09a', (c) => {
+        c.moveTo(42, 132); c.quadraticCurveTo(31, 118, 32, 97);
+        c.quadraticCurveTo(27, 91, 27, 84); c.quadraticCurveTo(27, 77, 34, 76);
+        c.quadraticCurveTo(43, 75, 45, 83); c.quadraticCurveTo(46, 87, 43, 94);
+        c.quadraticCurveTo(43, 108, 53, 119); c.closePath();
+      }, 3);
       ol(g, '#ecc09a', ell(130, 142, 12, 9), 3);
     } else {
       ol(g, '#ecc09a', ell(69, 111, 12, 9), 3);
       ol(g, '#ecc09a', ell(105, 111, 12, 9), 3);
-      line(g, 76, 109, 82, 103, 3, '#c98573'); line(g, 98, 103, 104, 109, 3, '#c98573');
     }
     // Small gold brooch and pearl accents.
     ol(g, '#ffe6a2', circ(86, 151, 8), 3);
@@ -109,16 +113,16 @@ export function slipperDisplay(): PartSpec {
     ol(g, vGradient(g, 24, '#bb76a0', '#784d83'), rr(18, 115, 114, 27, 8), 4);
     line(g, 29, 122, 121, 122, 3, '#f3c4da');
     ol(g, '#d9f8ff', (c) => {
-      c.moveTo(40, 111); c.lineTo(43, 96); c.quadraticCurveTo(55, 83, 72, 72);
-      c.lineTo(89, 48); c.quadraticCurveTo(97, 41, 103, 53); c.lineTo(96, 78);
-      c.quadraticCurveTo(105, 90, 126, 101); c.quadraticCurveTo(133, 109, 122, 114);
-      c.lineTo(51, 117); c.quadraticCurveTo(39, 117, 40, 111); c.closePath();
+      c.moveTo(36, 64); c.quadraticCurveTo(47, 59, 52, 72);
+      c.quadraticCurveTo(60, 91, 79, 94); c.quadraticCurveTo(92, 95, 105, 86);
+      c.quadraticCurveTo(120, 85, 130, 98); c.quadraticCurveTo(133, 106, 124, 109);
+      c.lineTo(84, 110); c.quadraticCurveTo(70, 109, 58, 96); c.lineTo(51, 88);
+      c.lineTo(47, 113); c.lineTo(38, 113); c.lineTo(37, 91);
+      c.quadraticCurveTo(31, 75, 36, 64); c.closePath();
     }, 4);
-    fl(g, '#ffffffb8', poly([[48,105],[62,91],[78,82],[69,105]]));
-    fl(g, '#8ce4f0a8', poly([[84,83],[96,59],[94,85],[114,103],[86,102]]));
-    line(g, 51, 111, 116, 108, 3, '#fff');
-    ol(g, '#f7d9f1', circ(95, 54, 8), 3);
-    fl(g, '#fff', circ(92, 51, 3));
+    fl(g, '#8ce4f0a8', poly([[62,95],[79,100],[121,101],[118,106],[85,106],[74,103]]));
+    line(g, 40, 69, 44, 82, 3, '#fff');
+    line(g, 107, 92, 117, 94, 3, '#fff');
     for (const [x,y] of [[29,99],[128,83],[67,55]] as const) fl(g, '#fff0b8', circ(x,y,3));
   }, w / 2, h);
 }

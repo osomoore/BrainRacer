@@ -10,12 +10,12 @@ const pumpkin = spec('faery:lateArt:pumpkin', 170, 150, (g) => {
     c.bezierCurveTo(152, 35, 118, 13, 85, 29);
     c.closePath();
   }, 5);
-  ol(g, '#f28a2f', ell(85, 78, 27, 57), 3.5);
   ol(g, '#e97928', ell(50, 78, 27, 53, -0.08), 3.5);
   ol(g, '#ef8129', ell(120, 78, 27, 53, 0.08), 3.5);
-  fl(g, '#ffad43', ell(81, 45, 16, 8, -0.14));
   line(g, 54, 42, 47, 108, 3, '#c95e23');
   line(g, 116, 42, 123, 108, 3, '#c95e23');
+  ol(g, '#f28a2f', ell(85, 78, 27, 57), 3.5);
+  fl(g, '#ffad43', ell(81, 45, 16, 8, -0.14));
   ol(g, '#5c783f', (c) => {
     c.moveTo(77, 28);
     c.quadraticCurveTo(77, 15, 87, 13);
@@ -35,8 +35,7 @@ const coach = spec('faery:lateArt:coach', 358, 240, (g) => {
     c.bezierCurveTo(79, 68, 119, 47, 184, 46);
     c.bezierCurveTo(251, 45, 295, 75, 315, 119);
     c.quadraticCurveTo(331, 128, 330, 158);
-    c.lineTo(309, 175);
-    c.lineTo(58, 175);
+    c.bezierCurveTo(296, 192, 75, 192, 36, 157);
     c.closePath();
   }, 6);
   ol(g, '#e87527', (c) => {
@@ -79,9 +78,6 @@ const coach = spec('faery:lateArt:coach', 358, 240, (g) => {
     c.closePath();
   }, 3.5);
   line(g, 184, 49, 190, 35, 2, '#91a64d');
-  // Gold trim and seat rail.
-  line(g, 54, 153, 304, 153, 4, '#ffd36c');
-  line(g, 67, 172, 294, 172, 5, '#8b4d39');
   ol(g, '#c98a4b', ell(89, 191, 31, 31), 5);
   ol(g, '#d89b52', ell(267, 191, 31, 31), 5);
   for (const x of [89, 267]) {

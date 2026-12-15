@@ -12,6 +12,14 @@ const tower = spec('faery:lateArt:tower', 282, 555, (g) => {
     p.lineTo(239, 535); p.closePath();
   }, 7);
   ol(g, '#697c96', poly([[29, 535], [253, 535], [260, 553], [22, 553]]), 6);
+  fl(g, '#a9b6c8', (p) => {
+    p.moveTo(54, 207); p.quadraticCurveTo(58, 160, 91, 142);
+    p.lineTo(102, 531); p.lineTo(49, 531); p.closePath();
+  });
+  fl(g, '#d5dfed', (p) => {
+    p.moveTo(72, 189); p.quadraticCurveTo(81, 157, 108, 149);
+    p.lineTo(103, 159); p.quadraticCurveTo(82, 169, 77, 194); p.closePath();
+  });
   // Keep the roof taller than the window so the tower reads above the lane.
   ol(g, '#66769b', (p) => {
     p.moveTo(29, 160);
@@ -31,10 +39,6 @@ const tower = spec('faery:lateArt:tower', 282, 555, (g) => {
     p.moveTo(38, 159); p.quadraticCurveTo(141, 115, 244, 159);
     p.lineTo(255, 179); p.quadraticCurveTo(142, 145, 27, 179); p.closePath();
   }, 6);
-  fl(g, '#a9b6c8', (p) => {
-    p.moveTo(54, 207); p.quadraticCurveTo(58, 160, 91, 142);
-    p.lineTo(102, 531); p.lineTo(49, 531); p.closePath();
-  });
   // One unmistakable tall arched window, warm and welcoming.
   ol(g, '#3f496d', (p) => {
     p.moveTo(105, 310); p.lineTo(105, 247); p.quadraticCurveTo(106, 211, 141, 207);
@@ -50,10 +54,6 @@ const tower = spec('faery:lateArt:tower', 282, 555, (g) => {
   for (const [x, y, w] of [[70, 354, 39], [171, 365, 41], [90, 426, 43], [154, 472, 47]] as const) {
     line(g, x, y, x + w, y + 2, 3, '#65758d');
   }
-  fl(g, '#d5dfed', (p) => {
-    p.moveTo(72, 189); p.quadraticCurveTo(81, 157, 108, 149);
-    p.lineTo(103, 159); p.quadraticCurveTo(82, 169, 77, 194); p.closePath();
-  });
 });
 
 const bridge = spec('faery:lateArt:bridge', 390, 165, (g) => {
