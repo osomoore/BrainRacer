@@ -401,6 +401,12 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
     if (!bank || READING_LEVELS.some((r) => !bank[r]?.length)) { err(`${where}: needs a line per reading level`); return false; }
     ordered(where, bank, (t) => wordCount(t.replace(token, '')));
     for (const r of READING_LEVELS) for (const t of bank[r]) {
+      const clueOnly = cat.id === 'faery' && r === 1;
+      if (clueOnly) {
+        sentence(`${where} [1]`, t, FAIL_WORD_LIMIT[1]);
+        if (t.includes(token)) err(`${where} [1]: use a clue without ${token}: "${t}"`);
+        continue;
+      }
       if (t.split(token).length !== 2) err(`${where} [${r}]: needs exactly one ${token}: "${t}"`);
       if (r === 1) starterSentence(cat, `${where} [${r}]`, t, err);
       else unique(`${where} [${r}]`, t);
@@ -430,7 +436,7 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
         const at = `facet ${f.id} level ${level} fail (${fix.join(', ')}) [${r}]`;
         const line = fillParts(cat, t, fix, r);
         sentence(at, line, FAIL_WORD_LIMIT[r]);
-        namesOne(at, line, fix);
+        if (cat.id !== 'faery' || r !== 1) namesOne(at, line, fix);
       }
     }
   }
@@ -447,7 +453,9 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
       const line = practiceStory(cat, v.id, r);
       const at = `${where} [${r}]`;
       sentence(at, line, STORY_WORD_LIMIT[r]);
-      if (r === 1) {
+      if (r === 1 && cat.id === 'faery') {
+        if (bank?.[1]?.[0]?.includes('{part}')) err(`${at}: use a clue without {part}`);
+      } else if (r === 1) {
         if (bank?.[1]?.[0]?.split('{part}').length !== 2) err(`${at}: needs exactly one {part}`);
         namesOne(at, line, [v.id]);
       } else {
@@ -460,7 +468,7 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
       const at = `practice fail ${v.id} [${r}]`;
       const line = fillParts(cat, t, [v.id], r);
       sentence(at, line, FAIL_WORD_LIMIT[r]);
-      namesOne(at, line, [v.id]);
+      if (cat.id !== 'faery' || r !== 1) namesOne(at, line, [v.id]);
     }
   }
 }

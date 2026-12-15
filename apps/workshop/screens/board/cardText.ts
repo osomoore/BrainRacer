@@ -15,8 +15,7 @@ export interface TextBlock {
 
 /**
  * Intro sentence, every requirement story (all stages, in order) at the reading level, then any failure hints.
- * Starter skips the intro and shows each requirement's short story sentence (the situation, not the fix; hints name
- * parts after a miss). The same sentence never shows twice on one card.
+ * Starter skips the intro and shows each requirement's short story. The same sentence never shows twice on one card.
  */
 export function buildBlocks(c: Challenge, level: ReadingLevel, hints: readonly string[] = []): TextBlock[] {
   const out: TextBlock[] = [];

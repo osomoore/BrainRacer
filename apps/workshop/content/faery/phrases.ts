@@ -1,31 +1,15 @@
 import type { FacetPhrases, LeveledPhrases, ScenarioPhrases } from '../../core/types';
 
-/** Placeholder card wording; final reading-level copy will be authored separately. */
-
+// Requirement rows supply named builds to the solver. The card displays the story in stories.ts.
 type Words = readonly [string, string, string];
-const titleWords = [
-  'Big', 'Bad', 'Cold', 'Cool', 'Dark', 'Deep', 'Fast', 'Green', 'Hard', 'Hot', 'Quick', 'Sharp', 'Short',
-  'Small', 'Soft', 'Tall', 'Thick', 'Thin', 'Tight', 'Weak', 'Red', 'Long', 'Low', 'High', 'Wide', 'Flat',
-  'Slick', 'Sticky', 'Still', 'Warm', 'Black', 'Blue',
-];
-const titleThings = [
-  'Hill', 'Path', 'Tree', 'Rock', 'Sun', 'Night', 'Nest', 'Den', 'Gap', 'Bug', 'Fish', 'Dirt', 'Mud',
-  'Grass', 'Box', 'Flag', 'Plant', 'Snack', 'Log', 'Wall', 'Shell', 'Branch', 'Cliff', 'Track', 'Road',
-  'Ruts', 'Bridge', 'Bump', 'Jump', 'Hop', 'Dash',
-];
-const titleNames = titleWords.flatMap((word) => titleThings.map((thing) => `${word} ${thing}`));
-let titleCursor = 0;
-const titles = (count: number): string[] => titleNames.slice(titleCursor, titleCursor += count);
 const L = (a: string[], b: string[], c: string[]): LeveledPhrases => ({ 1: a, 2: b, 3: c });
 const req = (a: Words, b: Words): LeveledPhrases => L([a[0], b[0]], [a[1], b[1]], [a[2], b[2]]);
 const lowerAliases = (text: string): string => text
   .replace(/(Fire Fly|Love Song|Working Song|Wish Song|Morning Song)/g, (name) => `__${name.replace(/ /g, '_')}__`)
   .replace(/\b(Quick|Climb|Fly|Bug|Quiet|Song|Hat|Light|Shoes)\b/g, (alias) => alias.toLowerCase())
   .replace(/__([A-Za-z_]+)__/g, (_match, name: string) => name.replace(/_/g, ' '));
-const facet = (id: string, title: string[], _starterTitle: string[], variants: string[][], hint: string): FacetPhrases => {
-  const levelTitles = titles(title.length);
-  return {
-  facet: id, title: levelTitles, starterTitle: levelTitles,
+const facet = (id: string, title: string[], starterTitle: string[], variants: string[][], hint: Words, secondHint: Words): FacetPhrases => ({
+  facet: id, title, starterTitle,
   requirement: variants.map((names, level) => {
     const first = names[0];
     const second = names[1] ?? first;
@@ -46,43 +30,78 @@ const facet = (id: string, title: string[], _starterTitle: string[], variants: s
     [phrasing(second, verbs[1], 1), phrasing(second, verbs[1], 2), phrasing(second, verbs[1], 3)],
     );
   }),
-  hint: L([`Look at ${hint}.`, `Try ${hint}.`], [`Look at ${hint} for help.`, `Try ${hint} for help.`], [`Look at ${hint} for help.`, `Try ${hint} for help.`]),
-  };
-};
-const scenario = (id: string, _title: string, _starterTitle: string): ScenarioPhrases => {
-  const title = titles(1);
-  return { scenario: id, title, starterTitle: title, intro: L([], [], []) };
-};
+  hint: req(hint, secondHint),
+});
+const scenario = (id: string, title: string, starterTitle: string): ScenarioPhrases =>
+  ({ scenario: id, title: [title], starterTitle: [starterTitle], intro: L([], [], []) });
 
 export const FAERY_FACET_PHRASES: readonly FacetPhrases[] = [
-  facet('thornHedge.over', ['Over the Hedge', 'Tall Thorn Hedge', 'High Thorn Hedge'], ['Fly Over', 'Tall Hedge', 'High Hedge'], [['Dragonfly Wings', 'Butterfly Wings'], ['Dragonfly Wings', 'Fire Fly'], ['Dragonfly Wings', 'Bumblebee']], 'Wings'),
-  facet('thornHedge.push', ['Push Past Thorns', 'Thick Thorn Hedge'], ['Push Past', 'Thick Thorns'], [['Bark Armor', 'Beetle Wings'], ['Bark Armor', 'Helmet']], 'Clothes'),
-  facet('frozenDoor.melt', ['Ice Door', 'Thick Ice', 'Solid Ice'], ['Ice Door', 'Thick Ice', 'Solid Ice'], [['Fire'], ['Fire, Disenchant, Hat'], ['Fire, Disenchant, Hat, Light']], 'Element'),
-  facet('palaceBall.style', ['Palace Ball', 'Grand Ball', 'Royal Ball'], ['Palace Ball', 'Grand Ball', 'Royal Ball'], [['Ball Gown', 'Glass Slippers'], ['Ball Gown, Quick', 'Ball Gown, Glass Slippers'], ['Ball Gown, Glass Slippers', 'Ball Gown, Glass Slippers']], 'Clothes'),
-  facet('palaceBall.arrive', ['In Good Time'], ['In Time'], [['Dragonfly Wings and Ruby Slippers', 'Butterfly Wings and Ruby Slippers']], 'Wings'),
-  facet('palaceBall.slipper', ['Glass Slipper'], ['Glass Slipper'], [['Glass Slippers that fit']], 'Shoes'),
-  facet('mouseDoor.shrink', ['Mouse Door', 'Tiny Door'], ['Mouse Door', 'Tiny Door'], [['Shrink'], ['Shrink, Hat, Light']], 'Wand'),
-  facet('rainyWalk.warm', ['Cold Rain', 'Hard Rain'], ['Cold Rain', 'Hard Rain'], [['Winter Dress'], ['Winter Dress and Woolen Cap']], 'Clothes'),
-  facet('rainyWalk.dry', ['Rainy Walk', 'Hard Rain'], ['Rainy Walk', 'Hard Rain'], [['Umbrella'], ['Umbrella and Bark Armor']], 'Extra'),
-  facet('bigBadWind.calm', ['Big Bad Wind', 'Strong Wind'], ['Big Wind', 'Strong Wind'], [['Wind'], ['Wind and Umbrella']], 'Element'),
-  facet('sunnyMeadow.cool', ['Hot Meadow', 'Hot Sun'], ['Hot Meadow', 'Hot Sun'], [['Ice'], ['Ice and Shadow Cloak']], 'Clothes'),
-  facet('darkWood.light', ['Dark Wood', 'Dark Path', 'Night Wood'], ['Dark Wood', 'Dark Path', 'Night Wood'], [['Fire and Glow Moss', 'Fire and Dazzle'], ['Fire and Moon Beam', 'Fire and Sunrise Shine'], ['Fire and Starlight', 'Fire and Sunrise Shine']], 'Lantern'),
-  facet('frogPond.spell', ['Frog by Pond'], ['Frog Pond'], [['Disenchant, Water, Flippers']], 'Wand'),
-  facet('tallTower.up', ['Tall Tower', 'High Tower'], ['Tall Tower', 'High Tower'], [['Climb, Fly, Fire Fly'], ['Squirrel, Climb, Fly, Bug']], 'Shoes'),
-  facet('trollBridge.past', ['Troll Bridge'], ['Troll Bridge'], [['quiet, Leaf Bonnet, Working Song, Bell', 'quiet, Leaf Bonnet, Working Song, Bell!']], 'Shoes'),
-  facet('beanstalk.grow', ['Beanstalk', 'Tall Beanstalk', 'Sky High Vine'], ['Beanstalk', 'Tall Vine', 'High Vine'], [['Earth'], ['Earth and Climbing Boots', 'Earth and Squirrel'], ['Earth, Climbing Boots, and Squirrel', 'Earth and Squirrel']], 'Element'),
-  facet('piedPiper.tune', ['Mice Follow Tune', 'Mice Hear Tune'], ['Mice Follow', 'Mice Hear'], [['Love Song, Bell', 'Working Song, Bell'], ['Wish Song, Bell', 'Wish Song, Bell']], 'Song'),
-  facet('pumpkinCoach.grow', ['Pumpkin Coach'], ['Pumpkin Coach'], [['Enlarge and Picnic Basket']], 'Wand'),
-  facet('strawToGold.spin', ['Straw to Gold'], ['Straw to Gold'], [['Enchant and Starlight']], 'Wand'),
+  facet('thornHedge.over', ['Over the Hedge', 'Tall Thorn Hedge', 'High Thorn Hedge'], ['Fly Past', 'Tall Bush', 'Very Tall Bush'], [['Dragonfly Wings', 'Butterfly Wings'], ['Dragonfly Wings', 'Fire Fly'], ['Dragonfly Wings', 'Bumblebee']],
+    ['Look at the Wings.', 'Look for wings with more lift.', 'Try gear that adds lift for a higher flight.'],
+    ['Pick wings to fly high.', 'Look for flying help at another station.', 'Add more flying help for the tallest hedge.']),
+  facet('thornHedge.push', ['Push Past Thorns', 'Thick Thorn Hedge'], ['Sharp Thorns', 'Thick Thorns'], [['Bark Armor', 'Beetle Wings'], ['Bark Armor', 'Helmet']],
+    ['Look for a hard shell.', 'Look for gear that guards against thorns.', 'Combine sturdy gear to protect yourself from the branches.'],
+    ['Pick a hard shell.', 'Choose something sturdy to wear.', 'Add more protection if thorns still catch you.']),
+  facet('frozenDoor.melt', ['Ice Door', 'Thick Ice', 'Solid Ice'], ['Ice Door', 'Thick Ice', 'Deep Ice'], [['Fire'], ['Fire, Disenchant, Hat'], ['Fire, Disenchant, Hat, Light']],
+    ['Look for heat.', 'Start with a spell that brings heat.', 'Pair heat with gear that gives your spell more magic.'],
+    ['Look at the Element spot.', 'Pick the element that warms things.', 'Start with heat and add magic for thicker ice.']),
+  facet('palaceBall.style', ['Palace Ball', 'Grand Ball', 'Royal Ball'], ['Dress Up', 'Ball for the Queen', 'Ball for the King'], [['Ball Gown', 'Glass Slippers'], ['Ball Gown, Quick', 'Ball Gown, Glass Slippers'], ['Ball Gown, Glass Slippers', 'Ball Gown, Glass Slippers']],
+    ['Look at the Clothes.', 'Look for an outfit made for dancing.', 'Try combining pieces that add style to your outfit.'],
+    ['Pick a dress to dance.', 'Try clothes that add style.', 'Look for clothes and shoes that add style together.']),
+  facet('palaceBall.arrive', ['In Good Time'], ['Run or Fly'], [['Dragonfly Wings and Ruby Slippers', 'Butterfly Wings and Ruby Slippers']],
+    ['Look at the Wings.', 'Look for speed on foot or lift in the air.', 'Look for gear that helps you run faster or fly higher.'],
+    ['Pick a way to dash.', 'Speed can work as well as flying.', 'Try a quick ground build if your faery is slow in the air.']),
+  facet('palaceBall.slipper', ['Glass Slipper'], ['Find a Match'], [['Glass Slippers that fit']],
+    ['Look at the Shoes.', 'Look for shoes that match the glass slipper.', 'Compare the shoes with the glass slipper on display.'],
+    ['Find a match at Shoes.', 'Check the shoes for a match.', 'The slipper on the stand tells you which material to look for.']),
+  facet('mouseDoor.shrink', ['Mouse Door', 'Tiny Door'], ['Mouse Door', 'Stuck Door'], [['Shrink'], ['Shrink, Hat, Light']],
+    ['Look at the Wand.', 'Look for a wand spell that makes things smaller.', 'Look for a shrinking spell and gear that adds magic.'],
+    ['Get the plug small.', 'Try a spell that makes the plug smaller.', 'A wand can shrink the plug. Add magic if it stays put.']),
+  facet('rainyWalk.warm', ['Cold Rain', 'Hard Rain'], ['Cold Rain', 'Hard Rain'], [['Winter Dress'], ['Winter Dress and Woolen Cap']],
+    ['Look for warm Clothes.', 'Look for clothes that hold in warmth.', 'Try layering warm clothes with a hat or other warm gear.'],
+    ['A warm hat can help.', 'Try a warm layer for the walk.', 'Look for warmth at more than one station.']),
+  facet('rainyWalk.dry', ['Rainy Walk', 'Heavy Downpour'], ['Wet Path', 'Big Storm'], [['Umbrella'], ['Umbrella and Bark Armor']],
+    ['Keep the rain off.', 'Look for something to cover you.', 'Try combining shelter with sturdy gear for the harder rain.'],
+    ['Pick a hard shell.', 'Look for extra protection from the rain.', 'Look for protection you can carry or wear on the path.']),
+  facet('bigBadWind.calm', ['Big Bad Wind', 'Strong Wind'], ['Big Wind', 'Hard Wind'], [['Wind'], ['Wind and Umbrella']],
+    ['Look at the Element.', 'Look for magic that can calm the wind.', 'Look for wind magic and protection to stand firm against stronger gusts.'],
+    ['Pick a spell for wind.', 'Look for magic that works with the wind.', 'Find the right element and add protection for stronger gusts.']),
+  facet('sunnyMeadow.cool', ['Hot Meadow', 'Hot Sun'], ['Hot Field', 'Hot Sun'], [['Ice'], ['Ice and Shadow Cloak']],
+    ['Pick a thin dress.', 'Look for ways to cool off or wear fewer layers.', 'Choose lighter gear or something that cools you in the sun.'],
+    ['Try to cool off.', 'Try taking off something that keeps you warm.', 'Check whether your clothes or tools add heat.']),
+  facet('darkWood.light', ['Dark Wood', 'Dark Path', 'Night Wood'], ['Dark Wood', 'Dark Path', 'No Moon'], [['Fire and Glow Moss', 'Fire and Dazzle'], ['Fire and Moon Beam', 'Fire and Sunrise Shine'], ['Fire and Starlight', 'Fire and Sunrise Shine']],
+    ['Look at the Lantern.', 'Look for gear that lights the trail.', 'Try combining sources of light so you can see farther.'],
+    ['Pick a glow to see.', 'Try adding another source of light.', 'Check your lantern, wand, and other gear for light you can combine.']),
+  facet('frogPond.spell', ['Frog by Pond'], ['Frog Pond'], [['Disenchant, Water, Flippers']],
+    ['Look for a spell.', 'Look for a spell breaker or gear for swimming.', 'Look for gear to swim across or a spell that breaks other magic.'],
+    ['Pick a way to swim.', 'Try swimming to the lily pad.', 'If you cannot break the spell from shore, prepare to swim out.']),
+  facet('tallTower.up', ['Tall Tower', 'High Tower'], ['Tall Tower', 'High Tower'], [['Climb, Fly, Fire Fly'], ['Squirrel, Climb, Fly, Bug']],
+    ['Look at the Wings.', 'Look for a way to climb or fly higher.', 'Choose gear that gives you more climbing power or lift.'],
+    ['Try a big climb.', 'Look for gear or a buddy that climbs.', 'Add climbing help or enough lift to reach the higher window.']),
+  facet('trollBridge.past', ['Troll Bridge'], ['Troll Bridge'], [['quiet, Leaf Bonnet, Working Song, Bell', 'quiet, Leaf Bonnet, Working Song, Bell!']],
+    ['Try a quiet step.', 'Look for quiet gear or a work song.', 'Try quieter gear or make a work song loud enough for the troll.'],
+    ['Try a work song.', 'Try a tune that helps with work.', 'Find a work song and add sound if the troll cannot hear it.']),
+  facet('beanstalk.grow', ['Beanstalk', 'Tall Beanstalk', 'Sky High Vine'], ['Bean Stalk', 'Tall Stalk', 'High Stalk'], [['Earth'], ['Earth and Climbing Boots', 'Earth and Squirrel'], ['Earth, Climbing Boots, and Squirrel', 'Earth and Squirrel']],
+    ['Look down at the dirt.', 'Think about what helps a seed grow.', 'Start with earth magic and bring climbing help for the tall stalks.'],
+    ['Help the bean grow.', 'Look for magic from the soil.', 'Pair earth magic with more climbing help when the stalk grows taller.']),
+  facet('piedPiper.tune', ['Mice Follow Tune', 'Mice Hear Tune'], ['Mouse Song', 'More Mice'], [['Love Song, Bell', 'Working Song, Bell'], ['Wish Song, Bell', 'Wish Song, Bell']],
+    ['Look for a Song.', 'Look for a tune that mice can hear.', 'Add sound so the mice farther away can hear the tune.'],
+    ['Pick a tune they hear.', 'Look for something that makes the music louder.', 'Try pairing a song with something that adds to its sound.']),
+  facet('pumpkinCoach.grow', ['Pumpkin Coach'], ['Pumpkin Cart'], [['Enlarge and Picnic Basket']],
+    ['Look for a spell.', 'Look for a growing spell and help carrying.', 'Use a growing spell and bring gear that can carry a heavier load.'],
+    ['It must carry a pal.', 'Think about what will carry the load.', 'Pair a growing spell with gear that carries more.']),
+  facet('strawToGold.spin', ['Straw to Gold'], ['Straw to Gold'], [['Enchant and Starlight']],
+    ['Look for strong magic.', 'Look for a spell that can change the straw.', 'Pair a spell that changes things with gear that boosts magic.'],
+    ['Pick a spell to spin.', 'Look for gear that makes the spell stronger.', 'The straw needs a transforming spell with enough magic behind it.']),
 ];
 
 export const FAERY_SCENARIO_PHRASES: readonly ScenarioPhrases[] = [
-  scenario('thornHedge', 'Thorn Hedge', 'Thorn Hedge'), scenario('frozenDoor', 'Frozen Door', 'Ice Door'),
-  scenario('palaceBall', 'Palace Ball', 'Palace Ball'), scenario('mouseDoor', 'Mouse Door', 'Mouse Door'),
-  scenario('rainyWalk', 'Rainy Walk', 'Rainy Walk'), scenario('bigBadWind', 'Big Bad Wind', 'Big Wind'),
-  scenario('sunnyMeadow', 'Hot Sunny Meadow', 'Hot Meadow'), scenario('darkWood', 'Dark Wood', 'Dark Wood'),
-  scenario('frogPond', 'Frog by the Pond', 'Frog Pond'), scenario('tallTower', 'Tall Tower', 'Tall Tower'),
-  scenario('trollBridge', 'Troll Bridge', 'Troll Bridge'), scenario('beanstalk', 'The Beanstalk', 'Beanstalk'),
-  scenario('piedPiper', 'Mice Follow a Tune', 'Mice Follow'), scenario('pumpkinCoach', 'Pumpkin Coach', 'Pumpkin Coach'),
-  scenario('strawToGold', 'Straw into Gold', 'Straw to Gold'),
+  scenario('thornHedge', 'The Thorn Bush', 'The Thorn Bush'), scenario('frozenDoor', 'The Frozen Door', 'The Ice Door'),
+  scenario('palaceBall', 'Night at the Palace', 'At the Ball'), scenario('mouseDoor', 'Little Door', 'Mouse and Door'),
+  scenario('rainyWalk', 'Caught in the Rain', 'In the Rain'), scenario('bigBadWind', 'Wind on the Hill', 'Wind on the Hill'),
+  scenario('sunnyMeadow', 'The Sunny Field', 'The Sunny Field'), scenario('darkWood', 'Crumbs in the Woods', 'In the Wood'),
+  scenario('frogPond', 'At the Pond', 'At the Pond'), scenario('tallTower', 'The Tall Tower', 'The Tall Tower'),
+  scenario('trollBridge', 'The Troll Bridge', 'The Troll Bridge'), scenario('beanstalk', 'The Beanstalk', 'The Bean Stalk'),
+  scenario('piedPiper', 'Mice on the Move', 'Sing to the Mouse'), scenario('pumpkinCoach', 'The Pumpkin Coach', 'The Pumpkin Cart'),
+  scenario('strawToGold', 'The Spinning Wheel', 'The Straw Pile'),
 ];

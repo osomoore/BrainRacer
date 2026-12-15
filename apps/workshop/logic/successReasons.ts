@@ -33,8 +33,10 @@ export function successReasons(cat: WorkshopCatalog, challenge: Challenge, resul
     const phrases = cat.successPhrases?.[req.facet];
     if (!passed?.passed || !passed.reached || !phrases) return [];
     const named = passed.route === 'named' ? passed.parts : undefined;
-    // Level 1 never names a part from a hidden aspect: such a win is praised by its quality line instead.
-    const parts = named && (!visible || named.every((id) => visible.has(index(cat).variantById.get(id)?.aspect ?? ''))) ? named : undefined;
+    // Faery New Readers get the story outcome. Other named praise also respects station visibility.
+    const showNamed = named && (cat.id !== 'faery' || reading !== 1)
+      && (!visible || named.every((id) => visible.has(index(cat).variantById.get(id)?.aspect ?? '')));
+    const parts = showNamed ? named : undefined;
     const bank = parts?.length ? phrases.named : phrases.qualityByLevel?.[req.level] ?? phrases.quality;
     const choices = readingLines(bank, reading);
     if (!choices?.length) return [];

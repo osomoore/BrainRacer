@@ -1,11 +1,11 @@
 import type { StarterSpec, VariantId, WorkshopCatalog } from '../../core/types';
 import { CLEVER_WIN_PHRASES } from '../cleverWinPhrases';
-import { partPhrases, PRACTICE_FAIL } from '../stories';
+import { partPhrases } from '../stories';
 import { FAERY_ASPECTS, FAERY_VARIANTS } from './variants';
 import { FAERY_STATS } from './stats';
 import { FAERY_SCENARIOS } from './scenarios';
 import { FAERY_FACET_PHRASES, FAERY_SCENARIO_PHRASES } from './phrases';
-import { FAERY_STORIES, FAERY_PRACTICE_STORIES } from './stories';
+import { FAERY_STORIES, FAERY_PRACTICE_STORIES, FAERY_PRACTICE_FAIL } from './stories';
 import { FAERY_SUCCESS_PHRASES } from './successPhrases';
 export { FAERY_SCENE_NOTES } from './sceneNotes';
 
@@ -34,12 +34,22 @@ export const FAERY_CATALOG: WorkshopCatalog = {
   variants: FAERY_VARIANTS, scenarios: FAERY_SCENARIOS,
   facetPhrases: FAERY_FACET_PHRASES, scenarioPhrases: FAERY_SCENARIO_PHRASES,
   cleverWinPhrases: CLEVER_WIN_PHRASES, successPhrases: FAERY_SUCCESS_PHRASES,
-  stories: FAERY_STORIES, practiceStories: FAERY_PRACTICE_STORIES, practiceFail: PRACTICE_FAIL,
+  stories: FAERY_STORIES, practiceStories: FAERY_PRACTICE_STORIES, practiceFail: FAERY_PRACTICE_FAIL,
   partAliases: {
     quick: ['shoes.ruby'], climb: ['shoes.climbing'], fly: ['wings.dragonfly', 'extra.pixieDust'],
     bug: ['steed.bumblebee'], quiet: ['clothes.shadowCloak'], song: ['song.working'],
     hat: ['head.pointyHat'], light: ['lantern.starlight'],
   },
-  partPhrases: partPhrases(FAERY_VARIANTS, {}), unlockOrder: FAERY_UNLOCK_ORDER, starters: FAERY_STARTERS,
+  partPhrases: partPhrases(FAERY_VARIANTS, {
+    exact: {
+      'element.wind': 'the Wind element', 'element.fire': 'the Fire element', 'element.ice': 'the Ice element',
+      'element.water': 'the Water element', 'element.earth': 'the Earth element',
+      'wand.sparkle': 'Sparkle magic', 'wand.dazzle': 'Dazzle magic', 'wand.enlarge': 'the Enlarge spell',
+      'wand.shrink': 'the Shrink spell', 'wand.disenchant': 'the Disenchant spell', 'wand.enchant': 'the Enchant spell',
+      'lantern.glowMoss': 'Glow Moss', 'lantern.starlight': 'Starlight', 'lantern.sunrise': 'Sunrise Shine',
+      'extra.pixieDust': 'Pixie Dust',
+    },
+  }),
+  unlockOrder: FAERY_UNLOCK_ORDER, starters: FAERY_STARTERS,
 };
 

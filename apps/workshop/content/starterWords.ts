@@ -32,12 +32,18 @@ const SOUND_OUT_FAERY = `
   creep sweet sleep huge tiny wakes dress crown mouse queen bean stalk cart field
   flower tower ladder carry carries flies pumpkin
 `;
+// Regular words used by the first Faery Tale wording pass.
+const SOUND_OUT_FAERY_MORE = `
+  blow both buzz card cloak days dry falls flew grand hands hops like mice more note plug ride ring send shuts
+  softly spark spin strong things tip turn way
+`;
 const SIGHT_WORDS = 'a the is to you it of and I go no do put on are they there your have from many water';
 /** Words a Starter line may need even though a beginner can't sound them out (they name the thing in the scene). */
 const NEEDED_WORDS = 'dino tractor parade river purple size paint'
   // Faery Tale (2026-12-07): irregular, but they name the thing in the scene. "faery" is the game's own
   // name, the same exemption "dino" already has.
-  + ' faery palace lantern magic friend pixie charm';
+  + ' faery palace lantern magic friend pixie charm'
+  + ' shoe shoes dance one work';
 /** Words a grown-up reviewer approved for Starter lines in the 2026-11-29 wording review. */
 const REVIEWED_WORDS = 'across away color crossed find fly found free open gulped heavy helped hurt landed matched parts pulled pushed saw stopped very was';
 /** Starter lines a grown-up reviewer approved past the usual word limit (matched as the end of the rendered line). */
@@ -54,8 +60,8 @@ export const STARTER_DENYLIST = new Set([
   'efficiency', 'acceleration', 'traction', 'slippery', 'vehicle', 'insulation', 'maneuver',
 ]);
 
-const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SOUND_OUT_FAERY} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
-const escape = (s: string) => s.replace(/[.*+?${}()|[\]\\]/g, '\\$&');
+const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SOUND_OUT_FAERY} ${SOUND_OUT_FAERY_MORE} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
+const escape = (s: string) => s.replace(/[.*+?${}()|[\]\\]/g, '\$&');
 const masks = new WeakMap<WorkshopCatalog, RegExp>();
 
 /** Replace complete, case-sensitive names with one token. Aliases and individual words of a name carry no exemption. */

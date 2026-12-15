@@ -16,7 +16,7 @@ describe('real catalogs: every challenge text fits one page (no text pager neede
       const L = boardLayout(kind, admin);
       const bad: string[] = [];
       let count = 0;
-      for (const ws of ['race', 'dino'] as WorkshopId[]) {
+      for (const ws of ['race', 'dino', 'faery'] as WorkshopId[]) {
         let p = engine.newProgress(ws);
         const seen = new Set<string>();
         for (let round = 0; round < 8; round++) {
@@ -50,7 +50,7 @@ describe('real catalogs: every challenge text fits one page (no text pager neede
 describe('real catalogs: the story and requirements alone (no hints) always fit one page', () => {
   for (const kind of ['wide', 'tall'] as const) it(kind, () => {
     const L = boardLayout(kind, false);
-    for (const ws of ['race', 'dino'] as WorkshopId[]) {
+    for (const ws of ['race', 'dino', 'faery'] as WorkshopId[]) {
       let p = engine.newProgress(ws);
       for (let round = 0; round < 8; round++) {
         p = engine.refreshBoard(ws, p);

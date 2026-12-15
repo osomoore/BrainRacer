@@ -93,10 +93,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Nest"
+     "The Thorn Bush"
     ],
     "starterTitle": [
-     "Bad Nest"
+     "The Thorn Bush"
     ]
    },
    "facets": [
@@ -133,14 +133,14 @@
       ]
      ],
      "title": [
-      "Big Hill",
-      "Big Path",
-      "Big Tree"
+      "Over the Hedge",
+      "Tall Thorn Hedge",
+      "High Thorn Hedge"
      ],
      "starterTitle": [
-      "Big Hill",
-      "Big Path",
-      "Big Tree"
+      "Fly Past",
+      "Tall Bush",
+      "Very Tall Bush"
      ],
      "requirement": [
       {
@@ -188,62 +188,62 @@
      ],
      "hint": {
       "1": [
-       "Look at Wings.",
-       "Try Wings."
+       "Look at the Wings.",
+       "Pick wings to fly high."
       ],
       "2": [
-       "Look at Wings for help.",
-       "Try Wings for help."
+       "Look for wings with more lift.",
+       "Look for flying help at another station."
       ],
       "3": [
-       "Look at Wings for help.",
-       "Try Wings for help."
+       "Try gear that adds lift for a higher flight.",
+       "Add more flying help for the tallest hedge."
       ]
      },
      "story": [
       {
        "1": [
-        "Plants block the path."
+        "A bush blocks the path. Fly past it."
        ],
        "2": [
-        "A tall thorn bush blocks the path."
+        "A thorn bush blocks the trail. Fly over its top."
        ],
        "3": [
-        "A tall thorn bush covers the path ahead."
+        "A thorn bush sprawls across the trail. Fly clear of its highest tips."
        ]
       },
       {
        "1": [
-        "The plants are very tall."
+        "The bush is tall. Fly up high."
        ],
        "2": [
-        "The thorn bush grows much taller."
+        "The thorns reach higher here. Fly well above them."
        ],
        "3": [
-        "The thorn bush grows taller than before."
+        "The thorny branches rise above your head. Fly high enough to clear them."
        ]
       },
       {
        "1": [
-        "The plants are the tallest."
+        "The bush is very tall. Fly high past the thorns."
        ],
        "2": [
-        "The tallest thorn bush blocks the way."
+        "This hedge towers over the path. Fly higher still."
        ],
        "3": [
-        "The tallest thorn bush blocks the whole path."
+        "The hedge towers overhead. Give yourself enough lift to clear the tallest branches."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Flap up high."
       ],
       "2": [
-       "{parts} could help you fly over the bush."
+       "Try {parts} to clear the thorns."
       ],
       "3": [
-       "{parts} could help your faery fly over the tall bush."
+       "Try {parts} for enough lift to clear the thorny branches."
       ]
      }
     },
@@ -272,12 +272,12 @@
       ]
      ],
      "title": [
-      "Big Rock",
-      "Big Sun"
+      "Push Past Thorns",
+      "Thick Thorn Hedge"
      ],
      "starterTitle": [
-      "Big Rock",
-      "Big Sun"
+      "Sharp Thorns",
+      "Thick Thorns"
      ],
      "requirement": [
       {
@@ -311,51 +311,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Clothes.",
-       "Try Clothes."
+       "Look for a hard shell.",
+       "Pick a hard shell."
       ],
       "2": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Look for gear that guards against thorns.",
+       "Choose something sturdy to wear."
       ],
       "3": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Combine sturdy gear to protect yourself from the branches.",
+       "Add more protection if thorns still catch you."
       ]
      },
      "story": [
       {
        "1": [
-        "Sharp plants block the path."
+        "Thorns block the path. Push past them."
        ],
        "2": [
-        "Sharp thorns block the path."
+        "Sharp thorns block the trail. Protect yourself and push through."
        ],
        "3": [
-        "Sharp thorns cover the path ahead."
+        "Sharp thorns snag at your clothes. Find sturdy protection and push through the hedge."
        ]
       },
       {
        "1": [
-        "The plants are thick and sharp."
+        "The thorns are thick. Push past them."
        ],
        "2": [
-        "Thick thorns make this path hard."
+        "Thick thorns crowd the path. Find tougher gear to push through."
        ],
        "3": [
-        "Thick thorns make this path very hard."
+        "Tangled branches fill the path. Can you push through without getting snagged?"
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Pick a hard shell."
       ],
       "2": [
-       "{parts} could help you push past thorns."
+       "Try {parts} to protect you from thorns."
       ],
       "3": [
-       "{parts} could help your faery push past the thorns."
+       "Try {parts} to keep the branches from snagging as you push through."
       ]
      }
     }
@@ -367,10 +367,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Den"
+     "The Frozen Door"
     ],
     "starterTitle": [
-     "Bad Den"
+     "The Ice Door"
     ]
    },
    "facets": [
@@ -414,14 +414,14 @@
       ]
      ],
      "title": [
-      "Big Night",
-      "Big Nest",
-      "Big Den"
+      "Ice Door",
+      "Thick Ice",
+      "Solid Ice"
      ],
      "starterTitle": [
-      "Big Night",
-      "Big Nest",
-      "Big Den"
+      "Ice Door",
+      "Thick Ice",
+      "Deep Ice"
      ],
      "requirement": [
       {
@@ -469,62 +469,62 @@
      ],
      "hint": {
       "1": [
-       "Look at Element.",
-       "Try Element."
+       "Look for heat.",
+       "Look at the Element spot."
       ],
       "2": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Start with a spell that brings heat.",
+       "Pick the element that warms things."
       ],
       "3": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Pair heat with gear that gives your spell more magic.",
+       "Start with heat and add magic for thicker ice."
       ]
      },
      "story": [
       {
        "1": [
-        "Ice blocks the path."
+        "The door is shut. Melt the ice."
        ],
        "2": [
-        "The door is frozen shut."
+        "Ice seals the door. Melt it with a warm spell."
        ],
        "3": [
-        "The old door is frozen shut."
+        "Ice seals the wooden door. Cast a warm spell to melt it away."
        ]
       },
       {
        "1": [
-        "The ice is very thick."
+        "Thick ice shuts the door. Melt it."
        ],
        "2": [
-        "The frost is hard to melt."
+        "A thick layer of ice seals the door. Cast stronger magic."
        ],
        "3": [
-        "The frost is very hard to melt."
+        "A thick layer of ice seals the door. Give your melting spell more power."
        ]
       },
       {
        "1": [
-        "The ice is thick as a wall."
+        "The ice is very thick. Melt it."
        ],
        "2": [
-        "The frost is thick as a wall."
+        "A solid slab of ice seals the door. Bring powerful magic."
        ],
        "3": [
-        "The frost will not melt at all."
+        "A slab of ice seals the door from top to bottom. Cast strong magic."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Heat can melt ice."
       ],
       "2": [
-       "{parts} could help melt the ice door."
+       "Try {parts} to melt the ice."
       ],
       "3": [
-       "{parts} could help your faery melt the thick ice."
+       "Try {parts} to power a spell that melts the ice."
       ]
      }
     }
@@ -536,10 +536,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Gap"
+     "Night at the Palace"
     ],
     "starterTitle": [
-     "Bad Gap"
+     "At the Ball"
     ]
    },
    "facets": [
@@ -576,14 +576,14 @@
       ]
      ],
      "title": [
-      "Big Gap",
-      "Big Bug",
-      "Big Fish"
+      "Palace Ball",
+      "Grand Ball",
+      "Royal Ball"
      ],
      "starterTitle": [
-      "Big Gap",
-      "Big Bug",
-      "Big Fish"
+      "Dress Up",
+      "Ball for the Queen",
+      "Ball for the King"
      ],
      "requirement": [
       {
@@ -631,62 +631,62 @@
      ],
      "hint": {
       "1": [
-       "Look at Clothes.",
-       "Try Clothes."
+       "Look at the Clothes.",
+       "Pick a dress to dance."
       ],
       "2": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Look for an outfit made for dancing.",
+       "Try clothes that add style."
       ],
       "3": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Try combining pieces that add style to your outfit.",
+       "Look for clothes and shoes that add style together."
       ]
      },
      "story": [
       {
        "1": [
-        "A big night is here."
+        "Go to the ball. Dress up!"
        ],
        "2": [
-        "A palace ball starts at sundown."
+        "The palace ball is tonight. Dress up for a dance."
        ],
        "3": [
-        "A grand palace ball starts at sundown."
+        "The palace opens its doors for a dance tonight. Put together a festive outfit."
        ]
       },
       {
        "1": [
-        "It is the biggest night."
+        "The queen has a ball. Dress up!"
        ],
        "2": [
-        "The queen plans a very grand ball."
+        "The queen invites you to her ball. Can you dress to impress?"
        ],
        "3": [
-        "The queen plans the grandest ball of all."
+        "The queen invites you to her grand ball. Can you dress for the occasion?"
        ]
       },
       {
        "1": [
-        "It is the biggest night of all."
+        "The king is at the ball. Dress up!"
        ],
        "2": [
-        "The king plans the grandest ball yet."
+        "This is the grandest ball yet. Put together your finest outfit."
        ],
        "3": [
-        "The king plans the grandest ball in the land."
+        "The ballroom glitters tonight. Can you dress for the grandest dance of the year?"
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Pick a dress to dance."
       ],
       "2": [
-       "{parts} could help you look grand."
+       "Try dressing up with {parts}."
       ],
       "3": [
-       "{parts} could help your faery look grand at the ball."
+       "Try adding {parts} to put together an outfit fit for the ballroom."
       ]
      }
     },
@@ -721,10 +721,10 @@
       ]
      ],
      "title": [
-      "Big Dirt"
+      "In Good Time"
      ],
      "starterTitle": [
-      "Big Dirt"
+      "Run or Fly"
      ],
      "requirement": [
       {
@@ -744,40 +744,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Wings.",
-       "Try Wings."
+       "Look at the Wings.",
+       "Pick a way to dash."
       ],
       "2": [
-       "Look at Wings for help.",
-       "Try Wings for help."
+       "Look for speed on foot or lift in the air.",
+       "Speed can work as well as flying."
       ],
       "3": [
-       "Look at Wings for help.",
-       "Try Wings for help."
+       "Look for gear that helps you run faster or fly higher.",
+       "Try a quick ground build if your faery is slow in the air."
       ]
      },
      "story": [
       {
        "1": [
-        "The path is long."
+        "Go to the ball. Run or fly fast."
        ],
        "2": [
-        "The path to the ball is long."
+        "The ball starts soon. Fly or hurry to the palace."
        ],
        "3": [
-        "The path to the palace ball is long."
+        "The clock is ticking. Run or fly to the palace before midnight."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Go fast or fly."
       ],
       "2": [
-       "{parts} could help you get there in time."
+       "Try {parts} to reach the gate in time."
       ],
       "3": [
-       "{parts} could help your faery get there in time."
+       "Try {parts} to dash or fly through the gate before midnight."
       ]
      }
     },
@@ -797,10 +797,10 @@
       ]
      ],
      "title": [
-      "Big Mud"
+      "Glass Slipper"
      ],
      "starterTitle": [
-      "Big Mud"
+      "Find a Match"
      ],
      "requirement": [
       {
@@ -820,40 +820,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Shoes.",
-       "Try Shoes."
+       "Look at the Shoes.",
+       "Find a match at Shoes."
       ],
       "2": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Look for shoes that match the glass slipper.",
+       "Check the shoes for a match."
       ],
       "3": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Compare the shoes with the glass slipper on display.",
+       "The slipper on the stand tells you which material to look for."
       ]
      },
      "story": [
       {
        "1": [
-        "The Glass Slippers fit."
+        "A shoe is on a stand. Find a match."
        ],
        "2": [
-        "Only one shoe will fit."
+        "A glass slipper is on display. Find shoes that match."
        ],
        "3": [
-        "Only one shoe will fit at the ball."
+        "One glass slipper gleams on its stand. Can you find the matching pair?"
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Look for shoes that shine."
       ],
       "2": [
-       "{parts} could help at the ball."
+       "Try {parts} to match the slipper."
       ],
       "3": [
-       "{parts} could help your faery at the palace ball."
+       "Try {parts} to match the glass slipper on the palace stand."
       ]
      }
     }
@@ -865,10 +865,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Bug"
+     "Little Door"
     ],
     "starterTitle": [
-     "Bad Bug"
+     "Mouse and Door"
     ]
    },
    "facets": [
@@ -900,12 +900,12 @@
       ]
      ],
      "title": [
-      "Big Grass",
-      "Big Box"
+      "Mouse Door",
+      "Tiny Door"
      ],
      "starterTitle": [
-      "Big Grass",
-      "Big Box"
+      "Mouse Door",
+      "Stuck Door"
      ],
      "requirement": [
       {
@@ -939,51 +939,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Wand.",
-       "Try Wand."
+       "Look at the Wand.",
+       "Get the plug small."
       ],
       "2": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for a wand spell that makes things smaller.",
+       "Try a spell that makes the plug smaller."
       ],
       "3": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for a shrinking spell and gear that adds magic.",
+       "A wand can shrink the plug. Add magic if it stays put."
       ]
      },
      "story": [
       {
        "1": [
-        "A small hole is here."
+        "A plug blocks the door. Get it small."
        ],
        "2": [
-        "A mouse has a tiny door to use."
+        "The mouse cannot get home. Shrink the plug in its doorway."
        ],
        "3": [
-        "A mouse waits by its tiny home door."
+        "A plug blocks the mouse’s round doorway. Shrink it so the mouse can enter."
        ]
       },
       {
        "1": [
-        "The hole is too small."
+        "The plug is big. Get it small."
        ],
        "2": [
-        "The mouse door is much too small."
+        "A bigger plug blocks the mouse’s door. Shrink it."
        ],
        "3": [
-        "The mouse door is far too small to use."
+        "A bigger plug fills the mouse’s doorway. Give your shrinking spell more power."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "A spell can get it small."
       ],
       "2": [
-       "{parts} could help the mouse get in."
+       "Try {parts} to shrink the plug."
       ],
       "3": [
-       "{parts} could help the mouse get back through its door."
+       "Try {parts} to shrink the plug and open the mouse’s doorway."
       ]
      }
     }
@@ -995,10 +995,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Fish"
+     "Caught in the Rain"
     ],
     "starterTitle": [
-     "Bad Fish"
+     "In the Rain"
     ]
    },
    "facets": [
@@ -1027,12 +1027,12 @@
       ]
      ],
      "title": [
-      "Big Flag",
-      "Big Plant"
+      "Cold Rain",
+      "Hard Rain"
      ],
      "starterTitle": [
-      "Big Flag",
-      "Big Plant"
+      "Cold Rain",
+      "Hard Rain"
      ],
      "requirement": [
       {
@@ -1066,51 +1066,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Clothes.",
-       "Try Clothes."
+       "Look for warm Clothes.",
+       "A warm hat can help."
       ],
       "2": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Look for clothes that hold in warmth.",
+       "Try a warm layer for the walk."
       ],
       "3": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Try layering warm clothes with a hat or other warm gear.",
+       "Look for warmth at more than one station."
       ]
      },
      "story": [
       {
        "1": [
-        "It is cold on the path."
+        "Cold rain falls. Keep warm."
        ],
        "2": [
-        "Cold rain falls on the path."
+        "Cold rain falls on the path. Can you stay warm?"
        ],
        "3": [
-        "Cold rain falls all along the path."
+        "Cold rain patters along the path. Bundle up for a warm walk."
        ]
       },
       {
        "1": [
-        "Cold water is on the path."
+        "The rain is so cold. Stay warm."
        ],
        "2": [
-        "Cold rain pours down on the path."
+        "The rain grows colder. Bundle up before you set out."
        ],
        "3": [
-        "Cold rain pours down harder than before."
+        "Rain chills the whole meadow. Find enough warm layers for the walk ahead."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Try a warm dress."
       ],
       "2": [
-       "{parts} could help keep you warm."
+       "Try {parts} to stay warm."
       ],
       "3": [
-       "{parts} could help your faery stay warm in the rain."
+       "Try {parts} for a warmer walk through the cold rain."
       ]
      }
     },
@@ -1139,12 +1139,12 @@
       ]
      ],
      "title": [
-      "Big Snack",
-      "Big Log"
+      "Rainy Walk",
+      "Heavy Downpour"
      ],
      "starterTitle": [
-      "Big Snack",
-      "Big Log"
+      "Wet Path",
+      "Big Storm"
      ],
      "requirement": [
       {
@@ -1178,51 +1178,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Extra.",
-       "Try Extra."
+       "Keep the rain off.",
+       "Pick a hard shell."
       ],
       "2": [
-       "Look at Extra for help.",
-       "Try Extra for help."
+       "Look for something to cover you.",
+       "Look for extra protection from the rain."
       ],
       "3": [
-       "Look at Extra for help.",
-       "Try Extra for help."
+       "Try combining shelter with sturdy gear for the harder rain.",
+       "Look for protection you can carry or wear on the path."
       ]
      },
      "story": [
       {
        "1": [
-        "The path has water on it."
+        "Rain falls on the path. Stay dry."
        ],
        "2": [
-        "Rain pours down on the long walk."
+        "Rain pours down. Find something to keep you dry."
        ],
        "3": [
-        "Rain pours down all along the walk."
+        "Rain pours over the meadow path. Bring shelter or sturdy gear for the walk."
        ]
       },
       {
        "1": [
-        "Water is deep on the path."
+        "The rain hits hard. Stay dry."
        ],
        "2": [
-        "The hard rain makes the path wet."
+        "Hard rain pounds the path. Bring stronger protection for the walk."
        ],
        "3": [
-        "The hard rain makes the whole path wet."
+        "Hard rain drums on the path. Find enough cover for the full walk."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Keep the rain off."
       ],
       "2": [
-       "{parts} could help you in the rain."
+       "Try {parts} to keep the rain off."
       ],
       "3": [
-       "{parts} could help your faery stay safe in the rain."
+       "Try {parts} for more protection on the walk through the rain."
       ]
      }
     }
@@ -1234,10 +1234,10 @@
    "minTier": 0,
    "phrases": {
     "title": [
-     "Bad Dirt"
+     "Wind on the Hill"
     ],
     "starterTitle": [
-     "Bad Dirt"
+     "Wind on the Hill"
     ]
    },
    "facets": [
@@ -1269,12 +1269,12 @@
       ]
      ],
      "title": [
-      "Big Wall",
-      "Big Shell"
+      "Big Bad Wind",
+      "Strong Wind"
      ],
      "starterTitle": [
-      "Big Wall",
-      "Big Shell"
+      "Big Wind",
+      "Hard Wind"
      ],
      "requirement": [
       {
@@ -1308,51 +1308,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Element.",
-       "Try Element."
+       "Look at the Element.",
+       "Pick a spell for wind."
       ],
       "2": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Look for magic that can calm the wind.",
+       "Look for magic that works with the wind."
       ],
       "3": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Look for wind magic and protection to stand firm against stronger gusts.",
+       "Find the right element and add protection for stronger gusts."
       ]
      },
      "story": [
       {
        "1": [
-        "A big wind shakes the trees."
+        "The wind blows hard. Help it stop."
        ],
        "2": [
-        "A big gale shakes the trees."
+        "The wind bends the trees. Can you calm it with magic?"
        ],
        "3": [
-        "A big gale shakes every tree."
+        "The wind bends the meadow flowers. Cast a spell to quiet the gusts."
        ]
       },
       {
        "1": [
-        "The wind is very big."
+        "The wind blows so hard. Help it stop."
        ],
        "2": [
-        "The gale blows hard across the hill."
+        "The gusts grow stronger. Keep your footing while you calm them."
        ],
        "3": [
-        "The gale blows hard across the whole hill."
+        "Stronger gusts sweep the hill. Bring protection so you can stand firm and cast."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "A spell can help."
       ],
       "2": [
-       "{parts} could help you in the wind."
+       "Try {parts} to deal with the gusts."
       ],
       "3": [
-       "{parts} could help your faery stand firm in the wind."
+       "Try {parts} to prepare for the wind and calm the gusts."
       ]
      }
     }
@@ -1364,10 +1364,10 @@
    "minTier": 1,
    "phrases": {
     "title": [
-     "Bad Mud"
+     "The Sunny Field"
     ],
     "starterTitle": [
-     "Bad Mud"
+     "The Sunny Field"
     ]
    },
    "facets": [
@@ -1396,12 +1396,12 @@
       ]
      ],
      "title": [
-      "Big Branch",
-      "Big Cliff"
+      "Hot Meadow",
+      "Hot Sun"
      ],
      "starterTitle": [
-      "Big Branch",
-      "Big Cliff"
+      "Hot Field",
+      "Hot Sun"
      ],
      "requirement": [
       {
@@ -1435,51 +1435,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Clothes.",
-       "Try Clothes."
+       "Pick a thin dress.",
+       "Try to cool off."
       ],
       "2": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Look for ways to cool off or wear fewer layers.",
+       "Try taking off something that keeps you warm."
       ],
       "3": [
-       "Look at Clothes for help.",
-       "Try Clothes for help."
+       "Choose lighter gear or something that cools you in the sun.",
+       "Check whether your clothes or tools add heat."
       ]
      },
      "story": [
       {
        "1": [
-        "The sun is very hot."
+        "The sun is hot. Keep cool."
        ],
        "2": [
-        "The hot sun warms the field."
+        "The meadow is hot. Find a way to cool off."
        ],
        "3": [
-        "The hot sun warms the whole field."
+        "Sun beats down on the open meadow. Find a way to stay cool outside."
        ]
       },
       {
        "1": [
-        "The sun is too hot."
+        "The field is too hot. Keep cool."
        ],
        "2": [
-        "The hot sun beats down on you."
+        "Heat shimmers over the field. Cool off before you cross."
        ],
        "3": [
-        "The hot sun beats down all day long."
+        "Heat shimmers over the field. Dress lightly or bring a way to cool off."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Take off a warm hat."
       ],
       "2": [
-       "{parts} could help you stay cool."
+       "Try {parts} to stay cool."
       ],
       "3": [
-       "{parts} could help your faery stay cool in the hot sun."
+       "Try {parts} to cool off before you cross the sunny field."
       ]
      }
     }
@@ -1491,10 +1491,10 @@
    "minTier": 1,
    "phrases": {
     "title": [
-     "Bad Grass"
+     "Crumbs in the Woods"
     ],
     "starterTitle": [
-     "Bad Grass"
+     "In the Wood"
     ]
    },
    "facets": [
@@ -1531,14 +1531,14 @@
       ]
      ],
      "title": [
-      "Big Track",
-      "Big Road",
-      "Big Ruts"
+      "Dark Wood",
+      "Dark Path",
+      "Night Wood"
      ],
      "starterTitle": [
-      "Big Track",
-      "Big Road",
-      "Big Ruts"
+      "Dark Wood",
+      "Dark Path",
+      "No Moon"
      ],
      "requirement": [
       {
@@ -1586,62 +1586,62 @@
      ],
      "hint": {
       "1": [
-       "Look at Lantern.",
-       "Try Lantern."
+       "Look at the Lantern.",
+       "Pick a glow to see."
       ],
       "2": [
-       "Look at Lantern for help.",
-       "Try Lantern for help."
+       "Look for gear that lights the trail.",
+       "Try adding another source of light."
       ],
       "3": [
-       "Look at Lantern for help.",
-       "Try Lantern for help."
+       "Try combining sources of light so you can see farther.",
+       "Check your lantern, wand, and other gear for light you can combine."
       ]
      },
      "story": [
       {
        "1": [
-        "The trees are dark."
+        "The wood is dark. Light the path."
        ],
        "2": [
-        "The dark wood hides the path."
+        "The trees hide the trail. Bring a light to see it."
        ],
        "3": [
-        "The dark wood hides the path ahead."
+        "The trees cast deep shadows across the trail. Bring a glow to guide you."
        ]
       },
       {
        "1": [
-        "The path is hard to see."
+        "It is dark in the wood. Shine a light."
        ],
        "2": [
-        "The dark path is hard to see."
+        "The path is hard to see. Bring a stronger glow."
        ],
        "3": [
-        "The dark path is very hard to see."
+        "The path fades under the trees. Gather enough light to see where you step."
        ]
       },
       {
        "1": [
-        "It is dark as night."
+        "No moon. No stars. Light the path."
        ],
        "2": [
-        "The wood is dark as night now."
+        "Even the moon is hidden. Bring your strongest light."
        ],
        "3": [
-        "The wood is dark as night with no moon."
+        "Clouds hide the moon and stars. Bring a glow that lights the path."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "A glow can help."
       ],
       "2": [
-       "{parts} could light the path ahead."
+       "Try {parts} to light the path."
       ],
       "3": [
-       "{parts} could help your faery see along the dark path."
+       "Try {parts} to brighten the trees and see where the path leads."
       ]
      }
     }
@@ -1653,10 +1653,10 @@
    "minTier": 1,
    "phrases": {
     "title": [
-     "Bad Box"
+     "At the Pond"
     ],
     "starterTitle": [
-     "Bad Box"
+     "At the Pond"
     ]
    },
    "facets": [
@@ -1690,10 +1690,10 @@
       ]
      ],
      "title": [
-      "Big Bridge"
+      "Frog by Pond"
      ],
      "starterTitle": [
-      "Big Bridge"
+      "Frog Pond"
      ],
      "requirement": [
       {
@@ -1713,40 +1713,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Wand.",
-       "Try Wand."
+       "Look for a spell.",
+       "Pick a way to swim."
       ],
       "2": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for a spell breaker or gear for swimming.",
+       "Try swimming to the lily pad."
       ],
       "3": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for gear to swim across or a spell that breaks other magic.",
+       "If you cannot break the spell from shore, prepare to swim out."
       ]
      },
      "story": [
       {
        "1": [
-        "A frog is on a rock."
+        "Help the frog. Stop the spell or swim."
        ],
        "2": [
-        "Someone sits by the pond."
+        "A frog waits by the pond. Break the spell or swim over."
        ],
        "3": [
-        "Someone sits by the pond under a spell."
+        "A frog waits on a lily pad. Break the spell or swim to it."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Try a spell or swim."
       ],
       "2": [
-       "{parts} could help break the spell."
+       "Try {parts} to help the frog."
       ],
       "3": [
-       "{parts} could help your faery break the spell."
+       "Try {parts} to reach the frog or break the spell from shore."
       ]
      }
     }
@@ -1758,10 +1758,10 @@
    "minTier": 2,
    "phrases": {
     "title": [
-     "Bad Flag"
+     "The Tall Tower"
     ],
     "starterTitle": [
-     "Bad Flag"
+     "The Tall Tower"
     ]
    },
    "facets": [
@@ -1818,12 +1818,12 @@
       ]
      ],
      "title": [
-      "Big Bump",
-      "Big Jump"
+      "Tall Tower",
+      "High Tower"
      ],
      "starterTitle": [
-      "Big Bump",
-      "Big Jump"
+      "Tall Tower",
+      "High Tower"
      ],
      "requirement": [
       {
@@ -1857,51 +1857,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Shoes.",
-       "Try Shoes."
+       "Look at the Wings.",
+       "Try a big climb."
       ],
       "2": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Look for a way to climb or fly higher.",
+       "Look for gear or a buddy that climbs."
       ],
       "3": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Choose gear that gives you more climbing power or lift.",
+       "Add climbing help or enough lift to reach the higher window."
       ]
      },
      "story": [
       {
        "1": [
-        "A pal is up high."
+        "A pal is up high. Climb or fly."
        ],
        "2": [
-        "A friend waits at the top."
+        "A friend waits at the top. Climb the tower or fly."
        ],
        "3": [
-        "A friend waits at the top of the tower."
+        "A friend waves from the tower window. Climb up the wall or fly there."
        ]
       },
       {
        "1": [
-        "The pal is up very high."
+        "A pal is up very high. Climb or fly."
        ],
        "2": [
-        "The tower is taller than before."
+        "The tower is taller here. Climb or fly to the window."
        ],
        "3": [
-        "The tower is taller than ever before."
+        "The tower window is higher still. Bring more climbing help or lift."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Climb up or fly."
       ],
       "2": [
-       "{parts} could help you get up high."
+       "Try {parts} to reach the window."
       ],
       "3": [
-       "{parts} could help your faery reach the top of the tower."
+       "Try {parts} to climb or fly to the tower window."
       ]
      }
     }
@@ -1913,10 +1913,10 @@
    "minTier": 2,
    "phrases": {
     "title": [
-     "Bad Plant"
+     "The Troll Bridge"
     ],
     "starterTitle": [
-     "Bad Plant"
+     "The Troll Bridge"
     ]
    },
    "facets": [
@@ -1955,10 +1955,10 @@
       ]
      ],
      "title": [
-      "Big Hop"
+      "Troll Bridge"
      ],
      "starterTitle": [
-      "Big Hop"
+      "Troll Bridge"
      ],
      "requirement": [
       {
@@ -1978,40 +1978,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Shoes.",
-       "Try Shoes."
+       "Try a quiet step.",
+       "Try a work song."
       ],
       "2": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Look for quiet gear or a work song.",
+       "Try a tune that helps with work."
       ],
       "3": [
-       "Look at Shoes for help.",
-       "Try Shoes for help."
+       "Try quieter gear or make a work song loud enough for the troll.",
+       "Find a work song and add sound if the troll cannot hear it."
       ]
      },
      "story": [
       {
        "1": [
-        "A big pest is on the bridge."
+        "A troll blocks the bridge. Sneak past or sing."
        ],
        "2": [
-        "A big pest is on the bridge today."
+        "A troll guards the bridge. Tiptoe past or sing a work song."
        ],
        "3": [
-        "A big pest is on the bridge here today."
+        "The toll is a work song. Sing for the troll or tiptoe across quietly."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Try a soft step."
       ],
       "2": [
-       "{parts} could help you pass the troll."
+       "Try {parts} to get past the troll."
       ],
       "3": [
-       "{parts} could help your faery you pass the troll."
+       "Try {parts} to tiptoe or play a work song."
       ]
      }
     }
@@ -2023,10 +2023,10 @@
    "minTier": 2,
    "phrases": {
     "title": [
-     "Bad Snack"
+     "The Beanstalk"
     ],
     "starterTitle": [
-     "Bad Snack"
+     "The Bean Stalk"
     ]
    },
    "facets": [
@@ -2070,14 +2070,14 @@
       ]
      ],
      "title": [
-      "Big Dash",
-      "Bad Hill",
-      "Bad Path"
+      "Beanstalk",
+      "Tall Beanstalk",
+      "Sky High Vine"
      ],
      "starterTitle": [
-      "Big Dash",
-      "Bad Hill",
-      "Bad Path"
+      "Bean Stalk",
+      "Tall Stalk",
+      "High Stalk"
      ],
      "requirement": [
       {
@@ -2125,62 +2125,62 @@
      ],
      "hint": {
       "1": [
-       "Look at Element.",
-       "Try Element."
+       "Look down at the dirt.",
+       "Help the bean grow."
       ],
       "2": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Think about what helps a seed grow.",
+       "Look for magic from the soil."
       ],
       "3": [
-       "Look at Element for help.",
-       "Try Element for help."
+       "Start with earth magic and bring climbing help for the tall stalks.",
+       "Pair earth magic with more climbing help when the stalk grows taller."
       ]
      },
      "story": [
       {
        "1": [
-        "A plant is very tall."
+        "A bean is in the dirt. Help it grow."
        ],
        "2": [
-        "A beanstalk reaches up to the sky."
+        "A bean lies in the soil. Grow it into a stalk."
        ],
        "3": [
-        "A beanstalk reaches high into the sky."
+        "A bean lies in the soil. Can earth magic coax it into a stalk?"
        ]
       },
       {
        "1": [
-        "The plant is very high."
+        "Grow a tall stalk. Climb it."
        ],
        "2": [
-        "The beanstalk grows much higher now."
+        "Grow the beanstalk tall enough to climb. Get ready to go up."
        ],
        "3": [
-        "The beanstalk grows higher than before."
+        "Grow a tall beanstalk and bring what you need to climb its twisting stem."
        ]
       },
       {
        "1": [
-        "The plant is the tallest."
+        "Grow a big stalk. Climb up high."
        ],
        "2": [
-        "The beanstalk reaches past the clouds."
+        "Grow a beanstalk to the clouds. Get ready for a long climb."
        ],
        "3": [
-        "The beanstalk reaches far past the clouds."
+        "Grow a beanstalk that reaches the clouds. Bring extra climbing help for the trip."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Look down at the dirt."
       ],
       "2": [
-       "{parts} could help the beanstalk grow."
+       "Try {parts} for the beanstalk."
       ],
       "3": [
-       "{parts} could help your faery grow the beanstalk and climb."
+       "Try {parts} to help with growing the beanstalk or climbing it."
       ]
      }
     }
@@ -2192,10 +2192,10 @@
    "minTier": 3,
    "phrases": {
     "title": [
-     "Bad Log"
+     "Mice on the Move"
     ],
     "starterTitle": [
-     "Bad Log"
+     "Sing to the Mouse"
     ]
    },
    "facets": [
@@ -2224,12 +2224,12 @@
       ]
      ],
      "title": [
-      "Bad Tree",
-      "Bad Rock"
+      "Mice Follow Tune",
+      "Mice Hear Tune"
      ],
      "starterTitle": [
-      "Bad Tree",
-      "Bad Rock"
+      "Mouse Song",
+      "More Mice"
      ],
      "requirement": [
       {
@@ -2263,51 +2263,51 @@
      ],
      "hint": {
       "1": [
-       "Look at Song.",
-       "Try Song."
+       "Look for a Song.",
+       "Pick a tune they hear."
       ],
       "2": [
-       "Look at Song for help.",
-       "Try Song for help."
+       "Look for a tune that mice can hear.",
+       "Look for something that makes the music louder."
       ],
       "3": [
-       "Look at Song for help.",
-       "Try Song for help."
+       "Add sound so the mice farther away can hear the tune.",
+       "Try pairing a song with something that adds to its sound."
       ]
      },
      "story": [
       {
        "1": [
-        "Many of them hear you."
+        "A mouse is at the door. Sing to it."
        ],
        "2": [
-        "Mice hear a sweet tune nearby."
+        "Mice peek out of their doors. Play a tune they will follow."
        ],
        "3": [
-        "Mice hear a sweet tune from the town."
+        "Mice peek out along the lane. Play a tune to coax them into line."
        ]
       },
       {
        "1": [
-        "Ten of them hear you."
+        "More mice are here. Sing so they run to you."
        ],
        "2": [
-        "More mice hear the tune and come."
+        "Mice are all down the lane. Play louder so they can follow."
        ],
        "3": [
-        "More mice hear the tune and follow along."
+        "Mice listen all along the lane. Play a tune that carries to every door."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "A tune can help."
       ],
       "2": [
-       "{parts} could help you play a tune."
+       "Try {parts} to call the mice."
       ],
       "3": [
-       "{parts} could help your faery play a tune for the mice."
+       "Try {parts} to play a tune the mice can hear and follow."
       ]
      }
     }
@@ -2319,10 +2319,10 @@
    "minTier": 3,
    "phrases": {
     "title": [
-     "Bad Wall"
+     "The Pumpkin Coach"
     ],
     "starterTitle": [
-     "Bad Wall"
+     "The Pumpkin Cart"
     ]
    },
    "facets": [
@@ -2347,10 +2347,10 @@
       ]
      ],
      "title": [
-      "Bad Sun"
+      "Pumpkin Coach"
      ],
      "starterTitle": [
-      "Bad Sun"
+      "Pumpkin Cart"
      ],
      "requirement": [
       {
@@ -2370,40 +2370,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Wand.",
-       "Try Wand."
+       "Look for a spell.",
+       "It must carry a pal."
       ],
       "2": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for a growing spell and help carrying.",
+       "Think about what will carry the load."
       ],
       "3": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Use a growing spell and bring gear that can carry a heavier load.",
+       "Pair a growing spell with gear that carries more."
       ]
      },
      "story": [
       {
        "1": [
-        "A small plant must get big."
+        "A pumpkin is on the path. Grow a cart."
        ],
        "2": [
-        "A small plant must get big today."
+        "Grow the pumpkin into a cart that can carry a load."
        ],
        "3": [
-        "A small plant must get big here today."
+        "A pumpkin waits by the road. Grow a coach that can carry a load."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "Grow it big and strong."
       ],
       "2": [
-       "{parts} could help the pumpkin can grow."
+       "Try {parts} to grow and load the cart."
       ],
       "3": [
-       "{parts} could help your faery the pumpkin can grow."
+       "Try {parts} to make a coach that can carry its load."
       ]
      }
     }
@@ -2415,10 +2415,10 @@
    "minTier": 3,
    "phrases": {
     "title": [
-     "Bad Shell"
+     "The Spinning Wheel"
     ],
     "starterTitle": [
-     "Bad Shell"
+     "The Straw Pile"
     ]
    },
    "facets": [
@@ -2443,10 +2443,10 @@
       ]
      ],
      "title": [
-      "Bad Night"
+      "Straw to Gold"
      ],
      "starterTitle": [
-      "Bad Night"
+      "Straw to Gold"
      ],
      "requirement": [
       {
@@ -2466,40 +2466,40 @@
      ],
      "hint": {
       "1": [
-       "Look at Wand.",
-       "Try Wand."
+       "Look for strong magic.",
+       "Pick a spell to spin."
       ],
       "2": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Look for a spell that can change the straw.",
+       "Look for gear that makes the spell stronger."
       ],
       "3": [
-       "Look at Wand for help.",
-       "Try Wand for help."
+       "Pair a spell that changes things with gear that boosts magic.",
+       "The straw needs a transforming spell with enough magic behind it."
       ]
      },
      "story": [
       {
        "1": [
-        "A big pile of grass is here."
+        "The king has straw. Turn it to gold."
        ],
        "2": [
-        "A room is full of straw to spin."
+        "A pile of straw waits by the wheel. Spin it into gold."
        ],
        "3": [
-        "A room is full of straw to spin into gold."
+        "Straw lies beside the spinning wheel. Cast strong magic to turn it to gold."
        ]
       }
      ],
      "fail": {
       "1": [
-       "{parts} can help."
+       "A strong spell can help."
       ],
       "2": [
-       "{parts} could help here."
+       "Try {parts} to spin straw into gold."
       ],
       "3": [
-       "{parts} could help your faery here."
+       "Try {parts} to power the spell that turns straw into gold."
       ]
      }
     }

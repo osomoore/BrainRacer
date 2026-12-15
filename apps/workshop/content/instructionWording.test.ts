@@ -22,6 +22,8 @@ const STORY_LEVELS = [2, 3] as const;
 const ORDINARY_WORDS = new Set(['big', 'blue', 'body', 'bumper', 'car', 'claws', 'color', 'engine', 'extra', 'flying',
   'gears', 'green', 'head', 'huge', 'legs', 'medium', 'moving', 'orange', 'paint', 'purple', 'rainbow', 'round',
   'shape', 'size', 'small', 'springs', 'standing', 'swimming', 'tail', 'teeth', 'tiny', 'van', 'wheels']);
+// These Faery labels also describe ordinary weather, animals, objects and actions in the story.
+const FAERY_STORY_WORDS = new Set(['clothes', 'earth', 'frog', 'ice', 'shoes', 'shrink', 'song', 'sparkle', 'wand', 'water', 'wind', 'wings']);
 const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function namePattern(names: string[], flags = 'g'): RegExp {
@@ -64,7 +66,7 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
   });
 
   it('keeps parts, stations and fix commands off level-2 and level-3 cards before a try', () => {
-    const names = allLabelNames(cat);
+    const names = allLabelNames(cat).filter((name) => cat.id !== 'faery' || !FAERY_STORY_WORDS.has(name.toLowerCase()));
     const labels = namePattern(names);
     // Ordinary words such as "small" and "car" can describe the setting in lowercase.
     const distinctLabels = namePattern(names.filter((name) => !ORDINARY_WORDS.has(name.toLowerCase())), 'gi');
@@ -81,17 +83,18 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
     expect(problems).toEqual([]);
   });
 
-  it('names a shop part or station in every rendered failure line and fallback hint', () => {
+  it('uses shop labels when retry wording gives a specific fix', () => {
     const labels = namePattern(allLabelNames(cat));
-    const copy = cat.facetPhrases.flatMap(({ hint }) => READING_LEVELS.flatMap((r) => hint[r]));
+    const copy = cat.id === 'faery' ? [] : cat.facetPhrases.flatMap(({ hint }) => READING_LEVELS.flatMap((r) => hint[r]));
+    const retryLevels = cat.id === 'faery' ? STORY_LEVELS : READING_LEVELS;
     for (const { facets } of cat.scenarios) for (const facet of facets) {
       for (const level of facet.levels) for (const fix of catalogFixes(cat, facet, level)) {
-        for (const r of READING_LEVELS) for (const template of failTemplates(cat, facet.id, r)) {
+        for (const r of retryLevels) for (const template of failTemplates(cat, facet.id, r)) {
           copy.push(fillParts(cat, template, fix, r));
         }
       }
     }
-    for (const part of cat.variants) for (const r of READING_LEVELS) {
+    for (const part of cat.variants) for (const r of retryLevels) {
       for (const template of failTemplates(cat, 'practice.' + part.aspect, r)) {
         copy.push(fillParts(cat, template, [part.id], r));
       }
@@ -122,6 +125,18 @@ describe.each(Object.values(CATALOGS))('$title instruction wording', (cat) => {
     }
     expect(problems).toEqual([]);
   });
+});
+
+it('keeps exact gear names out of Faery New Reader cards, hints, and retry clues', () => {
+  const cat = CATALOGS.faery;
+  const parts = namePattern(cat.variants.map((v) => v.name));
+  const copy = [
+    ...cat.facetPhrases.flatMap(({ hint }) => hint[1]),
+    ...Object.values(cat.stories ?? {}).flatMap(({ story, fail }) => [...story.flatMap((bank) => bank[1]), ...fail[1]]),
+    ...cat.variants.map(({ id }) => practiceStory(cat, id, 1)),
+    ...cat.practiceFail![1],
+  ];
+  expect(copy.filter((line) => line.match(parts))).toEqual([]);
 });
 
 it('catches both nicknames and made-up part labels', () => {

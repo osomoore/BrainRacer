@@ -1,6 +1,6 @@
 /**
- * Direct failure hints: after a failed run, each failed requirement (at most WS_RULES.failLinesMax) gets one line
- * that names a fix. The fix is one the player already owns, else one they can afford, else any listed fix.
+ * Direct failure hints: after a failed run, show a clue for each failed requirement, up to WS_RULES.failLinesMax.
+ * When the clue names a fix, prefer one the player owns, then one they can afford, then any listed fix.
  * The chosen parts are saved per challenge (WorkshopProgress.failHints) and rendered at the current reading level.
  */
 import { WS_RULES } from '../config';
@@ -37,6 +37,7 @@ export function joinParts(names: readonly string[]): string {
  * parts are named. Levels 2 and 3 append "and more" when parts are omitted.
  */
 export function fillParts(cat: WorkshopCatalog, template: string, parts: readonly VariantId[], reading: ReadingLevel): string {
+  if (!template.includes(PARTS)) return template;
   const names = parts.map((id) => partPhrase(cat, id, reading));
   const render = (list: string): string => {
     const line = template.replace(PARTS, list);
@@ -53,7 +54,7 @@ export function fillParts(cat: WorkshopCatalog, template: string, parts: readonl
   return render('');
 }
 
-/** A practice situation, or a direct part instruction at Starter. */
+/** Render a practice situation, clue, or direct instruction. */
 export function practiceStory(cat: WorkshopCatalog, part: VariantId, reading: ReadingLevel): string {
   const template = cat.practiceStories?.[part]?.[reading]?.[0];
   if (reading !== 1) return template ?? 'The next practice run is ready.';
