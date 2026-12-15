@@ -65,6 +65,7 @@ const thornHedge: ScenarioPlayer = {
       const width = fly ? 410 : T.thicketWidth[Math.min(level, T.thicketWidth.length) - 1];
       const half = width / 2;
       const left = putBramble(fly ? width : half + 46, height, 71, fly ? x : x - half / 2);
+      if (fly) left.setName('faery-fly-over-hedge');
       const right = fly ? undefined : putBramble(half + 46, height - 30, 117, x + half / 2);
       return { fail: gag, x, fly, height, half, left, right };
     });
@@ -92,8 +93,14 @@ const thornHedge: ScenarioPlayer = {
         rig.play('flap');
         audio.sfx('flap');
         const lift = fail ? height * 0.55 : height + 55;
-        await move(near - (fail ? 48 : 64), -lift, T.riseMs);
-        if (!fail) {
+        await move(near - 64, -lift, T.riseMs);
+        if (fail) {
+          // Meet the curved edge at the flying faery's feet, inside the outer bounds of the hedge image.
+          const contactRise = lift + 20 * faery.scaleY;
+          const edge = x - half * Math.sqrt(Math.max(0, 1 - (contactRise / height) ** 2));
+          await move(edge - 8 * faery.scaleX, -lift, 240, 'Sine.easeOut');
+          stage.fx.burst(stage.layers.front, 'leaves', edge, -contactRise, 4, { lifespan: 400 });
+        } else {
           await move(far + 115, -lift, T.crossMs, 'Linear');
           stage.fx.burst(stage.layers.mid, 'sparkle', faery.x - 36, faery.y - 100, 8);
           audio.sfx('sparkle');

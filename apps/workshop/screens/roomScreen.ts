@@ -17,7 +17,7 @@ import { Confirm } from '../ui/Confirm';
 import { FocusGroup } from '../ui/FocusGroup';
 import { addTouchBackButton, cardColor } from '../ui/screenChrome';
 import { COLORS, makeText, roundedTexture } from '../ui/style';
-import { roomBackdrop } from './room/backdrop';
+import { faeryRoomCloud, roomBackdrop } from './room/backdrop';
 import { buddyBar, buddyCelebration, buddyImage, flyBuddy } from './room/buddyDisplay';
 import { perchFor } from './room/buddyFlight';
 import { Character } from './room/Character';
@@ -53,11 +53,12 @@ const roomScreen: ScreenFactory = (): Screen => {
   let declineTimer: Phaser.Time.TimerEvent | undefined;
   let requestLeave: () => void = () => {};
   let requestWorld: () => void = () => {};
+  let canGoToWorld = false;
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
 
   const walk = (stand: Point, then: () => void) => {
-    if (!character) return;
+    if (!character) { then(); return; }
     if (dist(character.position, stand) < 2) { then(); return; }
     character.walkTo(stand, then);
   };
@@ -81,6 +82,7 @@ const roomScreen: ScreenFactory = (): Screen => {
     create(c, data) {
       ctx = c;
       const ws = ctx.workshop ?? 'race';
+      canGoToWorld = !isStore && ws !== 'faery';
       const scene = ctx.scene;
       ctx.audio.music(ws === 'race' ? 'raceShop' : 'dinoLab');
       const progress = currentProgress(ctx, ws);
@@ -90,6 +92,14 @@ const roomScreen: ScreenFactory = (): Screen => {
 
       const bg = roomBackdrop(scene, ws, ctx.layout, L.floorY);
       objs.push(scene.add.image(0, 0, bg.key).setOrigin(0).setDepth(-900));
+      if (ws === 'faery') {
+        const cloud = faeryRoomCloud(scene);
+        for (const [i, [x, y, scale]] of [[0.18, 155, 0.65], [0.61, 260, 0.95], [0.78, 120, 0.5]].entries()) {
+          const image = scene.add.image(L.size.w * x, y, cloud).setScale(scale).setAlpha(0.48).setDepth(-850);
+          objs.push(image);
+          tweens.push(scene.tweens.add({ targets: image, x: image.x + 56, duration: 12000 + i * 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' }));
+        }
+      }
       const bubble = bubbleTexture(scene);
       for (const t of bg.tanks) {
         // two bubbles per tank (each looping tween costs per-frame work, and the 2P room runs two scenes)
@@ -159,7 +169,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         walkThen(L.buddyStation.stand, () => ctx.go('buddyStation'));
       } }).setDepth(130);
       buddies.add([
-        buddyImage(scene, 'dino', 0, -24, 58),
+        buddyImage(scene, ws === 'faery' ? progress.buddies.selected : 'dino', 0, -24, 58),
         makeText(scene, 0, 34, 'Buddies', { size: 44, color: COLORS.ink }),
       ]);
 
@@ -188,9 +198,11 @@ const roomScreen: ScreenFactory = (): Screen => {
       objs.push(...signs, buddies, board);
 
       // character
-      const player = ctx.index === 0 ? COLORS.p1 : COLORS.p2;
-      character = new Character(scene, player, standOf(L, data.from), () => ctx.audio.sfx('step', { volume: 0.5 }), ctx.layout === 'tall');
-      objs.push(character.root);
+      if (ws !== 'faery') {
+        const player = ctx.index === 0 ? COLORS.p1 : COLORS.p2;
+        character = new Character(scene, player, standOf(L, data.from), () => ctx.audio.sfx('step', { volume: 0.5 }), ctx.layout === 'tall');
+        objs.push(character.root);
+      }
 
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
       const clearWorldBanner = () => {
@@ -228,7 +240,7 @@ const roomScreen: ScreenFactory = (): Screen => {
           if (!solo) showWorldBanner('Waiting…');
         } else if (!solo) showDecline();
       };
-      if (!isStore) {
+      if (canGoToWorld) {
         const globe = L.worldButton;
         const image = scene.add.image(globe.x, globe.y, globeTexture(scene)).setDisplaySize(WS_UI.worldButton.diameter, WS_UI.worldButton.diameter).setDepth(140);
         const zone = scene.add.zone(globe.x, globe.y, globe.w, globe.h).setName('world-globe').setDepth(140).setInteractive({ useHandCursor: true });
@@ -325,7 +337,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         return;
       }
       for (const a of actions) {
-        if (!isStore && a === 'topFace') {
+        if (canGoToWorld && a === 'topFace') {
           requestWorld();
           return;
         }

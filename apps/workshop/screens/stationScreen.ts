@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
-import { ensureCurrencyIcon, ensurePriceTagIcon } from '../art/icons';
+import { CURRENCY_LABELS, ensureCurrencyIcon, ensurePriceTagIcon } from '../art/icons';
 import { playWorkshopSfx } from '../audio';
 import { WS_ROOM } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
@@ -185,7 +185,7 @@ const stationScreen: ScreenFactory = (): Screen => {
       const aspectIcon = scene.add.image(L.aspect.x - aspectText.width / 2 - 34, L.aspect.y, aspectIconTexture(scene, ws, aspect)).setScale(0.8).setDepth(12);
       const nameText = makeText(scene, L.name.x, L.name.y, '', { size: L.name.size, color: COLORS.paper, stroke: COLORS.ink }).setDepth(12);
       const status = makeText(scene, L.size.w / 2, topH - 25, '', { size: 40, color: COLORS.yellow, stroke: COLORS.ink }).setDepth(12);
-      const currency = ws === 'race' ? 'Coins' : 'Bio Juice';
+      const currency = CURRENCY_LABELS[ws];
       objs.push(aspectText, aspectIcon, nameText, status);
 
       // ---- swatches

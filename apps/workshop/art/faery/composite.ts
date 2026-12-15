@@ -106,12 +106,14 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     if (spec) root.add(partImage(scene, spec));
   };
   const wings = gear[build.wings];
-  const wingPivot = view === 'side' && wings ? scene.add.container(-18, 56) : null;
+  const wingX = view === 'side' ? -18 : 0;
+  // The attachment point sits 13 design pixels (5% of the neck-to-floor height) higher.
+  const wingPivot = wings ? scene.add.container(wingX, 43) : null;
   if (wingPivot && wings) {
     wingPivot.setAngle(pose === 'hover' ? 12 : 0);
-    wingPivot.add(partImage(scene, wings, 18, -56));
+    wingPivot.add(partImage(scene, wings, -wingX, -56));
     root.add(wingPivot);
-  } else add(wings);
+  }
   const lanternPivot = lantern ? attachLantern(scene, view, lantern, extra !== null) : null;
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {

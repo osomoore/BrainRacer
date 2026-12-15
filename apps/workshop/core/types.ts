@@ -333,8 +333,10 @@ export interface WorkshopBuddies {
 export interface WorkshopProgress {
   /** Current build (saved on every change). */
   model: Model;
-  /** Balance of coins (Race Shop) or Bio Juice (Dino Lab). */
+  /** Balance of Coins, Bio Juice, or Butterflies, depending on workshop. */
   wallet: number;
+  /** The Faery playtest allowance has already been applied to this profile. */
+  faeryPlaytestFunded?: true;
   buddies: WorkshopBuddies;
   /** Variants actually bought. The first starter for each aspect is implicitly owned. */
   bought: VariantId[];

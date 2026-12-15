@@ -1,11 +1,15 @@
 import type Phaser from 'phaser';
 import type { WorkshopId } from '../core/types';
 import { OUTLINE, ensureTexture } from './bake';
+import { faeryBuddyArt } from './faery/buddyArt';
 
 export const CURRENCY_ICON_TEXTURES: Readonly<Record<WorkshopId, string>> = {
   race: 'ws:currency:coin',
   dino: 'ws:currency:juice',
-  faery: 'ws:currency:juice',
+  faery: faeryBuddyArt.butterfly.key,
+};
+export const CURRENCY_LABELS: Readonly<Record<WorkshopId, string>> = {
+  race: 'Coins', dino: 'Bio Juice', faery: 'Butterflies',
 };
 
 function coin(g: CanvasRenderingContext2D): void {
@@ -73,6 +77,10 @@ function priceTag(g: CanvasRenderingContext2D): void {
 
 export function ensureCurrencyIcon(scene: Phaser.Scene, workshop: WorkshopId): string {
   const key = CURRENCY_ICON_TEXTURES[workshop];
+  if (workshop === 'faery') {
+    ensureTexture(scene, faeryBuddyArt.butterfly);
+    return key;
+  }
   ensureTexture(scene, {
     key, w: 96, h: 96, ox: 0, oy: 0,
     draw: workshop === 'race' ? coin : juice,

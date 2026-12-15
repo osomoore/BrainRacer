@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { checkGateAnswer, appendGateDigit, makeGateQuestion, type GateQuestion } from '../../../../shared/adminGate';
 import { listProfiles } from '../../../../shared/profiles';
+import { CURRENCY_LABELS } from '../../art/icons';
 import { STAGE, WS_ADMIN, WS_RULES, WS_UI } from '../../config';
 import { READING_LEVELS, WORKSHOP_IDS, type PlayerSave, type ReadingLevel, type VariantOverride, type WorkshopId } from '../../core/types';
 import { READING_LABEL } from '../../content/readingLevels';
@@ -164,7 +165,7 @@ export class AdminScene extends Phaser.Scene {
       const save = this.realSave(v.profile) ?? engine.newPlayerSave(2);
       const progress = engine.progressOf(save, v.ws);
       const grant = WS_RULES.adminCurrencyGrant;
-      rows.push({ kind: 'action', label: `Add +${grant} ${v.ws === 'race' ? 'coins' : 'Bio Juice'} (wallet: ${progress.wallet})`, run: () => this.mutate(v, (s) => {
+      rows.push({ kind: 'action', label: `Add +${grant} ${CURRENCY_LABELS[v.ws]} (wallet: ${progress.wallet})`, run: () => this.mutate(v, (s) => {
         const p = engine.grantCurrency(v.ws, engine.progressOf(s, v.ws));
         return { ...s, workshops: { ...s.workshops, [v.ws]: p } };
       }, `+${grant} added`) });

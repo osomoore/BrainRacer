@@ -13,7 +13,7 @@ export function worldHandoffPlayers(): HandoffPlayer[] {
 }
 
 export function goToWorld(): void {
-  if (isStore) return;
+  if (isStore || shell.panes.slice(0, shell.count).some(pane => pane.workshopId === 'faery')) return;
   writeHandoff({ to: 'world', players: worldHandoffPlayers() });
   goToGame('world');
 }

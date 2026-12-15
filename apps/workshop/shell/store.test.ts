@@ -25,6 +25,25 @@ describe('SaveStore', () => {
     expect(store.hasPlayer('p2')).toBe(false);
   });
 
+  it('opens all Faery stations and funds a profile once for playtesting', () => {
+    const storage = memStorage();
+    const id = createProfile('Faery Playtest')!.id;
+    const legacy = engine.newPlayerSave(1);
+    legacy.workshops.faery = { ...engine.newProgress('faery', 1, 1), wallet: 9 };
+    legacy.workshops.dino = engine.newProgress('dino', 1, 1);
+    storage.setItem(PLAYERS_KEY, JSON.stringify({ [id]: legacy }));
+
+    const store = new SaveStore(storage);
+    const save = store.player(id)!;
+    const progress = engine.progressOf(save, 'faery');
+    expect(progress).toMatchObject({ wallet: 100, unlockedAspects: 10, faeryPlaytestFunded: true });
+    expect(engine.progressOf(engine.newPlayerSave(1), 'faery').wallet).toBe(100);
+    expect(save.workshops.dino).toMatchObject({ wallet: 4, unlockedAspects: 4 });
+
+    store.setPlayer(id, { ...save, workshops: { ...save.workshops, faery: { ...progress, wallet: 37 } } });
+    expect(engine.progressOf(new SaveStore(storage).player(id)!, 'faery').wallet).toBe(37);
+  });
+
   it('persists a reading-level change without altering either workshop', () => {
     const st = memStorage();
     const id = createProfile('Switch')!.id;
@@ -86,7 +105,7 @@ describe('SaveStore', () => {
           rulesVersion: CHALLENGE_RULES_VERSION, firstWins: 1, completed: old.completed, wallet: old.wallet,
           bought: old.bought, buddies: { ...old.buddies, progress: 1 }, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
         });
-        expect(progress.unlockedAspects).toBe(legacy === 'starter' || legacy === 'easy' ? 6 : 10);
+        expect(progress.unlockedAspects).toBe(id !== 'faery' && (legacy === 'starter' || legacy === 'easy') ? 6 : 10);
         expect(progress).not.toHaveProperty('easy');
         expect(progress.active).toHaveLength(3);
         expect(progress.challenges).not.toHaveProperty('legacy-open');

@@ -9,6 +9,8 @@ Propose changes in your final report rather than renaming in place.
 
 ## Character art handoff
 
+- **Future art** — add hair color choices for the front and profile heads.
+
 For the current checkpoint and next art batch, see the [Faery Tale art handoff](FAERY_ART_HANDOFF.md).
 The builder art checkpoint is `art/faery-face-test`. The standing faery has supplied front and profile heads,
 all 38 wearable and carried catalog choices, and 56 Cartoon ComfyUI-painted PNG layers in the Workshop manifest. The wand
@@ -20,7 +22,7 @@ points forward from the left hand, the lantern hangs from the right, and headwea
   and Ball Gown / Dragonfly Wings. The study reuses the painted outfits and checks the profile leg shapes,
   wing rotation around the back, and hand anchors. Its step and hover use bare legs and feet.
 - **Play the builder** — run `npm run dev`, open `workshop.html`, select a profile, and choose
-  **Faery Tale**. The room uses the glade backdrop, and the existing station pickers use the standing
+  **Faery Tale**. The room uses a light meadow backdrop with drifting clouds, and the station pickers use the standing
   composite for the equipped model, live part previews, and swatches. Tap **View: Front/Profile** or
   focus it and confirm. In a station, Up moves focus to the view button and Down returns to the parts.
   The selected view follows that pane between room and station.

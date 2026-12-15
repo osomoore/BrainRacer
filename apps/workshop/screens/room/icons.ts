@@ -54,8 +54,67 @@ function starPoints(cx: number, cy: number, ro: number, ri: number): [number, nu
   return out;
 }
 
+function faeryIcon(g: G, aspect: string): void {
+  switch (aspect) {
+    case 'clothes':
+      poly(g, [[31, 18], [41, 12], [48, 25], [55, 12], [65, 18], [62, 43], [78, 80],
+        [48, 87], [18, 80], [34, 43]], 0x8bc482);
+      path(g, [[34, 43], [48, 48], [62, 43]]);
+      break;
+    case 'wings':
+      g.fillStyle(0xb9ddec, 1).fillEllipse(30, 36, 42, 55).fillEllipse(66, 36, 42, 55);
+      g.strokeEllipse(30, 36, 42, 55).strokeEllipse(66, 36, 42, 55);
+      g.fillStyle(0xc8e1bc, 1).fillEllipse(32, 66, 33, 35).fillEllipse(64, 66, 33, 35);
+      g.strokeEllipse(32, 66, 33, 35).strokeEllipse(64, 66, 33, 35);
+      break;
+    case 'wand':
+      g.lineStyle(11, INK, 1); path(g, [[19, 80], [60, 36]]);
+      g.lineStyle(5, 0xb78ae3, 1); path(g, [[19, 80], [60, 36]]);
+      g.lineStyle(5, INK, 1); poly(g, starPoints(65, 29, 25, 11), 0xffd975);
+      break;
+    case 'element':
+      poly(g, [[49, 8], [61, 35], [70, 25], [82, 54], [77, 74], [63, 87],
+        [36, 87], [20, 73], [16, 55], [28, 33], [37, 48]], 0xff9f62);
+      poly(g, [[48, 46], [62, 66], [56, 82], [43, 82], [35, 70]], 0xffde7a);
+      break;
+    case 'shoes':
+      poly(g, [[20, 34], [42, 35], [49, 55], [79, 59], [85, 69], [77, 79],
+        [16, 79], [12, 66]], 0xf1a5bf);
+      path(g, [[19, 49], [35, 51], [48, 57]]);
+      break;
+    case 'lantern':
+      g.strokeEllipse(48, 24, 28, 31);
+      rrect(g, 26, 30, 44, 53, 9, 0xf5c26a);
+      rrect(g, 35, 40, 26, 32, 6, 0xffefaf);
+      break;
+    case 'head':
+      poly(g, [[17, 69], [39, 15], [51, 11], [60, 25], [74, 68]], 0xb198d6);
+      rrect(g, 8, 66, 79, 16, 8, 0xc3ace4);
+      break;
+    case 'song':
+      poly(g, [[36, 23], [79, 12], [79, 29], [36, 40]], 0x9c82cf);
+      path(g, [[36, 29], [36, 72]]); path(g, [[79, 24], [79, 62]]);
+      disc(g, 24, 72, 12, 0x9c82cf); disc(g, 67, 62, 12, 0x9c82cf);
+      break;
+    case 'extra':
+      poly(g, [[9, 49], [18, 29], [33, 17], [49, 13], [66, 18], [81, 29], [88, 49],
+        [69, 43], [48, 49], [29, 43]], 0xc4a4e5);
+      path(g, [[48, 48], [48, 79], [54, 85], [63, 84], [66, 76]]);
+      break;
+    case 'steed':
+      poly(g, [[25, 82], [25, 58], [34, 41], [35, 16], [50, 28], [64, 29],
+        [83, 49], [82, 61], [71, 66], [57, 59], [57, 82]], 0xd6ac81);
+      g.fillStyle(INK).fillCircle(59, 43, 4);
+      break;
+  }
+}
+
 function drawIcon(g: G, workshop: WorkshopId, aspect: string): void {
   g.lineStyle(5, INK, 1);
+  if (workshop === 'faery') {
+    faeryIcon(g, aspect);
+    return;
+  }
   switch (aspect) {
     case 'wheels':
       disc(g, 48, 48, 38, 0x2d2d4a); disc(g, 48, 48, 17, 0xcfd8e3);

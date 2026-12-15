@@ -1,5 +1,5 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
-import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
 import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
@@ -77,6 +77,19 @@ function validChallenge(c: unknown, id: string, workshop: WorkshopId): c is Chal
     && (s.requirements as unknown[]).every((r) => isObj(r) && typeof r.id === 'string' && Array.isArray(r.checks) && r.checks.length > 0 && r.checks.every(validCheck) && isObj(r.text) && isObj(r.hint)));
 }
 
+function applyFaeryPlaytest(cat: WorkshopCatalog, progress: WorkshopProgress): void {
+  if (cat.id !== 'faery') return;
+  if (!progress.faeryPlaytestFunded) {
+    progress.wallet = Math.max(progress.wallet, WS_FAERY_PLAYTEST_WALLET);
+    progress.faeryPlaytestFunded = true;
+  }
+  const newlyVisible = aspectIdsAt(cat, cat.aspects.length).slice(progress.unlockedAspects);
+  if (newlyVisible.length) {
+    progress.startingAspects = [...progress.startingAspects, ...newlyVisible];
+    progress.unlockedAspects = cat.aspects.length;
+  }
+}
+
 export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: ReadingLevel): WorkshopProgress | null {
   if (!isObj(raw)) return null;
   const ix = index(cat);
@@ -87,7 +100,8 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   out.bought = Array.isArray(raw.bought)
     ? [...new Set((raw.bought as unknown[]).filter((v): v is VariantId => typeof v === 'string' && ix.variantById.has(v) && !freeStarters.has(v)))]
     : [];
-  out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : WS_RULES.startWallet;
+  out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
+  if (cat.id === 'faery' && raw.faeryPlaytestFunded === true) out.faeryPlaytestFunded = true;
   if (isObj(raw.overrides)) {
     for (const [k, v] of Object.entries(raw.overrides)) {
       if (ix.variantById.has(k) && (v === 'open' || v === 'locked')) out.overrides[k] = v as VariantOverride;
@@ -160,6 +174,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     out.nextStarter = 0; // Legacy indexes referred to a filtered list.
     if (out.buddies.unlocked.length < BUDDY_KINDS.length) out.buddies.progress = out.firstWins % WS_BUDDIES.winsPerUnlock;
   }
+  applyFaeryPlaytest(cat, out);
   out.freeParts = {};
   if (isObj(raw.freeParts)) {
     const visible = new Set(aspectIdsAt(cat, out.unlockedAspects));
@@ -224,7 +239,10 @@ export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProg
   if (!saved) {
     // A player's first visit to a workshop: it starts owning its starting parts (not equipped).
     const fresh = newProgress(cat, save.buddySeed, save.reading);
+    applyFaeryPlaytest(cat, fresh);
     return refreshBoard(cat, { ...fresh, bought: [...STARTING_PARTS[cat.id]] });
   }
-  return refreshBoard(cat, saved);
+  const progress = { ...saved };
+  applyFaeryPlaytest(cat, progress);
+  return refreshBoard(cat, progress);
 }

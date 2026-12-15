@@ -140,6 +140,7 @@ function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress, worksho
   const olderVisible = new Set(WS_ASPECT_ORDER[workshop].slice(0, older.unlockedAspects));
   return {
     ...newer,
+    ...(older.faeryPlaytestFunded || newer.faeryPlaytestFunded ? { faeryPlaytestFunded: true } : {}),
     ...mergeLearning(older, newer, aliases),
     bought: union(older.bought, newer.bought),
     buddies: { ...newer.buddies, unlocked: union(older.buddies.unlocked, newer.buddies.unlocked) },

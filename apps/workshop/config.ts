@@ -10,6 +10,7 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 export const CHALLENGE_RULES_VERSION = 22;
 
 export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
+export const WS_FAERY_PLAYTEST_WALLET = 100;
 export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {
   race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra'],
   dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'],

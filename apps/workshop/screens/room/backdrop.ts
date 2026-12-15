@@ -1,7 +1,6 @@
 /** Baked room backdrops, one texture per workshop and layout. */
 import type Phaser from 'phaser';
 import { bakeCanvas } from '../../art/bake';
-import { ensurePaintedTexture } from '../../art/paint/painted';
 import type { WorkshopId } from '../../core/types';
 import type { LayoutKind } from './layout';
 import { paneSize } from './layout';
@@ -148,22 +147,25 @@ export function roomBackdrop(scene: Phaser.Scene, workshop: WorkshopId, kind: La
   const key = `ws:room:${workshop}:${kind}`;
   const tanks: TankSpot[] = [];
   if (workshop === 'faery') {
-    const glade = ensurePaintedTexture(scene, 'ws:bg:faery');
-    const texture = glade ? `${key}:glade` : key;
-    const source = glade ? scene.textures.get(glade).getSourceImage() : null;
-    if (!scene.textures.exists(texture)) bakeCanvas(scene, texture, w, h, (canvas) => {
-      if (source instanceof HTMLImageElement) {
-        const scale = Math.max(w / source.naturalWidth, h / source.naturalHeight);
-        const dw = source.naturalWidth * scale, dh = source.naturalHeight * scale;
-        canvas.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      } else {
-        canvas.fillStyle = '#c6ddae';
-        canvas.fillRect(0, 0, w, floorY);
-        canvas.fillStyle = '#89aa73';
-        canvas.fillRect(0, floorY, w, h - floorY);
-      }
+    if (!scene.textures.exists(key)) bakeCanvas(scene, key, w, h, (g) => {
+      const sky = g.createLinearGradient(0, 0, 0, floorY);
+      sky.addColorStop(0, '#d8ecf3');
+      sky.addColorStop(1, '#f6f2dc');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d0e1bf';
+      g.beginPath();
+      g.moveTo(0, floorY + 18);
+      g.quadraticCurveTo(w * 0.18, floorY - 155, w * 0.46, floorY - 14);
+      g.quadraticCurveTo(w * 0.75, floorY - 135, w, floorY - 17);
+      g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
+      g.fillStyle = '#e2ebce';
+      g.beginPath();
+      g.moveTo(0, floorY + 80);
+      g.quadraticCurveTo(w * 0.52, floorY - 40, w, floorY + 28);
+      g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
     });
-    return { key: texture, tanks };
+    return { key, tanks };
   }
   if (workshop === 'dino') {
     if (kind === 'wide') tanks.push({ x: 440, y: 260, w: 110, h: 330 }, { x: w - 550, y: 260, w: 110, h: 330 }, { x: 590, y: 330, w: 90, h: 260 }, { x: w - 680, y: 330, w: 90, h: 260 });
@@ -175,4 +177,18 @@ export function roomBackdrop(scene: Phaser.Scene, workshop: WorkshopId, kind: La
   g.generateTexture(key, w, h);
   g.destroy();
   return { key, tanks };
+}
+
+/** A small, translucent cloud baked once and drifted as a sprite in the Faery room. */
+export function faeryRoomCloud(scene: Phaser.Scene): string {
+  const key = 'ws:room:faery:cloud';
+  if (!scene.textures.exists(key)) bakeCanvas(scene, key, 280, 84, (g) => {
+    g.fillStyle = '#fffdf2';
+    g.beginPath();
+    g.ellipse(133, 55, 121, 19, 0, 0, Math.PI * 2);
+    g.ellipse(97, 44, 49, 23, 0, 0, Math.PI * 2);
+    g.ellipse(150, 40, 60, 24, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  return key;
 }

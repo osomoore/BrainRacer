@@ -30,6 +30,9 @@ export class FaeryBuilderRig implements BuilderRig {
   readonly height = FAERY_BUILDER_BOUNDS.height;
   readonly parts = {};
   private composite?: Phaser.GameObjects.Container;
+  private wings?: Phaser.GameObjects.Container | null;
+  private flutter?: Phaser.Tweens.Tween;
+  private roomIdle = false;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView) {
     this.root = scene.add.container(0, 0).setName('faery-builder-model');
@@ -55,6 +58,11 @@ export class FaeryBuilderRig implements BuilderRig {
   }
 
   play(anim: Parameters<ModelRig['play']>[0]): void {
+    if (anim === 'idle') {
+      this.roomIdle = true;
+      this.playFlutter();
+      return;
+    }
     const part = this.composite;
     if (!part || anim !== 'happy') return;
     this.scene.tweens.killTweensOf(part);
@@ -63,16 +71,30 @@ export class FaeryBuilderRig implements BuilderRig {
   }
 
   destroy(): void {
+    this.flutter?.remove();
     if (this.composite) this.scene.tweens.killTweensOf(this.composite);
     this.root.destroy();
   }
 
   private draw(): void {
+    this.flutter?.remove();
+    this.flutter = undefined;
     if (this.composite) {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
     }
-    this.composite = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model)).root.setY(-FAERY_GROUND);
+    const { root, wingPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model));
+    this.composite = root.setY(-FAERY_GROUND);
+    this.wings = wingPivot;
     this.root.add(this.composite);
+    if (this.roomIdle) this.playFlutter();
+  }
+
+  private playFlutter(): void {
+    if (this.flutter || !this.wings) return;
+    this.flutter = this.scene.tweens.add({
+      targets: this.wings, scaleX: 0.93, angle: this.view === 'side' ? 3 : 0,
+      duration: 390, yoyo: true, repeat: -1, repeatDelay: 480, ease: 'Sine.inOut',
+    });
   }
 }
