@@ -1155,6 +1155,55 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 2661766487
   },
+  "wsr:faery:lateArt:coach": {
+   "file": "faery_supplied_stagecoach.png",
+   "w": 537,
+   "h": 360,
+   "specHash": "18eeb3d24ee15f",
+   "model": "supplied"
+  },
+  "wsr:faery:lateArt:troll": {
+   "file": "faery_supplied_troll.png",
+   "w": 282,
+   "h": 323,
+   "specHash": "0e75c2b2335df0",
+   "model": "supplied"
+  },
+  "wsr:faery:mouseDoor:mouse:false": {
+   "file": "faery_supplied_mouse.png",
+   "w": 210,
+   "h": 180,
+   "specHash": "06e1a3aed92400",
+   "model": "supplied"
+  },
+  "wsr:faery:mouseDoor:mouse:true": {
+   "file": "faery_supplied_mouse.png",
+   "w": 210,
+   "h": 180,
+   "specHash": "0ea2f2e21b0745",
+   "model": "supplied"
+  },
+  "wsr:faery:newStory:crown": {
+   "file": "faery_supplied_crown.png",
+   "w": 99,
+   "h": 72,
+   "specHash": "15066cc77718a2",
+   "model": "supplied"
+  },
+  "wsr:faery:newStory:prince": {
+   "file": "faery_supplied_prince.png",
+   "w": 233,
+   "h": 413,
+   "specHash": "0bc1e6a40bf28f",
+   "model": "supplied"
+  },
+  "wsr:faery:newStory:troll-aside": {
+   "file": "faery_supplied_troll_aside.png",
+   "w": 339,
+   "h": 323,
+   "specHash": "07844d4b5f88d6",
+   "model": "supplied"
+  },
   "wsr:faery:rainyWalk:shelter": {
    "file": "wsr_faery_rainyWalk_shelter.png",
    "w": 645,

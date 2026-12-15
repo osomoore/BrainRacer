@@ -158,6 +158,8 @@ const LEGACY = [
     subject: 'single little round mouse door, warm honey wood planks and tiny brass knob', detail: 'storybook bark grain and clear plank separation' },
   { spec: littleMouse(), aspect: 'Mouse’s Little Door', part: 'waiting mouse',
     face: true, subject: 'little soft taupe mouse with pink interior ears and a curved pink tail, sitting and facing right', detail: 'preserve the friendly face, the eye and pink nose' },
+  { spec: littleMouse(true), aspect: 'Mouse’s Little Door', part: 'mouse at the doorway',
+    face: true, subject: 'little soft taupe mouse with pink interior ears and a curved pink tail, facing right with a raised paw', detail: 'match the waiting mouse colors and preserve the friendly face' },
   { spec: palaceGate(), aspect: 'Palace Ball', part: 'palace gate',
     genLong: 768, subject: 'storybook palace gate with violet and gold columns and a wide arch, side stage view', detail: 'golden trim with simple floral detail' },
   { spec: slipperDisplay(), aspect: 'Palace Ball', part: 'glass slipper stand',

@@ -398,6 +398,9 @@ def apply_picks(jobs: list, shape_hashes: dict, src_hash: str) -> None:
     n_ok = n_shape = 0
     more = []
     for key, p in sorted(picks.items()):
+        if entries.get(key, {}).get("model") == "supplied":
+            print(f"skip {key}: using supplied art")
+            continue
         j = by_key.get(key)
         if j is None:
             print(f"skip {key}: no such job any more")
@@ -546,8 +549,9 @@ def main() -> None:
     if a.prune and not a.out:
         live = {j["key"] for j in jobs}
         for k in [k for k in entries if k not in live]:
-            (OUT / entries[k]["file"]).unlink(missing_ok=True)
-            del entries[k]
+            file = entries.pop(k)["file"]
+            if not any(e["file"] == file for e in entries.values()):
+                (OUT / file).unlink(missing_ok=True)
             print(f"pruned {k}")
 
     if a.apply_picks:
@@ -571,6 +575,8 @@ def main() -> None:
             continue  # voted: keep the code shape
         sh = shape_hashes.get(j["key"], "")
         e = entries.get(j["key"])
+        if e and e.get("model") == "supplied" and not (a.candidates or a.out):
+            continue
         unchanged = (e and e.get("specHash") == j["specHash"] and e.get("shapeHash", "") == sh and e.get("model") == model
                      and (OUT / e["file"]).exists())
         if a.candidates or a.out or a.force or not unchanged:

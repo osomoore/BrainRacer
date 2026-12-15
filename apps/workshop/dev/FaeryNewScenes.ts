@@ -10,7 +10,7 @@ import { faeryNewStructures } from '../art/faery/newStructuresArt';
 import { faeryThawArt } from '../art/faery/newThawArt';
 import { faeryPiperArt } from '../art/faery/piperArt';
 import { faeryPondArt } from '../art/faery/pondArt';
-import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
+import { ensurePaintedTexture, paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
 import { defaultModel } from '../logic/stats';
 import { bakeKey, ell, fl, line, vGradient } from '../run/common/draw';
@@ -135,8 +135,11 @@ export default class FaeryNewScenes extends Phaser.Scene {
         put(faeryPondArt.lilyPad, center + 127, GROUND - 10, 0.64);
         put(faeryPondArt.cattails, center + 185, GROUND - 19, 0.62);
         if (after) {
-          put(faeryNewCast.prince, center - 116, GROUND + 2, 0.91).setName('frog-prince');
-          put(faeryNewCast.crown, center - 108, GROUND - 217, 0.83).setName('shared-crown');
+          const crownedArt = ensurePaintedTexture(this, faeryNewCast.prince.key);
+          const prince = put(faeryNewCast.prince, center - 116, GROUND + 2, 0.91).setName('frog-prince');
+          if (prince.texture.key !== crownedArt) {
+            put(faeryNewCast.crown, center - 108, GROUND - 217, 0.83).setName('shared-crown');
+          }
         } else {
           put(faeryPondArt.lilyPad, center - 43, GROUND + 4, 0.85);
           put(faeryBuddyArt.frog, center - 43, GROUND - 15, 0.79).setName('prince-frog');
@@ -146,10 +149,11 @@ export default class FaeryNewScenes extends Phaser.Scene {
       case 'stagecoach':
         model.wand = 'wand.enlarge';
         if (after) {
-          put(faeryNewCast.pony, width * 0.82, GROUND - 23, 0.68).setTint(0xf6dcc9);
-          put(faeryNewCast.hitch, width * 0.745, GROUND - 64, 0.87).setName('coach-hitch');
-          put(faeryMagicArt.coach, width * 0.53, GROUND + 4, 0.89).setName('stagecoach');
-          put(faeryNewCast.pony, width * 0.86, GROUND + 3, 0.73).setName('coach-pony');
+          const coachX = width * 0.53;
+          put(faeryNewCast.pony, coachX + 225, GROUND - 23, 0.68).setTint(0xf6dcc9);
+          put(faeryNewCast.hitch, coachX + 170, GROUND - 64, 0.87).setName('coach-hitch');
+          put(faeryMagicArt.coach, coachX, GROUND + 4, 0.89).setName('stagecoach');
+          put(faeryNewCast.pony, coachX + 265, GROUND + 3, 0.73).setName('coach-pony');
         } else {
           put(faeryMagicArt.pumpkin, width * 0.53, GROUND + 5, 0.87).setName('coach-pumpkin');
           put(faeryPiperArt.walkingMouse, width * 0.74, GROUND + 8, 0.54);
