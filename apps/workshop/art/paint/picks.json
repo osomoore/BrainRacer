@@ -1,4 +1,8 @@
 {
+ "ws:bg:faery": {
+  "pick": 1773926660,
+  "comment": "toadstool off centre, clear path through the middle"
+ },
  "ws:d:head:head.crest:color.orange:extra.feathers:n": {
   "pick": 3660584172
  },
@@ -83,13 +87,167 @@
  "ws:r:tbody:body.jeep:shape.boxy:paint.blue": {
   "pick": 2285758649
  },
- "ws:bg:faery": {
-  "pick": 1773926660,
-  "comment": "toadstool off centre, clear path through the middle"
- },
  "ws:study:faery": {
   "pick": 2047291103,
   "comment": "approved character reference: adult face, tiny adult build"
+ },
+ "wsr:faery:bramble:410:255:71": {
+  "pick": 2347091114
+ },
+ "wsr:faery:buddyArt:butterfly": {
+  "pick": 2164575754
+ },
+ "wsr:faery:buddyArt:frog": {
+  "pick": 515451480
+ },
+ "wsr:faery:buddyArt:meadowFlowers": {
+  "pick": 101769173
+ },
+ "wsr:faery:buddyArt:pendant": {
+  "pick": 4153176802
+ },
+ "wsr:faery:buddyArt:shadeTree": {
+  "pick": 1187777930
+ },
+ "wsr:faery:buddyArt:squirrel": {
+  "pick": 966942074
+ },
+ "wsr:faery:buddyArt:warmRock": {
+  "pick": 2009820983
+ },
+ "wsr:faery:buddyArt:wren": {
+  "pick": 359474289
+ },
+ "wsr:faery:darkWood:breadcrumbs": {
+  "pick": 3702530119
+ },
+ "wsr:faery:darkWood:fern": {
+  "pick": 2434823799
+ },
+ "wsr:faery:darkWood:forkedOak": {
+  "pick": 3774204281
+ },
+ "wsr:faery:darkWood:hollowLog": {
+  "pick": 3935705795
+ },
+ "wsr:faery:frozen-arch": {
+  "pick": 296488761
+ },
+ "wsr:faery:frozen-seal:250:295": {
+  "pick": 3151196194
+ },
+ "wsr:faery:frozen-wood": {
+  "pick": 3467026922
+ },
+ "wsr:faery:lateArt:ballet-far": {
+  "pick": 768362257
+ },
+ "wsr:faery:lateArt:ballet-near": {
+  "pick": 3759297790
+ },
+ "wsr:faery:lateArt:beanstalk": {
+  "pick": 654809944
+ },
+ "wsr:faery:lateArt:bridge": {
+  "pick": 3026850408
+ },
+ "wsr:faery:lateArt:cloud-platform": {
+  "pick": 3358001813
+ },
+ "wsr:faery:lateArt:gold": {
+  "pick": 638107335
+ },
+ "wsr:faery:lateArt:pumpkin": {
+  "pick": 604089881,
+  "comment": "Pumpkin needs to have the near chunk drawn last so its on top of the side chunks."
+ },
+ "wsr:faery:lateArt:spinningWheel": {
+  "pick": 1419049272
+ },
+ "wsr:faery:lateArt:straw": {
+  "pick": 876912366
+ },
+ "wsr:faery:lateArt:tower": {
+  "pick": 4038708167,
+  "comment": "The lighter shade (left side) part is being drawn in front of the tower cap and on top of the lower part of the cap, the cap needs to be on front of the ligher shade region."
+ },
+ "wsr:faery:lateArt:windCloud": {
+  "pick": 1113119876
+ },
+ "wsr:faery:lateArt:windGrass": {
+  "pick": 270686937
+ },
+ "wsr:faery:lateArt:windRibbon": {
+  "pick": 1092642533
+ },
+ "wsr:faery:mouseDoor:plug:1": {
+  "pick": 3576504509
+ },
+ "wsr:faery:mouseDoor:tree": {
+  "pick": 1925473211
+ },
+ "wsr:faery:newStory:curse-crystal": {
+  "pick": 2446138164
+ },
+ "wsr:faery:newStory:escapeLadder": {
+  "pick": 1714975478
+ },
+ "wsr:faery:newStory:frost-rim": {
+  "pick": 515766058
+ },
+ "wsr:faery:newStory:frozen-pool": {
+  "pick": 2603115296
+ },
+ "wsr:faery:newStory:hitch": {
+  "pick": 3390806387
+ },
+ "wsr:faery:newStory:iceGate": {
+  "pick": 1600685312
+ },
+ "wsr:faery:newStory:iceTurret": {
+  "pick": 2393894755
+ },
+ "wsr:faery:newStory:iceWall": {
+  "pick": 394850877
+ },
+ "wsr:faery:newStory:towerLedge": {
+  "pick": 951697484
+ },
+ "wsr:faery:palace-gate": {
+  "pick": 1664754260
+ },
+ "wsr:faery:palace-guest:clap": {
+  "pick": 2717430378,
+  "comment": "Good but don't bother trying to draw those tiny lines (finger?) they mess it up, go again."
+ },
+ "wsr:faery:palace-guest:wave": {
+  "pick": 1793089199,
+  "comment": "The waving hand is no good, will need to try again.  Its too large and weird."
+ },
+ "wsr:faery:palace-slipper-display": {
+  "pick": 493678136,
+  "comment": "Needs to look more like a slipper, right now its totally weird."
+ },
+ "wsr:faery:piedPiper:cobbledEdge": {
+  "pick": 1691475667
+ },
+ "wsr:faery:piedPiper:openCottageDoor": {
+  "pick": 543339347
+ },
+ "wsr:faery:piedPiper:walkingMouse": {
+  "pick": 370168850
+ },
+ "wsr:faery:pondArt:cattails": {
+  "pick": 1145502728
+ },
+ "wsr:faery:pondArt:lilyPad": {
+  "pick": 534524535
+ },
+ "wsr:faery:pondArt:steppingStone": {
+  "pick": 1691962512
+ },
+ "wsr:faery:pondArt:waterLily": {
+  "pick": 1926623488
  },
  "wsr:faery:rainyWalk:shelter": {
   "pick": 2372324336

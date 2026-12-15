@@ -1155,6 +1155,216 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 2661766487
   },
+  "wsr:faery:bramble:410:255:71": {
+   "file": "wsr_faery_bramble_410_255_71.png",
+   "w": 693,
+   "h": 461,
+   "specHash": "0c2e53aefd249a",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2347091114
+  },
+  "wsr:faery:buddyArt:butterfly": {
+   "file": "wsr_faery_buddyArt_butterfly.png",
+   "w": 114,
+   "h": 105,
+   "specHash": "12264cd250f882",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2164575754
+  },
+  "wsr:faery:buddyArt:frog": {
+   "file": "wsr_faery_buddyArt_frog.png",
+   "w": 150,
+   "h": 143,
+   "specHash": "0c5b35873a8b3e",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 515451480
+  },
+  "wsr:faery:buddyArt:meadowFlowers": {
+   "file": "wsr_faery_buddyArt_meadowFlowers.png",
+   "w": 278,
+   "h": 168,
+   "specHash": "118746fea173c5",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 101769173
+  },
+  "wsr:faery:buddyArt:pendant": {
+   "file": "wsr_faery_buddyArt_pendant.png",
+   "w": 177,
+   "h": 120,
+   "specHash": "05cb2536698f5a",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4153176802
+  },
+  "wsr:faery:buddyArt:shadeTree": {
+   "file": "wsr_faery_buddyArt_shadeTree.png",
+   "w": 585,
+   "h": 735,
+   "specHash": "18018380a078b5",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1187777930
+  },
+  "wsr:faery:buddyArt:squirrel": {
+   "file": "wsr_faery_buddyArt_squirrel.png",
+   "w": 240,
+   "h": 192,
+   "specHash": "1221944f644e73",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 966942074
+  },
+  "wsr:faery:buddyArt:warmRock": {
+   "file": "wsr_faery_buddyArt_warmRock.png",
+   "w": 188,
+   "h": 113,
+   "specHash": "05d6bb53e4703b",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2009820983
+  },
+  "wsr:faery:buddyArt:wren": {
+   "file": "wsr_faery_buddyArt_wren.png",
+   "w": 218,
+   "h": 173,
+   "specHash": "09502243606887",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 359474289
+  },
+  "wsr:faery:darkWood:breadcrumbs": {
+   "file": "wsr_faery_darkWood_breadcrumbs.png",
+   "w": 195,
+   "h": 80,
+   "specHash": "1438a95d92dd86",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3702530119
+  },
+  "wsr:faery:darkWood:fern": {
+   "file": "wsr_faery_darkWood_fern.png",
+   "w": 273,
+   "h": 189,
+   "specHash": "0bab87cde4a56f",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2434823799
+  },
+  "wsr:faery:darkWood:forkedOak": {
+   "file": "wsr_faery_darkWood_forkedOak.png",
+   "w": 714,
+   "h": 912,
+   "specHash": "1607a817a091e2",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3774204281
+  },
+  "wsr:faery:darkWood:hollowLog": {
+   "file": "wsr_faery_darkWood_hollowLog.png",
+   "w": 372,
+   "h": 192,
+   "specHash": "04d2c3a888c2a5",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3935705795
+  },
+  "wsr:faery:frozen-arch": {
+   "file": "wsr_faery_frozen-arch.png",
+   "w": 804,
+   "h": 603,
+   "specHash": "06f47d1aa45e02",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 296488761
+  },
+  "wsr:faery:frozen-seal:250:295": {
+   "file": "wsr_faery_frozen-seal_250_295.png",
+   "w": 411,
+   "h": 479,
+   "specHash": "16d8fbd290ac49",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3151196194
+  },
+  "wsr:faery:frozen-wood": {
+   "file": "wsr_faery_frozen-wood.png",
+   "w": 366,
+   "h": 444,
+   "specHash": "016e4fa678a1ed",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3467026922
+  },
+  "wsr:faery:lateArt:ballet-far": {
+   "file": "wsr_faery_lateArt_ballet-far.png",
+   "w": 93,
+   "h": 60,
+   "specHash": "02634cf10774f5",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 768362257
+  },
+  "wsr:faery:lateArt:ballet-near": {
+   "file": "wsr_faery_lateArt_ballet-near.png",
+   "w": 93,
+   "h": 60,
+   "specHash": "11da47c2887a75",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3759297790
+  },
+  "wsr:faery:lateArt:beanstalk": {
+   "file": "wsr_faery_lateArt_beanstalk.png",
+   "w": 450,
+   "h": 885,
+   "specHash": "1a2acc0c8bf680",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 654809944
+  },
+  "wsr:faery:lateArt:bridge": {
+   "file": "wsr_faery_lateArt_bridge.png",
+   "w": 585,
+   "h": 248,
+   "specHash": "170181ddc71f2e",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3026850408
+  },
+  "wsr:faery:lateArt:cloud-platform": {
+   "file": "wsr_faery_lateArt_cloud-platform.png",
+   "w": 366,
+   "h": 141,
+   "specHash": "1fc547d6b4359b",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3358001813
+  },
   "wsr:faery:lateArt:coach": {
    "file": "faery_supplied_stagecoach.png",
    "w": 537,
@@ -1162,12 +1372,92 @@
    "specHash": "18eeb3d24ee15f",
    "model": "supplied"
   },
+  "wsr:faery:lateArt:gold": {
+   "file": "wsr_faery_lateArt_gold.png",
+   "w": 198,
+   "h": 120,
+   "specHash": "1d11951f84e7ca",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 638107335
+  },
+  "wsr:faery:lateArt:pumpkin": {
+   "file": "wsr_faery_lateArt_pumpkin.png",
+   "w": 255,
+   "h": 225,
+   "specHash": "04224ed046cd05",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 604089881
+  },
+  "wsr:faery:lateArt:spinningWheel": {
+   "file": "wsr_faery_lateArt_spinningWheel.png",
+   "w": 324,
+   "h": 372,
+   "specHash": "18e0ec79d8a816",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1419049272
+  },
+  "wsr:faery:lateArt:straw": {
+   "file": "wsr_faery_lateArt_straw.png",
+   "w": 198,
+   "h": 120,
+   "specHash": "0922b66d06dddd",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 876912366
+  },
+  "wsr:faery:lateArt:tower": {
+   "file": "wsr_faery_lateArt_tower.png",
+   "w": 423,
+   "h": 833,
+   "specHash": "079d57b1af6daf",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 4038708167
+  },
   "wsr:faery:lateArt:troll": {
    "file": "faery_supplied_troll.png",
    "w": 282,
    "h": 323,
    "specHash": "0e75c2b2335df0",
    "model": "supplied"
+  },
+  "wsr:faery:lateArt:windCloud": {
+   "file": "wsr_faery_lateArt_windCloud.png",
+   "w": 456,
+   "h": 216,
+   "specHash": "09f68e7e09bf87",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1113119876
+  },
+  "wsr:faery:lateArt:windGrass": {
+   "file": "wsr_faery_lateArt_windGrass.png",
+   "w": 323,
+   "h": 207,
+   "specHash": "100a93dd15e3a9",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 270686937
+  },
+  "wsr:faery:lateArt:windRibbon": {
+   "file": "wsr_faery_lateArt_windRibbon.png",
+   "w": 428,
+   "h": 162,
+   "specHash": "11574657cd613a",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1092642533
   },
   "wsr:faery:mouseDoor:mouse:false": {
    "file": "faery_supplied_mouse.png",
@@ -1183,12 +1473,112 @@
    "specHash": "0ea2f2e21b0745",
    "model": "supplied"
   },
+  "wsr:faery:mouseDoor:plug:1": {
+   "file": "wsr_faery_mouseDoor_plug_1.png",
+   "w": 237,
+   "h": 243,
+   "specHash": "1be7fe7bd570ee",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3576504509
+  },
+  "wsr:faery:mouseDoor:tree": {
+   "file": "wsr_faery_mouseDoor_tree.png",
+   "w": 1011,
+   "h": 1314,
+   "specHash": "0788f3ebb82e03",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1925473211
+  },
   "wsr:faery:newStory:crown": {
    "file": "faery_supplied_crown.png",
    "w": 99,
    "h": 72,
    "specHash": "15066cc77718a2",
    "model": "supplied"
+  },
+  "wsr:faery:newStory:curse-crystal": {
+   "file": "wsr_faery_newStory_curse-crystal.png",
+   "w": 323,
+   "h": 390,
+   "specHash": "04c1ddd800603c",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2446138164
+  },
+  "wsr:faery:newStory:escapeLadder": {
+   "file": "wsr_faery_newStory_escapeLadder.png",
+   "w": 162,
+   "h": 531,
+   "specHash": "13e0fd276078f6",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1714975478
+  },
+  "wsr:faery:newStory:frost-rim": {
+   "file": "wsr_faery_newStory_frost-rim.png",
+   "w": 390,
+   "h": 158,
+   "specHash": "169de06abfe932",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 515766058
+  },
+  "wsr:faery:newStory:frozen-pool": {
+   "file": "wsr_faery_newStory_frozen-pool.png",
+   "w": 510,
+   "h": 173,
+   "specHash": "00c8a1b3e0f84d",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2603115296
+  },
+  "wsr:faery:newStory:hitch": {
+   "file": "wsr_faery_newStory_hitch.png",
+   "w": 276,
+   "h": 83,
+   "specHash": "1570cd147b728b",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3390806387
+  },
+  "wsr:faery:newStory:iceGate": {
+   "file": "wsr_faery_newStory_iceGate.png",
+   "w": 353,
+   "h": 315,
+   "specHash": "09aa2c520bc124",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1600685312
+  },
+  "wsr:faery:newStory:iceTurret": {
+   "file": "wsr_faery_newStory_iceTurret.png",
+   "w": 198,
+   "h": 405,
+   "specHash": "0e7f24552552f4",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2393894755
+  },
+  "wsr:faery:newStory:iceWall": {
+   "file": "wsr_faery_newStory_iceWall.png",
+   "w": 282,
+   "h": 261,
+   "specHash": "1768b04ea51900",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 394850877
   },
   "wsr:faery:newStory:prince": {
    "file": "faery_supplied_prince.png",
@@ -1197,12 +1587,132 @@
    "specHash": "0bc1e6a40bf28f",
    "model": "supplied"
   },
+  "wsr:faery:newStory:towerLedge": {
+   "file": "wsr_faery_newStory_towerLedge.png",
+   "w": 308,
+   "h": 144,
+   "specHash": "16cb4f3e845844",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 951697484
+  },
   "wsr:faery:newStory:troll-aside": {
    "file": "faery_supplied_troll_aside.png",
    "w": 339,
    "h": 323,
    "specHash": "07844d4b5f88d6",
    "model": "supplied"
+  },
+  "wsr:faery:palace-gate": {
+   "file": "wsr_faery_palace-gate.png",
+   "w": 510,
+   "h": 630,
+   "specHash": "136b8470f64324",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1664754260
+  },
+  "wsr:faery:palace-guest:clap": {
+   "file": "wsr_faery_palace-guest_clap.png",
+   "w": 261,
+   "h": 330,
+   "specHash": "1952b02d2d46c9",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2717430378
+  },
+  "wsr:faery:palace-guest:wave": {
+   "file": "wsr_faery_palace-guest_wave.png",
+   "w": 261,
+   "h": 330,
+   "specHash": "196fb981d74aab",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1793089199
+  },
+  "wsr:faery:palace-slipper-display": {
+   "file": "wsr_faery_palace-slipper-display.png",
+   "w": 225,
+   "h": 240,
+   "specHash": "06e4b506cb441a",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 493678136
+  },
+  "wsr:faery:piedPiper:cobbledEdge": {
+   "file": "wsr_faery_piedPiper_cobbledEdge.png",
+   "w": 473,
+   "h": 141,
+   "specHash": "0c1e7922b28e9a",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1691475667
+  },
+  "wsr:faery:piedPiper:openCottageDoor": {
+   "file": "wsr_faery_piedPiper_openCottageDoor.png",
+   "w": 387,
+   "h": 389,
+   "specHash": "1a1c586838b47d",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 543339347
+  },
+  "wsr:faery:piedPiper:walkingMouse": {
+   "file": "wsr_faery_piedPiper_walkingMouse.png",
+   "w": 252,
+   "h": 179,
+   "specHash": "1857577ef871c7",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 370168850
+  },
+  "wsr:faery:pondArt:cattails": {
+   "file": "wsr_faery_pondArt_cattails.png",
+   "w": 255,
+   "h": 317,
+   "specHash": "0ad80985ee5dce",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1145502728
+  },
+  "wsr:faery:pondArt:lilyPad": {
+   "file": "wsr_faery_pondArt_lilyPad.png",
+   "w": 351,
+   "h": 123,
+   "specHash": "009ec0428b6c02",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 534524535
+  },
+  "wsr:faery:pondArt:steppingStone": {
+   "file": "wsr_faery_pondArt_steppingStone.png",
+   "w": 240,
+   "h": 129,
+   "specHash": "0edface0e8ef65",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1691962512
+  },
+  "wsr:faery:pondArt:waterLily": {
+   "file": "wsr_faery_pondArt_waterLily.png",
+   "w": 231,
+   "h": 162,
+   "specHash": "16ddd80ca9c29c",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1926623488
   },
   "wsr:faery:rainyWalk:shelter": {
    "file": "wsr_faery_rainyWalk_shelter.png",
