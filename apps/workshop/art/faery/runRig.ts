@@ -76,7 +76,7 @@ export class FaeryRunRig implements ModelRig {
   private show(id: FaeryProfilePose): Pose {
     let pose = this.poses.get(id);
     if (!pose) {
-      pose = createFaeryComposite(this.scene, 'side', equippedWardrobe(this.model), id);
+      pose = createFaeryComposite(this.scene, 'side', equippedWardrobe(this.model), id, this.model.element);
       this.root.add(pose.root);
       this.poses.set(id, pose);
     }

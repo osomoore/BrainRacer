@@ -31,6 +31,22 @@ export const LANTERN_FLOAT = {
 
 /** Hung this far under its float point, so the existing sway reads as a drift rather than a spin. */
 export const LANTERN_FLOAT_DROP = 26;
+
+/**
+ * The wand's star centre, as an offset from wherever the wand part was placed. In `lineupParts` every wand
+ * draws its shaft to `(grip + 44, 48)` with `grip` 81 front / 58 side, and the part's origin is `(185, 48)` —
+ * so these are those points less the origin. All six wands share the shaft, so one anchor per view is enough.
+ */
+export const WAND_TIP = {
+  front: { x: 81 + 44 - 185, y: 0 },
+  side: { x: 58 + 44 - 185, y: 0 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
+
+/** The soft aura that sits over her chest when an element is equipped. */
+export const ELEMENT_GLOW = {
+  front: { x: 0, y: 96 },
+  side: { x: 4, y: 96 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
 export const LANTERN_BODY_TOP = -22;
 export const LANTERN_CROP_TOP = -24;
 

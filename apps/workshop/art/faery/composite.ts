@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
 import { partImage, Q, type PartSpec } from '../bake';
 import {
-  EXTRA_ART_ANCHOR, HAT_DROP, HAT_FIT, LANTERN_BODY, LANTERN_BODY_TOP, LANTERN_CROP_TOP,
-  LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP,
+  ELEMENT_GLOW, EXTRA_ART_ANCHOR, HAT_DROP, HAT_FIT, LANTERN_BODY, LANTERN_BODY_TOP, LANTERN_CROP_TOP,
+  LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP,
 } from './fit';
+import { elementTint } from './elementArt';
+import { puffTexture } from '../../run/common/fx';
 import frontHead from './heads/front.png';
 import sideHead from './heads/side.png';
 import type { FaeryProfilePose, FaeryView } from './lineupParts';
@@ -65,11 +67,18 @@ function attachLantern(scene: Phaser.Scene, view: FaeryView, spec: PartSpec): Ph
   return pivot;
 }
 
-function attachProfileWand(scene: Phaser.Scene, spec: PartSpec): Phaser.GameObjects.Container {
+function attachProfileWand(scene: Phaser.Scene, spec: PartSpec, tint: number | null): Phaser.GameObjects.Container {
   const { drawn, leftHand } = PROFILE_WAND_GRIP;
   const grip = scene.add.container(leftHand.x, leftHand.y);
   grip.add(partImage(scene, spec, -drawn.x, -drawn.y));
+  if (tint !== null) grip.add(elementMote(scene, -drawn.x + WAND_TIP.side.x, -drawn.y + WAND_TIP.side.y, tint, 0.46, 0.85));
   return grip;
+}
+
+/** A soft additive dot of the element's colour: the wand's spark and her own aura are both this. */
+function elementMote(scene: Phaser.Scene, x: number, y: number, tint: number, scale: number, alpha: number): Phaser.GameObjects.Image {
+  return scene.add.image(x, y, puffTexture(scene))
+    .setTint(tint).setScale(scale).setAlpha(alpha).setBlendMode('ADD');
 }
 
 function attachSkirt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, spec: PartSpec): Phaser.GameObjects.Container {
@@ -85,8 +94,11 @@ function attachSkirt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, sp
 }
 
 /** Assemble the character at the neck anchor and expose the lantern pivot to movement. */
-export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe, pose: FaeryProfilePose = 'stand') {
+export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe,
+  pose: FaeryProfilePose = 'stand', element?: string) {
   const { core, gear } = PARTS[view];
+  // Element is not a wearable, so it arrives separately; it colours her glow, wand tip and wing edges.
+  const tint = element ? elementTint(element) : null;
   const root = scene.add.container(0, 0);
   const lantern = gear[build.lantern];
   const extra = gear[build.extra];
@@ -100,13 +112,18 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const wingPivot = wings ? scene.add.container(wingX, 43) : null;
   if (wingPivot && wings) {
     wingPivot.setAngle(pose === 'hover' ? 12 : 0);
+    if (tint !== null) {
+      // A slightly larger tinted copy behind the wing reads as a coloured edge without new art.
+      const rim = partImage(scene, wings, -wingX, -56).setTint(tint).setAlpha(0.45).setBlendMode('ADD');
+      wingPivot.add(rim.setScale(rim.scaleX * 1.07, rim.scaleY * 1.07));
+    }
     wingPivot.add(partImage(scene, wings, -wingX, -56));
     root.add(wingPivot);
   }
   const lanternPivot = lantern ? attachLantern(scene, view, lantern) : null;
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {
-    root.add(attachProfileWand(scene, wand));
+    root.add(attachProfileWand(scene, wand, tint));
     add(core.profileWandArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileWandSleeve);
   }
@@ -121,7 +138,12 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const hemPivot = clothes && skirtMoves ? attachSkirt(scene, root, clothes) : null;
   if (!hemPivot) add(clothes);
   hemPivot?.setAngle(pose === 'hover' ? 5 : pose === 'step' ? -3 : 0);
-  if (view === 'front') add(wand);
+  if (view === 'front') {
+    add(wand);
+    if (wand && tint !== null) root.add(elementMote(scene, WAND_TIP.front.x, WAND_TIP.front.y, tint, 0.46, 0.85));
+  }
+  // Her own glow sits over the chest, under the arms and head that follow.
+  if (tint !== null) root.add(elementMote(scene, ELEMENT_GLOW[view].x, ELEMENT_GLOW[view].y, tint, 1.25, 0.3));
   if (view === 'side') {
     if (extra) {
       const hand = OFFHAND.side;

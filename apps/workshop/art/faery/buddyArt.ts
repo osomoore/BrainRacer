@@ -1,4 +1,5 @@
-﻿import type { PartSpec } from '../bake';
+﻿import type Phaser from 'phaser';
+import { partImage, type PartSpec } from '../bake';
 import { circ, ell, fl, line, ol, poly, spec, type Ctx2D } from '../../run/common/draw';
 
 const frog = spec('faery:buddyArt:frog', 100, 95, (g) => {
@@ -321,6 +322,28 @@ export const faeryBuddyArt = {
   frog, squirrel, wren, butterfly, pendant, shadeTree, meadowFlowers, warmRock,
   firefly, bumblebee, seahorse,
 } as const;
+
+/**
+ * Swatch for a Friend: the creature itself. A Friend is not worn, so a render of the model would give every
+ * variant the same picture. Drawn from the baked texture so a painted creature shows its paint, not its shape.
+ * "Just Me" returns null and falls back to the model render, which is the honest picture of having no friend.
+ */
+export function friendSwatchTexture(scene: Phaser.Scene, variant: string, size: number): string | null {
+  const spec = faeryFriendArt(variant);
+  if (!spec) return null;
+  const key = `ws:sw:faery:friend:${variant}:${size}`;
+  if (scene.textures.exists(key)) return key;
+  const img = partImage(scene, spec);
+  const k = (size / Math.max(spec.w, spec.h)) * 0.88;
+  img.setScale(img.scaleX * k, img.scaleY * k);
+  const rt = scene.make.renderTexture({ x: 0, y: 0, width: size, height: size }, false);
+  // rt.draw puts the spec origin at the given point, so offset it to centre the creature's box.
+  rt.draw(img, size / 2 + (spec.ox - spec.w / 2) * k, size / 2 + (spec.oy - spec.h / 2) * k);
+  rt.saveTexture(key);
+  img.destroy();
+  rt.destroy();
+  return key;
+}
 
 /** The creature that roams beside the faery for an equipped `friend.*` variant; null for "Just Me". */
 export function faeryFriendArt(variantId: string): PartSpec | null {

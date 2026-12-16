@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import type { PaneContext } from '../../core/runtime';
 import type { Model, WorkshopId } from '../../core/types';
 import { engine } from '../../logic';
+import { friendSwatchTexture } from '../../art/faery/buddyArt';
 import { elementSwatchTexture } from '../../art/faery/elementArt';
 import { songSwatchTexture } from '../../art/faery/songArt';
 import { buildBuilderModel, faeryBuilderView } from '../builderModel';
@@ -24,10 +25,11 @@ export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, as
     icon.destroy();
     return key;
   }
-  // Song and Element change nothing on the body, so a model render would give every variant the same picture.
+  // Song, Element and Friend change nothing on the body, so a model render gives every variant one picture.
   if (ws === 'faery') {
     const drawn = aspect === 'song' ? songSwatchTexture(scene, variant, size)
       : aspect === 'element' ? elementSwatchTexture(scene, variant, size)
+      : aspect === 'friend' ? friendSwatchTexture(scene, variant, size)
       : null;
     if (drawn) return drawn;
   }

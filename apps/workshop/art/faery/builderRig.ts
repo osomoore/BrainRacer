@@ -83,7 +83,7 @@ export class FaeryBuilderRig implements BuilderRig {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
     }
-    const { root, wingPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model));
+    const { root, wingPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element);
     this.composite = root.setY(-FAERY_GROUND);
     this.wings = wingPivot;
     this.root.add(this.composite);
