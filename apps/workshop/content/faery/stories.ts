@@ -14,9 +14,9 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
   ], ['Pick a hard shell.', 'Try {parts} to protect you from thorns.', 'Try {parts} to keep the branches from snagging as you push through.']),
   'frozenDoor.melt': story([
     ['The door is shut. Melt the ice.', 'Ice seals the door. Melt it with a warm spell.', 'Ice seals the wooden door. Cast a warm spell to melt it away.'],
-    ['Thick ice shuts the door. Melt it.', 'A thick layer of ice seals the door. Cast stronger magic.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
-    ['The ice is very thick. Melt it.', 'A solid slab of ice seals the door. Bring powerful magic.', 'A slab of ice seals the door from top to bottom. Cast strong magic.'],
-  ], ['Heat can melt ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
+    ['Thick ice shuts the door. Try heat and strong magic.', 'A thick layer of ice seals the door. Cast stronger magic.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
+    ['The ice is very thick. Try heat and more magic.', 'A solid slab of ice seals the door. Bring powerful magic.', 'A slab of ice seals the door from top to bottom. Cast strong magic.'],
+  ], ['Look for heat. Try more magic for thick ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
   'palaceBall.style': story([
     ['Go to the ball. Dress up!', 'The palace ball is tonight. Dress up for a dance.', 'The palace opens its doors for a dance tonight. Put together a festive outfit.'],
     ['The queen has a ball. Dress up!', 'The queen invites you to her ball. Can you dress to impress?', 'The queen invites you to her grand ball. Can you dress for the occasion?'],
@@ -30,8 +30,8 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
   ], ['Look for shoes that shine.', 'Try {parts} to match the slipper.', 'Try {parts} to match the glass slipper on the palace stand.']),
   'mouseDoor.shrink': story([
     ['A plug blocks the door. Get it small.', 'The mouse cannot get home. Shrink the plug in its doorway.', 'A plug blocks the mouse’s round doorway. Shrink it so the mouse can enter.'],
-    ['The plug is big. Get it small.', 'A bigger plug blocks the mouse’s door. Shrink it.', 'A bigger plug fills the mouse’s doorway. Give your shrinking spell more power.'],
-  ], ['A spell can get it small.', 'Try {parts} to shrink the plug.', 'Try {parts} to shrink the plug and open the mouse’s doorway.']),
+    ['The plug is big. A strong spell can help.', 'A bigger plug blocks the mouse’s door. Shrink it.', 'A bigger plug fills the mouse’s doorway. Give your shrinking spell more power.'],
+  ], ['Try a spell. If it is still stuck, try more magic.', 'Try {parts} to shrink the plug.', 'Try {parts} to shrink the plug and open the mouse’s doorway.']),
   'rainyWalk.warm': story([
     ['Cold rain falls. Keep warm.', 'Cold rain falls on the path. Can you stay warm?', 'Cold rain patters along the path. Bundle up for a warm walk.'],
     ['The rain is so cold. Stay warm.', 'The rain grows colder. Bundle up before you set out.', 'Rain chills the whole meadow. Find enough warm layers for the walk ahead.'],
@@ -43,26 +43,26 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
   'bigBadWind.calm': story([
     ['The wind blows hard. Help it stop.', 'The wind bends the trees. Can you calm it with magic?', 'The wind bends the meadow flowers. Cast a spell to quiet the gusts.'],
     ['The wind blows so hard. Help it stop.', 'The gusts grow stronger. Keep your footing while you calm them.', 'Stronger gusts sweep the hill. Bring protection so you can stand firm and cast.'],
-  ], ['A spell can help.', 'Try {parts} to deal with the gusts.', 'Try {parts} to prepare for the wind and calm the gusts.']),
+  ], ['Match your magic to the wind.', 'Try {parts} to deal with the gusts.', 'Try {parts} to prepare for the wind and calm the gusts.']),
   'sunnyMeadow.cool': story([
     ['The sun is hot. Keep cool.', 'The meadow is hot. Find a way to cool off.', 'Sun beats down on the open meadow. Find a way to stay cool outside.'],
-    ['The field is too hot. Keep cool.', 'Heat shimmers over the field. Cool off before you cross.', 'Heat shimmers over the field. Dress lightly or bring a way to cool off.'],
-  ], ['Take off a warm hat.', 'Try {parts} to stay cool.', 'Try {parts} to cool off before you cross the sunny field.']),
+    ['The field is too hot. Keep cool.', 'Heat shimmers over the field. Cool off before you cross.', 'Heat shimmers over the field. Bring cooling magic for the walk.'],
+  ], ['Look for cold magic. Take off warm things.', 'Try {parts} to stay cool.', 'Try {parts} to cool off before you cross the sunny field.']),
   'darkWood.light': story([
     ['The wood is dark. Light the path.', 'The trees hide the trail. Bring a light to see it.', 'The trees cast deep shadows across the trail. Bring a glow to guide you.'],
     ['It is dark in the wood. Shine a light.', 'The path is hard to see. Bring a stronger glow.', 'The path fades under the trees. Gather enough light to see where you step.'],
     ['No moon. No stars. Light the path.', 'Even the moon is hidden. Bring your strongest light.', 'Clouds hide the moon and stars. Bring a glow that lights the path.'],
   ], ['A glow can help.', 'Try {parts} to light the path.', 'Try {parts} to brighten the trees and see where the path leads.']),
   'frogPond.spell': story([
-    ['Help the frog. Stop the spell or swim.', 'A frog waits by the pond. Break the spell or swim over.', 'A frog waits on a lily pad. Break the spell or swim to it.'],
+    ['Help the frog get in the pond. Swim or stop the spell.', 'A frog waits by the pond. Break the spell or swim over.', 'A frog waits on a lily pad. Break the spell or swim to it.'],
   ], ['Try a spell or swim.', 'Try {parts} to help the frog.', 'Try {parts} to reach the frog or break the spell from shore.']),
   'tallTower.up': story([
     ['A pal is up high. Climb or fly.', 'A friend waits at the top. Climb the tower or fly.', 'A friend waves from the tower window. Climb up the wall or fly there.'],
     ['A pal is up very high. Climb or fly.', 'The tower is taller here. Climb or fly to the window.', 'The tower window is higher still. Bring more climbing help or lift.'],
   ], ['Climb up or fly.', 'Try {parts} to reach the window.', 'Try {parts} to climb or fly to the tower window.']),
   'trollBridge.past': story([
-    ['A troll blocks the bridge. Sneak past or sing.', 'A troll guards the bridge. Tiptoe past or sing a work song.', 'The toll is a work song. Sing for the troll or tiptoe across quietly.'],
-  ], ['Try a soft step.', 'Try {parts} to get past the troll.', 'Try {parts} to tiptoe or play a work song.']),
+    ['A troll blocks you. Sneak past or sing a work song.', 'A troll guards the bridge. Tiptoe past or sing a work song.', 'The toll is a work song. Sing for the troll or tiptoe across quietly.'],
+  ], ['Step softly or help the troll hear your song.', 'Try {parts} to get past the troll.', 'Try {parts} to tiptoe or play a work song.']),
   'beanstalk.grow': story([
     ['A bean is in the dirt. Help it grow.', 'A bean lies in the soil. Grow it into a stalk.', 'A bean lies in the soil. Can earth magic coax it into a stalk?'],
     ['Grow a tall stalk. Climb it.', 'Grow the beanstalk tall enough to climb. Get ready to go up.', 'Grow a tall beanstalk and bring what you need to climb its twisting stem.'],
@@ -73,7 +73,7 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['More mice are here. Sing so they run to you.', 'Mice are all down the lane. Play louder so they can follow.', 'Mice listen all along the lane. Play a tune that carries to every door.'],
   ], ['A tune can help.', 'Try {parts} to call the mice.', 'Try {parts} to play a tune the mice can hear and follow.']),
   'pumpkinCoach.grow': story([
-    ['A pumpkin is on the path. Grow a cart.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
+    ['Grow a cart from a pumpkin. It must carry a pal.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
   ], ['Grow it big and strong.', 'Try {parts} to grow and load the cart.', 'Try {parts} to make a coach that can carry its load.']),
   'strawToGold.spin': story([
     ['The king has straw. Turn it to gold.', 'A pile of straw waits by the wheel. Spin it into gold.', 'Straw lies beside the spinning wheel. Cast strong magic to turn it to gold.'],

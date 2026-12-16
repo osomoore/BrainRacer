@@ -74,8 +74,12 @@ test('gamepad: create a profile with the letter grid and reach the workshop pick
   await page.waitForTimeout(300);
   await tapPad(page, 0, 0); // reading level
   await screens(page).toBe('pickWorkshop');
+  expect(await profileTexts(page)).toEqual(expect.arrayContaining(['Faery Tale Beta', 'Save data may be lost.']));
+  await tapPad(page, 0, 15);
+  await tapPad(page, 0, 15);
   await tapPad(page, 0, 0);
   await screens(page).toBe('room');
+  expect(await page.evaluate(() => (window as any).__ws.contexts()[0].save().lastWorkshop)).toBe('faery');
 });
 
 const titleTexts = (page: Page) => page.evaluate(() => {

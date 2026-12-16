@@ -12,7 +12,7 @@ import { COLORS, makeText } from '../ui/style';
 const TILES: { id: WorkshopId; label: string; color: number }[] = [
   { id: 'race', label: 'Race Shop', color: 0xffb3b3 },
   { id: 'dino', label: 'Dino Lab', color: 0xa8e6a1 },
-  { id: 'faery', label: 'Faery Tale', color: 0xd9c8ff },
+  { id: 'faery', label: 'Faery Tale Beta', color: 0xd9c8ff },
 ];
 const ICONS: Record<WorkshopId, typeof carIconTexture> = {
   race: carIconTexture,
@@ -51,8 +51,19 @@ const pickWorkshopScreen: ScreenFactory = (): Screen => {
         const x = wide ? w / 2 + (i - 1) * (tw + 24) : w / 2;
         const y = wide ? 560 : 250 + i * 310;
         const b = new Button(ctx.scene, { x, y, w: tw, h: th, color: t.color, onClick: () => pick(t.id) });
-        const icon = ctx.scene.add.image(0, wide ? -90 : -30, ICONS[t.id](ctx.scene)).setScale(wide ? 1.45 : 0.9);
-        b.add([icon, makeText(ctx.scene, 0, wide ? 210 : 105, t.label, { size: wide ? 68 : 64, color: COLORS.ink })]);
+        const beta = t.id === 'faery';
+        const iconY = wide ? -90 : beta ? -55 : -30;
+        const iconScale = wide ? 1.45 : beta ? 0.72 : 0.9;
+        const labelY = beta ? (wide ? 160 : 47) : (wide ? 210 : 105);
+        const icon = ctx.scene.add.image(0, iconY, ICONS[t.id](ctx.scene)).setScale(iconScale);
+        b.add([icon, makeText(ctx.scene, 0, labelY, t.label, {
+          size: beta ? 58 : wide ? 68 : 64, color: COLORS.ink,
+        })]);
+        if (beta) {
+          b.add(makeText(ctx.scene, 0, wide ? 236 : 102, 'Save data may be lost.', {
+            size: 40, color: COLORS.ink, wrap: tw - 36,
+          }));
+        }
         return b;
       });
       const back = addBackButton(ctx, backToProfiles);

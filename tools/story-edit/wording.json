@@ -495,7 +495,7 @@
       },
       {
        "1": [
-        "Thick ice shuts the door. Melt it."
+        "Thick ice shuts the door. Try heat and strong magic."
        ],
        "2": [
         "A thick layer of ice seals the door. Cast stronger magic."
@@ -506,7 +506,7 @@
       },
       {
        "1": [
-        "The ice is very thick. Melt it."
+        "The ice is very thick. Try heat and more magic."
        ],
        "2": [
         "A solid slab of ice seals the door. Bring powerful magic."
@@ -518,7 +518,7 @@
      ],
      "fail": {
       "1": [
-       "Heat can melt ice."
+       "Look for heat. Try more magic for thick ice."
       ],
       "2": [
        "Try {parts} to melt the ice."
@@ -965,7 +965,7 @@
       },
       {
        "1": [
-        "The plug is big. Get it small."
+        "The plug is big. A strong spell can help."
        ],
        "2": [
         "A bigger plug blocks the mouse’s door. Shrink it."
@@ -977,7 +977,7 @@
      ],
      "fail": {
       "1": [
-       "A spell can get it small."
+       "Try a spell. If it is still stuck, try more magic."
       ],
       "2": [
        "Try {parts} to shrink the plug."
@@ -1308,8 +1308,8 @@
      ],
      "hint": {
       "1": [
-       "Look at the Element.",
-       "Pick a spell for wind."
+       "Check the Element.",
+       "Find magic for wind."
       ],
       "2": [
        "Look for magic that can calm the wind.",
@@ -1346,7 +1346,7 @@
      ],
      "fail": {
       "1": [
-       "A spell can help."
+       "Match your magic to the wind."
       ],
       "2": [
        "Try {parts} to deal with the gusts."
@@ -1435,8 +1435,8 @@
      ],
      "hint": {
       "1": [
-       "Pick a thin dress.",
-       "Try to cool off."
+       "Look for cold magic.",
+       "Find magic to cool off."
       ],
       "2": [
        "Look for ways to cool off or wear fewer layers.",
@@ -1467,13 +1467,13 @@
         "Heat shimmers over the field. Cool off before you cross."
        ],
        "3": [
-        "Heat shimmers over the field. Dress lightly or bring a way to cool off."
+        "Heat shimmers over the field. Bring cooling magic for the walk."
        ]
       }
      ],
      "fail": {
       "1": [
-       "Take off a warm hat."
+       "Look for cold magic. Take off warm things."
       ],
       "2": [
        "Try {parts} to stay cool."
@@ -1728,7 +1728,7 @@
      "story": [
       {
        "1": [
-        "Help the frog. Stop the spell or swim."
+        "Help the frog get in the pond. Swim or stop the spell."
        ],
        "2": [
         "A frog waits by the pond. Break the spell or swim over."
@@ -1993,7 +1993,7 @@
      "story": [
       {
        "1": [
-        "A troll blocks the bridge. Sneak past or sing."
+        "A troll blocks you. Sneak past or sing a work song."
        ],
        "2": [
         "A troll guards the bridge. Tiptoe past or sing a work song."
@@ -2005,7 +2005,7 @@
      ],
      "fail": {
       "1": [
-       "Try a soft step."
+       "Step softly or help the troll hear your song."
       ],
       "2": [
        "Try {parts} to get past the troll."
@@ -2385,7 +2385,7 @@
      "story": [
       {
        "1": [
-        "A pumpkin is on the path. Grow a cart."
+        "Grow a cart from a pumpkin. It must carry a pal."
        ],
        "2": [
         "Grow the pumpkin into a cart that can carry a load."
