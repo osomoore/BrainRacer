@@ -233,6 +233,20 @@ it('uses the complete build cost to decide whether a FUTURE card is possible', (
   expect(new Set(rich.active.map((id) => challengeKey(rich.challenges[id]))).size).toBe(3);
 });
 
+it('advances buddy progress on a Dino win but not on a Faery win (its own friend aspect replaces buddies)', () => {
+  for (const [cat, buddiesOn] of [[CATALOGS.dino, true], [CATALOGS.faery, false]] as const) {
+    const p = newProgress(cat, 1, 1);
+    const starterAspect = cat.aspects[0];
+    const part = index(cat).variantById.get(p.model[starterAspect.id])!;
+    const card = makePracticeChallenge(cat, 'won', 1, 0, [part]);
+    const state = { ...p, active: [card.id], challenges: { [card.id]: card } };
+    const result = recordWin(cat, state, card.id, state.model, 1);
+    expect(result.firstWin, cat.id).toBe(true);
+    expect(result.progress.buddies.progress, cat.id).toBe(buddiesOn ? 1 : 0);
+    expect(result.unlockedBuddy, cat.id).toBeUndefined();
+  }
+});
+
 it.each(Object.values(CATALOGS).flatMap(cat => READING_LEVELS.map(level => [cat.id, level] as const)))(
   '%s level %i maintains the board over 80 shopper wins per seed', (id, level) => {
     for (const seed of [1, 7, 29]) shopper(CATALOGS[id], level, seed, 80);

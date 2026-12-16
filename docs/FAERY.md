@@ -104,7 +104,7 @@ Station order is the unlock order. A New Reader sees the first 4, Learning More 
 | 7 | `head` | Head | Hairstyle | Obvious on the doll, modest stats |
 | 8 | `song` | Song | Humming | Owns the `song` ladder |
 | 9 | `extra` | Extra | Empty Handed | Odds and ends, several strong tags |
-| 10 | `friend` | Friend | On Foot | Largest art cost, so last |
+| 10 | `friend` | Friend | Just Me | Art is a small creature beside her, not a mount |
 
 The four starter stations (Clothes, Wings, Wand, Element) give access to `fly`, `tough`, `warmth`, `style`,
 `magic`, `glow`, `quiet`, `swim`, `speed`, `carry` — but **not** `climb`, `song`, or the `glow`/`swim`/`speed`
@@ -134,7 +134,7 @@ There is deliberately **no `size` stat**: nothing in the catalog changes the fae
 Shrink act on the world. If a later wave adds Tiny/Giant faeries, add the stat then.
 
 **Default build stats** (Leaf Dress, Leaf Wings, Sparkle, Wind, Barefoot, No Lantern, Hairstyle, Humming,
-Empty Handed, On Foot): `fly 2 · speed 3 · climb 1 · swim 0 · quiet 3 · glow 0 · magic 1 · carry 1 · style 1 ·
+Empty Handed, Just Me): `fly 2 · speed 3 · climb 1 · swim 0 · quiet 3 · glow 0 · magic 1 · carry 1 · style 1 ·
 song 1 · warmth 2 · tough 1`. This build must fail every starter challenge — `catalog.test.ts` enforces it.
 
 ## Variants
@@ -244,7 +244,7 @@ with the Firefly friend) — which is the behaviour level 3 wants anyway.
 ### `friend` — Friend
 | id | Name | Stats | Tags |
 |---|---|---|---|
-| `friend.onFoot` | On Foot | — | — |
+| `friend.onFoot` | Just Me | — | — |
 | `friend.firefly` | Fire Fly | `fly +2`, `glow +3`, `speed +1` | `friend`, `friend:air` |
 | `friend.squirrel` | Squirrel | `climb +4`, `speed +2`, `carry +1` | `friend`, `friend:ground` |
 | `friend.frog` | Frog | `swim +3`, `climb +1`, `carry +1` | `friend`, `friend:water` |

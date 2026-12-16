@@ -8,7 +8,7 @@ import { animateBuddyIdle, bakeBuddyTextures } from '../../../shared/buddies';
 import { getProfile } from '../../../shared/profiles';
 import { playWorkshopSfx } from '../audio';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
-import { WS_BUDDIES, WS_ROOM, WS_UI } from '../config';
+import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -124,24 +124,31 @@ const roomScreen: ScreenFactory = (): Screen => {
         ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration).setDepth(130)
         : undefined;
       if (viewButton) objs.push(viewButton);
+      const buddiesOn = WS_BUDDIES_ENABLED[ws];
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
-      const buddy = buddyImage(scene, progress.buddies.selected, home.x, home.y, L.buddy.size);
       const buddyPose = { ...home, angle: 0 };
-      // A buddy crossing the narrower pane flies behind the model on its way to a station.
-      const buddyDepth = ctx.layout === 'tall' ? 99 : 110;
-      objs.push(buddy.setDepth(buddyDepth).setName('workshop-buddy'), buddyBar(scene, L.buddyBar, progress.buddies));
-      animateBuddyIdle(scene, buddy, buddyPose);
-      // Keep the wing animation, but leave position and heading to the path while the buddy moves.
-      const applyMovingPose = () => {
-        if (buddyTween?.isPlaying()) buddy.setPosition(buddyPose.x, buddyPose.y).setAngle(buddyPose.angle);
-      };
-      scene.events.on('postupdate', applyMovingPose);
-      buddy.once('destroy', () => scene.events.off('postupdate', applyMovingPose));
+      // Faery Tale has its own companion aspect (friend): no roaming buddy sprite, bar, idle animation or drift.
+      let buddy: Phaser.GameObjects.Image | undefined;
+      if (buddiesOn) {
+        buddy = buddyImage(scene, progress.buddies.selected, home.x, home.y, L.buddy.size);
+        // A buddy crossing the narrower pane flies behind the model on its way to a station.
+        const buddyDepth = ctx.layout === 'tall' ? 99 : 110;
+        objs.push(buddy.setDepth(buddyDepth).setName('workshop-buddy'), buddyBar(scene, L.buddyBar, progress.buddies));
+        animateBuddyIdle(scene, buddy, buddyPose);
+        // Keep the wing animation, but leave position and heading to the path while the buddy moves.
+        const activeBuddy = buddy;
+        const applyMovingPose = () => {
+          if (buddyTween?.isPlaying()) activeBuddy.setPosition(buddyPose.x, buddyPose.y).setAngle(buddyPose.angle);
+        };
+        scene.events.on('postupdate', applyMovingPose);
+        activeBuddy.once('destroy', () => scene.events.off('postupdate', applyMovingPose));
+      }
       const drift = (at: Point, lean = 0, pointAt?: Point) => {
+        if (!buddy) return;
         buddyTween?.remove();
         buddyTween = flyBuddy(scene, buddy, buddyPose, at, pointAt ? { pointAt } : { endAngle: lean, endFlipX: lean < 0 ? true : undefined });
       };
-      const allTiles = [...L.stations, L.buddyStation, L.board];
+      const allTiles = buddiesOn ? [...L.stations, L.buddyStation, L.board] : [...L.stations, L.board];
       const peekAt = (st: { x: number; y: number; w: number; h: number }) => drift(perchFor(st, L.size, L.buddy.size, allTiles), 0, { x: st.x, y: st.y });
       const peekBoard = () => {
         if (ctx.layout === 'tall') drift(WS_ROOM.tallRoom.boardBuddy, 0, L.board);
@@ -163,13 +170,14 @@ const roomScreen: ScreenFactory = (): Screen => {
         b.add([icon, label]);
         signs.push(b);
       });
-      const buddies = new Button(scene, { ...L.buddyStation, color: cardColor(signs.length), onClick: () => {
+      // Buddy station tile: no tile, and the buddy station screen is unreachable, where buddies are off.
+      const buddies = buddiesOn ? new Button(scene, { ...L.buddyStation, color: cardColor(signs.length), onClick: () => {
         if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
         peekAt(L.buddyStation);
         walkThen(L.buddyStation.stand, () => ctx.go('buddyStation'));
-      } }).setDepth(130);
-      buddies.add([
-        buddyImage(scene, ws === 'faery' ? progress.buddies.selected : 'dino', 0, -24, 58),
+      } }).setDepth(130) : undefined;
+      buddies?.add([
+        buddyImage(scene, 'dino', 0, -24, 58),
         makeText(scene, 0, 34, 'Buddies', { size: 44, color: COLORS.ink }),
       ]);
 
@@ -181,21 +189,25 @@ const roomScreen: ScreenFactory = (): Screen => {
           if (busy || cancelWorldRequest || (stationWelcomeSequence && celebration)) return;
           busy = true;
           ctx.audio.sfx('boing', { volume: 0.55, rate: 1.3 });
-          buddyTween?.remove();
-          buddyTween = scene.tweens.add({
-            targets: buddyPose, y: buddyPose.y - L.buddy.size * 0.55, angle: -12,
-            duration: WS_BUDDIES.hopMs, ease: 'Quad.easeOut', yoyo: true,
-            onComplete: () => {
-              playWorkshopSfx(ctx.audio, 'land', { volume: 0.45, rate: 1.2 });
-              walk(L.board.stand, () => ctx.go('board'));
-            },
-          });
+          if (buddy) {
+            buddyTween?.remove();
+            buddyTween = scene.tweens.add({
+              targets: buddyPose, y: buddyPose.y - L.buddy.size * 0.55, angle: -12,
+              duration: WS_BUDDIES.hopMs, ease: 'Quad.easeOut', yoyo: true,
+              onComplete: () => {
+                playWorkshopSfx(ctx.audio, 'land', { volume: 0.45, rate: 1.2 });
+                walk(L.board.stand, () => ctx.go('board'));
+              },
+            });
+          } else {
+            walk(L.board.stand, () => ctx.go('board'));
+          }
         },
       }).setDepth(130);
       const starL = scene.add.image(-L.board.w / 2 + 52, 0, starTexture(scene, 64)).setAngle(-12);
       const starR = scene.add.image(L.board.w / 2 - 52, 0, starTexture(scene, 64)).setAngle(12);
       board.add([starL, starR]);
-      objs.push(...signs, buddies, board);
+      objs.push(...signs, ...(buddies ? [buddies] : []), board);
 
       // character
       if (ws !== 'faery') {
@@ -247,12 +259,12 @@ const roomScreen: ScreenFactory = (): Screen => {
         zone.on('pointerdown', requestWorld);
         objs.push(image, zone);
       }
-      group.set([...signs, buddies, ...(viewButton ? [viewButton] : []), board]);
+      group.set([...signs, ...(buddies ? [buddies] : []), ...(viewButton ? [viewButton] : []), board]);
       const from = data.from;
       const fi = L.stations.findIndex((st) => st.aspect === from);
-      group.focus(from === 'buddies' ? buddies : fi >= 0 ? signs[fi] : board);
-      const stops = [...L.stations, L.buddyStation];
-      const stationButtons = [...signs, buddies];
+      group.focus(from === 'buddies' && buddies ? buddies : fi >= 0 ? signs[fi] : board);
+      const stops = buddiesOn ? [...L.stations, L.buddyStation] : [...L.stations];
+      const stationButtons = buddies ? [...signs, buddies] : [...signs];
       let lastFocus: Button | undefined;
       updateBuddyFocus = () => {
         const focused = group.focused;

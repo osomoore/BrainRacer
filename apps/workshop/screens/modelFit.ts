@@ -1,5 +1,5 @@
 /** Shared room/station model framing, based on the largest selectable size. */
-import { WS_ROOM, WS_UI } from '../config';
+import { WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
 import type { WorkshopId } from '../core/types';
 import type { LayoutKind, Rect, RoomLayout } from './room/layout';
 
@@ -77,7 +77,11 @@ export function roomReferenceFit(
   touch: boolean,
   overlays: readonly Rect[] = [],
 ): { scale: number; width: number } {
-  const buttons: Rect[] = [...layout.stations, layout.buddyStation, layout.board, layout.worldButton, layout.buddyBar, ...overlays];
+  const buttons: Rect[] = [
+    ...layout.stations, layout.board, layout.worldButton, ...overlays,
+    // The buddy station tile and progress bar aren't drawn where buddies are off, so they must not shape the fit.
+    ...(WS_BUDDIES_ENABLED[workshop] ? [layout.buddyStation, layout.buddyBar] : []),
+  ];
   if (touch) buttons.push(WS_UI.roomBack);
   const width = layout.model.maxW;
   const obstacles = buttons.map((o) => ({ x: o.x, y: o.y, width: o.w, height: o.h }));

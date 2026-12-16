@@ -1,5 +1,5 @@
 /** Board and progression: refill, wins, fails, hints, regenerate, overrides. All functions return new objects. */
-import { CHALLENGE_RULES_VERSION, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_BUDDIES_ENABLED, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
   AspectId, Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
@@ -18,6 +18,7 @@ import { makeFunRunChallenge, makePracticeChallenge, practiceChallenge, repeatRe
 import { isPlainDefault } from './plainDefaults';
 import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
+import type { BuddyKind } from '../../../shared/buddies/catalog';
 import { readingText, STARTER_HINT } from './wording';
 import { evaluate } from './evaluate';
 import { solve } from './solver';
@@ -375,7 +376,10 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
   q.completed[challengeId] = { build: { ...model }, wonAt: now, payout };
   q.lastWin = { ...model };
   q.model = { ...model };
-  const { buddies, unlockedBuddy } = advanceBuddies(q.buddies, challenge.seed, q.firstWins);
+  // Faery Tale has its own companion aspect (friend); its wins neither advance buddy progress nor award one.
+  const { buddies, unlockedBuddy } = WS_BUDDIES_ENABLED[cat.id]
+    ? advanceBuddies(q.buddies, challenge.seed, q.firstWins)
+    : { buddies: q.buddies, unlockedBuddy: undefined as BuddyKind | undefined };
   q.buddies = buddies;
   const openedAspect = unlockAspectForWin(cat, q);
   const selectedWelcome = openedAspect ? selectedWelcomePart(cat, { ...q, active: q.active.filter(id => id !== challengeId) }, openedAspect) : undefined;

@@ -7,7 +7,7 @@
 import type Phaser from 'phaser';
 import type { PaneContext, Screen, ScreenData, ScreenFactory } from '../core/runtime';
 import type { Challenge, Model, RunResult } from '../core/types';
-import { WS_AUDIO } from '../config';
+import { WS_AUDIO, WS_BUDDIES_ENABLED } from '../config';
 import { engine } from '../logic';
 import { playRun, type RunHandle } from '../run/runner';
 import { recordFail } from '../logic/board';
@@ -115,7 +115,7 @@ const runScreen: ScreenFactory = (): Screen => {
         handle = playRun({
           scene: ctx.scene, origin: { x: 0, y: 0 }, size: ctx.size, workshop: ws, model: testedBuild,
           challenge, result, audio: ctx.audio, buildRig: ctx.buildRig, seed: challenge.seed,
-          buddy: progress.buddies.selected,
+          buddy: WS_BUDDIES_ENABLED[ws] ? progress.buddies.selected : undefined,
         });
       } catch (e) {
         console.error('run failed to start', e);

@@ -2,6 +2,7 @@
  * Adventure Workshop tunables. Packages may ADD keys inside their own section only.
  * No magic numbers in screens/logic: put them here.
  */
+import type { WorkshopId } from './core/types';
 
 export const STAGE = { w: 1920, h: 1080 } as const;
 
@@ -130,6 +131,13 @@ export const WS_WALLET = {
   /** Touch-only placements leave the shared top-left Back target clear. */
   touchRoom: { x: 385, y: 80 }, tallRoom: { x: 720, y: 68 }, touchBoard: { x: 126, y: 185 },
 } as const;
+
+/**
+ * Single source of truth for whether the win-based buddy system is active in a workshop. Faery Tale has its own
+ * companion aspect (`friend`), so its room, run and board logic suppress buddies entirely (unlock, sprite, bar,
+ * station) rather than scattering `ws === 'faery'` checks.
+ */
+export const WS_BUDDIES_ENABLED: Readonly<Record<WorkshopId, boolean>> = { race: true, dino: true, faery: false };
 
 export const WS_BUDDIES = {
   winsPerUnlock: 10,
