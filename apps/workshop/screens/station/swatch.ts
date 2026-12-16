@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import type { PaneContext } from '../../core/runtime';
 import type { Model, WorkshopId } from '../../core/types';
 import { engine } from '../../logic';
+import { elementSwatchTexture } from '../../art/faery/elementArt';
+import { songSwatchTexture } from '../../art/faery/songArt';
 import { buildBuilderModel, faeryBuilderView } from '../builderModel';
 import { modelKey, withVariant } from './layout';
 
@@ -21,6 +23,13 @@ export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, as
     icon.generateTexture(key, size, size);
     icon.destroy();
     return key;
+  }
+  // Song and Element change nothing on the body, so a model render would give every variant the same picture.
+  if (ws === 'faery') {
+    const drawn = aspect === 'song' ? songSwatchTexture(scene, variant, size)
+      : aspect === 'element' ? elementSwatchTexture(scene, variant, size)
+      : null;
+    if (drawn) return drawn;
   }
   const rig = buildBuilderModel(ctx, ws, withVariant(model, aspect, variant));
   const f = rig.focus(aspect);

@@ -27,6 +27,10 @@ import { swatchTexture } from './station/swatch';
 import { roomReferenceFit } from './modelFit';
 import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
+import type { Model } from '../core/types';
+import { elementFx } from '../art/faery/elementArt';
+import { songFxKind } from '../art/faery/songArt';
+import { Fx } from '../run/common/fx';
 
 const BAND = 0x232a66;
 
@@ -42,6 +46,10 @@ const stationScreen: ScreenFactory = (): Screen => {
   const tweens: Phaser.Tweens.Tween[] = [];
   let timer: Phaser.Time.TimerEvent | undefined;
   let rig: BuilderRig | undefined;
+  // Song and Element show as particles above her head: neither changes anything on the body.
+  let fx: Fx | undefined;
+  let fxStream: { stop(): void } | undefined;
+  let fxAnchor: { x: number; y: number } | undefined;
   let detail: Phaser.GameObjects.Container | null = null;
   let busy = false;
   let popup: Confirm | undefined;
@@ -78,6 +86,17 @@ const stationScreen: ScreenFactory = (): Screen => {
       // ---- world: room backdrop + model, zoomed like a camera
       const world = scene.add.container(0, 0).setDepth(-500);
       objs.push(world);
+      /** Restart the Song notes / Element motes above her head for the model being previewed. */
+      const playAspectFx = (model: Model): void => {
+        if (!fx || !fxAnchor) return;
+        fxStream?.stop();
+        fxStream = undefined;
+        const spec = aspect === 'song'
+          ? { kind: songFxKind(model.song ?? ''), over: undefined as Record<string, unknown> | undefined }
+          : elementFx(model.element ?? '');
+        if (!spec) return;
+        fxStream = fx.stream(world, spec.kind, null, fxAnchor.x, fxAnchor.y, 320, spec.over ?? {});
+      };
       const bg = roomBackdrop(scene, ws, ctx.layout, RL.floorY);
       world.add(scene.add.image(0, 0, bg.key).setOrigin(0));
       const shade = scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.28).setOrigin(0).setDepth(-400);
@@ -137,6 +156,11 @@ const stationScreen: ScreenFactory = (): Screen => {
         }
         modelRig.root.setPosition(RL.model.x, RL.model.groundY).setScale(s0);
         world.add(modelRig.root);
+        if (ws === 'faery' && (aspect === 'song' || aspect === 'element')) {
+          fxAnchor = { x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * 0.88 };
+          fx = new Fx({ scene, layer: world });
+          playAspectFx(progress.model);
+        }
         zoomTo = (ms) => {
           const f = { ...modelRig.focus(aspect) };
           if (ws === 'faery') {
@@ -303,6 +327,7 @@ const stationScreen: ScreenFactory = (): Screen => {
           if (springsCloseup) revealSprings(rig);
           zoomTo(260);
         }
+        playAspectFx(model);
       };
       const select = (i: number) => {
         const n = clampIndex(i, options.length);
@@ -430,6 +455,10 @@ const stationScreen: ScreenFactory = (): Screen => {
       timer?.remove(false);
       tweens.forEach((t) => t.remove());
       tweens.length = 0;
+      fxStream?.stop();
+      fxStream = undefined;
+      fx = undefined;
+      fxAnchor = undefined;
       rig?.destroy();
       rig = undefined;
       detail?.destroy();

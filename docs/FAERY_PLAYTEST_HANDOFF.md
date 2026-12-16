@@ -95,6 +95,34 @@ the painted Faery house style in one room reads as a mistake. Give those two and
 `art/faery/buddyArt.ts` plus a paint job, per the pipeline rule that anything unpainted shows its code shape so
 the game always works.
 
+### Song and Element had no per-variant art at all (fixing, 2026-12-16)
+
+A station swatch is a render of the model with one variant changed, cached as a static texture
+(`swatchTexture` → `rt.saveTexture`). `FaeryBuilderRig`'s `FOCUS` table covers only the seven **wearable**
+aspects, and `wardrobe.ts` never mentions `element`, `song` or `friend` — so those three stations drew the same
+unchanged faery for every choice. Seventeen of 55 variants, and the station screen has a single `nameText` for
+the selected item rather than a caption per swatch, so a New Reader got six identical pictures and a word they
+cannot read. `wand` was never part of this: it is a wearable, so its six variants genuinely differ.
+
+The fix has two halves, because **a swatch can never animate** — only the station's large rig is live:
+
+| | static swatch (what fixes the bug) | live preview and room |
+|---|---|---|
+| Song | one drawn icon per song | notes floating above her |
+| Element | element colour plus a frozen cluster of its motes | the particle stream |
+
+Agreed icons: Morning Song an alarm clock, Love Song a heart, Lullaby a crescent moon, Wish Song a shooting
+star, Working Song a hammer, Humming a plain note. Element particles reuse the existing presets in
+`run/common/fx.ts` (`leaves`, `snow`, `drops`/`bubbles`, `sparkle` warm-tinted for fire, `dust` for earth) — no
+new presets. Element also finally gets the glow / wand-tip / wing-edge tint this doc already specified.
+
+Particle cost was raised and dismissed: the workshop room is a static UI screen, not the racer's two-camera
+loop, so emitters are cheap here. The one thing to watch is split-screen, where every emitter runs twice.
+
+Leaf content lives in `art/faery/songArt.ts` and `art/faery/elementArt.ts`; the swatch hook and the live wiring
+are shared and owned outside those files. The Friend station has the same identical-swatch problem and is not
+fixed yet — now that `faeryFriendArt()` exists the swatch can draw the creature directly.
+
 ## Deferred art and wording
 
 Held deliberately, not forgotten.
