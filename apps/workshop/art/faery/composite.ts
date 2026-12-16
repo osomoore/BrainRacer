@@ -2,9 +2,8 @@ import type Phaser from 'phaser';
 import { partImage, Q, type PartSpec } from '../bake';
 import {
   EXTRA_ART_ANCHOR, HAT_DROP, HAT_FIT, LANTERN_BODY, LANTERN_BODY_TOP, LANTERN_CROP_TOP,
-  LANTERN_TETHER_LENGTH, OFFHAND, PROFILE_WAND_GRIP,
+  LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP,
 } from './fit';
-import { headDetails } from './headDetails';
 import frontHead from './heads/front.png';
 import sideHead from './heads/side.png';
 import type { FaeryProfilePose, FaeryView } from './lineupParts';
@@ -51,28 +50,18 @@ function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: 
   root.add(layer());
 }
 
-function makeTether(offset: number, length: number): PartSpec {
-  return {
-    key: `ws:faery:lanternTether:${offset}`, w: 80, h: 32, ox: 40, oy: 4,
-    draw(g) {
-      const { line } = headDetails(g);
-      const curve = `M 0 0 Q ${offset * 0.3} ${length * 0.7} ${offset} ${length}`;
-      line(curve, '#64485a', 2.8);
-      line(curve, '#d5a76b', 1.3);
-    },
-  };
-}
-
-function attachLantern(scene: Phaser.Scene, view: FaeryView, spec: PartSpec, sharesHand: boolean): Phaser.GameObjects.Container {
-  const hand = OFFHAND[view];
+/**
+ * The lantern floats at its own anchor, so it never competes with the Extra for the off hand. The pivot sits
+ * above the lantern, which keeps the sway callers already apply reading as a gentle drift.
+ */
+function attachLantern(scene: Phaser.Scene, view: FaeryView, spec: PartSpec): Phaser.GameObjects.Container {
+  const at = LANTERN_FLOAT[view];
   const body = LANTERN_BODY[view];
-  const pivot = scene.add.container(hand.x, hand.y);
-  const offset = sharesHand ? (view === 'side' ? 33 : -33) : 0;
-  const length = sharesHand ? 22 : LANTERN_TETHER_LENGTH;
-  const lantern = partImage(scene, spec, offset - body.x, length - LANTERN_BODY_TOP - body.y);
+  const pivot = scene.add.container(at.x, at.y);
+  const lantern = partImage(scene, spec, -body.x, LANTERN_FLOAT_DROP - LANTERN_BODY_TOP - body.y);
   const clipTop = Math.round((spec.oy + body.y + LANTERN_CROP_TOP) * Q);
   lantern.setCrop(0, clipTop, Math.ceil(spec.w * Q), Math.ceil(spec.h * Q) - clipTop);
-  pivot.add([partImage(scene, makeTether(offset, length)), lantern]);
+  pivot.add(lantern);
   return pivot;
 }
 
@@ -114,7 +103,7 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     wingPivot.add(partImage(scene, wings, -wingX, -56));
     root.add(wingPivot);
   }
-  const lanternPivot = lantern ? attachLantern(scene, view, lantern, extra !== null) : null;
+  const lanternPivot = lantern ? attachLantern(scene, view, lantern) : null;
   if (view === 'front') add(extra);
   if (view === 'side' && wand) {
     root.add(attachProfileWand(scene, wand));

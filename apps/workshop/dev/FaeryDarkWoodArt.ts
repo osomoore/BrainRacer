@@ -3,7 +3,7 @@ import { buildRig } from '../art';
 import { FAERY_GROUND } from '../art/faery/builderRig';
 import { preloadFaeryHeads } from '../art/faery/composite';
 import { faeryDarkWoodArt } from '../art/faery/darkWoodArt';
-import { LANTERN_BODY_TOP, LANTERN_TETHER_LENGTH, OFFHAND } from '../art/faery/fit';
+import { LANTERN_BODY_TOP, LANTERN_FLOAT, LANTERN_FLOAT_DROP } from '../art/faery/fit';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
 import { Rng } from '../core/rng';
@@ -111,9 +111,9 @@ export default class FaeryDarkWoodArt extends Phaser.Scene {
       const light = lightTexture(this);
       this.add.image(faeryX + 152, GROUND + 25, light).setTint(lantern.color)
         .setScale(2.7, 0.58).setAlpha(0.64).setBlendMode(Phaser.BlendModes.ADD).setName('lantern-path-light');
-      const hand = OFFHAND.side;
-      const lanternX = faeryX + hand.x * RIG_SCALE;
-      const lanternY = GROUND + (hand.y + LANTERN_TETHER_LENGTH - LANTERN_BODY_TOP - FAERY_GROUND) * RIG_SCALE;
+      const at = LANTERN_FLOAT.side;
+      const lanternX = faeryX + at.x * RIG_SCALE;
+      const lanternY = GROUND + (at.y + LANTERN_FLOAT_DROP - LANTERN_BODY_TOP - FAERY_GROUND) * RIG_SCALE;
       this.add.image(lanternX, lanternY, light).setTint(lantern.color)
         .setScale(1.54).setAlpha(0.28).setBlendMode(Phaser.BlendModes.ADD).setName('lantern-halo');
     }

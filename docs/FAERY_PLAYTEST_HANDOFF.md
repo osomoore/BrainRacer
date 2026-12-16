@@ -1,18 +1,30 @@
 # Faery Tale playtest handoff
 
-The live playtest checkout is `.worktrees/faery-playtest` on `feature/faery-playtest` at `8ba1184`. Start a fresh worktree and task branch from `docs/faery-playtest-handoff` to carry forward this handoff and the updated delegation guidance. Read [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), [STATUS.md](STATUS.md), and [NEXT.md](NEXT.md) before editing.
+**Faery Tale is merged and pushed: `origin/dev` is `16b1c8f`**, the tip of the whole Faery chain, and the user
+plays that build from GitHub on other machines. Start a fresh worktree and task branch from `dev`. Read
+[AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), [STATUS.md](STATUS.md), and [NEXT.md](NEXT.md) before
+editing.
+
+Always `git fetch` before judging what is pushed. The local checkouts let `dev` fall far behind and the
+remote-tracking refs go stale, which has already caused a merged chain to be misread as unpushed — use
+`git ls-remote --heads origin` or fetch first.
+
+The per-scenario picker worktrees from the art passes were removed on 2026-12-16 once every branch was confirmed
+an ancestor of `origin/dev`; their candidate PNGs and vote records are gone from disk and survive only in the
+chain's commits. `docs/faery-session-handoff` at `cecb034` is deliberately kept: it still holds one unmerged
+commit listing those ports and storage paths, and its vote counts are historical.
 
 ## Restart the local playtest
 
 From the BrainRacer workspace root on the Windows host:
 
 ```powershell
-Set-Location .worktrees/faery-playtest
+Set-Location .worktrees/<your worktree>
 $env:VITE_ALLOW_QUESTIONS_OFF = '1'
 npm run dev -- --configLoader runner --host 127.0.0.1 --port 5330 --strictPort
 ```
 
-Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html), select a profile, and choose **Faery Tale**. Keep the exact origin `http://127.0.0.1:5330` for that browser's existing local profiles and saves. If the link stops loading, check port 5330 and restart it from the playtest checkout. A different port or hostname uses different browser storage. These links run on the Windows host.
+Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html), select a profile, and choose **Faery Tale**. Keep the exact origin `http://127.0.0.1:5330` for that browser's existing local profiles and saves. If the link stops loading, check port 5330 and restart it from your checkout. A different port or hostname uses different browser storage. These links run on the Windows host.
 
 | Check | Preview |
 | --- | --- |
@@ -27,8 +39,50 @@ Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html), select a profile
 - The Faery room uses a light meadow with drifting clouds, a single roaming buddy, and ten open gear stations with distinct icons. Wings sit 13 design pixels higher and flutter at idle. The Faery room has no World button or World shortcut.
 - Faery prices, rewards, and the wallet use Butterflies. On a profile's first Faery playtest setup, its balance is raised to at least 100. The saved `faeryPlaytestFunded` marker prevents a refill after spending. On the live build, the Shadow Cloak purchase equipped the item and took the balance from 100 to 96. The temporary setup lives in `apps/workshop/logic/save.ts` and `apps/workshop/config.ts`.
 - Big Bridge has painted Frog Pond scenery and success and retry beats. Big Hill lets the faery advance to the curved bramble edge before the rebound. These labels map to `frogPond.spell` and `thornHedge.over` in the story editor.
-- All 59 art review jobs are resolved. The installed selection and supplied replacements are on the playtest branch. The coach pony is option 4, seed `3662419204`. The original picker worktrees still hold their votes and local candidate PNGs. The earlier session handoff on `docs/faery-session-handoff` at `cecb034` lists their ports and storage paths. Its vote counts are historical.
+- All 59 art review jobs are resolved. The installed selection and supplied replacements are on the playtest branch. The coach pony is option 4, seed `3662419204`. The picker worktrees that held those votes and their local candidate PNGs were removed on 2026-12-16 (see above).
 - Dedicated playable scenarios currently cover Thorn Hedge, Frozen Door, Mouse’s Little Door, Palace Ball, and Frog Pond. The remaining cards use the shared fallback unless they have a dedicated player in `apps/workshop/run/faery/`. Stagecoach and Troll Bridge have art previews.
+
+## Decisions 2026-12-16
+
+Three changes are settled and in progress on `feature/faery-friend` (branched from `dev` at `16b1c8f`).
+
+- **The lantern floats beside the faery.** `OFFHAND` was the anchor for both the lantern and the Extra, so
+  equipping an Extra crammed both into one hand — `composite.ts` nudged the lantern by ±33 design pixels and cut
+  its tether to 22 to make room. Neither aspect could be dropped: the Lantern owns the `glow` ladder Dark Wood
+  needs at `≥3`/`≥6`/`≥9`, and the Extras carry tags scenarios require. The lantern now hangs on a float anchor
+  and its swing becomes a hover-bob, which leaves the hand to the Extra and needs no repaints. The cord
+  (`ws:faery:lanternTether:*`) no longer reads as a cord.
+- **`steed` becomes `friend`.** The aspect was always drawn `beside` rather than ridden, and the literal framing
+  does not survive a tiny grown woman on a seahorse. The six creatures and all their stats stay exactly as they
+  are — the Squirrel's `climb +4` is what lifts `climb` to 9 for the Tower and Beanstalk ladders, and the
+  Seahorse's `swim +5` carries the water missions. What changes is the theme: the friend *helps* the faery reach
+  the goal rather than carrying her, and it rides on her shoulder or travels beside her. No scenario requires the
+  `steed` tag, so only the stats were load-bearing and the rename is mechanically safe.
+- **The win-based buddy system is off in the Faery room.** `buddies` lives on `WorkshopProgress` and `workshops`
+  is keyed by `WorkshopId`, so this is isolated: Race Shop and Dino Lab keep their own collections and unlock
+  cadence untouched. It also stops two small creatures competing on screen now that the Friend is the companion,
+  and retires the clash between the `firefly`/`bumblebee` buddy kinds and the Fire Fly and Bumblebee friends.
+
+## Deferred art and wording
+
+Held deliberately, not forgotten.
+
+- **The six Friend facet stories still say "Ride a pal that…"** (`stories.ts`, the `steed.*` block), which is the
+  literal framing the rename exists to remove. They need rewriting to the helper theme at all three reading
+  tiers. Wording stays with the user; do not guess it.
+- **The default variant needs a name.** "On Foot" does not describe an empty companion slot. The house pattern
+  for empty slots is "No Lantern", "Empty Handed", "Barefoot", so "No Friend" matches the shape but reads bleak
+  for this audience; "On Your Own" is warmer and less decodable. User's call. The other five keep their settled
+  names: Fire Fly, Squirrel, Frog, Bumblebee, Seahorse.
+- **Friend art does not exist.** The aspect has zero art and was deferred as "largest art cost" when it meant
+  mounted poses of the faery. Drawing the creature beside her or on her shoulder removes that cost, so what is
+  needed is six small creature sprites, not new faery poses. `wsr_faery_buddyArt_frog`, `_squirrel`, `_wren` and
+  `_butterfly` already exist as run-scene buddies and may be reusable rather than repainted — worth checking
+  before queuing ComfyUI jobs. Fire Fly, Bumblebee and Seahorse have no image at all.
+- **`ws:faery:head:head.hair:*` is a declared paint job with no PNG.** The shipped head is the bundled
+  `art/faery/heads/{front,side}.png`, so the job is dead and should be removed or filled. Hair colour choices
+  remain a later art task.
+- `wand.*` has no PNGs by design; `wardrobe.test.ts` asserts it.
 
 ## Continue from here
 

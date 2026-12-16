@@ -101,7 +101,7 @@ function faeryIcon(g: G, aspect: string): void {
         [69, 43], [48, 49], [29, 43]], 0xc4a4e5);
       path(g, [[48, 48], [48, 79], [54, 85], [63, 84], [66, 76]]);
       break;
-    case 'steed':
+    case 'friend':
       poly(g, [[25, 82], [25, 58], [34, 41], [35, 16], [50, 28], [64, 29],
         [83, 49], [82, 61], [71, 66], [57, 59], [57, 82]], 0xd6ac81);
       g.fillStyle(INK).fillCircle(59, 43, 4);

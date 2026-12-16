@@ -1,3 +1,6 @@
+npm warn exec The following package was not found and will be installed: tsx@4.23.16
+npm notice run brainracer@0.1.0 npx
+npm notice run tsx tools/story-edit/dump.ts
 {
  "workshop": "faery",
  "title": "Faery Tale",
@@ -66,7 +69,7 @@
   "Head",
   "Song",
   "Extra",
-  "Steed"
+  "Friend"
  ],
  "limits": {
   "phrase": {

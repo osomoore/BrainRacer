@@ -20,7 +20,17 @@ export const LANTERN_BODY = {
   side: { x: 30, y: 106 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
 
-export const LANTERN_TETHER_LENGTH = 17;
+/**
+ * The lantern floats beside the faery instead of hanging from her hand, which leaves the off hand to the Extra.
+ * In profile the light drifts ahead of her so it reads as showing the way.
+ */
+export const LANTERN_FLOAT = {
+  front: { x: 74, y: 4 },
+  side: { x: 72, y: -20 },
+} satisfies Record<FaeryView, { x: number; y: number }>;
+
+/** Hung this far under its float point, so the existing sway reads as a drift rather than a spin. */
+export const LANTERN_FLOAT_DROP = 26;
 export const LANTERN_BODY_TOP = -22;
 export const LANTERN_CROP_TOP = -24;
 

@@ -28,7 +28,7 @@ points forward from the left hand, the lantern hangs from the right, and headwea
   focus it and confirm. In a station, Up moves focus to the view button and Down returns to the parts.
   The selected view follows that pane between room and station.
 - **Movement follow-up** — separate the front and rear profile shoes into individual layers, then
-  animate foot contact and the longer skirt hem. Reuse the pose study as the comparison sheet. Steeds,
+  animate foot contact and the longer skirt hem. Reuse the pose study as the comparison sheet. Friends,
   mission scenery, and scenario animation are separate jobs.
 
 Verification used typecheck, the unit suite, and direct Phaser browser review. The builder smoke
@@ -104,7 +104,7 @@ Station order is the unlock order. A New Reader sees the first 4, Learning More 
 | 7 | `head` | Head | Hairstyle | Obvious on the doll, modest stats |
 | 8 | `song` | Song | Humming | Owns the `song` ladder |
 | 9 | `extra` | Extra | Empty Handed | Odds and ends, several strong tags |
-| 10 | `steed` | Steed | On Foot | Largest art cost, so last |
+| 10 | `friend` | Friend | On Foot | Largest art cost, so last |
 
 The four starter stations (Clothes, Wings, Wand, Element) give access to `fly`, `tough`, `warmth`, `style`,
 `magic`, `glow`, `quiet`, `swim`, `speed`, `carry` — but **not** `climb`, `song`, or the `glow`/`swim`/`speed`
@@ -139,7 +139,7 @@ song 1 · warmth 2 · tough 1`. This build must fail every starter challenge —
 
 ## Variants
 
-55 parts (Clothes 5, Wings 5, Wand 6, Element 5, Shoes 6, Lantern 5, Head 5, Song 6, Extra 6, Steed 6). Stats
+55 parts (Clothes 5, Wings 5, Wand 6, Element 5, Shoes 6, Lantern 5, Head 5, Song 6, Extra 6, Friend 6). Stats
 below are the *additions* on top of the bases. The first variant of each aspect is the default.
 
 ### `clothes` — Clothes
@@ -208,7 +208,7 @@ Ice's `warmth -2` is the earliest place a kid meets "this part helps here and hu
 The table's Lightning Lantern is **dropped** (user, 2026-12-06): it read storm/steampunk rather than storybook,
 and its niche duplicated Sunrise Shine with a worse tradeoff. Sunrise Shine is now the brightest single part, so
 the top of the `glow` ladder requires *combining* (Fire 2 + Sunrise 4 + Dazzle 2 + Pixie Dust 1 = 9, or 11–12
-with the Firefly steed) — which is the behaviour level 3 wants anyway.
+with the Firefly friend) — which is the behaviour level 3 wants anyway.
 
 ### `head` — Head
 | id | Name | Stats | Tags |
@@ -241,25 +241,25 @@ with the Firefly steed) — which is the behaviour level 3 wants anyway.
 
 `Umbrella` rather than Parasol: it is a common teaching word for "U".
 
-### `steed` — Steed
+### `friend` — Friend
 | id | Name | Stats | Tags |
 |---|---|---|---|
-| `steed.onFoot` | On Foot | — | — |
-| `steed.firefly` | Fire Fly | `fly +2`, `glow +3`, `speed +1` | `steed`, `steed:air` |
-| `steed.squirrel` | Squirrel | `climb +4`, `speed +2`, `carry +1` | `steed`, `steed:ground` |
-| `steed.frog` | Frog | `swim +3`, `climb +1`, `carry +1` | `steed`, `steed:water` |
-| `steed.bumblebee` | Bumblebee | `fly +3`, `speed +2`, `carry +1` | `steed`, `steed:air` |
-| `steed.seahorse` | Seahorse | `swim +5`, `carry +1` | `steed`, `steed:water` |
+| `friend.onFoot` | On Foot | — | — |
+| `friend.firefly` | Fire Fly | `fly +2`, `glow +3`, `speed +1` | `friend`, `friend:air` |
+| `friend.squirrel` | Squirrel | `climb +4`, `speed +2`, `carry +1` | `friend`, `friend:ground` |
+| `friend.frog` | Frog | `swim +3`, `climb +1`, `carry +1` | `friend`, `friend:water` |
+| `friend.bumblebee` | Bumblebee | `fly +3`, `speed +2`, `carry +1` | `friend`, `friend:air` |
+| `friend.seahorse` | Seahorse | `swim +5`, `carry +1` | `friend`, `friend:water` |
 
-`Squirrel` replaces the table's Mouse (user, 2026-12-06). Only one steed can be equipped, so the Squirrel is what
+`Squirrel` replaces the table's Mouse (user, 2026-12-06). Only one friend can be equipped, so the Squirrel is what
 lifts the `climb` ceiling to 9 (base 1 + Climbing Boots 4 + Squirrel 4) and makes the tower and beanstalk ladders
 work. Nothing depended on the Mouse mechanically: mice appear in `mouseDoor` and `piedPiper` as *characters*,
-not as a mount. The line-up is now two air, two water, one climber and no ground-speed steed — `speed` is already
+not as a mount. The line-up is now two air, two water, one climber and no ground-speed friend — `speed` is already
 well served by Ruby Slippers and Dragonfly Wings.
 
 `Fire Fly` replaces the table's Lightning Bug (user, 2026-12-06): easier for a New Reader. Two words rather than
 one on purpose — "Fire" and "Fly" are both decodable alone, where "Firefly" is a four-syllable blend. The id
-stays `steed.firefly`.
+stays `friend.firefly`.
 
 ## Missions (scenarios and facets)
 
@@ -316,7 +316,7 @@ That is 20 starter parts, leaving 35 for the unlock order.
 | `head` | `head.hair`, `head.woolenCap` |
 | `song` | `song.humming`, `song.lullaby` |
 | `extra` | `extra.none`, `extra.umbrella` |
-| `steed` | `steed.onFoot`, `steed.squirrel` |
+| `friend` | `friend.onFoot`, `friend.squirrel` |
 
 The Ball Gown is deliberately **not** a starter (user, 2026-12-06): the fanciest dress in the game has to be
 earned, not owned on day one. `STARTING_PARTS.faery` is `['clothes.furCoat']`.
@@ -345,10 +345,10 @@ the showy and fancy parts last.
 element.water, wand.dazzle, shoes.flippers, wand.enlarge, element.ice,
 wings.feathery, clothes.shadowCloak, lantern.moonBeam, head.leafBonnet,
 song.working, shoes.ballet, element.earth, wand.disenchant, head.helmet,
-clothes.barkArmor, wings.beetle, lantern.sunrise, extra.basket, steed.frog, song.morning,
-shoes.ruby, extra.bell, steed.firefly, song.love, wand.enchant,
-steed.bumblebee, head.pointyHat, wings.butterfly, clothes.ballGown, song.wish,
-extra.pixieDust, extra.loveNote, steed.seahorse, lantern.starlight, shoes.glass
+clothes.barkArmor, wings.beetle, lantern.sunrise, extra.basket, friend.frog, song.morning,
+shoes.ruby, extra.bell, friend.firefly, song.love, wand.enchant,
+friend.bumblebee, head.pointyHat, wings.butterfly, clothes.ballGown, song.wish,
+extra.pixieDust, extra.loveNote, friend.seahorse, lantern.starlight, shoes.glass
 ```
 
 `wand.dazzle` sits at position 2 on purpose: Dazzle (`glow +2`) plus Fire (`glow +2`) is how a kid clears Dark
@@ -372,12 +372,12 @@ combinatorial. Anything not yet painted shows its code shape, so the game always
 - The standing faery composite in `art/faery/composite.ts` uses front and profile layers on shared
   attachment points. Mission-specific movement and mounted poses will build on the standing artwork.
 - **Anchors**: `head`, `hair`, `torso`, `armL`, `armR`, `legL`, `legR`, `footL`, `footR`, `wingL`, `wingR`,
-  `handItem` (wand), `hangItem` (lantern), `beside` (steed).
-- **Z-order, back to front**: steed · wings · legs/shoes · torso/clothes · arms · head · hair · headwear ·
+  `handItem` (wand), `hangItem` (lantern), `beside` (friend).
+- **Z-order, back to front**: friend · wings · legs/shoes · torso/clothes · arms · head · hair · headwear ·
   held wand · hung lantern · extra.
 - **Element palette** keyed to the five elements, driving a tint on the faery's glow, wand tip and wing edges —
   not on her clothes, so Clothes stays readable as its own station.
-- **Steed** is drawn beside the faery in profile in the builder (simplified, cheaper), and animated by motion
+- **Friend** is drawn beside the faery in profile in the builder (simplified, cheaper), and animated by motion
   when ridden in run scenes. Agreed with the user.
 - All magic effects are **light, never impact**: glow, motes, soft rings. Keeps rule 11 (nothing scary) and
   rule 14 (no word popups).
@@ -404,7 +404,7 @@ manifest, and `&art=shapes` previews the source shapes. Plain `?dev=FaeryLineup`
 Dress and Winter Dress. Add `&batch=palace` for the assembled palace build.
 
 The six wand choices share the same shaft and grip and vary in palette and tip shape. This character
-wardrobe contains clothes, wings, shoes, hats, lanterns and handheld extras. Steeds, song and element
+wardrobe contains clothes, wings, shoes, hats, lanterns and handheld extras. Friends, song and element
 effects, and mission scenery belong to their own passes.
 
 Render individual variants with a key filter such as
@@ -537,7 +537,7 @@ The numbers make this concrete, not theoretical:
 | New Reader starting stations (`WS_START_ASPECTS`) | **4** |
 | So the 10th station is visible at | win **60** |
 
-Story 10 lands at win 50, ten wins before the last station even appears. A set piece needing a Steed or a Lantern
+Story 10 lands at win 50, ten wins before the last station even appears. A set piece needing a Friend or a Lantern
 would be dealt unsolvable to a New Reader.
 
 Two defences, use both:
@@ -630,7 +630,7 @@ apps/workshop/run/faery/   per-scenario players; generic fallback until then
 
 1. `apps/workshop/core/types.ts` — `WorkshopId` gains `'faery'`; `WORKSHOP_IDS` gains `'faery'`.
 2. `apps/workshop/config.ts` — `WS_ASPECT_ORDER.faery = ['clothes', 'wings', 'wand', 'element', 'shoes',
-   'lantern', 'head', 'song', 'extra', 'steed']`.
+   'lantern', 'head', 'song', 'extra', 'friend']`.
 3. `apps/workshop/content/index.ts` — register `FAERY_CATALOG` in `CATALOGS`.
 4. `CHALLENGE_RULES_VERSION` — bump when Faery Tale ships (new catalog, so open cards re-deal).
 
@@ -667,6 +667,6 @@ assertion to accommodate a third workshop — extend its coverage instead.
 
 Closed:
 
-- `climb` was capped at 6 and forced the tower and beanstalk ladders down. The Squirrel steed raised it to 9 and
+- `climb` was capped at 6 and forced the tower and beanstalk ladders down. The Squirrel friend raised it to 9 and
   both ladders are back at their intended heights.
-- Steed naming — `Fire Fly`, settled.
+- Friend naming — `Fire Fly`, settled.

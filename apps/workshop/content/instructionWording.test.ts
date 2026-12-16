@@ -23,7 +23,7 @@ const ORDINARY_WORDS = new Set(['big', 'blue', 'body', 'bumper', 'car', 'claws',
   'gears', 'green', 'head', 'huge', 'legs', 'medium', 'moving', 'orange', 'paint', 'purple', 'rainbow', 'round',
   'shape', 'size', 'small', 'springs', 'standing', 'swimming', 'tail', 'teeth', 'tiny', 'van', 'wheels']);
 // These Faery labels also describe ordinary weather, animals, objects and actions in the story.
-const FAERY_STORY_WORDS = new Set(['clothes', 'earth', 'frog', 'ice', 'shoes', 'shrink', 'song', 'sparkle', 'wand', 'water', 'wind', 'wings']);
+const FAERY_STORY_WORDS = new Set(['clothes', 'earth', 'friend', 'frog', 'ice', 'shoes', 'shrink', 'song', 'sparkle', 'wand', 'water', 'wind', 'wings']);
 const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function namePattern(names: string[], flags = 'g'): RegExp {

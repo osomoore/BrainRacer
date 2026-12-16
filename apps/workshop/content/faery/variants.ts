@@ -11,7 +11,7 @@ export const FAERY_ASPECTS: readonly AspectDef[] = [
   { id: 'head', label: 'Head', starters: ['head.hair', 'head.woolenCap'], visibleFromTop: true },
   { id: 'song', label: 'Song', starters: ['song.humming', 'song.lullaby'], visibleFromTop: false },
   { id: 'extra', label: 'Extra', starters: ['extra.none', 'extra.umbrella'], visibleFromTop: true },
-  { id: 'steed', label: 'Steed', starters: ['steed.onFoot', 'steed.squirrel'], visibleFromTop: true },
+  { id: 'friend', label: 'Friend', starters: ['friend.onFoot', 'friend.squirrel'], visibleFromTop: true },
 ];
 
 type S = Partial<Record<StatId, number>>;
@@ -87,11 +87,11 @@ export const FAERY_VARIANTS: readonly Variant[] = [
   v('extra.pixieDust', 'Pixie Dust', { magic: 3, fly: 2, glow: 1 }, ['pixieDust'], 'Sparkly dust for magic, flying and light.'),
   v('extra.basket', 'Picnic Basket', { carry: 4, fly: -1, quiet: -1 }, ['basket'], 'Carries a lot, but is heavy and noisy.'),
 
-  // Steed
-  v('steed.onFoot', 'On Foot', {}, [], 'Default; travel on foot.'),
-  v('steed.firefly', 'Fire Fly', { fly: 2, glow: 3, speed: 1 }, ['steed', 'steed:air'], 'A flying fire fly that glows.'),
-  v('steed.squirrel', 'Squirrel', { climb: 4, speed: 2, carry: 1 }, ['steed', 'steed:ground'], 'A quick squirrel that climbs well.'),
-  v('steed.frog', 'Frog', { swim: 3, climb: 1, carry: 1 }, ['steed', 'steed:water'], 'A frog for swimming and carrying.'),
-  v('steed.bumblebee', 'Bumblebee', { fly: 3, speed: 2, carry: 1 }, ['steed', 'steed:air'], 'A speedy flying bumblebee.'),
-  v('steed.seahorse', 'Seahorse', { swim: 5, carry: 1 }, ['steed', 'steed:water'], 'A seahorse for swimming and carrying.'),
+  // Friend
+  v('friend.onFoot', 'On Foot', {}, [], 'Default; travel on foot.'),
+  v('friend.firefly', 'Fire Fly', { fly: 2, glow: 3, speed: 1 }, ['friend', 'friend:air'], 'A flying fire fly that glows.'),
+  v('friend.squirrel', 'Squirrel', { climb: 4, speed: 2, carry: 1 }, ['friend', 'friend:ground'], 'A quick squirrel that climbs well.'),
+  v('friend.frog', 'Frog', { swim: 3, climb: 1, carry: 1 }, ['friend', 'friend:water'], 'A frog for swimming and carrying.'),
+  v('friend.bumblebee', 'Bumblebee', { fly: 3, speed: 2, carry: 1 }, ['friend', 'friend:air'], 'A speedy flying bumblebee.'),
+  v('friend.seahorse', 'Seahorse', { swim: 5, carry: 1 }, ['friend', 'friend:water'], 'A seahorse for swimming and carrying.'),
 ];

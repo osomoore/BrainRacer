@@ -13,10 +13,10 @@ export const FAERY_UNLOCK_ORDER: readonly VariantId[] = [
   'element.water', 'wand.dazzle', 'shoes.flippers', 'wand.enlarge', 'element.ice',
   'wings.feathery', 'clothes.shadowCloak', 'lantern.moonBeam', 'head.leafBonnet',
   'song.working', 'shoes.ballet', 'element.earth', 'wand.disenchant', 'head.helmet',
-  'clothes.barkArmor', 'wings.beetle', 'lantern.sunrise', 'extra.basket', 'steed.frog', 'song.morning',
-  'shoes.ruby', 'extra.bell', 'steed.firefly', 'song.love', 'wand.enchant',
-  'steed.bumblebee', 'head.pointyHat', 'wings.butterfly', 'clothes.ballGown', 'song.wish',
-  'extra.pixieDust', 'extra.loveNote', 'steed.seahorse', 'lantern.starlight', 'shoes.glass',
+  'clothes.barkArmor', 'wings.beetle', 'lantern.sunrise', 'extra.basket', 'friend.frog', 'song.morning',
+  'shoes.ruby', 'extra.bell', 'friend.firefly', 'song.love', 'wand.enchant',
+  'friend.bumblebee', 'head.pointyHat', 'wings.butterfly', 'clothes.ballGown', 'song.wish',
+  'extra.pixieDust', 'extra.loveNote', 'friend.seahorse', 'lantern.starlight', 'shoes.glass',
 ];
 const one = (id: string, scenario: string, facet: string, level = 1, shopPart?: VariantId): StarterSpec =>
   ({ id, stages: [{ scenario, facets: [{ facet, level }] }], ...(shopPart ? { shopPart } : {}) });
@@ -37,7 +37,7 @@ export const FAERY_CATALOG: WorkshopCatalog = {
   stories: FAERY_STORIES, practiceStories: FAERY_PRACTICE_STORIES, practiceFail: FAERY_PRACTICE_FAIL,
   partAliases: {
     quick: ['shoes.ruby'], climb: ['shoes.climbing'], fly: ['wings.dragonfly', 'extra.pixieDust'],
-    bug: ['steed.bumblebee'], quiet: ['clothes.shadowCloak'], song: ['song.working'],
+    bug: ['friend.bumblebee'], quiet: ['clothes.shadowCloak'], song: ['song.working'],
     hat: ['head.pointyHat'], light: ['lantern.starlight'],
   },
   partPhrases: partPhrases(FAERY_VARIANTS, {

@@ -26,7 +26,7 @@ describe('Faery Tale balance', () => {
     for (const f of facets) for (const level of f.levels) expect(solve(cat, f.check(level), all), `${f.id}@${level}`).not.toBeNull();
   });
   it('a fully decked faery wins several late challenges', () => {
-    const model = { clothes: 'clothes.ballGown', wings: 'wings.dragonfly', wand: 'wand.enchant', element: 'element.fire', shoes: 'shoes.ruby', lantern: 'lantern.starlight', head: 'head.pointyHat', song: 'song.wish', extra: 'extra.pixieDust', steed: 'steed.firefly' };
+    const model = { clothes: 'clothes.ballGown', wings: 'wings.dragonfly', wand: 'wand.enchant', element: 'element.fire', shoes: 'shoes.ruby', lantern: 'lantern.starlight', head: 'head.pointyHat', song: 'song.wish', extra: 'extra.pixieDust', friend: 'friend.firefly' };
     for (const [id, level] of [['thornHedge.over', 2], ['palaceBall.style', 3], ['darkWood.light', 3], ['strawToGold.spin', 1]] as const) {
       expect(passes(cat, model, facets.find((f) => f.id === id)!.check(level)), id).toBe(true);
     }
