@@ -27,19 +27,29 @@ export function paneSize(kind: LayoutKind): { w: number; h: number } {
   return { w: kind === 'wide' ? STAGE.w : STAGE.w / 2, h: STAGE.h };
 }
 
-export function roomLayout(kind: LayoutKind, aspects: readonly string[]): RoomLayout {
+/**
+ * `buddiesOn` (default true, matching the historic layout) tells the layout whether the win-based buddy station
+ * sign and progress bar are shown. Faery Tale passes false: it has its own `friend` companion aspect, so those
+ * two regions aren't reserved and the furniture that used to share the top wall with the buddy sign re-centres
+ * to use the freed space instead of leaving a gap.
+ */
+export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddiesOn: boolean = true): RoomLayout {
   const size = paneSize(kind);
   const { signX, signY, buddyX, buddySize } = WS_BUDDIES.room[kind];
-  const buddyStation = {
-    x: signX, y: signY, w: WS_BUDDIES.signW, h: WS_BUDDIES.signH,
-    stand: kind === 'wide'
-      ? { x: signX, y: signY + WS_BUDDIES.signH / 2 + 90 }
-      : { x: signX, y: signY - WS_BUDDIES.signH / 2 },
-  };
+  const buddyStation = buddiesOn
+    ? {
+        x: signX, y: signY, w: WS_BUDDIES.signW, h: WS_BUDDIES.signH,
+        stand: kind === 'wide'
+          ? { x: signX, y: signY + WS_BUDDIES.signH / 2 + 90 }
+          : { x: signX, y: signY - WS_BUDDIES.signH / 2 },
+      }
+    : { x: signX, y: signY, w: 0, h: 0, stand: { x: signX, y: signY } };
   const { barX, barW } = WS_BUDDIES.room.wide;
-  const buddyBar = kind === 'wide'
-    ? { x: barX, y: WS_BUDDIES.barY, w: barW, h: WS_BUDDIES.barH }
-    : WS_BUDDIES.roomStrip;
+  const buddyBar = !buddiesOn
+    ? { x: WS_BUDDIES.roomStrip.x, y: WS_BUDDIES.roomStrip.y, w: 0, h: 0 }
+    : kind === 'wide'
+      ? { x: barX, y: WS_BUDDIES.barY, w: barW, h: WS_BUDDIES.barH }
+      : WS_BUDDIES.roomStrip;
   const worldButton = {
     x: size.w - WS_UI.worldButton.inset - WS_UI.tapMin / 2,
     y: WS_UI.worldButton.y, w: WS_UI.tapMin, h: WS_UI.tapMin,
@@ -54,7 +64,10 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[]): RoomLa
       for (const y of [225, 420, 615]) slots.push({ x: rx, y }, { x: lx, y });
     } else {
     // clockwise from the top: two on the top wall, four down the right side, four up the left side
-    slots.push({ x: 760, y: top }, { x: 1160, y: top });
+    // With the buddy sign off, there's no third sign crowding the right half of the top wall, so the pair
+    // spreads out to roughly a third/two-thirds of the width instead of huddling left-of-centre.
+    const [topL, topR] = buddiesOn ? [760, 1160] : [640, 1280];
+    slots.push({ x: topL, y: top }, { x: topR, y: top });
     for (const y of ys) slots.push({ x: rx, y });
     for (const y of [...ys].reverse()) slots.push({ x: lx, y });
     }
@@ -78,9 +91,11 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[]): RoomLa
     const stand = { x: board.x - board.w / 2 - 70, y: 905 };
     return {
       size, stations, buddyStation, buddyBar, worldButton, characterHome: stand,
-      buddy: { x: buddyX, y: 820, size: buddySize },
+      // With the buddy station/bar gone, the roaming creature's home point and the model box both get a
+      // little more of the freed width (the creature shifts right, the model widens, both stay centred/clear).
+      buddy: { x: buddiesOn ? buddyX : buddyX + 70, y: 820, size: buddySize },
       board: { ...board, stand },
-      model: { x: size.w / 2, groundY: 820, maxW: 900, maxH: 560 },
+      model: { x: size.w / 2, groundY: 820, maxW: buddiesOn ? 900 : 1000, maxH: 560 },
       floorY: 713,
     };
   }

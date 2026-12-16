@@ -94,8 +94,16 @@
  "wsr:faery:bramble:410:255:71": {
   "pick": 2347091114
  },
+ "wsr:faery:buddyArt:bumblebee": {
+  "pick": 944606822,
+  "comment": "Default pick; candidates near-identical - revisit."
+ },
  "wsr:faery:buddyArt:butterfly": {
   "pick": 2164575754
+ },
+ "wsr:faery:buddyArt:firefly": {
+  "pick": 1326301181,
+  "comment": "Default pick; paint pass barely altered the code shape - revisit."
  },
  "wsr:faery:buddyArt:frog": {
   "pick": 515451480
@@ -105,6 +113,10 @@
  },
  "wsr:faery:buddyArt:pendant": {
   "pick": 4153176802
+ },
+ "wsr:faery:buddyArt:seahorse": {
+  "pick": 1243333313,
+  "comment": "Default pick; most tail shading of the four - revisit."
  },
  "wsr:faery:buddyArt:shadeTree": {
   "pick": 1187777930
@@ -154,6 +166,11 @@
  "wsr:faery:lateArt:cloud-platform": {
   "pick": 3358001813
  },
+ "wsr:faery:lateArt:coach": {
+  "pick": "pending",
+  "comment": "Need to remove the long solid horizontal line that runs just above the wheels the length of the car.",
+  "historicSeed": 2009276223
+ },
  "wsr:faery:lateArt:gold": {
   "pick": 638107335
  },
@@ -171,6 +188,10 @@
   "pick": 4038708167,
   "comment": "The lighter shade (left side) part is being drawn in front of the tower cap and on top of the lower part of the cap, the cap needs to be on front of the ligher shade region."
  },
+ "wsr:faery:lateArt:troll": {
+  "comment": "I'll give you a troll, this one isn't decent.",
+  "pick": "more"
+ },
  "wsr:faery:lateArt:windCloud": {
   "pick": 1113119876
  },
@@ -180,11 +201,19 @@
  "wsr:faery:lateArt:windRibbon": {
   "pick": 1092642533
  },
+ "wsr:faery:mouseDoor:mouse:false": {
+  "pick": "more"
+ },
  "wsr:faery:mouseDoor:plug:1": {
   "pick": 3576504509
  },
  "wsr:faery:mouseDoor:tree": {
   "pick": 1925473211
+ },
+ "wsr:faery:newStory:crown": {
+  "pick": "pending",
+  "comment": "Initial shape is bad, results are bad.",
+  "historicSeed": 1524969596
  },
  "wsr:faery:newStory:curse-crystal": {
   "pick": 2446138164
@@ -214,8 +243,16 @@
   "pick": 3662419204,
   "comment": "The initial looks nonsensical, so the the renders."
  },
+ "wsr:faery:newStory:prince": {
+  "comment": "I'll need to get you a prince, this one is really poor.",
+  "pick": "more"
+ },
  "wsr:faery:newStory:towerLedge": {
   "pick": 951697484
+ },
+ "wsr:faery:newStory:troll-aside": {
+  "comment": "Troll doesn't look remote mean, was it supposed to be a happy looking brocolli?",
+  "pick": "more"
  },
  "wsr:faery:palace-gate": {
   "pick": 1664754260

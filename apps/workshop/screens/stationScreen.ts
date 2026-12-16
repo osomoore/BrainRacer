@@ -7,7 +7,7 @@ import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { CURRENCY_LABELS, ensureCurrencyIcon, ensurePriceTagIcon } from '../art/icons';
 import { playWorkshopSfx } from '../audio';
-import { WS_ROOM } from '../config';
+import { WS_BUDDIES_ENABLED, WS_ROOM } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -72,7 +72,7 @@ const stationScreen: ScreenFactory = (): Screen => {
       let index = Math.max(0, options.indexOf(installed));
       let lastTouchTap: number | undefined;
       const L = stationLayout(ctx.layout);
-      const RL = roomLayout(ctx.layout, shown);
+      const RL = roomLayout(ctx.layout, shown, WS_BUDDIES_ENABLED[ws]);
       ctx.audio.music(ws === 'race' ? 'raceShop' : 'dinoLab');
 
       // ---- world: room backdrop + model, zoomed like a camera

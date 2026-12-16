@@ -54,6 +54,21 @@ const RECIPES = [
     detail: 'soft auburn cel shading and subtle tufts, preserve the existing face',
   },
   {
+    ...buddy, spec: faeryBuddyArt.firefly, part: 'firefly',
+    subject: 'single tiny friendly firefly with a softly glowing amber tail lantern, olive green head, pale open wings, side view facing right',
+    detail: 'warm glow confined to the tail end, soft cel shading, preserve the existing face',
+  },
+  {
+    ...buddy, spec: faeryBuddyArt.bumblebee, part: 'bumblebee',
+    subject: 'single plump friendly bumblebee, golden yellow body with two dark stripes, pale rounded wings, side view facing right',
+    detail: 'soft fuzzy edge and gentle gold shading, preserve the existing face and the two stripes',
+  },
+  {
+    ...buddy, spec: faeryBuddyArt.seahorse, part: 'seahorse',
+    subject: 'single small friendly pale blue seahorse with a curled tail, rosy pink crest and fins, upright side view facing right',
+    detail: 'soft aqua cel shading and a smooth curled tail, preserve the existing face and crest',
+  },
+  {
     ...buddy, spec: faeryBuddyArt.wren, part: 'wren',
     subject: 'single plump tiny chestnut brown wren, raised wing, short beak, cream belly, flying toward the right, side view',
     detail: 'soft layered feather accents, preserve the existing face',

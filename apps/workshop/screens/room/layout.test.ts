@@ -88,6 +88,67 @@ describe('roomLayout', () => {
     expect(standOf(L, undefined)).toEqual(L.characterHome);
   });
 
+  describe('buddiesOn = false (Faery Tale)', () => {
+    for (const kind of kinds) {
+      it(`${kind}: omits the buddy station and bar from the reserved area (zero footprint)`, () => {
+        const ids = CATALOGS.faery.aspects.map((a) => a.id);
+        const L = roomLayout(kind, ids, false);
+        expect(L.buddyStation.w).toBe(0);
+        expect(L.buddyStation.h).toBe(0);
+        expect(L.buddyBar.w).toBe(0);
+        expect(L.buddyBar.h).toBe(0);
+      });
+
+      it(`${kind}: no two station rects overlap, and nothing overlaps the board or world button`, () => {
+        const ids = CATALOGS.faery.aspects.map((a) => a.id);
+        const L = roomLayout(kind, ids, false);
+        const rects = [...L.stations, L.board, L.worldButton];
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) expect(rectsOverlap(rects[i], rects[j])).toBe(false);
+        }
+        const model = { x: L.model.x, y: L.model.groundY - L.model.maxH / 2, w: L.model.maxW, h: L.model.maxH };
+        for (const rect of rects) expect(rectsOverlap(model, rect)).toBe(false);
+      });
+
+      it(`${kind}: every station stays inside the pane and tappable`, () => {
+        const ids = CATALOGS.faery.aspects.map((a) => a.id);
+        const L = roomLayout(kind, ids, false);
+        for (const s of L.stations) {
+          expect(s.x - s.w / 2).toBeGreaterThanOrEqual(0);
+          expect(s.x + s.w / 2).toBeLessThanOrEqual(L.size.w);
+          expect(s.y - s.h / 2).toBeGreaterThanOrEqual(0);
+          expect(s.y + s.h / 2).toBeLessThanOrEqual(L.size.h);
+          expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(WS_UI.tapMin);
+        }
+      });
+    }
+
+    it('wide: re-centres the top-wall stations across the width freed by the buddy sign', () => {
+      const ids = CATALOGS.faery.aspects.map((a) => a.id);
+      expect(ids.length).toBeGreaterThan(6);
+      const onL = roomLayout('wide', ids, true);
+      const offL = roomLayout('wide', ids, false);
+      // The on-case pair huddles left of centre (760/1160) to leave room for the buddy sign further right.
+      expect(onL.stations[0].x).toBe(760);
+      expect(onL.stations[1].x).toBe(1160);
+      // With that sign gone, the pair spreads out to use the freed width instead of leaving it empty.
+      expect(offL.stations[0].x).toBe(640);
+      expect(offL.stations[1].x).toBe(1280);
+      expect(offL.stations[1].x - offL.stations[0].x).toBeGreaterThan(onL.stations[1].x - onL.stations[0].x);
+      // Still symmetric about the pane's centre.
+      expect(offL.stations[0].x + offL.stations[1].x).toBe(offL.size.w);
+    });
+
+    it('wide: widens the model box into the space the buddy bar/station used to reserve', () => {
+      const ids = CATALOGS.faery.aspects.map((a) => a.id);
+      const onL = roomLayout('wide', ids, true);
+      const offL = roomLayout('wide', ids, false);
+      expect(offL.model.maxW).toBeGreaterThan(onL.model.maxW);
+      // Still centred in the pane.
+      expect(offL.model.x).toBe(onL.model.x);
+    });
+  });
+
   it('walking: duration and stepping reach the target', () => {
     expect(walkSeconds({ x: 0, y: 0 }, { x: 520, y: 0 }, 520)).toBeCloseTo(1);
     let p = { x: 0, y: 0 };

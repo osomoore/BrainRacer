@@ -1165,6 +1165,16 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 2347091114
   },
+  "wsr:faery:buddyArt:bumblebee": {
+   "file": "wsr_faery_buddyArt_bumblebee.png",
+   "w": 183,
+   "h": 150,
+   "specHash": "1799c8e574519b",
+   "srcHash": "6ece9f3d90114549",
+   "shapeHash": "cccd6eec5dd4c5c4",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 944606822
+  },
   "wsr:faery:buddyArt:butterfly": {
    "file": "wsr_faery_buddyArt_butterfly.png",
    "w": 114,
@@ -1174,6 +1184,16 @@
    "shapeHash": "",
    "model": "realcartoonXL_v6.safetensors",
    "seed": 2164575754
+  },
+  "wsr:faery:buddyArt:firefly": {
+   "file": "wsr_faery_buddyArt_firefly.png",
+   "w": 168,
+   "h": 138,
+   "specHash": "07d5826400df6b",
+   "srcHash": "6ece9f3d90114549",
+   "shapeHash": "1ecd4998be47480d",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1326301181
   },
   "wsr:faery:buddyArt:frog": {
    "file": "wsr_faery_buddyArt_frog.png",
@@ -1204,6 +1224,16 @@
    "shapeHash": "",
    "model": "realcartoonXL_v6.safetensors",
    "seed": 4153176802
+  },
+  "wsr:faery:buddyArt:seahorse": {
+   "file": "wsr_faery_buddyArt_seahorse.png",
+   "w": 144,
+   "h": 204,
+   "specHash": "01b34463576f16",
+   "srcHash": "6ece9f3d90114549",
+   "shapeHash": "acfa8a0743485a9f",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1243333313
   },
   "wsr:faery:buddyArt:shadeTree": {
    "file": "wsr_faery_buddyArt_shadeTree.png",

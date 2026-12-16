@@ -7,7 +7,9 @@ import type Phaser from 'phaser';
 import { animateBuddyIdle, bakeBuddyTextures } from '../../../shared/buddies';
 import { getProfile } from '../../../shared/profiles';
 import { playWorkshopSfx } from '../audio';
+import { partImage } from '../art/bake';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
+import { faeryFriendArt } from '../art/faery/buddyArt';
 import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
@@ -82,12 +84,13 @@ const roomScreen: ScreenFactory = (): Screen => {
     create(c, data) {
       ctx = c;
       const ws = ctx.workshop ?? 'race';
+      const buddiesOn = WS_BUDDIES_ENABLED[ws];
       canGoToWorld = !isStore && ws !== 'faery';
       const scene = ctx.scene;
       ctx.audio.music(ws === 'race' ? 'raceShop' : 'dinoLab');
       const progress = currentProgress(ctx, ws);
       const cat = engine.catalog(ws);
-      const L = roomLayout(ctx.layout, visibleAspectIds(cat, progress));
+      const L = roomLayout(ctx.layout, visibleAspectIds(cat, progress), buddiesOn);
       bakeBuddyTextures(scene);
 
       const bg = roomBackdrop(scene, ws, ctx.layout, L.floorY);
@@ -124,16 +127,25 @@ const roomScreen: ScreenFactory = (): Screen => {
         ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration).setDepth(130)
         : undefined;
       if (viewButton) objs.push(viewButton);
-      const buddiesOn = WS_BUDDIES_ENABLED[ws];
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
       const buddyPose = { ...home, angle: 0 };
-      // Faery Tale has its own companion aspect (friend): no roaming buddy sprite, bar, idle animation or drift.
+      // Faery Tale has its own companion aspect (friend) instead of the win-based buddy: the equipped creature
+      // roams the same way a buddy does, but there's no progress bar, station tile or unlock-on-win for it.
       let buddy: Phaser.GameObjects.Image | undefined;
       if (buddiesOn) {
         buddy = buddyImage(scene, progress.buddies.selected, home.x, home.y, L.buddy.size);
+      } else if (ws === 'faery') {
+        const friendSpec = faeryFriendArt(progress.model.friend);
+        if (friendSpec) {
+          buddy = partImage(scene, friendSpec, home.x, home.y);
+          buddy.setScale(L.buddy.size / Math.max(buddy.width, buddy.height));
+        }
+      }
+      if (buddy) {
         // A buddy crossing the narrower pane flies behind the model on its way to a station.
         const buddyDepth = ctx.layout === 'tall' ? 99 : 110;
-        objs.push(buddy.setDepth(buddyDepth).setName('workshop-buddy'), buddyBar(scene, L.buddyBar, progress.buddies));
+        objs.push(buddy.setDepth(buddyDepth).setName('workshop-buddy'));
+        if (buddiesOn) objs.push(buddyBar(scene, L.buddyBar, progress.buddies));
         animateBuddyIdle(scene, buddy, buddyPose);
         // Keep the wing animation, but leave position and heading to the path while the buddy moves.
         const activeBuddy = buddy;

@@ -3,7 +3,7 @@
  * Tall layout: the same single view (challenge tabs, then a tall panel with the selected challenge text). "Test it!" starts a run: go('run', { challengeId }).
  */
 import type Phaser from 'phaser';
-import { WS_ROOM, WS_UI } from '../config';
+import { WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import type { Challenge, WorkshopProgress } from '../core/types';
 import { ensureCurrencyIcon } from '../art/icons';
@@ -352,7 +352,7 @@ const boardScreen: ScreenFactory = (): Screen => {
         cardPage = Math.floor(sel / L.perPage);
         textPage = ids()[sel] === restore.challengeId ? restore.textPage : 0;
       }
-      const RL = roomLayout(ctx.layout, []);
+      const RL = roomLayout(ctx.layout, [], WS_BUDDIES_ENABLED[ws()]);
       const bg = roomBackdrop(scene, ws(), ctx.layout, RL.floorY);
       staticObjs.push(scene.add.image(0, 0, bg.key).setOrigin(0).setDepth(-900));
       staticObjs.push(scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.45).setOrigin(0).setDepth(-850));

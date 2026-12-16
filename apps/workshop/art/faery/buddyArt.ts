@@ -1,4 +1,5 @@
-﻿import { circ, ell, fl, line, ol, poly, spec, type Ctx2D } from '../../run/common/draw';
+﻿import type { PartSpec } from '../bake';
+import { circ, ell, fl, line, ol, poly, spec, type Ctx2D } from '../../run/common/draw';
 
 const frog = spec('faery:buddyArt:frog', 100, 95, (g) => {
   ol(g, '#65995f', ell(26, 75, 20, 10, -0.18), 3.5);
@@ -218,4 +219,117 @@ const warmRock = spec('faery:buddyArt:warmRock', 125, 75, (g) => {
   fl(g, '#829c63', ell(31, 59, 9, 3, 0.02));
 }, 62, 69);
 
-export const faeryBuddyArt = { frog, squirrel, wren, butterfly, pendant, shadeTree, meadowFlowers, warmRock } as const;
+/** Eye in the house treatment: cream sclera, dark pupil, single glint. */
+function eye(g: Ctx2D, x: number, y: number, r = 5): void {
+  fl(g, '#fff6dd', ell(x, y, r + 2.4, r + 2.6));
+  fl(g, '#1b1b3a', ell(x + 0.8, y, r * 0.9, r));
+  fl(g, '#fff6dd', circ(x + 1.4, y - 1.6, r * 0.34));
+}
+
+const firefly = spec('faery:buddyArt:firefly', 112, 92, (g) => {
+  // Wings first so the body laps over their roots. Rooted at the thorax and fanning back over the abdomen.
+  for (const [cx, cy, rot] of [[42, 27, 0.40], [38, 34, 0.22]] as const) {
+    ol(g, '#e7f3cf', ell(cx, cy, 25, 9, rot), 2.6);
+  }
+  ol(g, '#f2c14e', (c) => {
+    c.moveTo(24, 52);
+    c.bezierCurveTo(16, 38, 30, 28, 48, 31);
+    c.quadraticCurveTo(68, 33, 72, 47);
+    c.quadraticCurveTo(66, 62, 46, 63);
+    c.bezierCurveTo(31, 64, 25, 60, 24, 52);
+    c.closePath();
+  }, 3.5);
+  // The lantern end glows; painted variants keep the warm gradient here.
+  fl(g, '#fff3a8', ell(28, 50, 15, 13));
+  ol(g, '#ffe066', ell(24, 50, 11, 10), 2.8);
+  ol(g, '#8c9a52', ell(78, 44, 15, 14), 3.5);
+  eye(g, 84, 41, 4.6);
+  line(g, 88, 32, 99, 20, 2.6, '#1b1b3a');
+  line(g, 83, 31, 88, 17, 2.6, '#1b1b3a');
+  fl(g, '#1b1b3a', circ(99, 19, 2.3));
+  fl(g, '#1b1b3a', circ(88, 16, 2.3));
+}, 56, 84);
+
+const bumblebee = spec('faery:buddyArt:bumblebee', 122, 100, (g) => {
+  // Rooted at the thorax and fanning back over the abdomen.
+  for (const [cx, cy, rot] of [[46, 25, 0.42], [42, 33, 0.24]] as const) {
+    ol(g, '#eaf4fb', ell(cx, cy, 27, 10, rot), 2.6);
+  }
+  const body = (c: Ctx2D) => {
+    c.moveTo(22, 58);
+    c.bezierCurveTo(16, 40, 34, 29, 56, 32);
+    c.quadraticCurveTo(80, 35, 84, 52);
+    c.quadraticCurveTo(76, 70, 50, 71);
+    c.bezierCurveTo(31, 72, 23, 68, 22, 58);
+    c.closePath();
+  };
+  ol(g, '#f6c636', body, 3.8);
+  // Two bands, clipped to the body so they read as stripes rather than bars.
+  g.save();
+  g.beginPath();
+  body(g);
+  g.clip();
+  for (const x of [38, 60]) fl(g, '#4a3b22', ell(x, 51, 7, 26, 0.06));
+  g.restore();
+  // Re-stroke only: filling again here would bury the stripes.
+  g.beginPath();
+  body(g);
+  g.lineWidth = 3.8;
+  g.strokeStyle = '#1b1b3a';
+  g.stroke();
+  ol(g, '#3d3119', ell(92, 48, 16, 15), 3.5);
+  eye(g, 98, 45, 4.8);
+  line(g, 96, 35, 105, 22, 2.6, '#1b1b3a');
+  fl(g, '#1b1b3a', circ(105, 21, 2.4));
+}, 61, 92);
+
+const seahorse = spec('faery:buddyArt:seahorse', 96, 136, (g) => {
+  ol(g, '#8fc9d8', (c) => {
+    // Head and snout at the top right, down the belly, into a curled tail.
+    c.moveTo(70, 26);
+    c.quadraticCurveTo(86, 30, 84, 42);
+    c.quadraticCurveTo(76, 52, 62, 50);
+    c.bezierCurveTo(58, 72, 52, 86, 44, 98);
+    c.bezierCurveTo(60, 104, 62, 122, 44, 125);
+    c.bezierCurveTo(24, 127, 20, 106, 32, 98);
+    c.bezierCurveTo(40, 82, 44, 66, 44, 48);
+    c.bezierCurveTo(42, 28, 54, 18, 70, 26);
+    c.closePath();
+  }, 3.8);
+  fl(g, '#cdeaf0', (c) => {
+    c.moveTo(60, 52);
+    c.bezierCurveTo(56, 72, 50, 86, 42, 97);
+    c.quadraticCurveTo(52, 86, 56, 68);
+    c.quadraticCurveTo(60, 58, 60, 52);
+    c.closePath();
+  });
+  // Crest and dorsal ridge.
+  ol(g, '#f0b9c8', (c) => {
+    c.moveTo(56, 20);
+    c.quadraticCurveTo(52, 6, 44, 10);
+    c.quadraticCurveTo(44, 20, 48, 26);
+    c.closePath();
+  }, 2.8);
+  for (const [x, y, r] of [[38, 54, 6], [34, 70, 5.5], [32, 85, 5]] as const) {
+    ol(g, '#f0b9c8', ell(x, y, r, r * 0.62, -0.5), 2.4);
+  }
+  ol(g, '#a9d9e4', poly([[82, 36], [94, 40], [82, 44]]), 2.4);
+  eye(g, 66, 34, 4.6);
+}, 48, 128);
+
+export const faeryBuddyArt = {
+  frog, squirrel, wren, butterfly, pendant, shadeTree, meadowFlowers, warmRock,
+  firefly, bumblebee, seahorse,
+} as const;
+
+/** The creature that roams beside the faery for an equipped `friend.*` variant; null for "Just Me". */
+export function faeryFriendArt(variantId: string): PartSpec | null {
+  switch (variantId) {
+    case 'friend.frog': return frog;
+    case 'friend.squirrel': return squirrel;
+    case 'friend.firefly': return firefly;
+    case 'friend.bumblebee': return bumblebee;
+    case 'friend.seahorse': return seahorse;
+    default: return null;
+  }
+}

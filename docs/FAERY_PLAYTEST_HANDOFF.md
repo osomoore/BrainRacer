@@ -63,6 +63,38 @@ Three changes are settled and in progress on `feature/faery-friend` (branched fr
   cadence untouched. It also stops two small creatures competing on screen now that the Friend is the companion,
   and retires the clash between the `firefly`/`bumblebee` buddy kinds and the Fire Fly and Bumblebee friends.
 
+### The Friend roams the shop (decided, not yet built)
+
+Turning the buddies off leaves the room with no roaming creature and a hole in the station ring. The decision is
+that **the equipped Friend roams the room in the buddy's place**. The win-based parts stay gone — no progress
+bar, no buddy station, no unlock on a win; this is only the companion the player already owns showing up.
+
+The behaviour machinery is reusable as-is: `animateBuddyIdle`, `flyBuddy`, `perchFor` and the
+`drift`/`peekAt`/`peekBoard` helpers in `roomScreen.ts`. What has to change is the sprite source. `buddyImage`
+takes a `BuddyKind` and resolves `buddyTexture(kind)` from `shared/buddies`, whereas the Friend creatures are
+Faery variants whose art lives as `faery:buddyArt:*` `PartSpec`s. So the roamer must be driven from the equipped
+`friend.*` variant instead of `progress.buddies.selected`.
+
+Defaults taken unless the user says otherwise: **"Just Me" means nothing roams** (which leaves the ring gap for
+that one variant), and this is **the room only** — runs currently have no creature at all, since the roaming run
+buddy was gated off too. Making the Friend accompany her through a run is the obvious follow-up and is larger,
+because run scenes have their own staging.
+
+Art coverage for the roamer:
+
+| Friend | Art |
+|---|---|
+| Frog | ready — `faery:buddyArt:frog`, painted PNG on disk |
+| Squirrel | ready — `faery:buddyArt:squirrel`, painted PNG on disk |
+| Fire Fly | only the generic `buddy_firefly` sprite — wrong style |
+| Bumblebee | only the generic `buddy_bumblebee` sprite — wrong style |
+| Seahorse | nothing |
+
+Fire Fly and Bumblebee happening to exist as `UNLOCK_BUDDIES` kinds is a trap: the cross-workshop buddy look and
+the painted Faery house style in one room reads as a mistake. Give those two and the Seahorse a code shape in
+`art/faery/buddyArt.ts` plus a paint job, per the pipeline rule that anything unpainted shows its code shape so
+the game always works.
+
 ## Deferred art and wording
 
 Held deliberately, not forgotten.
