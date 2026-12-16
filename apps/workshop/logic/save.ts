@@ -1,5 +1,5 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
-import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_FAERY_PLAYTEST_FIRST_GRANT, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
 import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
@@ -79,8 +79,13 @@ function validChallenge(c: unknown, id: string, workshop: WorkshopId): c is Chal
 
 function applyFaeryPlaytest(cat: WorkshopCatalog, progress: WorkshopProgress): void {
   if (cat.id !== 'faery') return;
-  if (!progress.faeryPlaytestFunded) {
-    progress.wallet = Math.max(progress.wallet, WS_FAERY_PLAYTEST_WALLET);
+  // Top up by whatever the allowance has risen by, so raising it reaches profiles that were already funded.
+  // Profiles from before the counter carry only the boolean, and that marker was worth the first grant.
+  const granted = progress.faeryPlaytestGranted
+    ?? (progress.faeryPlaytestFunded ? WS_FAERY_PLAYTEST_FIRST_GRANT : 0);
+  if (granted < WS_FAERY_PLAYTEST_WALLET) {
+    progress.wallet += WS_FAERY_PLAYTEST_WALLET - granted;
+    progress.faeryPlaytestGranted = WS_FAERY_PLAYTEST_WALLET;
     progress.faeryPlaytestFunded = true;
   }
   const newlyVisible = aspectIdsAt(cat, cat.aspects.length).slice(progress.unlockedAspects);
@@ -102,6 +107,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     : [];
   out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
   if (cat.id === 'faery' && raw.faeryPlaytestFunded === true) out.faeryPlaytestFunded = true;
+  if (cat.id === 'faery' && isNum(raw.faeryPlaytestGranted)) out.faeryPlaytestGranted = Math.max(0, Math.floor(raw.faeryPlaytestGranted));
   if (isObj(raw.overrides)) {
     for (const [k, v] of Object.entries(raw.overrides)) {
       if (ix.variantById.has(k) && (v === 'open' || v === 'locked')) out.overrides[k] = v as VariantOverride;

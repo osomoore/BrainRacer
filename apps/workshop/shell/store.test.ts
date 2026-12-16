@@ -36,12 +36,25 @@ describe('SaveStore', () => {
     const store = new SaveStore(storage);
     const save = store.player(id)!;
     const progress = engine.progressOf(save, 'faery');
-    expect(progress).toMatchObject({ wallet: 100, unlockedAspects: 10, faeryPlaytestFunded: true });
-    expect(engine.progressOf(engine.newPlayerSave(1), 'faery').wallet).toBe(100);
+    // The allowance is a running total: an unfunded profile is topped up by the whole of it.
+    expect(progress).toMatchObject({ wallet: 9 + 300, unlockedAspects: 10, faeryPlaytestFunded: true, faeryPlaytestGranted: 300 });
+    expect(engine.progressOf(engine.newPlayerSave(1), 'faery').wallet).toBe(4 + 300);
     expect(save.workshops.dino).toMatchObject({ wallet: 4, unlockedAspects: 4 });
 
     store.setPlayer(id, { ...save, workshops: { ...save.workshops, faery: { ...progress, wallet: 37 } } });
     expect(engine.progressOf(new SaveStore(storage).player(id)!, 'faery').wallet).toBe(37);
+  });
+
+  it('tops a profile funded under the old allowance up by the difference', () => {
+    const storage = memStorage();
+    const id = createProfile('Old Playtester')!.id;
+    const save = engine.newPlayerSave(1);
+    // Profiles funded before the counter existed carry only the boolean, and it was worth 100.
+    save.workshops.faery = { ...engine.newProgress('faery', 1, 1), wallet: 62, faeryPlaytestFunded: true };
+    storage.setItem(PLAYERS_KEY, JSON.stringify({ [id]: save }));
+
+    const progress = engine.progressOf(new SaveStore(storage).player(id)!, 'faery');
+    expect(progress).toMatchObject({ wallet: 62 + 200, faeryPlaytestGranted: 300 });
   });
 
   it('persists a reading-level change without altering either workshop', () => {

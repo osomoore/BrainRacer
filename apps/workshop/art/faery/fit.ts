@@ -25,12 +25,15 @@ export const LANTERN_BODY = {
  * In profile the light drifts ahead of her so it reads as showing the way.
  */
 export const LANTERN_FLOAT = {
-  front: { x: 74, y: 4 },
-  side: { x: 72, y: -20 },
+  front: { x: 118, y: -14 },
+  side: { x: 116, y: -40 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
 
-/** Hung this far under its float point, so the existing sway reads as a drift rather than a spin. */
-export const LANTERN_FLOAT_DROP = 26;
+/**
+ * Hung this far under its float point. A long drop with a small angle is what makes the sway read as a gentle
+ * drift: the lantern travels a wide arc while barely tilting.
+ */
+export const LANTERN_FLOAT_DROP = 44;
 
 /**
  * The wand's star centre, as an offset from wherever the wand part was placed. In `lineupParts` every wand

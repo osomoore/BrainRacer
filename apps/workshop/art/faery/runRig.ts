@@ -54,7 +54,8 @@ export class FaeryRunRig implements ModelRig {
         pose.root.y = -FAERY_GROUND - Math.abs(wave) * (happy ? 22 : 7);
         pose.wingPivot?.setAngle(flying ? 12 + wave * 14 : wave * 3);
         pose.wingPivot?.setScale(flying ? 0.88 + wave * 0.12 : 1, 1);
-        pose.lanternPivot?.setAngle(wave * (flying ? 5 : 12));
+        // Small angle on a long drop: the light drifts beside her rather than swinging off her hand.
+        pose.lanternPivot?.setAngle(wave * (flying ? 2.5 : 5));
         pose.hemPivot?.setAngle(flying ? 5 + wave * 3 : wave * (walking ? 4 : 2));
       },
       onComplete: () => { this.motion = undefined; this.show('stand'); },

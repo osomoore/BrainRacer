@@ -31,7 +31,9 @@ export class FaeryBuilderRig implements BuilderRig {
   readonly parts = {};
   private composite?: Phaser.GameObjects.Container;
   private wings?: Phaser.GameObjects.Container | null;
+  private lantern?: Phaser.GameObjects.Container | null;
   private flutter?: Phaser.Tweens.Tween;
+  private lanternDrift?: Phaser.Tweens.Tween;
   private roomIdle = false;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView) {
@@ -72,6 +74,7 @@ export class FaeryBuilderRig implements BuilderRig {
 
   destroy(): void {
     this.flutter?.remove();
+    this.lanternDrift?.remove();
     if (this.composite) this.scene.tweens.killTweensOf(this.composite);
     this.root.destroy();
   }
@@ -79,22 +82,34 @@ export class FaeryBuilderRig implements BuilderRig {
   private draw(): void {
     this.flutter?.remove();
     this.flutter = undefined;
+    this.lanternDrift?.remove();
+    this.lanternDrift = undefined;
     if (this.composite) {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
     }
-    const { root, wingPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element);
+    const { root, wingPivot, lanternPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element);
     this.composite = root.setY(-FAERY_GROUND);
     this.wings = wingPivot;
+    this.lantern = lanternPivot;
     this.root.add(this.composite);
     if (this.roomIdle) this.playFlutter();
   }
 
   private playFlutter(): void {
-    if (this.flutter || !this.wings) return;
-    this.flutter = this.scene.tweens.add({
-      targets: this.wings, scaleX: 0.93, angle: this.view === 'side' ? 3 : 0,
-      duration: 390, yoyo: true, repeat: -1, repeatDelay: 480, ease: 'Sine.inOut',
-    });
+    if (!this.flutter && this.wings) {
+      this.flutter = this.scene.tweens.add({
+        targets: this.wings, scaleX: 0.93, angle: this.view === 'side' ? 3 : 0,
+        duration: 390, yoyo: true, repeat: -1, repeatDelay: 480, ease: 'Sine.inOut',
+      });
+    }
+    // The lantern drifts on its own, slower than the wings and out of step with them, so the light looks
+    // like it is floating beside her rather than being carried.
+    if (!this.lanternDrift && this.lantern) {
+      this.lanternDrift = this.scene.tweens.add({
+        targets: this.lantern, angle: { from: -3.5, to: 3.5 }, y: this.lantern.y - 7,
+        duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.inOut',
+      });
+    }
   }
 }

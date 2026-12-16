@@ -337,6 +337,8 @@ export interface WorkshopProgress {
   wallet: number;
   /** The Faery playtest allowance has already been applied to this profile. */
   faeryPlaytestFunded?: true;
+  /** Butterflies handed out by the playtest allowance so far; a raised allowance tops up the difference. */
+  faeryPlaytestGranted?: number;
   buddies: WorkshopBuddies;
   /** Variants actually bought. The first starter for each aspect is implicitly owned. */
   bought: VariantId[];
