@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxClearance, boxesOverlap, lanternFloatBox, wandReachBox, type Box } from './fit';
+import { boxClearance, boxesOverlap, lanternFloatBox, wandReachBox, wingTipPoints, type Box } from './fit';
 
 /** The lantern's old (pre-fix) float anchors, reproduced here only to document the regression this guards. */
 const OLD_LANTERN_FLOAT = { front: { x: 118, y: -14 }, side: { x: 138 /* unused */, y: -40 } };
@@ -50,5 +50,31 @@ describe('wand/lantern clearance', () => {
       const box = lanternFloatBox(view);
       expect(box.maxX + SWAY_BUDGET).toBeLessThanOrEqual(ENVELOPE_HALF_WIDTH);
     }
+  });
+});
+
+describe('wingTipPoints', () => {
+  it('differs by wings variant instead of assuming the largest pair for every look', () => {
+    // wings.leaf (smallest, fly +1) vs wings.dragonfly (largest, fly +4): the old fixed-fraction anchor gave
+    // both the identical point regardless of variant.
+    const small = wingTipPoints('wings.leaf', 'front')[1];
+    const big = wingTipPoints('wings.dragonfly', 'front')[1];
+    expect(big.x).toBeGreaterThan(small.x);
+  });
+
+  it('front emits both tips, mirrored across x = 0', () => {
+    const [left, right] = wingTipPoints('wings.butterfly', 'front');
+    expect(left.x).toBeCloseTo(-right.x);
+    expect(left.y).toBeCloseTo(right.y);
+    expect(right.x).toBeGreaterThan(0);
+  });
+
+  it('side emits exactly one point — the near wingtip, not both', () => {
+    const points = wingTipPoints('wings.feathery', 'side');
+    expect(points).toHaveLength(1);
+  });
+
+  it('falls back to wings.leaf for an unknown id rather than throwing', () => {
+    expect(() => wingTipPoints('wings.nope', 'front')).not.toThrow();
   });
 });

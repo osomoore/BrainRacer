@@ -45,12 +45,14 @@ export function wornHats(view: FaeryView): FaeryPaintPart[] {
     }),
     hat('pointyHat', 'isolated friendly pointed faery hat, plum felt with curled conical tip, wide soft brim, gold band and tiny star pin, no head or face', (g) => {
       const { fill, line } = headDetails(g);
-      fill('M -47 -78 Q -36 -123 -22 -158 Q -8 -194 28 -195 Q 15 -182 16 -161 Q 19 -128 44 -76 Z', '#745687', true);
-      fill('M -45 -93 Q -4 -82 39 -91 L 46 -75 Q 0 -67 -48 -77 Z', '#dbaf65', true);
+      // The brim sits behind the cone (deliberate reversal, 2026-12-17): draw it first so the peak's
+      // base paints over the brim where they overlap, instead of the brim covering the peak's base.
       fill(front
         ? 'M -69 -77 Q -14 -89 66 -77 Q 79 -66 59 -59 Q -4 -51 -66 -62 Q -77 -69 -69 -77 Z'
         : 'M -74 -75 Q -14 -90 71 -75 Q 79 -66 61 -59 Q 7 -53 -68 -61 Q -80 -66 -74 -75 Z',
       '#624572', true);
+      fill('M -47 -78 Q -36 -123 -22 -158 Q -8 -194 28 -195 Q 15 -182 16 -161 Q 19 -128 44 -76 Z', '#745687', true);
+      fill('M -45 -93 Q -4 -82 39 -91 L 46 -75 Q 0 -67 -48 -77 Z', '#dbaf65', true);
       fill('M 13 -97 L 17 -91 L 24 -89 L 18 -86 L 15 -79 L 11 -85 L 4 -88 L 10 -91 Z', '#ffe1a4', true);
       line('M -25 -121 Q -13 -157 8 -175 M -57 -69 Q -10 -62 53 -66', '#aa85b5', 3);
     }),
@@ -126,14 +128,20 @@ export function wornExtras(view: FaeryView): FaeryPaintPart[] {
       const { fill, line } = headDetails(g);
       const shaft = front ? -15 : -18;
       g.save();
-      // The hand should grip the straight shaft, not the curled hook at its foot: shift the whole umbrella up
-      // so a point partway up the shaft — not the hook — lands at the hand anchor (local 0,0), then scale the
-      // whole thing up a little for a slightly longer and larger umbrella (the hook ends up a bit further
-      // below the grip, which reads correctly: it dangles free rather than being held).
-      g.translate(15, 11);
+      // The hand grips the straight shaft near its foot, close to the crook, not partway up toward the
+      // canopy: shift the whole umbrella up a little less than before so a point nearer the hook lands at
+      // the hand anchor (local 0,0), then scale the whole thing up a little for a slightly longer and
+      // larger umbrella (the hook ends up a bit further below the grip, which reads correctly: it dangles
+      // free rather than being held).
+      g.translate(15, 3);
       g.scale(1.12, 1.12);
-      line(`M 2 6 Q 5 21 -3 21 Q -13 23 -13 7 L ${shaft} -180`, NAVY, 7);
-      line(`M 2 6 Q 5 21 -3 21 Q -13 23 -13 7 L ${shaft} -180`, '#9b6f55', 3);
+      // Front: the crook curves OUTWARD, away from her body — mirrored (about the x = -13 shaft join) from
+      // the side's curve, which already opens the right way in profile and is left unchanged.
+      const hook = front
+        ? 'M -28 6 Q -31 21 -23 21 Q -13 23 -13 7'
+        : 'M 2 6 Q 5 21 -3 21 Q -13 23 -13 7';
+      line(`${hook} L ${shaft} -180`, NAVY, 7);
+      line(`${hook} L ${shaft} -180`, '#9b6f55', 3);
       fill(front
         ? 'M -103 -166 Q -81 -224 -14 -226 Q 52 -224 76 -166 Q 58 -175 39 -163 Q 13 -174 -13 -160 Q -40 -174 -65 -164 Q -84 -174 -103 -166 Z'
         : 'M -108 -167 Q -90 -224 -19 -228 Q 45 -225 68 -165 Q 51 -175 30 -163 Q 7 -174 -18 -161 Q -44 -174 -68 -164 Q -89 -174 -108 -167 Z',
