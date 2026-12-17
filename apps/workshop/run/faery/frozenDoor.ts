@@ -70,6 +70,10 @@ const frozenDoor: ScenarioPlayer = {
     ice.setVisible(false);
     opening.setVisible(true);
     await ctx.tween({ targets: wood, scaleX: wood.scaleX * 0.16, duration: T.openMs, ease: 'Sine.easeInOut' });
+    // Once open, the swung-back door is no longer something she needs to pass behind: move it off the
+    // `front` layer so she walks in front of it on her way through the opening (it stayed on `front` while
+    // closed so the frozen seal read correctly against it).
+    stage.add('back', wood);
     await walkFaery(stage, DOOR - 90, T.enterMs);
     ctx.audio.sfx('sparkle', { volume: 0.6 });
     await ctx.tween({ targets: car, x: DOOR + 16, alpha: 0, duration: 620, ease: 'Sine.easeIn' });

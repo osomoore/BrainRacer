@@ -19,7 +19,7 @@ import { engine } from '../logic';
 import { puffTexture } from './common/fx';
 import { genericPlayer } from './common/generic';
 import { type StageStep, planRun } from './common/plan';
-import { runBuddy } from './common/runBuddy';
+import { runBuddy, runFaeryFriend } from './common/runBuddy';
 import type { ScenarioPlayer, StageContext } from './types';
 
 export interface RunOpts {
@@ -35,6 +35,13 @@ export interface RunOpts {
   buildRig: BuildRig;
   seed: number;
   buddy?: BuddyKind;
+  /**
+   * The equipped Friend's variant id (`model.friend`, e.g. `'friend.squirrel'`), faery-only. A separate option
+   * from `buddy` because faery Friends are drawn from code-shape `PartSpec`s keyed by variant id (see
+   * `art/faery/buddyArt.ts`), not from the cross-workshop `BuddyKind` catalog `buddy` resolves against — the
+   * two id spaces do not overlap. No-ops (nothing shows) for "Just Me" or any non-faery workshop.
+   */
+  faeryFriend?: string;
 }
 
 export interface RunHandle {
@@ -188,8 +195,11 @@ export function playRun(o: RunOpts): RunHandle {
       rig.root.setPosition(step.stage.view === 'side' ? size.w * 0.2 : size.w * 0.5, step.stage.view === 'side' ? Math.round(size.h * 0.78) : size.h * 0.5);
       const gate = transition(prevLayer, layer, step);
       let ctx = makeCtx(step, layer, rig, gate);
-      if (o.buddy) {
-        const display = buddy = runBuddy(ctx, o.buddy, o.origin);
+      const display = o.buddy ? runBuddy(ctx, o.buddy, o.origin)
+        : o.workshop === 'faery' && o.faeryFriend ? runFaeryFriend(ctx, o.faeryFriend, o.origin)
+        : undefined;
+      if (display) {
+        buddy = display;
         const play = rig.play.bind(rig);
         rig.play = (anim) => { play(anim); display.rigAnim(anim); };
         ctx = {

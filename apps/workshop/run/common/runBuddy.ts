@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { BUDDY_DINO_FRAMES, buddyPulse, buddyTexture, dinoFlapTexture, type BuddyKind } from '../../../../shared/buddies';
+import { ensureTexture, type PartSpec } from '../../art/bake';
+import { faeryFriendArt } from '../../art/faery/buddyArt';
 import { WS_BUDDIES } from '../../config';
 import type { RigAnim } from '../../core/runtime';
 import type { StageContext } from '../types';
@@ -7,14 +9,35 @@ import { buddyReaction, type BuddyCues, type BuddyReaction } from './buddyReacti
 
 const T = WS_BUDDIES.run;
 
+export type CompanionDisplay = ReturnType<typeof companionDisplay>;
+
 /** One sprite in the stage layer. Reads the rig and never writes to it. */
-export function runBuddy(ctx: StageContext, kind: BuddyKind, origin: { x: number; y: number }) {
+export function runBuddy(ctx: StageContext, kind: BuddyKind, origin: { x: number; y: number }): CompanionDisplay {
+  const image = ctx.scene.add.image(0, 0, buddyTexture(kind)).setName('run-buddy').setVisible(false);
+  const dino = BUDDY_DINO_FRAMES.some(key => key === image.texture.key);
+  return companionDisplay(ctx, origin, image, dino);
+}
+
+/**
+ * The equipped Friend, drawn beside the faery through a run the same way `runBuddy` drives a workshop buddy.
+ * Faery friends are code-shape `PartSpec`s (see `art/faery/buddyArt.ts`), not `BuddyKind` sprites, because the
+ * two catalogs do not overlap (a faery `friend.firefly` is not the cross-workshop `firefly` buddy). Returns
+ * undefined for "Just Me" (`faeryFriendArt` returns null) — same no-companion result as not passing a buddy.
+ */
+export function runFaeryFriend(ctx: StageContext, variantId: string, origin: { x: number; y: number }): CompanionDisplay | undefined {
+  const spec: PartSpec | null = faeryFriendArt(variantId);
+  if (!spec) return undefined;
+  ensureTexture(ctx.scene, spec);
+  const image = ctx.scene.add.image(0, 0, spec.key).setOrigin(spec.ox / spec.w, spec.oy / spec.h)
+    .setName('run-friend').setVisible(false);
+  return companionDisplay(ctx, origin, image, false);
+}
+
+function companionDisplay(ctx: StageContext, origin: { x: number; y: number }, image: Phaser.GameObjects.Image, dino: boolean) {
   const { scene, layer, rig, size } = ctx;
   const top = ctx.stage.view === 'top';
   const px = size.w >= 1600 ? T.size.wide : T.size.tall;
-  const image = scene.add.image(0, 0, buddyTexture(kind)).setName('run-buddy').setVisible(false);
   const scale = px / Math.max(image.width, image.height);
-  const dino = BUDDY_DINO_FRAMES.some(key => key === image.texture.key);
   const world = new Phaser.GameObjects.Components.TransformMatrix();
   const parent = new Phaser.GameObjects.Components.TransformMatrix();
   const cues: BuddyCues = { leading: true, searching: false, slowed: false, passed: ctx.result.passed, ended: false };

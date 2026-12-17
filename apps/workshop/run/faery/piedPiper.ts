@@ -50,9 +50,10 @@ const piedPiper: ScenarioPlayer = {
     stage.place(260);
     await walkFaery(stage, PLAY_X, 1300);
 
-    // She plays, whichever flavour of tune she brought: a little chime of notes over her head either way.
+    // She plays, whichever flavour of tune she brought: a little chime of notes from her mouth either way.
     rig.play('idle');
-    stage.fx.burst(stage.layers.front, 'notes', faery.x + 6, -84, 5);
+    const mouth = rig.anchor('mouth');
+    stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
     audio.sfx('sparkle', { volume: 0.42 });
     await ctx.wait(420);
 
