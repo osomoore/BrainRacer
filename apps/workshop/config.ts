@@ -271,25 +271,51 @@ export const WS_ELEMENT_FX = {
   /** One-off celebration puff of her element when a run is won. */
   winBurstCount: 30,
   winBurstSize: 1.35,
+  /**
+   * The Wand station gets its own stronger sparkle at the tip (still the ambient wand-sparkle code path,
+   * `startElementFx` at `wandTipLocal`) instead of the usual `wandSparkleCount(stationCount)` — you're looking
+   * right at the wand, so the "it's hers everywhere" accent is allowed to be the main event here.
+   */
+  wandStationCount: 26,
 
   // -- emission shape (shared by the room, the stations, the board and the run trail) --
   /**
    * Motes leave from BESIDE her, level with her wings, and never from in front of her body: a single centred
    * emitter reads as something shooting out of her chest. Two mirrored emitters at these offsets read as a wake
    * coming off the wings instead. Offsets are fractions of the rig's measured width/height, measured from the
-   * ground anchor (so they scale with however the screen has fitted her).
+   * ground anchor (so they scale with however the screen has fitted her). Also exposed as fractions on
+   * `FX_ANCHORS.wingTip` in `art/faery/fit.ts` for anything that wants the anchor without the stream.
    */
   wingOffsetX: 0.34,
   wingOffsetY: 0.66,
+
   /**
-   * Each side arcs up and AWAY from the body. Phaser angles: 0 = +x (right), 90 = down, 270 = up. So the left
-   * emitter fans up-and-left and the right one fans up-and-right, and neither aims across her torso.
+   * MOTION PROFILE 1 — "launch + gravity" (the default): a mote is launched up and outward, then steady
+   * positive gravity pulls it back down so it genuinely rises, arcs over, and falls before it dies. This is
+   * the shape for the wing motes (here AND in the run's own wake, `run/common/side.ts`'s `startElementTrail` —
+   * that file reads `arcSpeed`/`arcGravityY` straight off this object, so retuning them here also retunes the
+   * run), the wand-tip sparkle (room/station/board only — the run's own wand accent deliberately keeps each
+   * element's natural look instead, see that file's comment), and anything else on the room/stations/board
+   * that isn't explicitly a "fall" effect below (see MOTION PROFILE 2).
+   *
+   * `arcGravityY` used to be -18 — NEGATIVE, so a mote drifted UP for its entire 1500ms life and never came
+   * back down. The fix is not just flipping that sign: a mote also needs real upward momentum of its own
+   * (`arcSpeed` raised from the original {26, 72}) before positive gravity reads as "it rose, then fell"
+   * rather than "it just drifted sideways and sank". Kept gentle on purpose — "light, never impact"
+   * (docs/FAERY.md) rules out anything that reads as a hard drop; audience is 5-9.
    */
+  arcSpeed: { min: 46, max: 96 },
+  arcGravityY: 70,
+  /**
+   * Direction for a single-point launch (the room/station/board wand-tip sparkle only). Phaser angles: 0 = +x
+   * (right), 90 = down, 270 = up — mostly straight up with a little spread. The two-sided wing emitters use
+   * `arcLeft`/`arcRight` below instead, since those also have to fan AWAY from the body, not just upward.
+   */
+  launchAngle: { min: 250, max: 290 },
+  /** Each wing side arcs up and AWAY from the body, so the left emitter fans up-and-left and the right one
+   * fans up-and-right, and neither aims across her torso (same angle convention as `launchAngle` above). */
   arcLeft: { min: 196, max: 250 },
   arcRight: { min: 290, max: 344 },
-  arcSpeed: { min: 26, max: 72 },
-  /** Negative = drifts upward over its life, so motes flutter up rather than fall like debris. */
-  arcGravityY: -18,
   /**
    * Motes live longer than the room default so the arc is actually legible as a trail rather than a twinkle.
    * The count->frequency density math uses whichever lifespan is in force, so raising this thins nothing out.
@@ -297,6 +323,49 @@ export const WS_ELEMENT_FX = {
   trailLifespanMs: 1500,
   /** Depth relative to the model rig: the trail sits BEHIND her, never over her face or her clothes. */
   behindDepthOffset: -2,
+
+  /**
+   * MOTION PROFILE 2 — "fall" (no upward launch at all): a steady downward drift with a gentle accelerating
+   * pull, for the two effects that should never rise — Pixie Dust ("straight down like sand", per the
+   * original brief) and the Lantern's light particles. `fallAngle` points straight down (90, Phaser's
+   * convention above) with only a little spread, so it reads as drifting dust/light rather than one
+   * mechanically straight column. Kept as gentle as the launch profile — "light, never impact".
+   */
+  fallAngle: { min: 83, max: 97 },
+  fallSpeed: { min: 8, max: 22 },
+  fallGravityY: 18,
+  fallLifespanMs: 1300,
+
+  // -- extra.pixieDust: gentle straight-down "sand" fall wherever the equipped Extra is shown live --
+  pixieDustCount: 14,
+  pixieDustSize: 0.8,
+
+  // -- lantern: light particles coloured to the equipped lantern, shown on its own station --
+  lanternLightCount: 16,
+  lanternLightSize: 0.9,
+  /**
+   * Loosely matches each lantern's own glow colour in `art/faery/accessories.ts`'s `LIGHTS` table (that map
+   * isn't exported, and this package doesn't own that file, so the tints are duplicated here rather than
+   * imported — they only need to read as "about the right colour" next to the lantern, not match exactly).
+   */
+  lanternGlowTint: {
+    'lantern.glowMoss': 0xa2d473,
+    'lantern.moonBeam': 0xc9d0ff,
+    'lantern.starlight': 0xffe596,
+    'lantern.sunrise': 0xffc06a,
+  } as Record<string, number>,
+} as const;
+
+// ---------------------------------------------------------------- particle quality (admin device setting)
+/**
+ * Grown-up-only device setting (admin screen, `shell/admin/AdminScene.ts`; stored via
+ * `shell/particleQuality.ts`, not `DeviceSave` — see that file's module doc for why) that thins or disables
+ * every ambient Faery particle stream above: room, stations, board, pixie dust, lantern light, song notes.
+ * 'normal' leaves every count in this file unchanged; 'off' stops emitters starting at all; 'light' uses this
+ * fraction of whatever count the call site would otherwise use.
+ */
+export const WS_PARTICLE_QUALITY = {
+  lightScale: 1 / 3,
 } as const;
 
 // ---------------------------------------------------------------- faery Friend (companion creature)
