@@ -359,6 +359,15 @@ export function friendIsGrounded(variantId: string): boolean {
   return FAERY_VARIANTS.find((v) => v.id === variantId)?.tags.includes('friend:ground') ?? false;
 }
 
+/**
+ * Whether a Friend variant should hop (bounce periodically at ground level) rather than orbit/hover. Distinct from
+ * `friendIsGrounded` so other uses of the tag are preserved. Hopping creatures (Squirrel, Frog) bounce during
+ * their preview; non-hopping creatures hover (Firefly, Bumblebee fly; Seahorse swims in place, both via orbit).
+ */
+export function friendHops(variantId: string): boolean {
+  return variantId === 'friend.squirrel' || variantId === 'friend.frog';
+}
+
 /** The creature that roams beside the faery for an equipped `friend.*` variant; null for "Just Me". */
 export function faeryFriendArt(variantId: string): PartSpec | null {
   switch (variantId) {

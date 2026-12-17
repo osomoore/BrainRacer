@@ -454,14 +454,29 @@ export const WS_FRIEND = {
      *  than snap even when the target direction changes abruptly. */
     turnRateDegPerSec: 300,
   },
-  /** Ground pacing for a `friend:ground` creature (Squirrel today) in the Friend selection menu: walks back and
-   *  forth at floor level instead of flying the aerial orbit above. Only the menu preview uses this - the
-   *  room's travelling friend always flies between stations regardless of this tag. */
+  /** Ground pacing for grounded/hopping creatures (Squirrel, Frog) in the Friend selection menu: walk/hop at floor
+   *  level instead of flying the aerial orbit above. Only the menu preview uses this - the room's travelling friend
+   *  always flies between stations regardless of this tag. */
   ground: {
     /** How far either side of the owner anchor the walk ranges, px. */
     rangePx: 110,
     /** Walking speed, px/second. */
     speedPxPerSec: 70,
+  },
+  /** Hopping motion for grounded creatures that hop rather than fly (Squirrel, Frog). */
+  hop: {
+    /** Peak hop height in px above ground, per creature. Frog hops higher/slower; Squirrel bounces quicker. */
+    risePerCreature: { 'friend.squirrel': 42, 'friend.frog': 56 } as Record<string, number>,
+    /** Full hop cycle duration in ms, per creature. */
+    durationPerCreature: { 'friend.squirrel': 1200, 'friend.frog': 1800 } as Record<string, number>,
+    /** Phase timings within the hop cycle (0..1): when crouch→flight, flight→land, land→pause end. */
+    phaseTiming: { crouchEnd: 0.16, landStart: 0.65, pauseStart: 0.85 } as const,
+    /** Squash/stretch magnitudes during phases. */
+    squash: { crouchDepth: 0.08, crouch: 0.19, flight: 0.1, landing: 0.18 } as const,
+    /** Hopping creatures stay mostly centered: horizontal speed is reduced to this fraction of walk speed. */
+    speedMul: 0.3,
+    /** Hopping creatures reverse at this fraction of the walk range, so they stay near center. */
+    rangeMul: 0.8,
   },
   /** Depth either side of the faery rig's own depth (100) for a friend that may pass in front of or behind her;
    *  see `friendDepth` in screens/room/buddyFlight.ts. */

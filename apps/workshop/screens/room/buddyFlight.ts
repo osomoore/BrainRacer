@@ -239,6 +239,10 @@ export interface PaceState {
   offsetX: number;
   direction: 1 | -1;
   flipX: boolean;
+  /** For hopping creatures: elapsed time within the current hop cycle (ms). */
+  hopElapsedMs?: number;
+  /** Whether we're in a pause phase after landing (vs actively hopping). */
+  paused?: boolean;
 }
 
 /** A fresh pacing state centred under the owner, already facing `flipX` (so a caller can seed it from whatever
@@ -247,16 +251,87 @@ export function initPaceState(flipX = false): PaceState {
   return { offsetX: 0, direction: flipX ? -1 : 1, flipX };
 }
 
+/**
+ * Hop motion parameters for a friend creature: peak height and cycle duration.
+ * Varies by creature (Frog hops higher/slower; Squirrel bounces quicker).
+ */
+export function hopMetrics(variantId: string = 'friend.squirrel'): { rise: number; duration: number } {
+  const { risePerCreature, durationPerCreature } = WS_FRIEND.hop;
+  const rise = risePerCreature[variantId as keyof typeof risePerCreature] ?? risePerCreature['friend.squirrel']!;
+  const duration = durationPerCreature[variantId as keyof typeof durationPerCreature] ?? durationPerCreature['friend.squirrel']!;
+  return { rise, duration };
+}
+
+/**
+ * Calculates vertical lift (Y offset from ground) and squash/stretch scale multiplier for a hopping creature at
+ * time `tCycle` within a hop cycle (0..1). The motion is: crouch → push → peak → land → pause.
+ * Returns { liftPx, squashY } where liftPx is pixels above ground and squashY is vertical scale multiplier.
+ */
+export function hopPhase(tCycle: number, variantId: string = 'friend.squirrel'): { liftPx: number; squashY: number } {
+  const hop = hopMetrics(variantId);
+  const { phaseTiming, squash } = WS_FRIEND.hop;
+  // Phase timing (all in cycle 0..1):
+  // 0.0-phaseTiming.crouchEnd: crouch and push (compressed, negative lift starting)
+  // phaseTiming.crouchEnd-phaseTiming.landStart: flight phase (smooth arc upward and downward)
+  // phaseTiming.landStart-phaseTiming.pauseStart: land and absorb (approach ground, increasing squash)
+  // phaseTiming.pauseStart-1.0: pause (back at rest on ground)
+  const t = tCycle % 1;
+  if (t < phaseTiming.crouchEnd) {
+    // Crouch phase: squashing down before launch
+    const crouch = t / phaseTiming.crouchEnd;
+    return { liftPx: -hop.rise * squash.crouchDepth * crouch, squashY: 1 - squash.crouch * crouch };
+  }
+  if (t < phaseTiming.landStart) {
+    // Flight arc: smooth parabolic motion up and down
+    const flight = (t - phaseTiming.crouchEnd) / (phaseTiming.landStart - phaseTiming.crouchEnd);
+    const lift = Math.sin(Math.PI * flight);
+    return { liftPx: hop.rise * lift, squashY: 1 - squash.flight * lift };
+  }
+  if (t < phaseTiming.pauseStart) {
+    // Landing phase: approach ground and absorb impact
+    const landing = (t - phaseTiming.landStart) / (phaseTiming.pauseStart - phaseTiming.landStart);
+    return { liftPx: hop.rise * Math.sin(Math.PI * (1 - landing)), squashY: 1 + squash.landing * landing };
+  }
+  // Pause: resting on ground
+  return { liftPx: 0, squashY: 1 };
+}
+
 /** Advances a ground-pacing walk by `dtSec`, turning around at the range limit. `owner` is the floor-level
  *  anchor (so it can track a moving/zooming model, same as `advanceOrbit`'s `owner`); the returned pose always
- *  has `angle: 0` since a ground walker doesn't tilt. */
-export function advancePace(state: PaceState, owner: FlightPoint, dtSec: number): FlightPose {
+ *  has `angle: 0` since a ground walker doesn't tilt. For a hopping creature, also includes vertical lift and
+ *  keeps a stable facing rather than flipping with each direction reversal. */
+export function advancePace(state: PaceState, owner: FlightPoint, dtSec: number, isHopping = false, variantId: string = 'friend.squirrel'): FlightPose {
   const g = WS_FRIEND.ground;
-  state.offsetX += state.direction * g.speedPxPerSec * dtSec;
-  if (state.offsetX > g.rangePx) { state.offsetX = g.rangePx; state.direction = -1; }
-  else if (state.offsetX < -g.rangePx) { state.offsetX = -g.rangePx; state.direction = 1; }
-  state.flipX = state.direction < 0;
-  return { x: owner.x + state.offsetX, y: owner.y, angle: 0, flipX: state.flipX };
+  const h = WS_FRIEND.hop;
+
+  if (isHopping) {
+    // Hopping creatures stay mostly centered, with minimal horizontal wandering, and keep their facing stable.
+    // Update position very slowly so they mostly just hop in place with gentle weight shifts.
+    state.offsetX += state.direction * g.speedPxPerSec * dtSec * h.speedMul;
+    // Only reverse at the boundaries, with generous margins so reversals are rare.
+    const hopRange = g.rangePx * h.rangeMul;
+    if (state.offsetX > hopRange) { state.offsetX = hopRange; state.direction = -1; }
+    else if (state.offsetX < -hopRange) { state.offsetX = -hopRange; state.direction = 1; }
+    // Don't change facing with direction: hoppers stay facing their initial direction.
+  } else {
+    // Walking creatures oscillate fully and flip their facing with each direction change.
+    state.offsetX += state.direction * g.speedPxPerSec * dtSec;
+    if (state.offsetX > g.rangePx) { state.offsetX = g.rangePx; state.direction = -1; }
+    else if (state.offsetX < -g.rangePx) { state.offsetX = -g.rangePx; state.direction = 1; }
+    state.flipX = state.direction < 0;
+  }
+
+  let y = owner.y;
+
+  if (isHopping) {
+    const hop = hopMetrics(variantId);
+    state.hopElapsedMs = (state.hopElapsedMs ?? 0) + dtSec * 1000;
+    const tCycle = (state.hopElapsedMs % hop.duration) / hop.duration;
+    const phase = hopPhase(tCycle, variantId);
+    y = owner.y - phase.liftPx;
+  }
+
+  return { x: owner.x + state.offsetX, y, angle: 0, flipX: state.flipX };
 }
 
 /**

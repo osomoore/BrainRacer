@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
 import { animateBuddyIdle, buddyPulse, BUDDY_KINDS, buddyTexture, type BuddyKind } from '../../../../shared/buddies';
 import { partImage } from '../../art/bake';
-import { faeryFriendArt, friendIsGrounded } from '../../art/faery/buddyArt';
+import { faeryFriendArt, friendHops } from '../../art/faery/buddyArt';
 import { WS_BUDDIES, WS_FRIEND } from '../../config';
 import type { WorkshopBuddies } from '../../core/types';
 import { COLORS, makeText, roundedTexture } from '../../ui/style';
 import {
-  advanceOrbit, advancePace, advanceTurnSkew, BUDDY_ORBIT, facesLeft, flightPose, friendDepth, initOrbitState,
+  advanceOrbit, advancePace, advanceTurnSkew, BUDDY_ORBIT, facesLeft, flightPose, friendDepth, hopPhase, hopMetrics, initOrbitState,
   initPaceState, initTurnSkew, pointAngle, type FlightPoint, type OrbitState, type PaceState, type TurnSkew,
 } from './buddyFlight';
 import type { Rect } from './layout';
@@ -143,7 +143,8 @@ export function mountFriendOrbit(
   let image: Phaser.GameObjects.Image | undefined;
   let baseScale = 1;
   let elapsedSec = 0;
-  let grounded = false;
+  let isHopping = false;
+  let currentVariantId = '';
   const orbit: OrbitState = initOrbitState();
   const pace: PaceState = initPaceState();
   const turn: TurnSkew = initTurnSkew(false);
@@ -153,8 +154,9 @@ export function mountFriendOrbit(
     image = undefined;
     const spec = faeryFriendArt(id);
     if (!spec) return;
-    grounded = friendIsGrounded(id);
-    const home = grounded ? anchors.ground() : anchors.center();
+    isHopping = friendHops(id);
+    currentVariantId = id;
+    const home = isHopping ? anchors.ground() : anchors.center();
     image = partImage(scene, spec, home.x, home.y);
     parent?.add(image);
     baseScale = size / Math.max(image.width, image.height);
@@ -175,14 +177,24 @@ export function mountFriendOrbit(
     // angle forward in one jump; advanceOrbit is itself continuous, so this only guards the frame-to-frame step.
     const dtSec = Math.min(0.05, deltaMs / 1000);
     elapsedSec += dtSec;
-    const pose = grounded ? advancePace(pace, anchors.ground(), dtSec) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
+    const pose = isHopping ? advancePace(pace, anchors.ground(), dtSec, true, currentVariantId) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
     const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while moving
     const scaleXMul = advanceTurnSkew(turn, pose.flipX, deltaMs);
-    // A ground walker never crosses behind her (it stays on her near side at floor level), so it always reads
+
+    // For hopping creatures, apply squash/stretch during the hop cycle
+    let scaleYMul = 1;
+    if (isHopping) {
+      const hop = hopMetrics(currentVariantId);
+      const tCycle = ((pace.hopElapsedMs ?? 0) % hop.duration) / hop.duration;
+      const phase = hopPhase(tCycle, currentVariantId);
+      scaleYMul = phase.squashY;
+    }
+
+    // A hopper never crosses behind her (it stays on her near side at floor level), so it always reads
     // as in front; the aerial orbit's depth comes from which half of its ellipse it's currently on.
-    const depth = grounded ? WS_FRIEND.depth.front : friendDepth(pose.y, anchors.center().y - BUDDY_ORBIT.liftPx);
-    image.setPosition(pose.x, pose.y).setAngle(grounded ? 0 : pose.angle).setFlipX(turn.flipX)
-      .setScale(baseScale * pulse * scaleXMul, baseScale * pulse).setDepth(depth);
+    const depth = isHopping ? WS_FRIEND.depth.front : friendDepth(pose.y, anchors.center().y - BUDDY_ORBIT.liftPx);
+    image.setPosition(pose.x, pose.y).setAngle(isHopping ? 0 : pose.angle).setFlipX(turn.flipX)
+      .setScale(baseScale * pulse * scaleXMul, baseScale * pulse * scaleYMul).setDepth(depth);
   };
   scene.events.on('update', onUpdate);
 
