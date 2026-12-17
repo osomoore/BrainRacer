@@ -56,7 +56,10 @@ export class FaeryRunRig implements ModelRig {
     // Every faery run stage signals its win this same way, so this is the one shared place to fire the
     // celebration puff of her equipped element (no-op when nothing is equipped: elementFx returns null).
     if (anim === 'celebrate') this.winBurst();
-    if (!walking && !flying && !happy) return;
+    if (!walking && !flying && !happy) {
+      this.idleFlutter();
+      return;
+    }
 
     const phase = { t: 0 };
     this.motion = this.scene.tweens.add({
@@ -73,6 +76,28 @@ export class FaeryRunRig implements ModelRig {
         pose.hemPivot?.setAngle(flying ? 5 + wave * 3 : wave * (walking ? 4 : 2));
       },
       onComplete: () => { this.motion = undefined; this.show('stand'); },
+    });
+  }
+
+  /**
+   * Standing still is not stillness. The builder rig flutters her wings and drifts the lantern whenever it is
+   * idle, and every run player calls `play('idle')` at its rest beats — so without this she freezes mid-run
+   * while the same faery keeps moving on the selection screens. Slower and shallower than the walking gait:
+   * this plays under dialogue and story beats, where the gait would read as fidgeting.
+   */
+  private idleFlutter(): void {
+    const phase = { t: 0 };
+    this.motion = this.scene.tweens.add({
+      targets: phase, t: 1, duration: 1740, repeat: -1, ease: 'Sine.inOut',
+      onUpdate: () => {
+        const wave = Math.sin(phase.t * 2 * Math.PI);
+        const pose = this.show('stand');
+        pose.root.y = -FAERY_GROUND;
+        pose.wingPivot?.setAngle(wave * 2.5);
+        pose.wingPivot?.setScale(1 - Math.abs(wave) * 0.07, 1);
+        pose.lanternPivot?.setAngle(wave * 3);
+        pose.hemPivot?.setAngle(wave * 1.5);
+      },
     });
   }
 

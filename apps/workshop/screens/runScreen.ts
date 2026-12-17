@@ -116,6 +116,9 @@ const runScreen: ScreenFactory = (): Screen => {
           scene: ctx.scene, origin: { x: 0, y: 0 }, size: ctx.size, workshop: ws, model: testedBuild,
           challenge, result, audio: ctx.audio, buildRig: ctx.buildRig, seed: challenge.seed,
           buddy: WS_BUDDIES_ENABLED[ws] ? progress.buddies.selected : undefined,
+          // Faery Tale turns the win-based buddies off and equips a Friend instead, so the run takes it
+          // from the build being tested rather than from `buddies.selected` (which is always empty here).
+          faeryFriend: ws === 'faery' ? testedBuild.friend : undefined,
         });
       } catch (e) {
         console.error('run failed to start', e);
