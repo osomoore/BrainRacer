@@ -34,10 +34,12 @@ function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: 
     root.add(head);
     return;
   }
-  const cutY = Math.round(HEAD_NECK_Y + (fit.hairCut + HAT_DROP) / HEAD_SCALE);
+  const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
+  const cutY = Math.round(HEAD_NECK_Y + (hairCut + HAT_DROP) / HEAD_SCALE);
   head.setCrop(0, cutY, width, 396 - cutY);
-  const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP;
-  const layer = () => partImage(scene, hat, 0, seatY).setScale(fit.scale / Q);
+  const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP + (fit.drop ?? 0);
+  const seatX = view === 'side' ? (fit.sideX ?? 0) : 0;
+  const layer = () => partImage(scene, hat, seatX, seatY).setScale(fit.scale / Q);
   if (view === 'side' && hatId === 'head.pointyHat') {
     // The far brim passes behind the profile hair. The crown and near brim remain in front.
     const split = Math.round((hat.ox - 17) * Q);
@@ -121,7 +123,6 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     root.add(wingPivot);
   }
   const lanternPivot = lantern ? attachLantern(scene, view, lantern) : null;
-  if (view === 'front') add(extra);
   if (view === 'side' && wand) {
     root.add(attachProfileWand(scene, wand, tint));
     add(core.profileWandArm);
@@ -139,6 +140,11 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   if (!hemPivot) add(clothes);
   hemPivot?.setAngle(pose === 'hover' ? 5 : pose === 'step' ? -3 : 0);
   if (view === 'front') {
+    // The extra sits in front of the dress and body, but the holding hand (drawn separately from the
+    // front body, which has no other arm layer) covers it — matching how the side view's own hand/arm
+    // layer already draws over its held extra below.
+    add(extra);
+    add(core.frontHand);
     add(wand);
     if (wand && tint !== null) root.add(elementMote(scene, WAND_TIP.front.x, WAND_TIP.front.y, tint, 0.46, 0.85));
   }

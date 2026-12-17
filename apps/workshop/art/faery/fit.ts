@@ -140,14 +140,31 @@ interface HatFit {
   scale: number;
   seatY: number;
   hairCut: number;
+  /**
+   * Extra downward nudge (design px), independent of the scale-about-brim formula below: shrinking `scale`
+   * alone keeps the same brow height by design, so a hat that should also sit a little lower needs this
+   * explicit addend instead.
+   */
+  drop?: number;
+  /**
+   * Forward (+x, since she faces +x at angle 0) nudge applied only in the side view. The fit numbers above are
+   * not view-keyed, and reusing them as-is for the profile head sits every hat too far back (toward -x).
+   */
+  sideX?: number;
+  /**
+   * Overrides `hairCut` in the side view only. The profile head's hair bulges out toward the back (-x) more
+   * than the front head does, so the same crop line that hides the hair in front leaves a sliver of her bun
+   * poking out behind the hat in profile; this crops a little more off the top there.
+   */
+  sideHairCut?: number;
 }
 
 export const HAT_DROP = 4;
 
 /** Resize about the brim so the cap still sits at the same height on the brow. */
 export const HAT_FIT: Readonly<Record<string, HatFit>> = {
-  'head.leafBonnet': { scale: 0.79, seatY: -66, hairCut: -91 },
-  'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90 },
-  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73 },
-  'head.helmet': { scale: 0.79, seatY: -69, hairCut: -89 },
+  'head.leafBonnet': { scale: 0.75, seatY: -66, hairCut: -91, drop: 5, sideX: 12, sideHairCut: -71 },
+  'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90, sideX: 12, sideHairCut: -70 },
+  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -53 },
+  'head.helmet': { scale: 0.75, seatY: -69, hairCut: -89, drop: 5, sideX: 12, sideHairCut: -69 },
 };

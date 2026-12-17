@@ -6,7 +6,11 @@ import { paintedWornPart, type FaeryPaintPart, type WearableBounds } from './wor
 const HAT = [-112, -217, 224, 187] as const;
 const LANTERN = [-9, 60, 88, 120] as const;
 const EXTRA = [-155, 85, 145, 115] as const;
-const UMBRELLA = [-166, -142, 222, 291] as const;
+// Grown to fit the umbrella's new grip + size (see `wornExtras`'s `held('umbrella', ...)` below): the hand now
+// grips higher up the straight shaft, and the whole umbrella is scaled up ~12%, both of which push the canopy
+// further up and the hook a little further down than the old art. Canvas 2D silently clips anything drawn
+// outside these bounds (there is no autosizing), so this must grow in step with that drawing.
+const UMBRELLA = [-170, -150, 230, 320] as const;
 const NAVY = '#1b1b3a';
 
 export function wornHats(view: FaeryView): FaeryPaintPart[] {
@@ -118,9 +122,16 @@ export function wornExtras(view: FaeryView): FaeryPaintPart[] {
       line('M -16 1 L 0 14 L 15 1 M -16 23 L -6 13 M 15 23 L 6 13', '#bc9271', 2);
       fill('M 0 18 Q -11 12 -6 8 Q -2 6 0 9 Q 3 5 7 9 Q 11 12 0 18 Z', '#cc687d', true);
     }),
-    held('umbrella', 'isolated open woodland fairy umbrella, broad purple flower petal canopy, light lilac edges, thin curved handle, no hand, no person', (g) => {
+    held('umbrella', 'isolated open woodland fairy umbrella, broad purple flower petal canopy, light lilac edges, thin curved shaft, no hand, no person', (g) => {
       const { fill, line } = headDetails(g);
       const shaft = front ? -15 : -18;
+      g.save();
+      // The hand should grip the straight shaft, not the curled hook at its foot: shift the whole umbrella up
+      // so a point partway up the shaft — not the hook — lands at the hand anchor (local 0,0), then scale the
+      // whole thing up a little for a slightly longer and larger umbrella (the hook ends up a bit further
+      // below the grip, which reads correctly: it dangles free rather than being held).
+      g.translate(15, 11);
+      g.scale(1.12, 1.12);
       line(`M 2 6 Q 5 21 -3 21 Q -13 23 -13 7 L ${shaft} -180`, NAVY, 7);
       line(`M 2 6 Q 5 21 -3 21 Q -13 23 -13 7 L ${shaft} -180`, '#9b6f55', 3);
       fill(front
@@ -129,6 +140,7 @@ export function wornExtras(view: FaeryView): FaeryPaintPart[] {
       '#a675bd', true);
       line('M -65 -166 Q -55 -213 -15 -224 Q 28 -212 39 -164 M -14 -223 L -13 -164', '#dcbde8', 3);
       line('M -101 -169 Q -77 -173 -65 -166 Q -39 -174 -13 -164 Q 14 -174 39 -166 Q 59 -175 74 -169', '#dcbde8', 2.2);
+      g.restore();
     }, UMBRELLA),
     held('pixieDust', 'isolated tiny faery pouch filled with shimmering gold pixie powder, lilac fabric drawstring with knot, no hand', (g) => {
       const { fill, line, oval } = headDetails(g);

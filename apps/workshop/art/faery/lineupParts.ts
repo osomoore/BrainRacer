@@ -102,6 +102,16 @@ export function lineupParts(view: FaeryView) {
   });
   const profileBodies = { stand: body, step: poseBody('step'), hover: poseBody('hover') };
 
+  // The front view bakes its arms and hands into `body` (there is no separate front arm layer, unlike the
+  // side view's `profileArm`). An Extra held in the front hand needs to draw behind the hand but in front of
+  // the dress/body, so this re-draws just that hand on its own layer at the same spot `body` paints it
+  // (the curled fist on the near/left arm — the one `OFFHAND.front`/`EXTRA_ART_ANCHOR.front` point to).
+  const frontHand = part(view, 'frontHand', (g) => {
+    if (!front) return;
+    const { fill } = headDetails(g);
+    fill('M -24 5 Q -44 4 -49 25 L -54 70 L -61 104 Q -66 109 -64 123 Q -60 133 -53 128 L -50 119 Q -46 123 -45 117 L -46 107 L -37 73 L -30 35 Z', PEACH, true);
+  });
+
   const leafDress = part(view, 'leafDress', (g) => {
     const { fill, line } = headDetails(g);
     if (front) {
@@ -111,7 +121,7 @@ export function lineupParts(view: FaeryView) {
       line('M 1 21 L 0 62 M -17 31 L -1 44 L 17 31 M 0 76 L 0 143 M -12 93 L -22 139 M 13 95 L 24 139', '#b1cd77', 2.8);
       fill('M -21 60 Q 0 65 21 60 L 23 68 Q 0 75 -23 68 Z', DARK_LEAF, true);
     } else {
-      fill('M -23 5 Q -9 0 7 1 Q 16 7 22 17 L 17 48 L 11 62 Q 24 84 36 144 L 24 150 L 13 160 L 3 153 L -11 160 L -24 152 L -39 145 Q -32 100 -21 63 L -24 36 Z', GREEN, true);
+      fill('M -23 5 Q -9 0 7 1 Q 18 7 28 20 Q 31 33 24 48 L 11 62 Q 24 84 36 144 L 24 150 L 13 160 L 3 153 L -11 160 L -24 152 L -39 145 Q -32 100 -21 63 L -24 36 Z', GREEN, true);
       fill('M -21 66 L -9 70 Q -15 108 -11 156 L -25 148 L -35 144 Q -32 108 -21 66 Z', DARK_LEAF);
       fill('M 11 66 Q 21 92 31 143 L 23 146 L 13 154 Q 7 112 5 71 Z', LIGHT_LEAF);
       line('M -10 18 Q -1 28 13 29 M -9 76 Q -1 113 -1 145 M 9 92 L 17 141', '#b1cd77', 2.8);
@@ -130,7 +140,7 @@ export function lineupParts(view: FaeryView) {
       fill('M -55 165 Q 0 181 55 165 L 56 171 Q 0 192 -55 171 Z', LIGHT_ICE, true);
       line('M -52 97 L -46 100 M 65 83 L 62 92 M -17 30 L 0 43 L 17 30 M -17 48 L 0 60 L 17 48 M -24 92 L 0 114 L 24 92 M -35 121 L 0 149 L 35 121', LIGHT_ICE, 3);
     } else {
-      fill('M -20 6 L 7 -3 Q 18 2 22 18 L 19 44 L 13 63 Q 29 107 40 167 Q 7 186 -43 170 Q -34 113 -22 66 L -25 35 Z', ICE, true);
+      fill('M -20 6 L 7 -3 Q 20 2 29 20 Q 32 33 25 44 L 13 63 Q 29 107 40 167 Q 7 186 -43 170 Q -34 113 -22 66 L -25 35 Z', ICE, true);
       fill('M -21 72 L -8 72 L -11 172 Q -27 171 -37 166 Q -29 112 -21 72 Z', '#6ba5cb');
       fill('M -20 6 L 7 -3 L 17 5 Q 3 19 -19 16 Z', LIGHT_ICE, true);
       fill('M -43 169 Q 11 183 39 165 L 40 173 Q 8 192 -43 175 Z', LIGHT_ICE, true);
@@ -153,7 +163,7 @@ export function lineupParts(view: FaeryView) {
       oval(0, 70, 5.3, 6.2, gold);
       oval(0, 69, 2.2, 2.5, '#fff0b6');
     } else {
-      fill('M -23 6 Q -10 0 6 2 Q 19 7 23 18 L 18 47 Q 16 55 12 64 C 27 97 35 149 46 226 Q 31 236 13 229 Q -5 238 -28 229 Q -52 233 -67 223 Q -51 127 -22 64 Q -26 33 -23 6 Z', silk, true);
+      fill('M -23 6 Q -10 0 6 2 Q 21 7 30 20 Q 33 33 26 47 Q 16 55 12 64 C 27 97 35 149 46 226 Q 31 236 13 229 Q -5 238 -28 229 Q -52 233 -67 223 Q -51 127 -22 64 Q -26 33 -23 6 Z', silk, true);
       fill('M 10 67 Q 30 136 42 224 Q 30 231 14 225 Q 8 142 -4 71 Z', petal);
       fill('M -21 67 Q -13 70 -8 73 Q -30 162 -29 225 Q -52 230 -63 222 C -48 140 -39 110 -21 67 Z', shade);
       line('M -22 9 Q -1 8 21 20 M -22 64 Q -4 74 13 65 M -8 72 Q -27 163 -28 225 M 10 73 Q 17 140 24 226 M -62 222 Q -50 228 -27 226 Q -5 234 13 225 Q 31 232 43 224', gold, 3);
@@ -248,7 +258,7 @@ export function lineupParts(view: FaeryView) {
   });
 
   return {
-    wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands,
+    wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands, frontHand,
     profileArm, profileSleeve, profileBarkPad, profileWandArm, profileWandSleeve,
   };
 }

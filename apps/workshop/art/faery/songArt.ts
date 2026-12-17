@@ -4,7 +4,7 @@
  */
 import type Phaser from 'phaser';
 import type { Fx, FxKind } from '../../run/common/fx';
-import { bakeKey, circ, ell, fl, line, ol, poly, type Ctx2D } from '../../run/common/draw';
+import { OUTLINE, bakeKey, circ, ell, fl, line, ol, poly, type Ctx2D } from '../../run/common/draw';
 
 /** A small flat note, outlined, used as a decoration beside the dominant object. */
 function smallNote(g: Ctx2D, x: number, y: number, scale: number, color: string, rot = 0): void {
@@ -53,13 +53,23 @@ function drawLove(g: Ctx2D): void {
   smallNote(g, 90, 86, 0.7, '#2b8cff', -0.1);
 }
 
-/** Icon for `song.lullaby`: a crescent moon. */
+/**
+ * Icon for `song.lullaby`: a crescent moon. Built as a single closed path between two horn tips — one curve
+ * bulging out for the moon's round back, one curve bulging the other way (less far) for the inner bite — so
+ * it reads as a proper crescent. (The previous version overlapped two full circle arcs whose end points did
+ * not meet, leaving a disjointed outline instead of a clean sliver.)
+ */
 function drawLullaby(g: Ctx2D): void {
-  ol(g, '#fff1cc', (c) => {
-    c.arc(44, 50, 26, Math.PI * 0.62, Math.PI * 1.62, false);
-    c.arc(55, 42, 22, Math.PI * 1.58, Math.PI * 0.58, true);
-    c.closePath();
-  }, 4);
+  g.beginPath();
+  g.moveTo(55, 15);
+  g.quadraticCurveTo(-10, 40, 35, 90);
+  g.quadraticCurveTo(25, 45, 55, 15);
+  g.closePath();
+  g.fillStyle = '#fff1cc';
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = OUTLINE;
+  g.stroke();
   for (const [x, y, r] of [[78, 26, 3.4], [88, 44, 2.4]] as const) ol(g, '#fff1cc', circ(x, y, r), 2.4);
   smallNote(g, 82, 72, 0.9, '#7eb6ff', 0.12);
   smallNote(g, 90, 90, 0.68, '#a35cff', -0.1);
@@ -96,11 +106,24 @@ function drawWorking(g: Ctx2D): void {
   smallNote(g, 92, 88, 0.68, '#ff7eb6', -0.1);
 }
 
-/** Icon for `song.humming`: a single plain musical note, drawn big. */
+/**
+ * Icon for `song.humming`: a small content, closed-eyed face — its own symbol, distinct from the notes
+ * drifting around it (previously this was just one big note, so it read as "notes" rather than "notes plus a
+ * symbol of its own" the way every other song does).
+ */
 function drawHumming(g: Ctx2D): void {
-  smallNote(g, 30, 32, 3.1, '#2b8cff');
-  smallNote(g, 84, 76, 0.85, '#a35cff', 0.12);
-  smallNote(g, 92, 92, 0.6, '#ff7eb6', -0.1);
+  ol(g, '#ffd23f', circ(44, 54, 24), 4);
+  fl(g, '#fff6dd', circ(44, 54, 19));
+  for (const dx of [-9, 9]) line(g, 44 + dx - 6, 48, 44 + dx + 6, 48, 3.4, '#1b1b3a');
+  g.beginPath();
+  g.moveTo(35, 62);
+  g.quadraticCurveTo(44, 69, 53, 62);
+  g.lineWidth = 3.2;
+  g.strokeStyle = '#1b1b3a';
+  g.stroke();
+  smallNote(g, 82, 32, 0.95, '#2b8cff', 0.12);
+  smallNote(g, 90, 78, 0.85, '#a35cff', -0.1);
+  smallNote(g, 94, 92, 0.6, '#ff7eb6', 0.14);
 }
 
 const ICONS: Record<string, (g: Ctx2D) => void> = {
