@@ -200,3 +200,15 @@ export function elementSwatchTexture(scene: Phaser.Scene, variant: string, size:
 export function elementFx(variant: string): { kind: FxKind; over?: Record<string, unknown> } | null {
   return DEFS[variant]?.fx ?? null;
 }
+
+/**
+ * Shown at the wand's tip when no Element is equipped. The Wand station (and its ambient tip sparkle on
+ * every other station/board) is reachable long before a player owns any Element — `elementFx('')` returning
+ * null made the whole effect a no-op there, so the wand showed nothing at all (playtest). A neutral pale
+ * sparkle, not tinted to any particular element, keeps the tip looking "lit" without implying a colour the
+ * player hasn't chosen yet.
+ */
+export const WAND_NEUTRAL_FX: { kind: FxKind; over?: Record<string, unknown> } = {
+  kind: 'sparkle',
+  over: { tint: [0xffffff, 0xf3e9ff, 0xdcebff], speed: { min: 80, max: 190 }, lifespan: 650, quantity: 1 },
+};

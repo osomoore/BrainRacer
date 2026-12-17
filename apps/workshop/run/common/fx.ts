@@ -14,7 +14,7 @@ import type { Rng } from '../../core/rng';
 import type { StageContext } from '../types';
 import { OUTLINE, bakeKey, circ, fl, ol, poly } from './draw';
 
-export type FxKind = 'mud' | 'splash' | 'dust' | 'sparkle' | 'snow' | 'confetti' | 'smoke' | 'drops' | 'leaves' | 'hay' | 'hearts' | 'notes' | 'bubbles' | 'pixieDust';
+export type FxKind = 'mud' | 'splash' | 'dust' | 'sparkle' | 'snow' | 'confetti' | 'smoke' | 'drops' | 'leaves' | 'hay' | 'hearts' | 'notes' | 'bubbles' | 'pixieDust' | 'glow';
 
 /** Soft round puff texture (dust, smoke, transitions). */
 export function puffTexture(sc: Phaser.Scene): string {
@@ -84,6 +84,10 @@ export class Fx {
       // Pixie Dust (Faery Tale extra): slow, nearly-vertical sand-like fall — angle stays tight around 90
       // (straight down) rather than the wide cones above, and gravity is gentle so it never reads as debris.
       case 'pixieDust': return { tex: k.dot, count: 10, cfg: { speed: { min: 8, max: 22 }, angle: { min: 83, max: 97 }, gravityY: 18, lifespan: 1400, scale: { start: 0.55, end: 0.3 }, alpha: { start: 0.9, end: 0 }, tint: [0xffe9a8, 0xfff6d9, 0xffd877] } };
+      // Faery Tale lantern light: a small, solid, fully-opaque dot rather than a hollow/spinning star — a
+      // flat filled circle reads as a denser little glow at a smaller size, which is the "smaller but
+      // thicker" look the lantern's light wants (playtest: the old 'sparkle' star wasn't visible enough).
+      case 'glow': return { tex: k.dot, count: 10, cfg: { speed: { min: 10, max: 34 }, angle: { min: 0, max: 360 }, gravityY: 40, lifespan: 900, scale: { start: 0.6, end: 0.2 }, alpha: { start: 1, end: 0 }, tint: 0xffffff } };
     }
   }
 

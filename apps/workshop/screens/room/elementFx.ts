@@ -30,12 +30,17 @@
  * fractions as `wingOffsetX`/`wingOffsetY` below, for anything that wants the point without the stream).
  */
 import type Phaser from 'phaser';
-import { WS_ELEMENT_FX, WS_PARTICLE_QUALITY, WS_ROOM_FX } from '../../config';
+import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import { LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
 import type { FaeryView } from '../../art/faery/lineupParts';
-import { Fx } from '../../run/common/fx';
-import { getParticleQuality } from '../../shell/particleQuality';
+import { Fx, type FxKind } from '../../run/common/fx';
+import { getParticleQuality, qualityScaledCount, qualityScaledLifespan } from '../../shell/particleQuality';
+
+// Re-exported so existing imports from this module (boardScreen.ts, stationScreen.ts, the test file) keep
+// working — the scaling itself now lives in shell/particleQuality.ts, where songArt.ts can reach it too
+// without this screens-layer file importing it the other way around.
+export { qualityScaledCount, qualityScaledLifespan };
 
 export interface ElementFxTunables {
   count: number;
@@ -52,21 +57,12 @@ export function clampElementFxSize(size: number): number {
   return Math.min(WS_ROOM_FX.sizeMax, Math.max(WS_ROOM_FX.sizeMin, size));
 }
 
-/**
- * Applies the admin particle-quality setting to a requested steady-state count: unchanged for 'normal', thinned
- * for 'light' (never below 1, so a thinned stream is still visible rather than invisible-but-technically-on),
- * and 0 for 'off' (callers treat a 0 count as "emit nothing" via `qualityIsOff`/returning null outright).
- */
-export function qualityScaledCount(count: number): number {
-  const quality = getParticleQuality();
-  if (quality === 'off') return 0;
-  if (quality === 'light') return Math.max(1, Math.round(count * WS_PARTICLE_QUALITY.lightScale));
-  return count;
-}
-
-/** ms between emissions for a target steady-state particle count (see module doc for the density formula). */
+/** ms between emissions for a target steady-state particle count (see module doc for the density formula).
+ * Uses the quality-scaled lifespan (see WS_PARTICLE_QUALITY.lifespanScale's doc) as its own basis, so a
+ * longer-lived particle at 'normal' quality is paired with a proportionally longer gap between emissions —
+ * the steady-state count this function is named for stays put; only how long each particle lingers changes. */
 export function elementFxFrequency(count: number): number {
-  return Math.max(WS_ROOM_FX.minFrequencyMs, WS_ROOM_FX.lifespanMs / clampElementFxCount(count));
+  return Math.max(WS_ROOM_FX.minFrequencyMs, qualityScaledLifespan(WS_ROOM_FX.lifespanMs) / clampElementFxCount(count));
 }
 
 export interface ElementFxHandle {
@@ -77,9 +73,14 @@ export interface ElementFxHandle {
 
 /**
  * Starts the equipped element's particle stream anchored at `anchor` (room space, matching where rig.root is
- * placed). Returns null when nothing is equipped (elementFx() returns null for an unknown/empty variant id) or
- * when the particle-quality setting is 'off'. Used today for the wand-tip sparkle (station/board/room); the
- * room's own body glow now goes through `startRoomElementFx` instead (see that function's doc).
+ * placed). Returns null when nothing is equipped (elementFx() returns null for an unknown/empty variant id,
+ * and `opts.fallback` is not given) or when the particle-quality setting is 'off'. Used today for the wand-tip
+ * sparkle (station/board/room); the room's own body glow now goes through `startRoomElementFx` instead (see
+ * that function's doc).
+ *
+ * `opts.fallback` is how the wand-tip callers show a neutral sparkle (`WAND_NEUTRAL_FX`, art/faery/elementArt.ts)
+ * before any Element is owned — the Wand station is reachable from the very first starter build, so "nothing
+ * equipped" cannot mean "show nothing" there the way it correctly does for the wing-arc body aura.
  */
 export function startElementFx(
   fx: Fx,
@@ -87,13 +88,14 @@ export function startElementFx(
   anchor: { x: number; y: number },
   variantId: string | undefined,
   tunables: ElementFxTunables,
+  opts?: { fallback?: { kind: FxKind; over?: Record<string, unknown> } },
 ): ElementFxHandle | null {
-  const spec = elementFx(variantId ?? '');
+  const spec = elementFx(variantId ?? '') ?? opts?.fallback ?? null;
   if (!spec) return null;
   if (getParticleQuality() === 'off') return null;
   const overFor = (t: ElementFxTunables): Record<string, unknown> => ({
     ...(spec.over ?? {}),
-    lifespan: WS_ROOM_FX.lifespanMs,
+    lifespan: qualityScaledLifespan(WS_ROOM_FX.lifespanMs),
     scale: clampElementFxSize(t.size),
     frequency: elementFxFrequency(qualityScaledCount(t.count)),
     // Launch + gravity (WS_ELEMENT_FX's "MOTION PROFILE 1"): the wand-tip sparkle gets a little toss upward
@@ -147,7 +149,7 @@ export function wandSparkleCount(ambientCount: number): number {
 /** ms between emissions for a target steady-state count on a wing emitter (longer-lived than the room's motes
  * so the arc reads as a trail, not a twinkle; see WS_ELEMENT_FX.trailLifespanMs). */
 export function wingArcFrequency(count: number): number {
-  return Math.max(WS_ROOM_FX.minFrequencyMs, WS_ELEMENT_FX.trailLifespanMs / Math.max(1, Math.round(count)));
+  return Math.max(WS_ROOM_FX.minFrequencyMs, qualityScaledLifespan(WS_ELEMENT_FX.trailLifespanMs) / Math.max(1, Math.round(count)));
 }
 
 /**
@@ -165,10 +167,34 @@ export function wandTipLocal(view: FaeryView): { x: number; y: number } {
 export interface RigSize { width: number; height: number }
 
 /**
- * Starts the two mirrored wing-mote streams for the equipped element, anchored level with her wings (see the
- * module doc above). `anchor` is her ground point and `rig` is her measured on-screen width/height (already
- * multiplied by whatever scale the screen fit her to), so the wing offsets scale with her. Returns null when
- * nothing is equipped or particle quality is 'off', same as `startElementFx`.
+ * FALLBACK until pkg/faery-rig2's real per-variant, per-view wingtip lookup lands in fit.ts (docs/FAERY.md:
+ * `FAERY_BUILDER_BOUNDS` is a fixed box sized for the largest wings, so every variant's emitters sit at the
+ * same ±132 offset regardless of how big its own wings actually are — the confirmed root cause of them
+ * looking pinned/misaligned). That branch had nothing on it as of this writing (checked via
+ * `git log pkg/faery-rig2 -- apps/workshop/art/faery/fit.ts`); rather than block on it, this measures the
+ * LIVE rendered rig's own bounds instead of the fixed constant — a real per-variant box, just not a real
+ * per-variant wingtip point (which needs the wing art's own geometry, not just its overall bounding box).
+ * Swap this out for the real helper once it lands: both call sites (roomScreen.ts, stationScreen.ts) only
+ * need a RigSize back, so the swap is a one-line change at each.
+ */
+export function measuredWingBox(root: Phaser.GameObjects.Container, anchor: { x: number; y: number }): RigSize {
+  const b = root.getBounds();
+  const halfWidth = Math.max(b.right - anchor.x, anchor.x - b.left, 1);
+  const height = Math.max(anchor.y - b.top, 1);
+  return { width: halfWidth * 2, height };
+}
+
+/**
+ * Starts the wing-mote stream(s) for the equipped element, anchored level with her wings (see the module doc
+ * above). `anchor` is her ground point and `rig` is her measured on-screen width/height (already multiplied
+ * by whatever scale the screen fit her to, or see `measuredWingBox` above), so the wing offsets scale with
+ * her. Returns null when nothing is equipped or particle quality is 'off', same as `startElementFx`.
+ *
+ * `view` matters: in front view her wings art is one bilaterally-symmetric sprite spanning both sides of her
+ * spine, so two mirrored streams (fanning up-left and up-right) is right. In side view (composite.ts's
+ * `createFaeryComposite`) there is only ONE wing sprite — the side silhouette of both wings together, drawn
+ * centred behind her back — so a mirrored pair used to show a mote on her FRONT where there is no wing at all
+ * (playtest: "profile view emits from both sides"). Side view collapses to a single centred stream instead.
  */
 export function startWingArcFx(
   fx: Fx,
@@ -178,22 +204,28 @@ export function startWingArcFx(
   variantId: string | undefined,
   count: number,
   size: number = WS_ELEMENT_FX.ambientSize,
+  view: FaeryView = 'front',
 ): { stop(): void } | null {
   const spec = elementFx(variantId ?? '');
   if (!spec) return null;
   if (getParticleQuality() === 'off') return null;
-  const [leftCount, rightCount] = splitAmbientCount(qualityScaledCount(count));
-  const dx = rig.width * WS_ELEMENT_FX.wingOffsetX;
   const dy = rig.height * WS_ELEMENT_FX.wingOffsetY;
   const y = anchor.y - dy;
   const over = (angle: { min: number; max: number }): Record<string, unknown> => ({
     ...(spec.over ?? {}),
-    lifespan: WS_ELEMENT_FX.trailLifespanMs,
+    lifespan: qualityScaledLifespan(WS_ELEMENT_FX.trailLifespanMs),
     scale: clampElementFxSize(size),
     angle,
     speed: WS_ELEMENT_FX.arcSpeed,
     gravityY: WS_ELEMENT_FX.arcGravityY,
   });
+  if (view === 'side') {
+    const total = qualityScaledCount(count) || 1;
+    const single = fx.stream(parent, spec.kind, null, anchor.x, y, wingArcFrequency(total), over({ min: WS_ELEMENT_FX.arcLeft.min, max: WS_ELEMENT_FX.arcRight.max }));
+    return { stop: () => single.stop() };
+  }
+  const dx = rig.width * WS_ELEMENT_FX.wingOffsetX;
+  const [leftCount, rightCount] = splitAmbientCount(qualityScaledCount(count));
   const left = fx.stream(parent, spec.kind, null, anchor.x - dx, y, wingArcFrequency(leftCount || 1), over(WS_ELEMENT_FX.arcLeft));
   const right = fx.stream(parent, spec.kind, null, anchor.x + dx, y, wingArcFrequency(rightCount || 1), over(WS_ELEMENT_FX.arcRight));
   return { stop: () => { left.stop(); right.stop(); } };
@@ -219,24 +251,26 @@ export function startRoomElementFx(
   rig: RigSize,
   variantId: string | undefined,
   tunables: ElementFxTunables,
+  view: FaeryView = 'front',
 ): RoomElementFxHandle | null {
   if (!elementFx(variantId ?? '')) return null;
-  let handle = startWingArcFx(fx, parent, anchor, rig, variantId, tunables.count, tunables.size);
+  let handle = startWingArcFx(fx, parent, anchor, rig, variantId, tunables.count, tunables.size, view);
   return {
     stop: () => handle?.stop(),
     setTunables: (t) => {
       handle?.stop();
-      handle = startWingArcFx(fx, parent, anchor, rig, variantId, t.count, t.size);
+      handle = startWingArcFx(fx, parent, anchor, rig, variantId, t.count, t.size, view);
     },
   };
 }
 
 // --- "fall": no upward launch at all — Pixie Dust and the lantern's light (WS_ELEMENT_FX's MOTION PROFILE 2) --
 
-/** The `over` shared by both fall effects: straight down, no launch, gentle accelerating gravity. */
+/** The `over` shared by both fall effects: straight down, no launch, gentle accelerating gravity. Lifespan is
+ * quality-scaled (see WS_PARTICLE_QUALITY.lifespanScale's doc) same as every other stream in this file. */
 function fallOver(scale: unknown): Record<string, unknown> {
   return {
-    lifespan: WS_ELEMENT_FX.fallLifespanMs,
+    lifespan: qualityScaledLifespan(WS_ELEMENT_FX.fallLifespanMs),
     angle: WS_ELEMENT_FX.fallAngle,
     speed: WS_ELEMENT_FX.fallSpeed,
     gravityY: WS_ELEMENT_FX.fallGravityY,
@@ -269,12 +303,12 @@ export function startPixieDustFx(
   if (extraVariantId !== 'extra.pixieDust') return null;
   if (getParticleQuality() === 'off') return null;
   const count = qualityScaledCount(WS_ELEMENT_FX.pixieDustCount);
-  const frequency = Math.max(WS_ROOM_FX.minFrequencyMs, WS_ELEMENT_FX.fallLifespanMs / Math.max(1, count));
+  const frequency = Math.max(WS_ROOM_FX.minFrequencyMs, qualityScaledLifespan(WS_ELEMENT_FX.fallLifespanMs) / Math.max(1, count));
   const stream = fx.stream(parent, 'pixieDust', null, anchor.x, anchor.y, frequency, fallOver(WS_ELEMENT_FX.pixieDustSize));
   return { stop: () => stream.stop() };
 }
 
-// --- lantern: station-only light particles coloured to the equipped lantern ----------------------------------
+// --- lantern: light particles coloured to the equipped lantern -----------------------------------------------
 
 /** The tint for the equipped lantern's light particles, or undefined for `lantern.none`/unknown ids. */
 export function lanternGlowTint(lanternVariantId: string | undefined): number | undefined {
@@ -282,11 +316,23 @@ export function lanternGlowTint(lanternVariantId: string | undefined): number | 
 }
 
 /**
- * Starts a small coloured sparkle falling from the lantern's float point (station preview only — see
- * `stationScreen.ts`, `aspect === 'lantern'`), reusing Fx's own 'sparkle' preset for its star texture but fully
- * overriding its motion with the shared "fall" profile (sparkle's own preset launches outward in every
- * direction, which is right for a one-off twinkle but not for light drifting down off a lantern). Returns null
- * for `lantern.none`/unknown ids or when particle quality is 'off'.
+ * The lantern's float point in root-local units (fit.ts's `LANTERN_FLOAT` plus its hang-drop), for the faery
+ * `view` in force — the same point the lantern itself is drawn at once floating free of her hand. Exported so
+ * both the room and the station preview anchor the light at the exact same spot the lantern hangs from.
+ */
+export function lanternFloatLocal(view: FaeryView): { x: number; y: number } {
+  const at = LANTERN_FLOAT[view];
+  return { x: at.x, y: at.y + LANTERN_FLOAT_DROP };
+}
+
+/**
+ * Starts a small coloured light falling from the lantern's float point, live wherever she's shown with a
+ * lantern equipped (not just its own station preview — playtest: "not visible at all", because this used to
+ * only run on the Lantern station itself; the room now starts it too, alongside Pixie Dust). Draws the 'glow'
+ * kind (run/common/fx.ts) — a small, solid, fully-opaque dot — rather than 'sparkle's hollow spinning star,
+ * which read as too faint at a size big enough to notice. Fully overrides its motion with the shared "fall"
+ * profile (MOTION PROFILE 2): light drifts straight down, it doesn't launch. Returns null for
+ * `lantern.none`/unknown ids or when particle quality is 'off'.
  */
 export function startLanternLightFx(
   fx: Fx,
@@ -298,7 +344,7 @@ export function startLanternLightFx(
   if (tint === undefined) return null;
   if (getParticleQuality() === 'off') return null;
   const count = qualityScaledCount(WS_ELEMENT_FX.lanternLightCount);
-  const frequency = Math.max(WS_ROOM_FX.minFrequencyMs, WS_ELEMENT_FX.fallLifespanMs / Math.max(1, count));
-  const stream = fx.stream(parent, 'sparkle', null, anchor.x, anchor.y, frequency, { ...fallOver({ start: WS_ELEMENT_FX.lanternLightSize, end: 0 }), tint });
+  const frequency = Math.max(WS_ROOM_FX.minFrequencyMs, qualityScaledLifespan(WS_ELEMENT_FX.fallLifespanMs) / Math.max(1, count));
+  const stream = fx.stream(parent, 'glow', null, anchor.x, anchor.y, frequency, { ...fallOver({ start: WS_ELEMENT_FX.lanternLightSize, end: 0 }), tint });
   return { stop: () => stream.stop() };
 }

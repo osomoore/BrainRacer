@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { ParticleQualityStore, getParticleQuality, setParticleQuality, type StorageLike } from './particleQuality';
+import { afterEach, describe, expect, it } from 'vitest';
+import { WS_PARTICLE_QUALITY } from '../config';
+import {
+  ParticleQualityStore, getParticleQuality, qualityScaledCount, qualityScaledLifespan, setParticleQuality,
+  type StorageLike,
+} from './particleQuality';
 
 function memStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -43,5 +47,45 @@ describe('ParticleQualityStore', () => {
     expect(getParticleQuality()).toBe('light');
     setParticleQuality('normal');
     expect(getParticleQuality()).toBe('normal');
+  });
+});
+
+describe('qualityScaledCount', () => {
+  afterEach(() => setParticleQuality('normal'));
+
+  it('leaves the count unchanged for normal', () => {
+    setParticleQuality('normal');
+    expect(qualityScaledCount(50)).toBe(50);
+  });
+
+  it('thins the count for light, by WS_PARTICLE_QUALITY.lightScale, never below 1', () => {
+    setParticleQuality('light');
+    expect(qualityScaledCount(30)).toBe(Math.round(30 * WS_PARTICLE_QUALITY.lightScale));
+    expect(qualityScaledCount(1)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('drops the count to 0 for off', () => {
+    setParticleQuality('off');
+    expect(qualityScaledCount(50)).toBe(0);
+  });
+});
+
+describe('qualityScaledLifespan', () => {
+  afterEach(() => setParticleQuality('normal'));
+
+  it('scales a lifespan up for normal (particles live longer, per WS_PARTICLE_QUALITY.lifespanScale)', () => {
+    setParticleQuality('normal');
+    expect(qualityScaledLifespan(1000)).toBe(Math.round(1000 * WS_PARTICLE_QUALITY.lifespanScale.normal));
+    expect(qualityScaledLifespan(1000)).toBeGreaterThan(1000);
+  });
+
+  it('scales a lifespan down a little for light, on top of its count thinning', () => {
+    setParticleQuality('light');
+    expect(qualityScaledLifespan(1000)).toBe(Math.round(1000 * WS_PARTICLE_QUALITY.lifespanScale.light));
+  });
+
+  it('never returns below 1ms', () => {
+    setParticleQuality('light');
+    expect(qualityScaledLifespan(0)).toBeGreaterThanOrEqual(1);
   });
 });

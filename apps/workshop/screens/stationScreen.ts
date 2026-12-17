@@ -29,12 +29,12 @@ import { roomReferenceFit } from './modelFit';
 import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 import type { Model } from '../core/types';
-import { elementFx } from '../art/faery/elementArt';
+import { WAND_NEUTRAL_FX, elementFx } from '../art/faery/elementArt';
 import { songFxKind } from '../art/faery/songArt';
-import { LANTERN_FLOAT, LANTERN_FLOAT_DROP } from '../art/faery/fit';
 import { Fx } from '../run/common/fx';
 import {
-  pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx, startWingArcFx, wandSparkleCount, wandTipLocal,
+  lanternFloatLocal, measuredWingBox, pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx,
+  startWingArcFx, wandSparkleCount, wandTipLocal,
 } from './room/elementFx';
 
 const BAND = 0x232a66;
@@ -125,8 +125,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         const hand = pixieDustLocal(view);
         extraFx = startPixieDustFx(fx, world, { x: extraOrigin.x + hand.x * extraOrigin.scale, y: extraOrigin.y + hand.y * extraOrigin.scale }, model.extra) ?? undefined;
         if (aspect === 'lantern') {
-          const floatAt = LANTERN_FLOAT[view];
-          const floatPoint = { x: floatAt.x, y: floatAt.y + LANTERN_FLOAT_DROP };
+          const floatPoint = lanternFloatLocal(view);
           lanternFx = startLanternLightFx(fx, world, { x: extraOrigin.x + floatPoint.x * extraOrigin.scale, y: extraOrigin.y + floatPoint.y * extraOrigin.scale }, model.lantern) ?? undefined;
         }
       };
@@ -211,14 +210,17 @@ const stationScreen: ScreenFactory = (): Screen => {
           fxAnchor = { x: RL.model.x, y: RL.model.groundY };
           const behindRig = scene.add.container(0, 0);
           world.addAt(behindRig, world.list.indexOf(modelRig.root));
-          const rigSize = { width: modelRig.width * s0, height: modelRig.height * s0 };
-          const wing = startWingArcFx(fx!, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount);
+          // measuredWingBox: fallback until pkg/faery-rig2's real per-variant wingtip lookup lands — see
+          // startWingArcFx's doc (room/elementFx.ts) for why this reads the live rig instead of the fixed
+          // FAERY_BUILDER_BOUNDS box.
+          const rigSize = measuredWingBox(modelRig.root, fxAnchor);
+          const wing = startWingArcFx(fx!, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount, WS_ELEMENT_FX.ambientSize, faeryBuilderView(scene));
           const tip = wandTipLocal(faeryBuilderView(scene));
           // The Wand station gets its own stronger tip sparkle (WS_ELEMENT_FX.wandStationCount) instead of the
           // usual quieter wandSparkleCount(stationCount) — you're looking right at the wand.
           const wandCount = aspect === 'wand' ? WS_ELEMENT_FX.wandStationCount : wandSparkleCount(WS_ELEMENT_FX.stationCount);
           const wand = startElementFx(fx!, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, progress.model.element,
-            { count: wandCount, size: WS_ELEMENT_FX.ambientSize });
+            { count: wandCount, size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX });
           fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
           if (aspect === 'friend') {
             // The creature must circle (or, for a friend:ground variant, pace the floor) WHILE you are

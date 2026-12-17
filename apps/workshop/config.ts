@@ -350,9 +350,14 @@ export const WS_ELEMENT_FX = {
   pixieDustCount: 14,
   pixieDustSize: 0.8,
 
-  // -- lantern: light particles coloured to the equipped lantern, shown on its own station --
-  lanternLightCount: 16,
-  lanternLightSize: 0.9,
+  // -- lantern: light particles coloured to the equipped lantern --
+  /** Raised from 16 (playtest: "not visible at all") and now also shown live in the room, not only the
+   * station preview, matching how Pixie Dust already works. */
+  lanternLightCount: 24,
+  /** "Smaller but thicker" (playtest): a smaller, solid, fully-opaque dot reads as a denser mote than the
+   * old hollow/spinning star did at a bigger size. See `startLanternLightFx` (screens/room/elementFx.ts),
+   * which now draws the 'glow' kind (run/common/fx.ts) instead of 'sparkle'. */
+  lanternLightSize: 0.6,
   /**
    * Loosely matches each lantern's own glow colour in `art/faery/accessories.ts`'s `LIGHTS` table (that map
    * isn't exported, and this package doesn't own that file, so the tints are duplicated here rather than
@@ -376,6 +381,47 @@ export const WS_ELEMENT_FX = {
  */
 export const WS_PARTICLE_QUALITY = {
   lightScale: 1 / 3,
+  /**
+   * Lifespan multiplier per quality setting (playtest: "make it more cool" — at normal, particles should
+   * live longer than they used to, not just the same baseline). Applied on top of (not instead of) the
+   * count scaling above, via `qualityScaledLifespan` (shell/particleQuality.ts). 'off' is moot: no emitter
+   * starts at all, so nothing reads this. A stream's frequency is derived from the SAME scaled lifespan it
+   * emits with (lifespan / count), so scaling this up thins emission just enough to keep the same steady
+   * on-screen particle count while each one lingers and travels further — more visible trail, not more
+   * clutter. 'light' trims a little further than 'normal' leaves it, on top of its count thinning.
+   */
+  lifespanScale: { normal: 1.4, light: 0.85, off: 1 } as Record<'normal' | 'light' | 'off', number>,
+} as const;
+
+// ---------------------------------------------------------------- song ambience (apps/workshop/art/faery/songArt.ts)
+/**
+ * Floating notes/hearts (and her song's own theme symbol) drifting around her in the workshop room. Moved
+ * here from songArt.ts per that file's own TODO once this package's scope grew to include config.ts.
+ *
+ * Playtest (2026-12-17): the room felt sparse and monotonous, and rarely showed the topic symbol. Density
+ * target is about 2 spawns/sec (`spawnIntervalMs` jittered by `spawnJitterMs` — real variance, not a metronome),
+ * and each spawn is independently rolled generic-vs-theme (`themeChance`) rather than cycling, so the mix
+ * genuinely varies run to run while still landing close to half and half.
+ */
+export const WS_SONG_FX = {
+  /** Average ms between spawns (generic note/heart or theme symbol, combined) — ~2/sec. */
+  spawnIntervalMs: 500,
+  /** +/- jitter applied to spawnIntervalMs so the cadence doesn't feel like a fixed tick. */
+  spawnJitterMs: 220,
+  /** Chance a given spawn is the song's own theme symbol rather than a generic note/heart. */
+  themeChance: 0.5,
+  /** Baked size (px) for the floating theme-symbol texture: smaller than the station swatch icon, so it
+   * reads as ambient decoration drifting past rather than a sign to read. */
+  symbolBakeSize: 56,
+  /** Display scale for the theme symbol at the moment it appears; it shrinks slightly as it rises/fades. */
+  startScale: 0.85,
+  endScale: 0.55,
+  /** How far the theme symbol drifts up, and how long it takes once it appears (ms; scaled further by the
+   * particle-quality longevity setting, see `qualityScaledLifespan`). */
+  risePx: 100,
+  lifeMs: 1500,
+  /** Horizontal spread either side of the anchor (design px) a spawn may land at, picked fresh each time. */
+  spreadX: 70,
 } as const;
 
 // ---------------------------------------------------------------- faery Friend (companion creature)
