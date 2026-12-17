@@ -28,6 +28,7 @@ import { currentProgress } from './room/progress';
 import { challengeTitle } from '../logic/wording';
 import { roomLayout } from './room/layout';
 import { builderReferenceBounds, faeryBuilderView } from './builderModel';
+import { WAND_NEUTRAL_FX } from '../art/faery/elementArt';
 import { startElementFx, startWingArcFx, wandSparkleCount, wandTipLocal } from './room/elementFx';
 import { Fx } from '../run/common/fx';
 
@@ -377,7 +378,7 @@ const boardScreen: ScreenFactory = (): Screen => {
         const wing = startWingArcFx(fx, fxLayer, anchor, rigSize, progress.model.element, WS_ELEMENT_FX.boardCount);
         const tip = wandTipLocal(faeryBuilderView(scene));
         const wand = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * fitScale, y: anchor.y + tip.y * fitScale }, progress.model.element,
-          { count: wandSparkleCount(WS_ELEMENT_FX.boardCount), size: WS_ELEMENT_FX.ambientSize });
+          { count: wandSparkleCount(WS_ELEMENT_FX.boardCount), size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX });
         ambientFx = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
       }
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });

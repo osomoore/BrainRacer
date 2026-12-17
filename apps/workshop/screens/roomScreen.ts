@@ -35,8 +35,9 @@ import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomV
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
 import {
-  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, pixieDustLocal, startPixieDustFx,
-  startRoomElementFx, type ElementFxTunables, type RoomElementFxHandle,
+  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, lanternFloatLocal, measuredWingBox,
+  pixieDustLocal, startLanternLightFx, startPixieDustFx, startRoomElementFx, type ElementFxTunables,
+  type RoomElementFxHandle,
 } from './room/elementFx';
 import { startSongFx, type SongFxHandle } from '../art/faery/songArt';
 import { getParticleQuality } from '../shell/particleQuality';
@@ -45,7 +46,11 @@ import { Slider } from '../ui/Slider';
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
 // Should move to config.ts (WS_ROOM) alongside the element fx layer's depth (101); kept local here only
 // because this screen's edit scope doesn't include config.ts.
-const SONG_FX_DEPTH = 102;
+// Above the Profile/Front view-toggle button's depth (130, faeryViewButton) — playtest: the button used to
+// sit on top of the song notes drifting up past it (both anchor near the same x, at the top of the room) and
+// hid them. The button stays interactive at any depth (its hit zone isn't depth-dependent); this only changes
+// paint order, so the notes now drift over it instead of being hidden behind it.
+const SONG_FX_DEPTH = 135;
 /** How high above the ground anchor the song notes/symbol float, as a fraction of her on-screen height —
  * above her head, clear of the chest-level element glow (ELEMENT_FX anchor uses 0.55 of the same height). */
 const SONG_FX_HEIGHT_FRACTION = 0.92;
@@ -74,7 +79,14 @@ const roomScreen: ScreenFactory = (): Screen => {
   const tweens: Phaser.Tweens.Tween[] = [];
   let elementFxHandle: RoomElementFxHandle | undefined;
   let pixieDustHandle: { stop(): void } | undefined;
+  let lanternFxHandle: { stop(): void } | undefined;
   let songFxHandle: SongFxHandle | undefined;
+  // OFFHAND/lanternFloatLocal differ by view (faeryViewButton's own `change` callback refreshes this), same
+  // reason stationScreen.ts recomputes its own equivalent on view toggle.
+  let refreshExtraFx: (() => void) | undefined;
+  // The wing-arc shape (two mirrored streams vs a single centred one) depends on view too — see
+  // startWingArcFx's doc — and the measured rig box changes once setView() swaps the displayed art.
+  let refreshElementFx: (() => void) | undefined;
 
   const walk = (stand: Point, then: () => void) => {
     if (!character) { then(); return; }
@@ -148,16 +160,30 @@ const roomScreen: ScreenFactory = (): Screen => {
         objs.push(fxLayer);
         const fx = new Fx({ scene, layer: fxLayer });
         const anchor = { x: L.model.x, y: L.model.groundY };
-        const rigSize = { width: rig.width * s, height: rig.height * s };
         const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
-        elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, rigSize, progress.model.element, tunables) ?? undefined;
-        // Pixie Dust falls from wherever the Extra is held, in front of her (a separate top-level layer, same
-        // reason as the song layer below: Containers paint children in list order, not by `.depth`).
-        const pixieDustLayer = scene.add.container(0, 0).setDepth(101);
-        objs.push(pixieDustLayer);
-        const handOffset = pixieDustLocal(faeryBuilderView(scene));
-        const handAnchor = { x: anchor.x + handOffset.x * s, y: anchor.y + handOffset.y * s };
-        pixieDustHandle = startPixieDustFx(fx, pixieDustLayer, handAnchor, progress.model.extra) ?? undefined;
+        refreshElementFx = () => {
+          elementFxHandle?.stop();
+          const rigSize = measuredWingBox(rig!.root, anchor);
+          elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, rigSize, progress.model.element, tunables, faeryBuilderView(scene)) ?? undefined;
+        };
+        refreshElementFx();
+        // Pixie Dust falls from wherever the Extra is held, and the Lantern's light falls from its float
+        // point — both in front of her (a separate top-level layer, same reason as the song layer below:
+        // Containers paint children in list order, not by `.depth`). The Lantern light used to only run on
+        // its own station preview, which read as "not visible at all" to a player who mostly stays in the
+        // room — it now shows here too, same as Pixie Dust already did.
+        const extraFxLayer = scene.add.container(0, 0).setDepth(101);
+        objs.push(extraFxLayer);
+        refreshExtraFx = () => {
+          pixieDustHandle?.stop();
+          lanternFxHandle?.stop();
+          const view = faeryBuilderView(scene);
+          const handOffset = pixieDustLocal(view);
+          pixieDustHandle = startPixieDustFx(fx, extraFxLayer, { x: anchor.x + handOffset.x * s, y: anchor.y + handOffset.y * s }, progress.model.extra) ?? undefined;
+          const floatPoint = lanternFloatLocal(view);
+          lanternFxHandle = startLanternLightFx(fx, extraFxLayer, { x: anchor.x + floatPoint.x * s, y: anchor.y + floatPoint.y * s }, progress.model.lantern) ?? undefined;
+        };
+        refreshExtraFx();
         // Her equipped Song is otherwise invisible on her (it only shows as an icon on its station sign);
         // notes (and her song's own theme symbol) floating around her in the room give it a presence here too.
         // A separate top-level layer + depth, not nested in fxLayer: Containers paint children in list order
@@ -190,7 +216,10 @@ const roomScreen: ScreenFactory = (): Screen => {
       }
       rig.play('idle');
       const viewButton = rig instanceof FaeryBuilderRig
-        ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration).setDepth(130)
+        ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration, () => {
+          refreshExtraFx?.();
+          refreshElementFx?.();
+        }).setDepth(130)
         : undefined;
       if (viewButton) objs.push(viewButton);
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
@@ -459,8 +488,12 @@ const roomScreen: ScreenFactory = (): Screen => {
     destroy() {
       elementFxHandle?.stop();
       elementFxHandle = undefined;
+      refreshElementFx = undefined;
       pixieDustHandle?.stop();
       pixieDustHandle = undefined;
+      lanternFxHandle?.stop();
+      lanternFxHandle = undefined;
+      refreshExtraFx = undefined;
       songFxHandle?.stop();
       songFxHandle = undefined;
       cancelWorldRequest?.();

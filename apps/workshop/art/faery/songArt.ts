@@ -3,8 +3,11 @@
  * same picture. Each song gets its own icon instead, and the station preview floats notes above her.
  */
 import type Phaser from 'phaser';
+import { WS_PARTICLE_QUALITY, WS_SONG_FX } from '../../config';
+import { Rng, randomSeed } from '../../core/rng';
 import type { Fx, FxKind } from '../../run/common/fx';
 import { OUTLINE, bakeKey, circ, ell, fl, line, ol, poly, type Ctx2D } from '../../run/common/draw';
+import { getParticleQuality, qualityScaledLifespan } from '../../shell/particleQuality';
 
 /** A small flat note, outlined, used as a decoration beside the dominant object. */
 function smallNote(g: Ctx2D, x: number, y: number, scale: number, color: string, rot = 0): void {
@@ -152,51 +155,44 @@ export function songFxKind(variant: string): FxKind {
   return variant === 'song.love' ? 'hearts' : 'notes';
 }
 
-// --- Room ambience: notes (or hearts) mixed with the song's own theme symbol -----------------------------
+// --- Room ambience: a single spawn schedule mixing plain notes/hearts with the song's own theme symbol ----
 //
-// Should move to config.ts (WS_ROOM_FX) alongside the element ambience tunables it sits next to; kept local
-// here only because this file's scope doesn't include config.ts.
+// Playtest (2026-12-17): the room felt sparse (one symbol every 6.2s) and the two streams ran on independent
+// timers, so the mix never felt deliberate. Tunables moved to config.ts's WS_SONG_FX (this file's own TODO,
+// now actioned since this package's scope grew to include config.ts) and the two streams were replaced with
+// one schedule that rolls fresh each spawn — real variance, not a fixed cycle — so the theme symbol shows up
+// roughly as often as a plain note, not once in a long while.
 
-/** ms between plain note/heart emissions: gentle ambience, not a flood (she's just humming, not performing). */
-export const SONG_NOTE_FREQUENCY_MS = 1300;
+/** How often, on average, a given tick is the theme symbol rather than a plain note/heart: ~half, picked
+ * fresh via `rng` each time (see `WS_SONG_FX.themeChance`'s doc) — pure, so it's covered by its own test
+ * rather than only being checked indirectly through `startSongFx`'s Phaser side effects. */
+export function pickSongSpawnKind(rng: Rng, hasTheme: boolean): 'theme' | 'generic' {
+  return hasTheme && rng.chance(WS_SONG_FX.themeChance) ? 'theme' : 'generic';
+}
 
-/** ms between appearances of the song's own theme symbol: long enough that it reads as "every so often"
- * among the notes, not as a second, equally-weighted stream. */
-export const SONG_SYMBOL_PERIOD_MS = 6200;
-
-/** Baked size (px) for the floating theme-symbol texture: smaller than the station swatch icon, so it reads
- * as ambient decoration drifting past rather than a sign to read. */
-export const SONG_SYMBOL_BAKE_SIZE = 56;
-
-/** Display scale for the theme symbol at the moment it appears (it then shrinks slightly as it rises/fades,
- * matching the plain notes' own start/end scale curve). */
-export const SONG_SYMBOL_START_SCALE = 0.85;
-export const SONG_SYMBOL_END_SCALE = 0.6;
-
-/** How far the theme symbol drifts up, and how long it takes, once it appears. */
-export const SONG_SYMBOL_RISE_PX = 92;
-export const SONG_SYMBOL_LIFE_MS = 1500;
-
-/** Deterministic left/right spread for where the symbol appears each time (cosmetic only; cycled rather than
- * randomised so the room reads the same way on every visit — CLAUDE.md rule 4 reserves Math.random for
- * cosmetic jitter, and a fixed cycle already gives enough variety here without needing it). */
-export const SONG_SYMBOL_OFFSETS_X: readonly number[] = [-30, 18, 42, -12];
+/** ms until the next spawn, jittered around `WS_SONG_FX.spawnIntervalMs` so the cadence doesn't feel
+ * metronomic, and stretched by `1 / lightScale` when particle quality is 'light' (thinning the rate the same
+ * way `qualityScaledCount` thins any other stream's count, without this file needing a "count" of its own). */
+export function songSpawnIntervalMs(rng: Rng, lightScale = 1): number {
+  const jittered = rng.range(WS_SONG_FX.spawnIntervalMs - WS_SONG_FX.spawnJitterMs, WS_SONG_FX.spawnIntervalMs + WS_SONG_FX.spawnJitterMs);
+  return Math.max(60, jittered / lightScale);
+}
 
 export interface SongFxHandle {
   stop(): void;
 }
 
 /**
- * Floats music notes (hearts, for the Love Song) up around her in the workshop room, with her song's own
- * theme symbol (alarm clock / heart / moon / shooting star / hammer / plain note, from the `ICONS` table
- * above) appearing among them every so often. Returns null when no song is equipped, same convention as
+ * Floats music notes (hearts, for the Love Song) and her song's own theme symbol (alarm clock / heart / moon
+ * / shooting star / hammer / plain note, from the `ICONS` table above) up around her in the workshop room, at
+ * about `WS_SONG_FX.spawnIntervalMs` apart with each spawn independently rolled generic-vs-theme. Returns
+ * null when no song is equipped or particle quality is 'off', same convention as
  * `startElementFx`/`startWingArcFx` in `screens/room/elementFx.ts`.
  *
- * The plain notes reuse Fx's own 'notes'/'hearts' particle preset (`run/common/fx.ts`). The theme symbol
- * can't go through that preset — its texture is different per song, and the preset table is private (see
- * `elementFx.ts`'s doc note on why that file doesn't reach into it either) — so it is its own small
- * timer-driven sprite: baked once per song via `songSwatchTexture` and faded out on a tween, same visual
- * language (rises, shrinks, fades) as the particle notes it floats among.
+ * Generic spawns are one-shot bursts of Fx's own 'notes'/'hearts' preset (`run/common/fx.ts`, `fx.burst`).
+ * The theme symbol can't go through that preset — its texture is different per song, and the preset table is
+ * private (see `elementFx.ts`'s doc note on why that file doesn't reach into it either) — so it's its own
+ * small sprite: baked once per song via `songSwatchTexture`, risen and faded on a tween.
  */
 export function startSongFx(
   scene: Phaser.Scene,
@@ -206,30 +202,37 @@ export function startSongFx(
   variantId: string | undefined,
 ): SongFxHandle | null {
   if (!variantId) return null;
-  const notes = fx.stream(parent, songFxKind(variantId), null, anchor.x, anchor.y, SONG_NOTE_FREQUENCY_MS);
-  const symbolKey = songSwatchTexture(scene, variantId, SONG_SYMBOL_BAKE_SIZE);
+  const quality = getParticleQuality();
+  if (quality === 'off') return null;
+  const lightScale = quality === 'light' ? WS_PARTICLE_QUALITY.lightScale : 1;
+  const genericLifespan = qualityScaledLifespan(WS_SONG_FX.lifeMs);
+  const symbolKey = songSwatchTexture(scene, variantId, WS_SONG_FX.symbolBakeSize);
+  const genericKind = songFxKind(variantId);
+  const rng = new Rng(randomSeed());
   const tweens: Phaser.Tweens.Tween[] = [];
-  let tick = 0;
-  const timer = symbolKey ? scene.time.addEvent({
-    delay: SONG_SYMBOL_PERIOD_MS,
-    loop: true,
-    callback: () => {
-      const dx = SONG_SYMBOL_OFFSETS_X[tick % SONG_SYMBOL_OFFSETS_X.length];
-      tick += 1;
-      const img = scene.add.image(anchor.x + dx, anchor.y, symbolKey)
-        .setScale(SONG_SYMBOL_START_SCALE).setAlpha(0.95);
-      parent.add(img);
-      const tween = scene.tweens.add({
-        targets: img, y: img.y - SONG_SYMBOL_RISE_PX, scale: SONG_SYMBOL_END_SCALE, alpha: 0,
-        duration: SONG_SYMBOL_LIFE_MS, ease: 'Sine.easeOut',
-        onComplete: () => { img.destroy(); tweens.splice(tweens.indexOf(tween), 1); },
-      });
-      tweens.push(tween);
-    },
-  }) : undefined;
+  let timer: Phaser.Time.TimerEvent | undefined;
+  const spawnX = () => anchor.x + rng.range(-WS_SONG_FX.spreadX, WS_SONG_FX.spreadX);
+  const spawnTheme = () => {
+    if (!symbolKey) return;
+    const img = scene.add.image(spawnX(), anchor.y, symbolKey).setScale(WS_SONG_FX.startScale).setAlpha(0.95);
+    parent.add(img);
+    const tween = scene.tweens.add({
+      targets: img, y: img.y - WS_SONG_FX.risePx, scale: WS_SONG_FX.endScale, alpha: 0,
+      duration: qualityScaledLifespan(WS_SONG_FX.lifeMs), ease: 'Sine.easeOut',
+      onComplete: () => { img.destroy(); const i = tweens.indexOf(tween); if (i >= 0) tweens.splice(i, 1); },
+    });
+    tweens.push(tween);
+  };
+  const spawnGeneric = () => fx.burst(parent, genericKind, spawnX(), anchor.y, 1, { lifespan: genericLifespan });
+  const scheduleNext = () => {
+    timer = scene.time.delayedCall(songSpawnIntervalMs(rng, lightScale), () => {
+      if (pickSongSpawnKind(rng, !!symbolKey) === 'theme') spawnTheme(); else spawnGeneric();
+      scheduleNext();
+    });
+  };
+  scheduleNext();
   return {
     stop: () => {
-      notes.stop();
       timer?.remove(false);
       for (const t of tweens) t.remove();
       tweens.length = 0;

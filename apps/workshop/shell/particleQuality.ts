@@ -11,6 +11,8 @@
  * `SaveStore`, so tests do not depend on a real `localStorage`.
  */
 
+import { WS_PARTICLE_QUALITY } from '../config';
+
 const KEY = 'workshop.particleQuality.v1';
 
 export type ParticleQuality = 'normal' | 'light' | 'off';
@@ -50,3 +52,28 @@ const defaultStore = new ParticleQualityStore();
 export function getParticleQuality(): ParticleQuality { return defaultStore.get(); }
 
 export function setParticleQuality(quality: ParticleQuality): void { defaultStore.set(quality); }
+
+/**
+ * Applies the admin particle-quality setting to a requested steady-state count: unchanged for 'normal',
+ * thinned for 'light' (never below 1, so a thinned stream is still visible rather than invisible-but-
+ * technically-on), and 0 for 'off' (callers treat a 0 count as "emit nothing", usually by returning null
+ * outright). Moved here from screens/room/elementFx.ts (still re-exported there) once songArt.ts needed the
+ * same scaling without importing from screens/.
+ */
+export function qualityScaledCount(count: number): number {
+  const quality = getParticleQuality();
+  if (quality === 'off') return 0;
+  if (quality === 'light') return Math.max(1, Math.round(count * WS_PARTICLE_QUALITY.lightScale));
+  return count;
+}
+
+/**
+ * Applies the admin particle-quality setting to a particle's lifespan (ms): 'normal' now lives longer than
+ * the base value handed in, 'light' a little shorter on top of its count thinning, 'off' is moot (no emitter
+ * starts). See WS_PARTICLE_QUALITY.lifespanScale's doc (config.ts) for why callers that also derive a spawn
+ * frequency from the SAME base lifespan keep a steady on-screen count even as this changes it.
+ */
+export function qualityScaledLifespan(lifespanMs: number): number {
+  const scale = WS_PARTICLE_QUALITY.lifespanScale[getParticleQuality()];
+  return Math.max(1, Math.round(lifespanMs * scale));
+}
