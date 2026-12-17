@@ -230,6 +230,27 @@ export const WS_ROOM = {
   hintText: 0x1d4e89,
 } as const;
 
+// ---------------------------------------------------------------- room element fx (apps/workshop/screens/room/elementFx.ts)
+/**
+ * Faery's equipped Element throws particles in the room itself (not just the station preview). Density is tuned
+ * by a "count" slider: see elementFx.ts for the frequency-from-count formula this feeds.
+ */
+export const WS_ROOM_FX = {
+  /** Fixed particle lifespan (ms) used for the count->frequency math; overrides each preset's own lifespan so the
+   * same count slider value means the same on-screen density for every element. */
+  lifespanMs: 900,
+  /** Floor on ms between emissions, so a huge count can't flood the emitter every frame. */
+  minFrequencyMs: 16,
+  countDefault: 50,
+  countMin: 10,
+  countMax: 160,
+  sizeDefault: 1,
+  sizeMin: 0.4,
+  sizeMax: 2.5,
+  /** Admin-only tuning sliders in the room: anchored top-center, stacked, clear of the Back button and globe. */
+  slider: { y1: 160, y2: 228, w: 420, h: 46 },
+} as const;
+
 // ---------------------------------------------------------------- results (apps/workshop/screens)
 export const WS_RESULTS = {
   /** Neutral colors for unreached checks at full opacity. */

@@ -10,7 +10,7 @@ import { playWorkshopSfx } from '../audio';
 import { partImage } from '../art/bake';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { faeryFriendArt } from '../art/faery/buddyArt';
-import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
+import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -33,6 +33,9 @@ import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
 import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
+import { Fx } from '../run/common/fx';
+import { ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, startElementFx, type ElementFxHandle, type ElementFxTunables } from './room/elementFx';
+import { Slider } from '../ui/Slider';
 
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
 
@@ -58,6 +61,7 @@ const roomScreen: ScreenFactory = (): Screen => {
   let canGoToWorld = false;
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
+  let elementFxHandle: ElementFxHandle | undefined;
 
   const walk = (stand: Point, then: () => void) => {
     if (!character) { then(); return; }
@@ -122,6 +126,35 @@ const roomScreen: ScreenFactory = (): Screen => {
       const s = roomFit.scale;
       objs.push(scene.add.ellipse(L.model.x, L.model.groundY + 6, Math.min(roomFit.width, rig.width * s * 1.05), 40, 0x000000, 0.22).setDepth(90));
       rig.root.setPosition(L.model.x, L.model.groundY).setScale(s).setDepth(100);
+      if (ws === 'faery') {
+        // Her element throws its particles around her in the room, not only in the station preview.
+        const fxLayer = scene.add.container(0, 0).setDepth(101);
+        objs.push(fxLayer);
+        const fx = new Fx({ scene, layer: fxLayer });
+        const anchor = { x: L.model.x, y: L.model.groundY - rig.height * s * 0.55 };
+        const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
+        elementFxHandle = startElementFx(fx, fxLayer, anchor, progress.model.element, tunables) ?? undefined;
+        if (elementFxHandle && ctx.adminMode) {
+          // Tuning controls, grown-ups only: bottom left, clear of the board and the station ring.
+          const retune = (next: Partial<ElementFxTunables>) => {
+            Object.assign(tunables, next);
+            elementFxHandle?.setTunables(tunables);
+          };
+          const sliderX = ctx.layout === 'tall' ? L.size.w / 2 : 300;
+          objs.push(
+            new Slider(scene, {
+              x: sliderX, y: L.size.h - 104, w: 360, min: WS_ROOM_FX.sizeMin, max: WS_ROOM_FX.sizeMax,
+              value: tunables.size, label: 'Element size', format: (v) => v.toFixed(2),
+              onChange: (v) => retune({ size: clampElementFxSize(v) }),
+            }).setDepth(140),
+            new Slider(scene, {
+              x: sliderX, y: L.size.h - 44, w: 360, min: WS_ROOM_FX.countMin, max: WS_ROOM_FX.countMax,
+              value: tunables.count, label: 'Element count',
+              onChange: (v) => retune({ count: clampElementFxCount(v) }),
+            }).setDepth(140),
+          );
+        }
+      }
       rig.play('idle');
       const viewButton = rig instanceof FaeryBuilderRig
         ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration).setDepth(130)
@@ -383,6 +416,8 @@ const roomScreen: ScreenFactory = (): Screen => {
       if (!busy) updateBuddyFocus?.();
     },
     destroy() {
+      elementFxHandle?.stop();
+      elementFxHandle = undefined;
       cancelWorldRequest?.();
       cancelWorldRequest = undefined;
       declineTimer?.remove(false);
