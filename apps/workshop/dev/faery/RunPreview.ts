@@ -65,6 +65,10 @@ export class FaeryRunPreview extends Phaser.Scene {
     const model = checks.length
       ? solve(catalog, checks, new Set(catalog.variants.map((v) => v.id)), { ref: preferred })?.build ?? preferred
       : base;
+    // Visual check hook for the equipped Friend (e.g. `&friend=friend.squirrel`): the solver has no reason to
+    // pick a friend for these scenarios, so without this nothing would ever show up in a preview.
+    const friend = params.get('friend');
+    if (friend) model.friend = friend;
     const result = engine.evaluate('faery', model, challenge);
     const w = params.get('split') === '1' ? 960 : 1920;
     this.cameras.main.setViewport((1920 - w) / 2, 0, w, 1080);
@@ -72,6 +76,7 @@ export class FaeryRunPreview extends Phaser.Scene {
     const run = playRun({
       scene: this, origin: { x: 0, y: 0 }, size: { w, h: 1080 },
       workshop: 'faery', challenge, model, result, buildRig, audio, seed: challenge.seed,
+      faeryFriend: model.friend,
     });
     this.events.once('shutdown', () => run.destroy());
   }

@@ -42,8 +42,13 @@ const trollBridge: ScenarioPlayer = {
       // Either way the troll wakes: a snapped twig under careless feet, or a song that is more
       // racket than tune. He is grumpy, never menacing - a shoo, not a lunge.
       rig.play(singRoute ? 'idle' : 'walk');
-      if (!singRoute) audio.sfx('step', { volume: 0.4 });
-      stage.fx.burst(stage.layers.front, singRoute ? 'notes' : 'dust', faery.x + 20, -70, singRoute ? 5 : 6);
+      if (singRoute) {
+        const mouth = rig.anchor('mouth');
+        stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
+      } else {
+        audio.sfx('step', { volume: 0.4 });
+        stage.fx.burst(stage.layers.front, 'dust', faery.x + 20, -70, 6);
+      }
       await ctx.tween({ targets: troll, angle: -6, duration: 160, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
       audio.sfx('sad');
       // He plants himself square in the path; she backs off with a comic stumble, nothing worse.
@@ -62,7 +67,8 @@ const trollBridge: ScenarioPlayer = {
     if (singRoute) {
       // A working song wins him over: he listens, charmed, instead of catching her tiptoeing by.
       rig.play('idle');
-      stage.fx.burst(stage.layers.front, 'notes', faery.x + 10, -90, 5);
+      const mouth = rig.anchor('mouth');
+      stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
       audio.sfx('sparkle', { volume: 0.5 });
       await ctx.wait(500);
     } else {

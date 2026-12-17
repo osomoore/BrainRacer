@@ -100,8 +100,10 @@ for (const { title, part, id, obstacle, retryClue } of [
       return [
         !!players.p1.workshops.faery.completed[challengeId],
         players.p2.workshops.faery.fails[challengeId],
+        // A win must also retire the card from the active board, not just mark it completed.
+        players.p1.workshops.faery.active.includes(challengeId),
       ];
     }, id);
-    expect(outcomes).toEqual([true, 1]);
+    expect(outcomes).toEqual([true, 1, false]);
   });
 }

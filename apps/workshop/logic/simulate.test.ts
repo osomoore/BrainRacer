@@ -43,6 +43,26 @@ describe('simulate (fixture)', () => {
   });
 });
 
+describe('real catalogs settle the board across many seeds', () => {
+  // The fixture suite above exercises `simulate()` itself hard (24 seeds); this is the real-content check that
+  // was missing for race and dino and silently missing for faery too: that completing many cards never leaves
+  // the board stalled, short of its 3 cards, or holding a card that should have been retired as completed.
+  it.each(['race', 'dino', 'faery'] as const)('%s completes many cards across many seeds without stalling', (id) => {
+    const cat = CATALOGS[id];
+    for (let seed = 1; seed <= 5; seed++) {
+      const r = simulate(cat, { seed });
+      expect(r.stalls, `${id} seed ${seed}`).toEqual([]);
+      expect(r.allUnlocked, `${id} seed ${seed}`).toBe(true);
+      expect(r.mismatches, `${id} seed ${seed}`).toBe(0);
+      expect(new Set(r.progress.bought).size, `${id} seed ${seed}`).toBe(r.progress.bought.length);
+      expect(r.progress.bought.length, `${id} seed ${seed}`).toBe(cat.variants.length - cat.aspects.length);
+      expect(r.progress.active, `${id} seed ${seed}`).toHaveLength(WS_RULES.boardSize);
+      expect(r.progress.active.every((activeId) => !r.progress.completed[activeId]), `${id} seed ${seed}`).toBe(true);
+      expect(r.progress.wallet, `${id} seed ${seed}`).toBeGreaterThanOrEqual(0);
+    }
+  }, 120_000);
+});
+
 describe('featured starter prices', () => {
   const authored = {
     race: [
@@ -53,9 +73,14 @@ describe('featured starter prices', () => {
       ['dino-start-rocks', 'claws.hooks'],
       ['dino-start-river', 'tail.paddle'],
     ],
+    faery: [
+      ['faery-start-tough', 'clothes.barkArmor'],
+      ['faery-start-gown', 'clothes.ballGown'],
+      ['faery-start-cool', 'element.ice'],
+    ],
   } as const;
 
-  it.each(['race', 'dino'] as const)('%s starts with four currency and defers expensive authored cards until affordable', (id) => {
+  it.each(['race', 'dino', 'faery'] as const)('%s starts with four currency and defers expensive authored cards until affordable', (id) => {
     const cat = CATALOGS[id];
     const level = 3;
     const fresh = refreshBoard(cat, newProgress(cat, undefined, level));
