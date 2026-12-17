@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
-import { animateBuddyIdle, BUDDY_KINDS, buddyTexture, type BuddyKind } from '../../../../shared/buddies';
+import { animateBuddyIdle, buddyPulse, BUDDY_KINDS, buddyTexture, type BuddyKind } from '../../../../shared/buddies';
+import { partImage } from '../../art/bake';
+import { faeryFriendArt } from '../../art/faery/buddyArt';
 import { WS_BUDDIES } from '../../config';
 import type { WorkshopBuddies } from '../../core/types';
 import { COLORS, makeText, roundedTexture } from '../../ui/style';
-import { facesLeft, flightPose, pointAngle } from './buddyFlight';
+import { advanceOrbit, facesLeft, flightPose, initOrbitState, pointAngle, type FlightPoint, type OrbitState } from './buddyFlight';
 import type { Rect } from './layout';
 
 export function buddyImage(scene: Phaser.Scene, kind: BuddyKind, x: number, y: number, size: number): Phaser.GameObjects.Image {
@@ -73,10 +75,75 @@ export function flyBuddy(
   return scene.tweens.add({
     targets: progress, t: 1, duration: WS_BUDDIES.driftMs, ease: 'Sine.easeInOut',
     onUpdate: () => {
+      // NB: flightPose accepts an optional `prevFlipX` that holds the mirror through a near-vertical wobble.
+      // Deliberately NOT passed here: flyBuddy is the shared race/dino buddy flight, and this change is scoped
+      // to Faery Tale only. Revisit if the same jitter fix is ever wanted for the other two workshops.
       const p = flightPose(from, to, progress.t, opts);
       pose.x = p.x; pose.y = p.y; pose.angle = p.angle;
       buddy.setFlipX(p.flipX);
     },
     onComplete: () => { pose.x = to.x; pose.y = to.y; pose.angle = endAngle; buddy.setFlipX(endFlipX); },
   });
+}
+
+export interface FriendPreviewHandle {
+  /** Swap the previewed creature - e.g. as the kid arrows to a new highlighted option, or focus moves to a new
+   *  station. "Just Me" (no art) hides the image. No-op if the variant is already showing. */
+  setVariant(variantId: string): void;
+  /** Stops the loop and removes the image. Safe to call more than once. */
+  destroy(): void;
+}
+
+/**
+ * Mounts a live creature preview that continuously circles `owner()` (a function, so the anchor can track a
+ * moving or zooming model) rather than sitting still: used both for the Friend select screen, so the highlighted
+ * creature shows up immediately instead of only after confirming and returning to the room, and as a drop-in
+ * replacement for the room's static "parked at home" idle pose so the Friend visibly keeps its owner company.
+ * `facing` biases which side counts as the front arc the orbit hurries through (see `BUDDY_ORBIT.frontArcDeg`)
+ * so the loop can be told to stay clear of a face known to be looking in that direction; defaults to the right.
+ */
+export function mountFriendOrbit(
+  scene: Phaser.Scene, owner: () => FlightPoint, size: number, variantId: string, facing: 1 | -1 = 1,
+  // The station zooms its model inside a `world` container, so the creature has to live in the same container
+  // to share that transform; mounted at scene root it would sit in raw screen space and ignore the zoom.
+  parent?: Phaser.GameObjects.Container,
+): FriendPreviewHandle {
+  let image: Phaser.GameObjects.Image | undefined;
+  let baseScale = 1;
+  let elapsedSec = 0;
+  const state: OrbitState = initOrbitState();
+
+  const setVariant = (id: string) => {
+    image?.destroy();
+    image = undefined;
+    const spec = faeryFriendArt(id);
+    if (!spec) return;
+    const home = owner();
+    image = partImage(scene, spec, home.x, home.y);
+    parent?.add(image);
+    baseScale = size / Math.max(image.width, image.height);
+    image.setScale(baseScale);
+  };
+  setVariant(variantId);
+
+  const onUpdate = (_time: number, deltaMs: number) => {
+    if (!image) return;
+    // Clamp dt so a stutter (tab switch, a slow frame while the station camera zooms) can't fling the orbit
+    // angle forward in one jump; advanceOrbit is itself continuous, so this only guards the frame-to-frame step.
+    const dtSec = Math.min(0.05, deltaMs / 1000);
+    elapsedSec += dtSec;
+    const pose = advanceOrbit(state, owner(), dtSec, facing);
+    const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while circling
+    image.setPosition(pose.x, pose.y).setAngle(pose.angle).setFlipX(pose.flipX).setScale(baseScale * pulse);
+  };
+  scene.events.on('update', onUpdate);
+
+  return {
+    setVariant,
+    destroy() {
+      scene.events.off('update', onUpdate);
+      image?.destroy();
+      image = undefined;
+    },
+  };
 }

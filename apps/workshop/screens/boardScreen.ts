@@ -3,7 +3,7 @@
  * Tall layout: the same single view (challenge tabs, then a tall panel with the selected challenge text). "Test it!" starts a run: go('run', { challengeId }).
  */
 import type Phaser from 'phaser';
-import { WS_BUDDIES_ENABLED, WS_ROOM, WS_UI } from '../config';
+import { WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_ROOM, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import type { Challenge, WorkshopProgress } from '../core/types';
 import { ensureCurrencyIcon } from '../art/icons';
@@ -27,6 +27,9 @@ import { isBackGuarded } from './backGuard';
 import { currentProgress } from './room/progress';
 import { challengeTitle } from '../logic/wording';
 import { roomLayout } from './room/layout';
+import { builderReferenceBounds, faeryBuilderView } from './builderModel';
+import { startElementFx, startWingArcFx, wandSparkleCount, wandTipLocal } from './room/elementFx';
+import { Fx } from '../run/common/fx';
 
 const STAGE_COLORS = [0xffd23f, 0x7fd6ff, 0xffa3b8, 0xb8e986, 0xd5b8ff];
 /** Card footer pill (stage count + reward) height and inner margin from the card edge. */
@@ -46,6 +49,9 @@ const measure: Measure = (text, size) => {
 /** Corner badge diameter (px) and how far it pokes out past the card corner. */
 const BADGE_D = 56;
 const BADGE_OUT = 14;
+/** Ambient element fx depth: behind the cards/panel (both default/explicit depths above this) but above the
+ * backdrop (-900/-850), so it reads as background atmosphere and never covers the challenge UI. */
+const AMBIENT_FX_DEPTH = -700;
 
 const boardScreen: ScreenFactory = (): Screen => {
   let ctx: PaneContext;
@@ -68,6 +74,10 @@ const boardScreen: ScreenFactory = (): Screen => {
   let testBtn: Button | undefined;
   let ring: Phaser.GameObjects.Image | undefined;
   let sessionReturnKey = '';
+  // Ambient element fx (see screens/room/elementFx.ts): a quieter version of her equipped Element's room stream,
+  // so it still reads as "hers" on the challenge board. No model is drawn here, so this uses the room layout's
+  // reserved model position purely as a virtual anchor/size for the same wing-arc + wand-sparkle math.
+  let ambientFx: { stop(): void } | undefined;
   const ws = () => ctx.workshop ?? 'race';
   const wide = () => ctx.layout === 'wide';
   const ids = () => progress.active;
@@ -356,6 +366,20 @@ const boardScreen: ScreenFactory = (): Screen => {
       const bg = roomBackdrop(scene, ws(), ctx.layout, RL.floorY);
       staticObjs.push(scene.add.image(0, 0, bg.key).setOrigin(0).setDepth(-900));
       staticObjs.push(scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.45).setOrigin(0).setDepth(-850));
+      if (ws() === 'faery') {
+        const anchor = { x: RL.model.x, y: RL.model.groundY };
+        const bounds = builderReferenceBounds(ctx, ws(), progress.model);
+        const fitScale = Math.min(RL.model.maxW / bounds.width, RL.model.maxH / bounds.height);
+        const rigSize = { width: bounds.width * fitScale, height: bounds.height * fitScale };
+        const fxLayer = scene.add.container(0, 0).setDepth(AMBIENT_FX_DEPTH);
+        staticObjs.push(fxLayer);
+        const fx = new Fx({ scene, layer: fxLayer });
+        const wing = startWingArcFx(fx, fxLayer, anchor, rigSize, progress.model.element, WS_ELEMENT_FX.boardCount);
+        const tip = wandTipLocal(faeryBuilderView(scene));
+        const wand = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * fitScale, y: anchor.y + tip.y * fitScale }, progress.model.element,
+          { count: wandSparkleCount(WS_ELEMENT_FX.boardCount), size: WS_ELEMENT_FX.ambientSize });
+        ambientFx = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
+      }
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
       backBtn = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: ctx.input.touch ? 'Room' : 'Back', fontSize: 52, color: 0xffb3b3, badge: promptLabel(ctx.input, 'back'), onClick: handleBack });
       staticObjs.push(backBtn);
@@ -399,6 +423,8 @@ const boardScreen: ScreenFactory = (): Screen => {
       group?.destroy();
       cardPager?.destroy(); textPager?.destroy();
       cardPager = undefined; textPager = undefined;
+      ambientFx?.stop();
+      ambientFx = undefined;
       for (const list of [cardObjs, detailObjs, staticObjs]) kill(list);
       cardBtns = [];
     },

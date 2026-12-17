@@ -1,5 +1,5 @@
 /** Pure (Phaser-free) buddy flight maths for the room: a gently looping curved path with the buddy angled along it. */
-import { WS_BUDDIES } from '../../config';
+import { WS_BUDDIES, WS_FRIEND } from '../../config';
 
 export interface FlightPoint { x: number; y: number }
 export interface FlightOpts {
@@ -35,8 +35,18 @@ function offset(p: FlightPoint, heading: number, distance: number): FlightPoint 
   return { x: p.x + Math.cos(heading) * distance, y: p.y + Math.sin(heading) * distance };
 }
 
-/** Two joined B?zier arcs let the buddy swing away and turn back when either perch faces away from the route. */
-export function flightPose(a: FlightPoint, b: FlightPoint, t: number, o: FlightOpts): FlightPose {
+/** Below this fraction of travel speed being horizontal, a mid-flight flip keeps its previous facing instead of
+ *  re-deciding from the (noisy, near-zero) sign of the instant horizontal velocity. Dimensionless so it doesn't
+ *  need rescaling for different flight distances, unlike the pixel-based `flipDeadPx` used for the end pose. */
+const FLIGHT_FLIP_DEAD_UX = 0.12;
+
+/**
+ * Two joined B?zier arcs let the buddy swing away and turn back when either perch faces away from the route.
+ * `prevFlipX`, when given, is the buddy's facing the previous frame: whenever the path's instantaneous heading is
+ * nearly vertical (horizontal speed under `FLIGHT_FLIP_DEAD_UX` of total speed) the mirror is held instead of
+ * re-decided, so a brief near-vertical wobble mid-arc can't flutter the sprite back and forth.
+ */
+export function flightPose(a: FlightPoint, b: FlightPoint, t: number, o: FlightOpts, prevFlipX?: boolean): FlightPose {
   if (t <= 0) return { ...a, angle: o.startAngle, flipX: o.startFlipX };
   if (t >= 1) return { ...b, angle: o.endAngle, flipX: o.endFlipX };
   const f = WS_BUDDIES.fly;
@@ -56,8 +66,90 @@ export function flightPose(a: FlightPoint, b: FlightPoint, t: number, o: FlightO
   const y = v ** 3 * p0.y + 3 * v * v * u * p1.y + 3 * v * u * u * p2.y + u ** 3 * p3.y;
   const vx = v * v * (p1.x - p0.x) + 2 * v * u * (p2.x - p1.x) + u * u * (p3.x - p2.x);
   const vy = v * v * (p1.y - p0.y) + 2 * v * u * (p2.y - p1.y) + u * u * (p3.y - p2.y);
-  const flipX = vx < 0;
+  const speed = Math.hypot(vx, vy) || 1;
+  const rawFlip = vx < 0;
+  const flipX = prevFlipX !== undefined && Math.abs(vx) / speed < FLIGHT_FLIP_DEAD_UX ? prevFlipX : rawFlip;
   return { x, y, angle: Math.atan2(flipX ? -vy : vy, Math.abs(vx)) * DEG, flipX };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Orbit: the buddy continuously circling its owner (idle "following around"), as opposed to the point-to-point
+// flightPose swoop above (used to peek at a specific station). Kept separate because an orbit has no start/end -
+// it's a loop advanced a little every frame - while a swoop has a fixed destination and duration.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Tunables for the idle orbit loop; they live in config.ts with the rest of the Friend's settings. */
+export const BUDDY_ORBIT = WS_FRIEND.orbit;
+
+export interface OrbitState {
+  /** Position on the loop, degrees; wraps continuously (0 = owner's right, increasing clockwise in screen space). */
+  angleDeg: number;
+  /** Currently displayed nose tilt, degrees (same convention as `FlightPose.angle`); eased toward the tangent's
+   *  tilt rather than snapped to it. */
+  headingDeg: number;
+  flipX: boolean;
+}
+
+/** A fresh orbit state starting at `angleDeg` (default: directly behind the owner, as seen with `facing` = 1). */
+export function initOrbitState(angleDeg = 180): OrbitState {
+  return { angleDeg, headingDeg: 0, flipX: false };
+}
+
+/** Shortest signed distance from `a` to `b` in degrees, in (-180, 180]: positive means the short way from `a` to
+ *  `b` runs in the direction of increasing angle. Used so easing/advancing an angle never takes the long way
+ *  around, or jumps, when the raw values cross the 0/360 wrap. */
+export function angleDelta(a: number, b: number): number {
+  return (((b - a) % 360) + 540) % 360 - 180;
+}
+
+/** Normalizes `a` into [0, 360). */
+export function normalizeDeg(a: number): number {
+  return ((a % 360) + 360) % 360;
+}
+
+/** Steps `current` toward `target` by at most `maxStepDeg`, taking the shorter way around the circle (via
+ *  `angleDelta`) so it never flips sign or jumps the long way when the two angles straddle the 0/360 wrap.
+ *  Deliberately left un-normalized (so repeated small, same-direction steps accumulate smoothly past 360 instead
+ *  of resetting) - fine for a sprite `angle`, which Phaser accepts unbounded. */
+export function easeHeadingDeg(current: number, target: number, maxStepDeg: number): number {
+  const step = Math.max(-maxStepDeg, Math.min(maxStepDeg, angleDelta(current, target)));
+  return current + step;
+}
+
+/** The degrees/second the orbit angle advances at `angleDeg`: faster while inside the arc facing `facing`, so the
+ *  buddy hurries past the owner's face rather than lingering in front of it. */
+function orbitAngularSpeed(angleDeg: number, facing: 1 | -1): number {
+  const front = facing > 0 ? 0 : 180;
+  const inFront = Math.abs(angleDelta(angleDeg, front)) < BUDDY_ORBIT.frontArcDeg;
+  return BUDDY_ORBIT.speedDegPerSec * (inFront ? BUDDY_ORBIT.frontSpeedMul : 1);
+}
+
+/** Where the buddy sits on its loop around `owner` at `angleDeg`: an ellipse lifted above the owner so even its
+ *  lowest point clears a face drawn at the owner's height. */
+export function orbitPoint(owner: FlightPoint, angleDeg: number): FlightPoint {
+  const rad = angleDeg / DEG;
+  return { x: owner.x + Math.cos(rad) * BUDDY_ORBIT.radiusX, y: owner.y - BUDDY_ORBIT.liftPx + Math.sin(rad) * BUDDY_ORBIT.radiusY };
+}
+
+/**
+ * Advances the orbit by `dtSec`: moves `state.angleDeg` forward (hurrying through the arc facing `facing`), then
+ * eases `state.headingDeg` toward the new tangent's tilt by at most a turn-rate-limited step per second (never
+ * snaps) and only flips the sprite when the tangent is decisively to one side (same dead-zone idea as
+ * `facesLeft`, so passing straight over/under the owner doesn't flicker the mirror). Mutates and returns from
+ * `state`; call once per frame with a fresh `owner` each time so the loop can track a moving anchor.
+ */
+export function advanceOrbit(state: OrbitState, owner: FlightPoint, dtSec: number, facing: 1 | -1 = 1): FlightPose {
+  state.angleDeg = normalizeDeg(state.angleDeg + orbitAngularSpeed(state.angleDeg, facing) * dtSec);
+  const rad = state.angleDeg / DEG;
+  // Tangent of the ellipse in the direction of increasing angle (the direction of travel).
+  const tx = -Math.sin(rad) * BUDDY_ORBIT.radiusX;
+  const ty = Math.cos(rad) * BUDDY_ORBIT.radiusY;
+  const speed = Math.hypot(tx, ty) || 1;
+  state.flipX = Math.abs(tx) / speed < FLIGHT_FLIP_DEAD_UX ? state.flipX : tx < 0;
+  const target = tilt(tx, ty, state.flipX);
+  state.headingDeg = easeHeadingDeg(state.headingDeg, target, BUDDY_ORBIT.turnRateDegPerSec * dtSec);
+  const p = orbitPoint(owner, state.angleDeg);
+  return { x: p.x, y: p.y, angle: state.headingDeg, flipX: state.flipX };
 }
 
 export interface PerchRect { x: number; y: number; w: number; h: number }

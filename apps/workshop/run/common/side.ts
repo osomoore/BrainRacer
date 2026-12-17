@@ -16,7 +16,9 @@ import type { StageContext } from '../types';
 import { Fx, along } from './fx';
 import { type Ctx2D, PAL, bakeKey, bakeTemp, circ, darken, fl, hashKey, ol, prop, spec } from './draw';
 import { P } from './props';
-import { WS_RUN } from '../../config';
+import { WS_ELEMENT_FX, WS_RUN } from '../../config';
+import { elementFx } from '../../art/faery/elementArt';
+import { streamFrequency, wandSparkleCount, wingAnchors, wingTrailFrequency } from './elementTrailMath';
 
 export interface HillLayer { color: string; h: number; f: number; waves?: number; seed?: number; dy?: number }
 export interface SideOpts {
@@ -68,6 +70,8 @@ export class SideStage {
   private lastX = 0;
   /** Smoothed car speed in world units per second (used to coast to a stop before the cheer). */
   private vx = 0;
+  /** Equipped Element's run trail (wing wake + wand-tip accent), started once by `place()`. */
+  private trail?: { stop(): void };
 
   constructor(readonly ctx: StageContext, readonly opts: SideOpts) {
     this.scene = ctx.scene;
@@ -94,7 +98,7 @@ export class SideStage {
     this.apply();
     this.upd = (_t, dtMs) => this.tick(Math.min(dtMs, 50) / 1000 * (sc.tweens.timeScale || 1));
     sc.events.on('update', this.upd);
-    ctx.layer.once('destroy', () => { this.dead = true; sc.events.off('update', this.upd); });
+    ctx.layer.once('destroy', () => { this.dead = true; sc.events.off('update', this.upd); this.trail?.stop(); this.trail = undefined; });
   }
 
   add<T extends Phaser.GameObjects.GameObject>(layer: Layer, obj: T): T { this.layers[layer].add(obj); return obj; }
@@ -113,6 +117,53 @@ export class SideStage {
     this.follow = this.car;
     this.camX = this.targetCam();
     this.apply();
+    this.startElementTrail();
+  }
+
+  /**
+   * The equipped Element trails behind the faery through the whole run, not only in the workshop room and
+   * station preview: a wake off her wings (behind her, so it never covers the obstacle she's clearing) plus a
+   * quieter accent at the active wand tip (in front, so the kid can see it). No-ops when nothing is equipped
+   * (elementFx returns null) — the common case for a new player. Single shared hook: every faery scenario
+   * calls `place()` exactly once, so this needs no per-scenario wiring. Harmless for non-faery (e.g. race)
+   * stages too, since their Model has no `element` and elementFx('') returns null.
+   */
+  private startElementTrail(): void {
+    this.trail?.stop();
+    this.trail = undefined;
+    const spec = elementFx(this.ctx.model.element ?? '');
+    if (!spec) return;
+    const {
+      wingOffsetX, wingOffsetY, arcLeft, arcRight, arcSpeed, arcGravityY,
+      trailLifespanMs, runTrailCount, runTrailSize,
+    } = WS_ELEMENT_FX;
+    const over = spec.over ?? {};
+    const { left, right } = wingAnchors(this.ctx.rig.width, this.ctx.rig.height, wingOffsetX, wingOffsetY);
+    const wingFreq = wingTrailFrequency(runTrailCount, trailLifespanMs);
+    const wingBase = { ...over, lifespan: trailLifespanMs, scale: runTrailSize, gravityY: arcGravityY };
+    // "Behind her" has to be child ORDER, not depth: a Phaser Container paints its children in list order and
+    // ignores their `depth` (ContainerWebGLRenderer just iterates container.list), so setDepth on an emitter
+    // added after the car would still paint over her. Hosting both emitters in a container spliced in ahead of
+    // the car is what actually puts the wake behind her.
+    const behind = this.scene.add.container(0, 0);
+    this.layers.mid.addAt(behind, Math.max(0, this.layers.mid.list.indexOf(this.car)));
+    const leftWing = this.fx.stream(behind, spec.kind, this.car, left.x, left.y, wingFreq, { ...wingBase, angle: arcLeft, speed: arcSpeed });
+    const rightWing = this.fx.stream(behind, spec.kind, this.car, right.x, right.y, wingFreq, { ...wingBase, angle: arcRight, speed: arcSpeed });
+
+    // The wand-tip accent uses the same "fitted wand tip" anchor castWand() already relies on (kit/wandStage.ts),
+    // and keeps each element's own authored look (only lifespan/scale/frequency overridden) the same way the
+    // room/station/board ambient previews do (screens/room/elementFx.ts) — it's an accent, not a directional arc.
+    const wandAnchor = this.ctx.rig.anchor('wandTip');
+    const wandFreq = streamFrequency(wandSparkleCount(runTrailCount), trailLifespanMs);
+    const wand = this.fx.stream(this.layers.front, spec.kind, this.car, wandAnchor.x, wandAnchor.y, wandFreq, { ...over, lifespan: trailLifespanMs, scale: runTrailSize });
+
+    this.trail = {
+      stop: () => {
+        leftWing.stop(); rightWing.stop(); wand.stop();
+        // The emitters self-destroy on a delay, so the host container outlives them briefly; clear it after.
+        this.scene.time.delayedCall(2600, () => { if (behind.scene) behind.destroy(); });
+      },
+    };
   }
 
   private targetCam(): number {

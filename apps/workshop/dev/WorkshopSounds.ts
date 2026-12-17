@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { WS_LOOP_SFX, WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES, type WsAudioSfx } from '../audio/manifest';
-import { createWorkshopAudio, playWorkshopSfx, preloadWorkshopAudio } from '../audio';
+import { WS_LOOP_SFX, WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES, type WsAudioExtras, type WsAudioSfx } from '../audio/manifest';
+import { SONG_CUE_BY_VARIANT, createWorkshopAudio, playSongCue, playWorkshopSfx, preloadWorkshopAudio } from '../audio';
 import type { WorkshopAudio } from '../core/runtime';
 
 /** `workshop.html?dev=WorkshopSounds`: click a button (or press its key) to audition every music loop, sting and sfx. */
 export default class WorkshopSounds extends Phaser.Scene {
-  private audio!: WorkshopAudio;
+  private audio!: WorkshopAudio & WsAudioExtras;
   private status!: Phaser.GameObjects.Text;
   private readonly loops = new Map<string, () => void>();
 
@@ -46,7 +46,17 @@ export default class WorkshopSounds extends Phaser.Scene {
       ...WS_MUSIC_NAMES.map((n) => ({ name: n, run: () => { this.audio.music(n); this.status.setText(`music: ${n}`); } })),
       { name: 'silence', run: () => { this.audio.music(null); this.status.setText('music: none'); } },
     ]);
-    row('Stings (duck the music)', WS_STING_NAMES.map((n) => ({ name: n, run: () => { this.audio.sting(n); this.status.setText(`sting: ${n}`); } })));
+    const songCues = new Set<string>(Object.values(SONG_CUE_BY_VARIANT));
+    row('Stings (duck the music)', WS_STING_NAMES.filter((n) => !songCues.has(n))
+      .map((n) => ({ name: n, run: () => { this.audio.stingAt(n, 1); this.status.setText(`sting: ${n}`); } })));
+    row('Faery song cues (as the station plays them: playSongCue, retrigger guard on)',
+      Object.keys(SONG_CUE_BY_VARIANT).map((variant) => ({
+        name: variant.replace('song.', ''),
+        run: () => {
+          const played = playSongCue(this.audio, variant);
+          this.status.setText(`song cue: ${variant} ${played ? '' : '(guarded)'}`);
+        },
+      })));
     row('Sfx', WS_SFX_NAMES.map((n) => ({ name: WS_LOOP_SFX.some((loop) => loop === n) ? `${n} (loop)` : n, run: () => this.trigger(n) })));
   }
 

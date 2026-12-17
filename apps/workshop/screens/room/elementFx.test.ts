@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { WS_ROOM_FX } from '../../config';
-import { ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, elementFxFrequency } from './elementFx';
+import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
+import { PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import {
+  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, elementFxFrequency,
+  splitAmbientCount, wandSparkleCount, wandTipLocal, wingArcFrequency,
+} from './elementFx';
 
 describe('room element fx tunables', () => {
   it('starts at the count the playtest asked for', () => {
@@ -21,5 +25,42 @@ describe('room element fx tunables', () => {
 
   it('never emits faster than the floor, however large the count', () => {
     expect(elementFxFrequency(WS_ROOM_FX.countMax * 100)).toBe(WS_ROOM_FX.minFrequencyMs);
+  });
+});
+
+describe('ambient element fx (stations/board)', () => {
+  it('splits the ambient count across the two wing emitters so they add back up to it', () => {
+    expect(splitAmbientCount(16)).toEqual([8, 8]);
+    expect(splitAmbientCount(11)).toEqual([5, 6]);
+    expect(splitAmbientCount(0)).toEqual([0, 0]);
+    expect(splitAmbientCount(-4)).toEqual([0, 0]);
+  });
+
+  it('keeps the wand sparkle to roughly a third of the ambient count, never zero', () => {
+    expect(wandSparkleCount(WS_ELEMENT_FX.stationCount)).toBe(Math.round(WS_ELEMENT_FX.stationCount / 3));
+    expect(wandSparkleCount(WS_ELEMENT_FX.boardCount)).toBe(Math.round(WS_ELEMENT_FX.boardCount / 3));
+    expect(wandSparkleCount(1)).toBe(1);
+    expect(wandSparkleCount(0)).toBe(1);
+  });
+
+  it('uses the longer trail lifespan for the wing arcs, emitting more often for a higher count', () => {
+    expect(wingArcFrequency(8)).toBeCloseTo(WS_ELEMENT_FX.trailLifespanMs / 8, 6);
+    expect(wingArcFrequency(16)).toBeLessThan(wingArcFrequency(8));
+  });
+
+  it('never emits the wing arcs faster than the shared floor, however large the count', () => {
+    expect(wingArcFrequency(WS_ROOM_FX.countMax * 1000)).toBe(WS_ROOM_FX.minFrequencyMs);
+  });
+
+  it('places the wand tip straight on the root in front view, matching composite.ts', () => {
+    expect(wandTipLocal('front')).toEqual(WAND_TIP.front);
+  });
+
+  it('places the wand tip inside the hand grip in side view, matching composite.ts', () => {
+    const { drawn, leftHand } = PROFILE_WAND_GRIP;
+    expect(wandTipLocal('side')).toEqual({
+      x: leftHand.x - drawn.x + WAND_TIP.side.x,
+      y: leftHand.y - drawn.y + WAND_TIP.side.y,
+    });
   });
 });

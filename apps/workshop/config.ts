@@ -251,6 +251,100 @@ export const WS_ROOM_FX = {
   slider: { y1: 160, y2: 228, w: 420, h: 46 },
 } as const;
 
+// ---------------------------------------------------------------- element fx elsewhere (stations, board, runs)
+/**
+ * The equipped Element is meant to read as "hers" everywhere, not only in the room, so a quieter version of the
+ * room stream follows her onto the other screens. Counts here feed the same count->frequency density math as
+ * WS_ROOM_FX (see screens/room/elementFx.ts); they are deliberately far below WS_ROOM_FX.countDefault so the
+ * particles stay background texture and never compete with the thing the screen is actually for.
+ */
+export const WS_ELEMENT_FX = {
+  /** Ambient motes on faery stations whose aspect is NOT element/song (those two keep their own louder preview). */
+  stationCount: 16,
+  /** Ambient motes around the model on the challenge board. */
+  boardCount: 12,
+  /** Scale for both ambient cases: smaller than the room's, so they read as a background shimmer. */
+  ambientSize: 0.7,
+  /** Motes trailing her during a faery run, emitted from the trail anchor below/behind the rig. */
+  runTrailCount: 22,
+  runTrailSize: 0.8,
+  /** One-off celebration puff of her element when a run is won. */
+  winBurstCount: 30,
+  winBurstSize: 1.35,
+
+  // -- emission shape (shared by the room, the stations, the board and the run trail) --
+  /**
+   * Motes leave from BESIDE her, level with her wings, and never from in front of her body: a single centred
+   * emitter reads as something shooting out of her chest. Two mirrored emitters at these offsets read as a wake
+   * coming off the wings instead. Offsets are fractions of the rig's measured width/height, measured from the
+   * ground anchor (so they scale with however the screen has fitted her).
+   */
+  wingOffsetX: 0.34,
+  wingOffsetY: 0.66,
+  /**
+   * Each side arcs up and AWAY from the body. Phaser angles: 0 = +x (right), 90 = down, 270 = up. So the left
+   * emitter fans up-and-left and the right one fans up-and-right, and neither aims across her torso.
+   */
+  arcLeft: { min: 196, max: 250 },
+  arcRight: { min: 290, max: 344 },
+  arcSpeed: { min: 26, max: 72 },
+  /** Negative = drifts upward over its life, so motes flutter up rather than fall like debris. */
+  arcGravityY: -18,
+  /**
+   * Motes live longer than the room default so the arc is actually legible as a trail rather than a twinkle.
+   * The count->frequency density math uses whichever lifespan is in force, so raising this thins nothing out.
+   */
+  trailLifespanMs: 1500,
+  /** Depth relative to the model rig: the trail sits BEHIND her, never over her face or her clothes. */
+  behindDepthOffset: -2,
+} as const;
+
+// ---------------------------------------------------------------- faery Friend (companion creature)
+/**
+ * The Friend is a small companion creature that orbits the faery. It must be visible WHILE you are choosing
+ * one — the previous behaviour only showed it after you left the select screen, which made the choice feel
+ * like it did nothing. The orbit maths lives in screens/room/buddyFlight.ts (BUDDY_ORBIT).
+ */
+export const WS_FRIEND = {
+  /** Creature size as a fraction of the fitted rig height, so it scales with however the screen framed her. */
+  sizeOfRig: 0.22,
+  /** Orbit centre height as a fraction of the fitted rig height above the ground anchor (chest/wing level). */
+  centreOfRig: 0.55,
+  /** The idle orbit loop itself (maths in screens/room/buddyFlight.ts). */
+  orbit: {
+    /** Ellipse half-size around the owner anchor, px. */
+    radiusX: 150,
+    radiusY: 56,
+    /** The ellipse's centre sits this far above the owner anchor, so even its lowest point clears a face drawn
+     *  at the anchor's height. */
+    liftPx: 46,
+    /** Base angular speed, degrees/second. */
+    speedDegPerSec: 54,
+    /** Half-width (degrees either side of `facing`'s direction) of the arc in front of the owner that counts as
+     *  "passing the face": the creature hurries through it instead of lingering in front of her. */
+    frontArcDeg: 55,
+    /** Angular speed multiplier while inside the front arc. */
+    frontSpeedMul: 2.3,
+    /** Maximum heading change per second: caps how fast the displayed tilt can re-aim, so turns ease rather
+     *  than snap even when the target direction changes abruptly. */
+    turnRateDegPerSec: 300,
+  },
+} as const;
+
+// ---------------------------------------------------------------- faery song cues (apps/workshop/audio)
+/**
+ * Each Faery Song is a short rendered cue, not just an icon: previewing a song on its station plays it, and the
+ * equipped song plays as a flourish on a win. Kept short so repeated previews never feel like a wait.
+ */
+export const WS_SONG_AUDIO = {
+  /** Upper bound for a single song cue; the render script should stay under this. */
+  maxMs: 2600,
+  /** Gap enforced between two previews of the same song, so mashing the arrows can't stack voices. */
+  retriggerMs: 240,
+  previewVolume: 0.9,
+  winVolume: 1,
+} as const;
+
 // ---------------------------------------------------------------- results (apps/workshop/screens)
 export const WS_RESULTS = {
   /** Neutral colors for unreached checks at full opacity. */

@@ -35,9 +35,16 @@ import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faery
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
 import { ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, startElementFx, type ElementFxHandle, type ElementFxTunables } from './room/elementFx';
+import { startSongFx, type SongFxHandle } from '../art/faery/songArt';
 import { Slider } from '../ui/Slider';
 
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
+// Should move to config.ts (WS_ROOM) alongside the element fx layer's depth (101); kept local here only
+// because this screen's edit scope doesn't include config.ts.
+const SONG_FX_DEPTH = 102;
+/** How high above the ground anchor the song notes/symbol float, as a fraction of her on-screen height —
+ * above her head, clear of the chest-level element glow (ELEMENT_FX anchor uses 0.55 of the same height). */
+const SONG_FX_HEIGHT_FRACTION = 0.92;
 
 const roomScreen: ScreenFactory = (): Screen => {
   let ctx: PaneContext;
@@ -62,6 +69,7 @@ const roomScreen: ScreenFactory = (): Screen => {
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
   let elementFxHandle: ElementFxHandle | undefined;
+  let songFxHandle: SongFxHandle | undefined;
 
   const walk = (stand: Point, then: () => void) => {
     if (!character) { then(); return; }
@@ -134,6 +142,15 @@ const roomScreen: ScreenFactory = (): Screen => {
         const anchor = { x: L.model.x, y: L.model.groundY - rig.height * s * 0.55 };
         const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
         elementFxHandle = startElementFx(fx, fxLayer, anchor, progress.model.element, tunables) ?? undefined;
+        // Her equipped Song is otherwise invisible on her (it only shows as an icon on its station sign);
+        // notes (and her song's own theme symbol) floating around her in the room give it a presence here too.
+        // A separate top-level layer + depth, not nested in fxLayer: Containers paint children in list order
+        // and ignore .depth (see elementFx.ts's module doc), so a shared depth only sorts correctly between
+        // top-level scene children like this one and fxLayer, not for anything added inside either of them.
+        const songFxLayer = scene.add.container(0, 0).setDepth(SONG_FX_DEPTH);
+        objs.push(songFxLayer);
+        const songAnchor = { x: L.model.x, y: L.model.groundY - rig.height * s * SONG_FX_HEIGHT_FRACTION };
+        songFxHandle = startSongFx(scene, fx, songFxLayer, songAnchor, progress.model.song) ?? undefined;
         if (elementFxHandle && ctx.adminMode) {
           // Tuning controls, grown-ups only: bottom left, clear of the board and the station ring.
           const retune = (next: Partial<ElementFxTunables>) => {
@@ -418,6 +435,8 @@ const roomScreen: ScreenFactory = (): Screen => {
     destroy() {
       elementFxHandle?.stop();
       elementFxHandle = undefined;
+      songFxHandle?.stop();
+      songFxHandle = undefined;
       cancelWorldRequest?.();
       cancelWorldRequest = undefined;
       declineTimer?.remove(false);

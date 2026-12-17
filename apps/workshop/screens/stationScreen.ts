@@ -6,8 +6,8 @@ import Phaser from 'phaser';
 import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { CURRENCY_LABELS, ensureCurrencyIcon, ensurePriceTagIcon } from '../art/icons';
-import { playWorkshopSfx } from '../audio';
-import { WS_BUDDIES_ENABLED, WS_ROOM } from '../config';
+import { playSongCue, playWorkshopSfx } from '../audio';
+import { WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_FRIEND, WS_ROOM } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -18,6 +18,7 @@ import { promptLabel } from '../ui/input';
 import { cardColor } from '../ui/screenChrome';
 import { COLORS, fitText, makeText, roundedOriginY, roundedTexture } from '../ui/style';
 import { roomBackdrop } from './room/backdrop';
+import { mountFriendOrbit, type FriendPreviewHandle } from './room/buddyDisplay';
 import { aspectIconTexture, starTexture } from './room/icons';
 import { roomLayout } from './room/layout';
 import { currentProgress } from './room/progress';
@@ -25,12 +26,13 @@ import { guardBackAfterPreview, isBackGuarded } from './backGuard';
 import { cameraTarget, clampIndex, stationLayout, stripOffset, swatchLeft, withVariant } from './station/layout';
 import { swatchTexture } from './station/swatch';
 import { roomReferenceFit } from './modelFit';
-import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
+import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 import type { Model } from '../core/types';
 import { elementFx } from '../art/faery/elementArt';
 import { songFxKind } from '../art/faery/songArt';
 import { Fx } from '../run/common/fx';
+import { startElementFx, startWingArcFx, wandSparkleCount, wandTipLocal } from './room/elementFx';
 
 const BAND = 0x232a66;
 
@@ -50,6 +52,8 @@ const stationScreen: ScreenFactory = (): Screen => {
   let fx: Fx | undefined;
   let fxStream: { stop(): void } | undefined;
   let fxAnchor: { x: number; y: number } | undefined;
+  /** The Friend creature circling her on the Friend station, so the choice is visible while you make it. */
+  let friendOrbit: FriendPreviewHandle | undefined;
   let detail: Phaser.GameObjects.Container | null = null;
   let busy = false;
   let popup: Confirm | undefined;
@@ -160,6 +164,34 @@ const stationScreen: ScreenFactory = (): Screen => {
           fxAnchor = { x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * 0.88 };
           fx = new Fx({ scene, layer: world });
           playAspectFx(progress.model);
+        } else if (ws === 'faery') {
+          // Ambient element fx for every other aspect station: a quieter version of the room stream, so her
+          // element still reads as "hers" while this station's own part is in the spotlight. Two emission
+          // sites (see elementFx.ts's module doc): wing motes arcing behind her, a small sparkle at the wand
+          // tip in front. The wing layer is inserted just before the rig in `world`'s child list so it paints
+          // behind it (Phaser Containers paint children in list order, not by `.depth`).
+          fxAnchor = { x: RL.model.x, y: RL.model.groundY };
+          fx = new Fx({ scene, layer: world });
+          const behindRig = scene.add.container(0, 0);
+          world.addAt(behindRig, world.list.indexOf(modelRig.root));
+          const rigSize = { width: modelRig.width * s0, height: modelRig.height * s0 };
+          const wing = startWingArcFx(fx, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount);
+          const tip = wandTipLocal(faeryBuilderView(scene));
+          const wand = startElementFx(fx, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, progress.model.element,
+            { count: wandSparkleCount(WS_ELEMENT_FX.stationCount), size: WS_ELEMENT_FX.ambientSize });
+          fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
+          if (aspect === 'friend') {
+            // The creature must circle her WHILE you are choosing, updating on highlight rather than on
+            // confirm. Mounted into `world` so it shares the station's zoom transform with the model.
+            friendOrbit = mountFriendOrbit(
+              scene,
+              () => ({ x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * WS_FRIEND.centreOfRig }),
+              modelRig.height * s0 * WS_FRIEND.sizeOfRig,
+              candidate().friend ?? '',
+              1,
+              world,
+            );
+          }
         }
         zoomTo = (ms) => {
           const f = { ...modelRig.focus(aspect) };
@@ -328,6 +360,10 @@ const stationScreen: ScreenFactory = (): Screen => {
           zoomTo(260);
         }
         playAspectFx(model);
+        // The Song is the one aspect you cannot see, so previewing it has to be audible; the cue's own
+        // retrigger gate (WS_SONG_AUDIO.retriggerMs) keeps a fast arrow sweep from stacking voices.
+        if (ws === 'faery' && aspect === 'song') playSongCue(ctx.audio, model.song ?? '');
+        friendOrbit?.setVariant(model.friend ?? '');
       };
       const select = (i: number) => {
         const n = clampIndex(i, options.length);
@@ -457,6 +493,8 @@ const stationScreen: ScreenFactory = (): Screen => {
       tweens.length = 0;
       fxStream?.stop();
       fxStream = undefined;
+      friendOrbit?.destroy();
+      friendOrbit = undefined;
       fx = undefined;
       fxAnchor = undefined;
       rig?.destroy();

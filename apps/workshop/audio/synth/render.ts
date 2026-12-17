@@ -1,10 +1,10 @@
 /** Browser-side render API driven by scripts/renderWorkshopAudio.ts (through the AudioRenderWorkshop dev scene). */
 import * as Tone from 'tone';
-import { WS_LOOP_SFX, WS_MUSIC_NAMES, WS_STING_NAMES, WS_SFX_NAMES, type WsAudioKind, type WsAudioSfx } from '../manifest';
-import type { WsMusic, WsSting } from '../../core/runtime';
+import { WS_LOOP_SFX, WS_MUSIC_NAMES, WS_STING_NAMES, WS_SFX_NAMES, type WsAudioKind, type WsAudioSfx, type WsAudioSting } from '../manifest';
+import type { WsMusic } from '../../core/runtime';
 import { fadeEdges, foldTail, makeSeamlessLoop, normalizeMusic, normalizePeak, trimSilenceLength } from './dsp';
 import { MUSIC_SR, renderCue } from './music';
-import { SCORES, STINGS, loopBeats, loopSeconds } from './scores';
+import { SCORES, STING_CUES, loopBeats, loopSeconds } from './scores';
 import { SFX_RECIPES, SFX_SR, type Recipe } from './sfxRecipes';
 import { Voice } from './voice';
 
@@ -23,7 +23,11 @@ export interface RenderResult {
 
 const MUSIC_PEAK = 0.66;
 const MUSIC_RMS = 10 ** (-19.5 / 20);
-const STING_PEAK: Record<WsSting, number> = { success: .55, fail: .38, unlock: .58 };
+/** Song cues preview a choice under the station bed, so they land a little below the feedback stings. */
+const STING_PEAK: Record<WsAudioSting, number> = {
+  success: .55, fail: .38, unlock: .58,
+  songMorning: .46, songLove: .44, songLullaby: .40, songWish: .46, songWorking: .48, songHumming: .42,
+};
 const LOOP_XFADE_SEC = 0.06;
 const rendered = new Map<string, Float32Array[]>();
 
@@ -69,8 +73,8 @@ export const api = {
         seconds: sampleLen / MUSIC_SR, bpm: score.bpm, lengthBeats: loopBeats(score) };
     }
     if (job.kind === 'sting') {
-      const name = job.name as WsSting;
-      const cue = STINGS[name];
+      const name = job.name as WsAudioSting;
+      const cue = STING_CUES[name];
       const lastBeat = Math.max(...cue.events.map(({ t, d }) => t + d));
       const ringOut = await renderCue(cue, lastBeat * 60 / cue.bpm);
       const length = trimSilenceLength(ringOut, .00025, Math.round(.035 * MUSIC_SR));

@@ -3,7 +3,7 @@
  * same picture. Each song gets its own icon instead, and the station preview floats notes above her.
  */
 import type Phaser from 'phaser';
-import type { FxKind } from '../../run/common/fx';
+import type { Fx, FxKind } from '../../run/common/fx';
 import { bakeKey, circ, ell, fl, line, ol, poly, type Ctx2D } from '../../run/common/draw';
 
 /** A small flat note, outlined, used as a decoration beside the dominant object. */
@@ -127,4 +127,89 @@ export function songSwatchTexture(scene: Phaser.Scene, variant: string, size: nu
 /** The particle preset that floats above the faery while this song is equipped. */
 export function songFxKind(variant: string): FxKind {
   return variant === 'song.love' ? 'hearts' : 'notes';
+}
+
+// --- Room ambience: notes (or hearts) mixed with the song's own theme symbol -----------------------------
+//
+// Should move to config.ts (WS_ROOM_FX) alongside the element ambience tunables it sits next to; kept local
+// here only because this file's scope doesn't include config.ts.
+
+/** ms between plain note/heart emissions: gentle ambience, not a flood (she's just humming, not performing). */
+export const SONG_NOTE_FREQUENCY_MS = 1300;
+
+/** ms between appearances of the song's own theme symbol: long enough that it reads as "every so often"
+ * among the notes, not as a second, equally-weighted stream. */
+export const SONG_SYMBOL_PERIOD_MS = 6200;
+
+/** Baked size (px) for the floating theme-symbol texture: smaller than the station swatch icon, so it reads
+ * as ambient decoration drifting past rather than a sign to read. */
+export const SONG_SYMBOL_BAKE_SIZE = 56;
+
+/** Display scale for the theme symbol at the moment it appears (it then shrinks slightly as it rises/fades,
+ * matching the plain notes' own start/end scale curve). */
+export const SONG_SYMBOL_START_SCALE = 0.85;
+export const SONG_SYMBOL_END_SCALE = 0.6;
+
+/** How far the theme symbol drifts up, and how long it takes, once it appears. */
+export const SONG_SYMBOL_RISE_PX = 92;
+export const SONG_SYMBOL_LIFE_MS = 1500;
+
+/** Deterministic left/right spread for where the symbol appears each time (cosmetic only; cycled rather than
+ * randomised so the room reads the same way on every visit — CLAUDE.md rule 4 reserves Math.random for
+ * cosmetic jitter, and a fixed cycle already gives enough variety here without needing it). */
+export const SONG_SYMBOL_OFFSETS_X: readonly number[] = [-30, 18, 42, -12];
+
+export interface SongFxHandle {
+  stop(): void;
+}
+
+/**
+ * Floats music notes (hearts, for the Love Song) up around her in the workshop room, with her song's own
+ * theme symbol (alarm clock / heart / moon / shooting star / hammer / plain note, from the `ICONS` table
+ * above) appearing among them every so often. Returns null when no song is equipped, same convention as
+ * `startElementFx`/`startWingArcFx` in `screens/room/elementFx.ts`.
+ *
+ * The plain notes reuse Fx's own 'notes'/'hearts' particle preset (`run/common/fx.ts`). The theme symbol
+ * can't go through that preset — its texture is different per song, and the preset table is private (see
+ * `elementFx.ts`'s doc note on why that file doesn't reach into it either) — so it is its own small
+ * timer-driven sprite: baked once per song via `songSwatchTexture` and faded out on a tween, same visual
+ * language (rises, shrinks, fades) as the particle notes it floats among.
+ */
+export function startSongFx(
+  scene: Phaser.Scene,
+  fx: Fx,
+  parent: Phaser.GameObjects.Container,
+  anchor: { x: number; y: number },
+  variantId: string | undefined,
+): SongFxHandle | null {
+  if (!variantId) return null;
+  const notes = fx.stream(parent, songFxKind(variantId), null, anchor.x, anchor.y, SONG_NOTE_FREQUENCY_MS);
+  const symbolKey = songSwatchTexture(scene, variantId, SONG_SYMBOL_BAKE_SIZE);
+  const tweens: Phaser.Tweens.Tween[] = [];
+  let tick = 0;
+  const timer = symbolKey ? scene.time.addEvent({
+    delay: SONG_SYMBOL_PERIOD_MS,
+    loop: true,
+    callback: () => {
+      const dx = SONG_SYMBOL_OFFSETS_X[tick % SONG_SYMBOL_OFFSETS_X.length];
+      tick += 1;
+      const img = scene.add.image(anchor.x + dx, anchor.y, symbolKey)
+        .setScale(SONG_SYMBOL_START_SCALE).setAlpha(0.95);
+      parent.add(img);
+      const tween = scene.tweens.add({
+        targets: img, y: img.y - SONG_SYMBOL_RISE_PX, scale: SONG_SYMBOL_END_SCALE, alpha: 0,
+        duration: SONG_SYMBOL_LIFE_MS, ease: 'Sine.easeOut',
+        onComplete: () => { img.destroy(); tweens.splice(tweens.indexOf(tween), 1); },
+      });
+      tweens.push(tween);
+    },
+  }) : undefined;
+  return {
+    stop: () => {
+      notes.stop();
+      timer?.remove(false);
+      for (const t of tweens) t.remove();
+      tweens.length = 0;
+    },
+  };
 }

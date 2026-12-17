@@ -17,8 +17,10 @@
  * slider.
  */
 import type Phaser from 'phaser';
-import { WS_ROOM_FX } from '../../config';
+import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
+import { PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import type { FaeryView } from '../../art/faery/lineupParts';
 import { Fx } from '../../run/common/fx';
 
 export interface ElementFxTunables {
@@ -76,4 +78,85 @@ export function startElementFx(
       stream = fx.stream(parent, spec.kind, null, anchor.x, anchor.y, elementFxFrequency(t.count), overFor(t));
     },
   };
+}
+
+/**
+ * Ambient (stations/board) element fx: a quieter version of the room stream follows her onto the other faery
+ * surfaces (see WS_ELEMENT_FX's module doc in config.ts). She has two emission sites, different in character:
+ *
+ *   - wing motes: two mirrored streams level with her wings, arcing UP and AWAY from her body so neither crosses
+ *     her torso (a single centred emitter reads as something shooting out of her chest). These sit BEHIND her.
+ *   - wand sparkle: a small, tighter twinkle at the wand's lit tip, reusing the room's own `startElementFx` with
+ *     a lower count. Unlike the wing motes this is the active/magic end and may sit IN FRONT of her.
+ *
+ * Phaser Containers paint children in list order, not by `.depth` (depth only sorts top-level scene children),
+ * so z-order is the caller's job: pass a `parent` already positioned/ordered to paint behind (or in front of)
+ * whatever model she's drawn on. See stationScreen.ts / boardScreen.ts for how each surface arranges that.
+ */
+
+/** Splits an ambient `count` across the two mirrored wing emitters so their combined steady-state density
+ * matches a single stream at that count (see elementFxFrequency's doc for the density formula). */
+export function splitAmbientCount(count: number): [left: number, right: number] {
+  const total = Math.max(0, Math.round(count));
+  const left = Math.floor(total / 2);
+  return [left, total - left];
+}
+
+/** The wand sparkle is deliberately quieter than the wing motes: roughly a third of the ambient count. */
+export function wandSparkleCount(ambientCount: number): number {
+  return Math.max(1, Math.round(ambientCount / 3));
+}
+
+/** ms between emissions for a target steady-state count on a wing emitter (longer-lived than the room's motes
+ * so the arc reads as a trail, not a twinkle; see WS_ELEMENT_FX.trailLifespanMs). */
+export function wingArcFrequency(count: number): number {
+  return Math.max(WS_ROOM_FX.minFrequencyMs, WS_ELEMENT_FX.trailLifespanMs / Math.max(1, Math.round(count)));
+}
+
+/**
+ * The wand's lit tip, as an offset from the model rig's own local origin (its ground anchor), for the faery
+ * `view` in force. Front view draws the tip straight onto the root (see composite.ts's `WAND_TIP.front` use);
+ * side view holds the wand in the hand grip at `PROFILE_WAND_GRIP.leftHand`, drawn at `-drawn + WAND_TIP.side`
+ * inside that grip, so the root-local point is the grip's anchor plus that same offset.
+ */
+export function wandTipLocal(view: FaeryView): { x: number; y: number } {
+  if (view === 'front') return { ...WAND_TIP.front };
+  const { drawn, leftHand } = PROFILE_WAND_GRIP;
+  return { x: leftHand.x - drawn.x + WAND_TIP.side.x, y: leftHand.y - drawn.y + WAND_TIP.side.y };
+}
+
+export interface RigSize { width: number; height: number }
+
+/**
+ * Starts the two mirrored wing-mote streams for the equipped element, anchored level with her wings (see the
+ * module doc above). `anchor` is her ground point and `rig` is her measured on-screen width/height (already
+ * multiplied by whatever scale the screen fit her to), so the wing offsets scale with her. Returns null when
+ * nothing is equipped, same as `startElementFx`.
+ */
+export function startWingArcFx(
+  fx: Fx,
+  parent: Phaser.GameObjects.Container,
+  anchor: { x: number; y: number },
+  rig: RigSize,
+  variantId: string | undefined,
+  count: number,
+  size: number = WS_ELEMENT_FX.ambientSize,
+): { stop(): void } | null {
+  const spec = elementFx(variantId ?? '');
+  if (!spec) return null;
+  const [leftCount, rightCount] = splitAmbientCount(count);
+  const dx = rig.width * WS_ELEMENT_FX.wingOffsetX;
+  const dy = rig.height * WS_ELEMENT_FX.wingOffsetY;
+  const y = anchor.y - dy;
+  const over = (angle: { min: number; max: number }): Record<string, unknown> => ({
+    ...(spec.over ?? {}),
+    lifespan: WS_ELEMENT_FX.trailLifespanMs,
+    scale: clampElementFxSize(size),
+    angle,
+    speed: WS_ELEMENT_FX.arcSpeed,
+    gravityY: WS_ELEMENT_FX.arcGravityY,
+  });
+  const left = fx.stream(parent, spec.kind, null, anchor.x - dx, y, wingArcFrequency(leftCount), over(WS_ELEMENT_FX.arcLeft));
+  const right = fx.stream(parent, spec.kind, null, anchor.x + dx, y, wingArcFrequency(rightCount), over(WS_ELEMENT_FX.arcRight));
+  return { stop: () => { left.stop(); right.stop(); } };
 }

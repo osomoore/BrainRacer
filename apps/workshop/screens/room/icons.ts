@@ -102,9 +102,17 @@ function faeryIcon(g: G, aspect: string): void {
       path(g, [[48, 48], [48, 79], [54, 85], [63, 84], [66, 76]]);
       break;
     case 'friend':
-      poly(g, [[25, 82], [25, 58], [34, 41], [35, 16], [50, 28], [64, 29],
-        [83, 49], [82, 61], [71, 66], [57, 59], [57, 82]], 0xd6ac81);
-      g.fillStyle(INK).fillCircle(59, 43, 4);
+      // A little winged companion creature. This slot used to be a mount, and the icon was still a horse head
+      // long after the mount became a Friend; the creatures it stands for are a firefly, a bumblebee and a
+      // seahorse, so a small generic bug reads for all of them. Wings fan BACKWARD from the thorax, the same
+      // direction the faery's own wings sweep.
+      poly(g, [[50, 40], [18, 18], [10, 30], [38, 46]], 0xcfe8ff);
+      poly(g, [[52, 46], [22, 34], [18, 48], [44, 54]], 0xe8f4ff);
+      g.fillStyle(0xf2c14e, 1).fillEllipse(52, 60, 46, 28);
+      g.strokeEllipse(52, 60, 46, 28);
+      disc(g, 74, 56, 13, 0xf6d98a);
+      path(g, [[80, 46], [86, 33]]); path(g, [[70, 44], [72, 31]]);
+      g.fillStyle(INK).fillCircle(79, 54, 4);
       break;
   }
 }

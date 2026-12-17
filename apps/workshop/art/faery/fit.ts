@@ -23,10 +23,19 @@ export const LANTERN_BODY = {
 /**
  * The lantern floats beside the faery instead of hanging from her hand, which leaves the off hand to the Extra.
  * In profile the light drifts ahead of her so it reads as showing the way.
+ *
+ * x was moved out from its original {118, -14} / {116, -40} after it was found to sit on top of the wand's star
+ * (see `wandReachBox` / `lanternFloatBox` below, and their test: the old front box overlapped the wand's by
+ * about 35 design units in x and 51 in y; profile overlapped by about 5 in x and 51 in y). The new x
+ * clears the wand's worst-case reach across all six wand looks (the sparkle look's small accent spark is the
+ * widest) with margin: front by 2 design units, profile by 17. Front has little slack left before
+ * `FAERY_BUILDER_BOUNDS.width` (390, i.e. ±195 from center) — see that constant's doc for why bounds don't
+ * auto-grow with this one — profile has plenty (used to push it further ahead, per the "showing the way" intent
+ * above, rather than just enough to clear). y is unchanged in both views.
  */
 export const LANTERN_FLOAT = {
-  front: { x: 118, y: -14 },
-  side: { x: 116, y: -40 },
+  front: { x: 170, y: -14 },
+  side: { x: 138, y: -40 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
 
 /**
@@ -37,13 +46,67 @@ export const LANTERN_FLOAT_DROP = 44;
 
 /**
  * The wand's star centre, as an offset from wherever the wand part was placed. In `lineupParts` every wand
- * draws its shaft to `(grip + 44, 48)` with `grip` 81 front / 58 side, and the part's origin is `(185, 48)` —
- * so these are those points less the origin. All six wands share the shaft, so one anchor per view is enough.
+ * draws its shaft to `(grip + 44, 48)` with `grip` 81 front / 58 side — that point IS the offset (translate and
+ * the part's own origin fraction cancel exactly; confirmed by placing a marker at this point against a
+ * screenshot of the rendered star, see the lantern/wand fit work). All six wands share the shaft, so one anchor
+ * per view is enough.
+ *
+ * (This previously subtracted the part's origin `(185, 48)` a second time, which put the front mote on her
+ * face and the profile mote well behind her shoulder — never visually caught because the mote only renders
+ * with an element equipped. `wandTipLocal` in `screens/room/elementFx.ts` composes its own result from this
+ * constant and now lands exactly on the star too.)
  */
 export const WAND_TIP = {
-  front: { x: 81 + 44 - 185, y: 0 },
-  side: { x: 58 + 44 - 185, y: 0 },
+  front: { x: 81 + 44, y: 48 },
+  side: { x: 58 + 44, y: 48 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
+
+export interface Box { minX: number; maxX: number; minY: number; maxY: number }
+
+export function boxesOverlap(a: Box, b: Box): boolean {
+  return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
+}
+
+/** Gap between two boxes on whichever axis separates them (negative when they overlap on both axes). */
+export function boxClearance(a: Box, b: Box): number {
+  const xGap = Math.max(a.minX, b.minX) < Math.min(a.maxX, b.maxX) ? -Infinity : Math.max(b.minX - a.maxX, a.minX - b.maxX);
+  const yGap = Math.max(a.minY, b.minY) < Math.min(a.maxY, b.maxY) ? -Infinity : Math.max(b.minY - a.maxY, a.minY - b.maxY);
+  return Math.max(xGap, yGap);
+}
+
+/**
+ * The wand's visible reach (shaft + star), in root-local coordinates, conservative across all six wand looks
+ * (`lineupParts.ts`'s `drawWand`): the shaft runs from `(grip - 12, 103)` to `(tip, 48)` (padded ~5 design
+ * units for its 9px outline); the star shapes vary by look but the widest points, across all six, are
+ * `tip - 17` (disenchant/enchant) to `tip + 26` (sparkle's small accent spark) in x and `27` to `67` in y.
+ * Front is placed at the root directly; profile's wand sits inside `attachProfileWand`'s grip container at
+ * `PROFILE_WAND_GRIP.leftHand - PROFILE_WAND_GRIP.drawn`, so that offset is added for the side view.
+ */
+export function wandReachBox(view: FaeryView): Box {
+  const grip = view === 'front' ? 81 : 58;
+  const tip = grip + 44;
+  const place = view === 'front'
+    ? { x: 0, y: 0 }
+    : { x: PROFILE_WAND_GRIP.leftHand.x - PROFILE_WAND_GRIP.drawn.x, y: PROFILE_WAND_GRIP.leftHand.y - PROFILE_WAND_GRIP.drawn.y };
+  return { minX: place.x + grip - 17, maxX: place.x + tip + 26, minY: place.y + 27, maxY: place.y + 103 + 5 };
+}
+
+/**
+ * The lantern's visible (cropped) box once floating, in root-local coordinates. Tight to the drawn art in
+ * `accessories.ts`'s `wornLanterns` (handle loop + frame + glass, union over all four lanterns, padded ~3 for
+ * line width), not the much larger painted-art canvas (`LANTERN` bounds in `accessories.ts`, kept generous for
+ * the AI-art paint step). In the frame drawn there, before any crop: x in [-17, 18], y in [-41, 27] relative to
+ * the `LANTERN_BODY` translate point. `attachLantern` cancels `LANTERN_BODY` exactly (it places the part at
+ * `-body.x` / `drop - top - body.y`, and the body offset and the part's own origin fraction cancel the same
+ * way `WAND_TIP` does above), so this box is the same for every lantern and both views; only `LANTERN_FLOAT`
+ * (the pivot) moves it. The vertical crop (`LANTERN_CROP_TOP`) removes the top of the handle loop, so the
+ * cropped box is y in [`LANTERN_FLOAT_DROP - LANTERN_BODY_TOP + LANTERN_CROP_TOP`, `LANTERN_FLOAT_DROP -
+ * LANTERN_BODY_TOP + 27`] = [42, 93] relative to the pivot.
+ */
+export function lanternFloatBox(view: FaeryView): Box {
+  const at = LANTERN_FLOAT[view];
+  return { minX: at.x - 17, maxX: at.x + 18, minY: at.y + 42, maxY: at.y + 93 };
+}
 
 /** The soft aura that sits over her chest when an element is equipped. */
 export const ELEMENT_GLOW = {

@@ -9,10 +9,11 @@ import { WS_AUDIO } from '../config';
 import type { WorkshopAudio, WsMusic, WsSfx } from '../core/runtime';
 import {
   WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES, copyStartSec, wsAudioKey,
-  type WsAudioEntry, type WsAudioKind, type WsAudioManifest,
+  type WsAudioEntry, type WsAudioExtras, type WsAudioKind, type WsAudioManifest, type WsAudioSting,
 } from './manifest';
 
-export { playWorkshopSfx } from './manifest';
+export { playWorkshopSfx, playWorkshopSting, type WsAudioExtras } from './manifest';
+export { SONG_CUE_BY_VARIANT, songCueName, playSongCue, SongCueGate, resetSongCueGate } from './songCues';
 
 const BASE = 'audio/workshop/';
 const MANIFEST_KEY = 'ws-audio-manifest';
@@ -28,7 +29,7 @@ export function preloadWorkshopAudio(scene: Phaser.Scene): void {
   load.setPath(prev);
 }
 
-const silent: WorkshopAudio = { music() {}, sfx() {}, sting() {}, loop: () => () => {} };
+const silent: WorkshopAudio & WsAudioExtras = { music() {}, sfx() {}, sting() {}, stingAt() {}, loop: () => () => {} };
 
 interface Clip { buffer: AudioBuffer; entry: WsAudioEntry }
 
@@ -36,7 +37,7 @@ interface Playing { src: AudioBufferSourceNode; gain: GainNode }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
-export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio {
+export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioExtras {
   const sm = game.sound as unknown as { context?: AudioContext; masterVolumeNode?: GainNode };
   const ctx = sm.context;
   if (!ctx || typeof ctx.createGain !== 'function') return silent;
@@ -172,6 +173,13 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio {
     g.linearRampToValueAtTime(full, t + seconds + WS_AUDIO.duckReleaseSec);
   }
 
+  function playSting(name: WsAudioSting, volume: number): void {
+    const clip = clips.get(wsAudioKey('sting', name));
+    if (!clip) return;
+    duck(clip.entry.seconds);
+    play(clip, sfxBus, { volume });
+  }
+
   return {
     music(track) {
       if (track === currentMusic && (track === null || musicNow)) { wantedMusic = track; return; }
@@ -189,11 +197,9 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio {
       playSfx(name, opts ?? {});
     },
     sting(name) {
-      const clip = clips.get(wsAudioKey('sting', name));
-      if (!clip) return;
-      duck(clip.entry.seconds);
-      play(clip, sfxBus, { volume: 1 });
+      playSting(name, 1);
     },
+    stingAt: playSting,
     loop(name, opts) {
       const p = playSfx(name, { ...opts, loop: true });
       if (!p) return () => {};

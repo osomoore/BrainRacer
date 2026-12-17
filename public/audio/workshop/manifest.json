@@ -1,6 +1,6 @@
 {
  "version": 1,
- "sourceHash": "e19cb918552e67e3",
+ "sourceHash": "b70a76542b9a67dd",
  "files": {
   "music:raceShop": {
    "file": "music/raceShop.ogg",
@@ -91,6 +91,66 @@
    "copies": 1,
    "loop": false,
    "seconds": 1.5203541666666667
+  },
+  "sting:songMorning": {
+   "file": "sting/songMorning.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 52214,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.0877916666666667
+  },
+  "sting:songLove": {
+   "file": "sting/songLove.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 82439,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.7174791666666667
+  },
+  "sting:songLullaby": {
+   "file": "sting/songLullaby.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 94962,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.978375
+  },
+  "sting:songWish": {
+   "file": "sting/songWish.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 66279,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.3808125
+  },
+  "sting:songWorking": {
+   "file": "sting/songWorking.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 62004,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.29175
+  },
+  "sting:songHumming": {
+   "file": "sting/songHumming.ogg",
+   "kind": "sting",
+   "sampleRate": 48000,
+   "length": 59902,
+   "channels": 2,
+   "copies": 1,
+   "loop": false,
+   "seconds": 1.2479583333333333
   },
   "sfx:click": {
    "file": "sfx/click.ogg",

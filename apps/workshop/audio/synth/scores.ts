@@ -1,5 +1,6 @@
 /** Original Workshop cues. All note positions and gates are in beats, including the stings. */
 import type { WsMusic, WsSting } from '../../core/runtime';
+import type { WsAudioSting, WsSongCue } from '../manifest';
 
 export type Inst = 'kick' | 'brush' | 'shaker' | 'block' | 'tom'
   | 'bass' | 'pizz' | 'keys' | 'guitar' | 'reed' | 'drive' | 'mallet' | 'glass' | 'strings';
@@ -271,6 +272,74 @@ export const STINGS: Record<WsSting, Cue> = {
     return { bpm: 120, events: b.events };
   })(),
 };
+
+// ---------------------------------------------------------------- faery song cues
+// One cue per faery Song variant, played when the kid moves onto a song at the station.
+// All six are in C major, the key of the station bed (dinoLab), so a cue never clashes with
+// the music under it, and all six are short enough for WS_SONG_AUDIO.maxMs.
+// A five-year-old has to tell them apart inside half a second, so each one leans on a
+// different gesture rather than a different tune: chirps, a rising sigh, a falling lull,
+// a sweep, hammer taps, a bare hum. Nothing loud, nothing sharp.
+export const SONG_CUES: Record<WsSongCue, Cue> = {
+  /** Morning: an alarm clock's twin bells trill high and fast, then a cheerful little wake-up chord. */
+  songMorning: (() => {
+    const b = new Builder();
+    for (let i = 0; i < 6; i++) b.note('mallet', i * .25, .13, i % 2 ? 88 : 84, .72 + (i % 2) * .05);
+    b.drums('block', 0, [[0, .3], [.5, .26], [1, .3]], 84);
+    b.note('mallet', 1.75, .55, 91, .86);
+    b.chord('keys', 1.75, [60, 64, 67, 72], .62, .42, .018);
+    return { bpm: 160, events: b.events };
+  })(),
+  /** Love: a slow warm sigh up a major sixth, then a tender step down onto the home chord. */
+  songLove: (() => {
+    const b = new Builder();
+    b.phrase('reed', 0, [[0, 72, .5], [.5, 81, .9], [1.5, 79, 1.05]], .70);
+    b.note('pizz', 0, .82, 53, .58);
+    b.note('pizz', 1.5, .95, 48, .56);
+    b.chord('keys', .04, [60, 65, 69], .9, .40, .022);
+    b.chord('keys', 1.54, [60, 64, 67], 1.0, .44, .022);
+    return { bpm: 100, events: b.events };
+  })(),
+  /** Lullaby: a soft glass descent, each step lower and slower, settling on a hushed chord. */
+  songLullaby: (() => {
+    const b = new Builder();
+    b.phrase('glass', 0, [[0, 84, .46], [.5, 79, .46], [1, 76, .5], [1.5, 72, 1.2]], .56);
+    b.chord('keys', 1.52, [48, 55, 60, 64], 1.1, .34, .026);
+    b.note('pizz', 0, .7, 48, .42);
+    return { bpm: 92, events: b.events };
+  })(),
+  /** Wish: a quick sweep all the way up the scale with a shaker swell, ending on a sparkle, unresolved. */
+  songWish: (() => {
+    const b = new Builder();
+    const climb = [67, 72, 76, 79, 84, 88];
+    climb.forEach((p, i) => {
+      b.note('mallet', i / 3, .2, p, .54 + i * .055);
+      b.drums('shaker', i / 3, [[0, .14 + i * .045]]);
+    });
+    b.note('glass', 2, .85, 91, .5);
+    b.note('glass', 2.2, .7, 96, .28);
+    return { bpm: 150, events: b.events };
+  })(),
+  /** Working: four dry hammer taps over a plain two-note work bass, with a little "hi-ho" on top. */
+  songWorking: (() => {
+    const b = new Builder();
+    b.drums('block', 0, [[0, .5], [.5, .36], [1, .5], [1.5, .62]], 74);
+    b.drums('tom', 0, [[0, .5], [1, .44]], 45);
+    b.note('pizz', 0, .8, 48, .62);
+    b.note('pizz', 1, .8, 55, .58);
+    b.phrase('mallet', 0, [[0, 72, .22], [1, 72, .22], [1.5, 76, .75]], .64);
+    return { bpm: 120, events: b.events };
+  })(),
+  /** Humming: the plain one. Three bare notes, no drums and no chord, just a little tune to herself. */
+  songHumming: (() => {
+    const b = new Builder();
+    b.phrase('reed', 0, [[0, 72, .48], [.5, 74, .44], [1, 72, 1.0]], .56);
+    return { bpm: 108, events: b.events };
+  })(),
+};
+
+/** Every cue rendered as a sting: the shared three plus one per faery song. */
+export const STING_CUES: Record<WsAudioSting, Cue> = { ...STINGS, ...SONG_CUES };
 
 export const SCORES: Record<WsMusic, () => Score> = { title, raceShop, dinoLab, raceRun, dinoRun };
 

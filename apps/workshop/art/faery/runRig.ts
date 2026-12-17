@@ -1,8 +1,11 @@
 import type Phaser from 'phaser';
 import type { ModelRig, RigAnim } from '../../core/runtime';
 import type { Model, View } from '../../core/types';
+import { WS_ELEMENT_FX } from '../../config';
+import { Fx } from '../../run/common/fx';
 import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
 import { createFaeryComposite } from './composite';
+import { elementFx } from './elementArt';
 import { PROFILE_WAND_GRIP } from './fit';
 import type { FaeryProfilePose } from './lineupParts';
 import { equippedWardrobe } from './wardrobe';
@@ -18,10 +21,13 @@ export class FaeryRunRig implements ModelRig {
   private readonly poses = new Map<FaeryProfilePose, Pose>();
   private active?: Pose;
   private motion?: Phaser.Tweens.Tween;
+  /** For the win-burst celebration puff of her equipped element; parented to `root` so it tears down with it. */
+  private readonly fx: Fx;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, readonly view: View) {
     this.root = scene.add.container(0, 0).setName('faery-run-model');
     this.root.once('destroy', () => this.motion?.remove());
+    this.fx = new Fx({ scene, layer: this.root });
     this.show('stand');
   }
 
@@ -42,6 +48,9 @@ export class FaeryRunRig implements ModelRig {
     const walking = anim === 'walk' || anim === 'run' || anim === 'drive';
     const flying = anim === 'flap';
     const happy = anim === 'happy' || anim === 'celebrate';
+    // Every faery run stage signals its win this same way, so this is the one shared place to fire the
+    // celebration puff of her equipped element (no-op when nothing is equipped: elementFx returns null).
+    if (anim === 'celebrate') this.winBurst();
     if (!walking && !flying && !happy) return;
 
     const phase = { t: 0 };
@@ -60,6 +69,14 @@ export class FaeryRunRig implements ModelRig {
       },
       onComplete: () => { this.motion = undefined; this.show('stand'); },
     });
+  }
+
+  /** One-off celebration puff of her equipped element, centred near her head. Null (no-op) when nothing is equipped. */
+  private winBurst(): void {
+    const spec = elementFx(this.model.element ?? '');
+    if (!spec) return;
+    const roof = this.anchor('roof');
+    this.fx.burst(this.root, spec.kind, roof.x, roof.y - 20, WS_ELEMENT_FX.winBurstCount, { ...(spec.over ?? {}), scale: WS_ELEMENT_FX.winBurstSize });
   }
 
   setModel(model: Model): void {
