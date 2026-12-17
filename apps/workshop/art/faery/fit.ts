@@ -35,6 +35,56 @@ export const FX_ANCHORS = {
   wingTip: { fracX: 0.34, fracY: 0.66 },
 };
 
+/**
+ * The furthest reach of each wings variant's own silhouette, read directly off its drawn path geometry (the
+ * outer lobe's farthest anchor point) in `lineupParts.ts`'s `wings`/`dragonfly` draws and `wornParts.ts`'s
+ * `wornWings` draws. Design-local coordinates — the same frame those `draw()` functions use internally,
+ * before `composite.ts` places the wing pivot. `wingTipPoints` below converts to root-local space.
+ *
+ * `front` is the un-mirrored (positive-x) wing's tip; every wings draw mirrors this across x=0 for the other
+ * side (`lineupParts`'s `wings`/`dragonfly` bake both copies, mirrored, into one front texture; `wornWings`
+ * draws only the positive-x copy for front). `side` is authored separately for `wings.leaf`/`wings.dragonfly`
+ * (their own profile silhouette, not a mirror of front) because those two have dedicated side-view path data;
+ * the other three share one drawn shape between views (see each draw function's `direction` loop) and so
+ * mirror `front` for their `side` entry.
+ */
+const WING_TIP_SHAPE: Readonly<Record<string, { front: { x: number; y: number }; side: { x: number; y: number } }>> = {
+  'wings.leaf': { front: { x: 155, y: -24 }, side: { x: -150, y: -26 } },
+  'wings.dragonfly': { front: { x: 173, y: -24 }, side: { x: -174, y: -11 } },
+  'wings.butterfly': { front: { x: 157, y: -15 }, side: { x: -157, y: -15 } },
+  'wings.feathery': { front: { x: 163, y: 3 }, side: { x: -163, y: 3 } },
+  'wings.beetle': { front: { x: 132, y: 4 }, side: { x: -132, y: 4 } },
+};
+
+/**
+ * `composite.ts`'s `createFaeryComposite` always places the wing pivot the same way regardless of view
+ * (`scene.add.container(wingX, 43)` holding `partImage(scene, wings, -wingX, -56)`): a design-local point
+ * `(px, py)` in any wings `draw()` always ends up at root-local `(px, py - 13)` — the `wingX` term cancels
+ * between the pivot and the image offset.
+ */
+const WING_PIVOT_Y = -13;
+
+/**
+ * Real per-variant, per-view wingtip point(s), in the same root-local space as `FX_ANCHORS`/`wingAnchors()`.
+ * Unlike `FX_ANCHORS.wingTip` (a fixed fraction of `FAERY_BUILDER_BOUNDS`, sized for the largest wings and so
+ * identical for every variant), this reads the actual drawn geometry per wings id, so a small pair of wings
+ * gets a tip closer to her back and a large pair gets one further out.
+ *
+ * Front returns both tips (mirrored across x = 0, since both wings are visible face-on). Side returns only
+ * the one near tip — in profile the far wing is not separately modelled (every wings `draw()` emits a single
+ * profile silhouette), so there is only one point to emit.
+ */
+export function wingTipPoints(variantId: string, view: FaeryView): readonly { x: number; y: number }[] {
+  const shape = WING_TIP_SHAPE[variantId] ?? WING_TIP_SHAPE['wings.leaf'];
+  if (view === 'side') {
+    const { x, y } = shape.side;
+    return [{ x, y: y + WING_PIVOT_Y }];
+  }
+  const { x, y } = shape.front;
+  const ry = y + WING_PIVOT_Y;
+  return [{ x: -x, y: ry }, { x, y: ry }];
+}
+
 export const LANTERN_BODY = {
   front: { x: 38, y: 108 },
   side: { x: 30, y: 106 },
@@ -165,6 +215,6 @@ export const HAT_DROP = 4;
 export const HAT_FIT: Readonly<Record<string, HatFit>> = {
   'head.leafBonnet': { scale: 0.75, seatY: -66, hairCut: -91, drop: 5, sideX: 12, sideHairCut: -71 },
   'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90, sideX: 12, sideHairCut: -70 },
-  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -53 },
+  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -70 },
   'head.helmet': { scale: 0.75, seatY: -69, hairCut: -89, drop: 5, sideX: 12, sideHairCut: -69 },
 };
