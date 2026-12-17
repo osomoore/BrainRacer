@@ -148,8 +148,18 @@ export const WS_BUDDIES = {
   driftMs: 720,
   peekMs: 240,
   hopMs: 175,
-  /** Room flight arcs and the final pose when the buddy points at a station. */
-  fly: { arc: 0.22, minTurnPx: 50, maxOffsetPx: 130, maxTiltDeg: 55, flipDeadPx: 24, perchGapPx: 12 },
+  /** Room flight arcs and the final pose when the buddy points at a station. `swoopMaxTiltDeg`/
+   *  `swoopTurnRateDegPerSec` are the (optional, opt-in) damping for `flightPose`'s point-to-point swoop: much
+   *  tighter than `maxTiltDeg` (used by the instant `pointAngle`/orbit tilt) so following the selection up and
+   *  down reads as a gentle lean, not a steep bank. */
+  fly: {
+    arc: 0.22, minTurnPx: 50, maxOffsetPx: 130, maxTiltDeg: 55, flipDeadPx: 24, perchGapPx: 12,
+    swoopMaxTiltDeg: 20, swoopTurnRateDegPerSec: 240,
+  },
+  /** Shared "squash before you flip" turn animation for any buddy flight (see screens/room/buddyFlight.ts's
+   *  `advanceTurnSkew`): squashes horizontally to `minScaleX` over half of `durationMs`, flips facing at the
+   *  midpoint, then stretches back to full width over the other half. */
+  turn: { minScaleX: 0.4, durationMs: 220 },
   run: {
     size: { wide: 150, tall: 110 },
     leadMs: 1150,
@@ -398,6 +408,18 @@ export const WS_FRIEND = {
      *  than snap even when the target direction changes abruptly. */
     turnRateDegPerSec: 300,
   },
+  /** Ground pacing for a `friend:ground` creature (Squirrel today) in the Friend selection menu: walks back and
+   *  forth at floor level instead of flying the aerial orbit above. Only the menu preview uses this - the
+   *  room's travelling friend always flies between stations regardless of this tag. */
+  ground: {
+    /** How far either side of the owner anchor the walk ranges, px. */
+    rangePx: 110,
+    /** Walking speed, px/second. */
+    speedPxPerSec: 70,
+  },
+  /** Depth either side of the faery rig's own depth (100) for a friend that may pass in front of or behind her;
+   *  see `friendDepth` in screens/room/buddyFlight.ts. */
+  depth: { front: 110, behind: 90 },
 } as const;
 
 // ---------------------------------------------------------------- faery song cues (apps/workshop/audio)

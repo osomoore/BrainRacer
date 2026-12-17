@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { WS_BUDDIES } from '../../config';
+import { WS_BUDDIES, WS_FRIEND } from '../../config';
 import { RACE_ASPECTS } from '../../content/race/variants';
 import { DINO_ASPECTS } from '../../content/dino/variants';
 import {
-  advanceOrbit, angleDelta, BUDDY_ORBIT, easeHeadingDeg, facesLeft, flightPose, initOrbitState, normalizeDeg,
-  orbitPoint, perchFor, pointAngle, type OrbitState,
+  advanceOrbit, advancePace, advanceTurnSkew, angleDelta, BUDDY_ORBIT, BUDDY_TURN, easeHeadingDeg, facesLeft,
+  flightPose, friendDepth, initOrbitState, initPaceState, initTurnSkew, normalizeDeg, orbitPoint, perchFor,
+  pointAngle, turnScaleX, type OrbitState, type PaceState,
 } from './buddyFlight';
 import { rectsOverlap, roomLayout, type LayoutKind } from './layout';
 
@@ -133,6 +134,109 @@ describe('buddy flight', () => {
         if (pose.flipX !== last) { flips++; last = pose.flipX; }
       }
       expect(flips).toBeLessThanOrEqual(1);
+    });
+  });
+
+  describe('swoop angle damping (flightPose, opt-in prevAngleDeg/dtSec)', () => {
+    // Near the very start of a "swings out on reversals" path (see that test above), the tangent is close to
+    // vertical - exactly the steep case the swoop damping exists to tame.
+    const steepPath = { ...opts, startFlipX: true, endFlipX: true, endAngle: 0, side: -1 as const };
+    const target = { x: 500, y: a.y };
+
+    it('without the extra args, stays exactly the old unclamped raw-tangent angle', () => {
+      const pose = flightPose(a, target, 0.05, steepPath);
+      expect(Math.abs(pose.angle)).toBeGreaterThan(WS_BUDDIES.fly.swoopMaxTiltDeg);
+    });
+    it('with the extra args, clamps to the gentle swoop tilt even on a steep path', () => {
+      const pose = flightPose(a, target, 0.05, steepPath, undefined, 0, 1);
+      expect(Math.abs(pose.angle)).toBeLessThanOrEqual(WS_BUDDIES.fly.swoopMaxTiltDeg + 1e-6);
+    });
+    it('eases toward the clamped target by at most the turn-rate cap per second, never snapping', () => {
+      const dtSec = 1 / 60;
+      const maxStep = WS_BUDDIES.fly.swoopTurnRateDegPerSec * dtSec + 1e-6;
+      let prevAngle = 0;
+      for (let i = 1; i < 50; i++) {
+        const t = i / 100;
+        const pose = flightPose(a, target, t, steepPath, undefined, prevAngle, dtSec);
+        expect(Math.abs(pose.angle - prevAngle)).toBeLessThanOrEqual(maxStep);
+        prevAngle = pose.angle;
+      }
+    });
+  });
+
+  describe('turn skew (advanceTurnSkew / turnScaleX): squash before the facing flips', () => {
+    it('does nothing while already facing the desired way', () => {
+      const state = initTurnSkew(false);
+      expect(advanceTurnSkew(state, false, 16)).toBe(1);
+      expect(state.flipX).toBe(false);
+    });
+    it('squashes to the minimum scale exactly at the midpoint, where the facing flips', () => {
+      const state = initTurnSkew(false);
+      const half = BUDDY_TURN.durationMs / 2;
+      const scale = advanceTurnSkew(state, true, half);
+      expect(scale).toBeCloseTo(BUDDY_TURN.minScaleX, 5);
+      expect(state.flipX).toBe(true); // committed exactly at the midpoint
+    });
+    it('holds the old facing until the midpoint, even though a turn has started', () => {
+      const state = initTurnSkew(false);
+      advanceTurnSkew(state, true, 1); // barely into the turn
+      expect(state.flipX).toBe(false);
+    });
+    it('returns to full scale and stops reporting a turn once the duration elapses', () => {
+      const state = initTurnSkew(false);
+      advanceTurnSkew(state, true, 1);
+      const scale = advanceTurnSkew(state, true, BUDDY_TURN.durationMs);
+      expect(scale).toBe(1);
+      expect(state.flipX).toBe(true);
+      expect(state.targetFlipX).toBeUndefined();
+    });
+    it('a turn runs to completion over multiple frames summing to its duration', () => {
+      const state = initTurnSkew(false);
+      let scale = 1;
+      const steps = 10;
+      for (let i = 0; i < steps; i++) scale = advanceTurnSkew(state, true, BUDDY_TURN.durationMs / steps);
+      expect(scale).toBe(1);
+      expect(state.flipX).toBe(true);
+    });
+    it('turnScaleX is 1 at both ends and at its minimum exactly at the midpoint', () => {
+      expect(turnScaleX(0)).toBeCloseTo(1);
+      expect(turnScaleX(1)).toBeCloseTo(1);
+      expect(turnScaleX(0.5)).toBeCloseTo(BUDDY_TURN.minScaleX);
+    });
+  });
+
+  describe('ground pacing (advancePace): friend:ground creatures walk, not orbit', () => {
+    const owner = { x: 960, y: 900 };
+    it('stays at the owner height (no tilt, no lift) while it paces', () => {
+      const state = initPaceState();
+      const pose = advancePace(state, owner, 0.5);
+      expect(pose.y).toBeCloseTo(owner.y);
+      expect(pose.angle).toBe(0);
+    });
+    it('turns around at the range limit instead of walking past it', () => {
+      const state: PaceState = { offsetX: 0, direction: 1, flipX: false };
+      for (let i = 0; i < 200; i++) advancePace(state, owner, 0.05);
+      expect(Math.abs(state.offsetX)).toBeLessThanOrEqual(WS_FRIEND.ground.rangePx + 1e-6);
+    });
+    it('flips to match the current walking direction', () => {
+      const state: PaceState = { offsetX: WS_FRIEND.ground.rangePx - 1, direction: 1, flipX: false };
+      advancePace(state, owner, 1); // overshoots the limit, forcing a turnaround this step
+      expect(state.direction).toBe(-1);
+      expect(state.flipX).toBe(true);
+    });
+  });
+
+  describe('friendDepth: which side of the faery rig a friend reads on', () => {
+    it('reads as in front (the higher depth value) at or below the reference height', () => {
+      expect(friendDepth(500, 500)).toBe(WS_FRIEND.depth.front);
+      expect(friendDepth(600, 500)).toBe(WS_FRIEND.depth.front);
+    });
+    it('reads as behind (the lower depth value) above the reference height', () => {
+      expect(friendDepth(400, 500)).toBe(WS_FRIEND.depth.behind);
+    });
+    it('the front depth sits on the opposite side of the faery rig depth (100) from the behind depth', () => {
+      expect(WS_FRIEND.depth.behind).toBeLessThan(100);
+      expect(WS_FRIEND.depth.front).toBeGreaterThan(100);
     });
   });
 

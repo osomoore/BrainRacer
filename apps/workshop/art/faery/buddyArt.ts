@@ -1,5 +1,6 @@
 ﻿import type Phaser from 'phaser';
 import { partImage, type PartSpec } from '../bake';
+import { FAERY_VARIANTS } from '../../content/faery/variants';
 import { circ, ell, fl, line, ol, poly, spec, type Ctx2D } from '../../run/common/draw';
 
 const frog = spec('faery:buddyArt:frog', 100, 95, (g) => {
@@ -343,6 +344,19 @@ export function friendSwatchTexture(scene: Phaser.Scene, variant: string, size: 
   img.destroy();
   rt.destroy();
   return key;
+}
+
+/**
+ * Whether a Friend variant should pace at ground level in the selection menu rather than fly the aerial orbit,
+ * read from its frozen `friend:ground` tag in content/faery/variants.ts (docs/FAERY.md). Squirrel is the only
+ * one today; a future ground friend picks this up automatically from its tag, no code change needed here.
+ *
+ * Water friends (Frog, Seahorse - `friend:water`) deliberately stay on the aerial orbit: the user's ask only
+ * named ground friends, and hovering reads fine as an abstraction of swimming/floating beside her, so changing
+ * their established menu motion risked a visual regression nobody asked for.
+ */
+export function friendIsGrounded(variantId: string): boolean {
+  return FAERY_VARIANTS.find((v) => v.id === variantId)?.tags.includes('friend:ground') ?? false;
 }
 
 /** The creature that roams beside the faery for an equipped `friend.*` variant; null for "Just Me". */

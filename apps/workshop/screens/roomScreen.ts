@@ -10,7 +10,7 @@ import { playWorkshopSfx } from '../audio';
 import { partImage } from '../art/bake';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { faeryFriendArt } from '../art/faery/buddyArt';
-import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
+import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -21,7 +21,7 @@ import { addTouchBackButton, cardColor } from '../ui/screenChrome';
 import { COLORS, makeText, roundedTexture } from '../ui/style';
 import { faeryRoomCloud, roomBackdrop } from './room/backdrop';
 import { buddyBar, buddyCelebration, buddyImage, flyBuddy } from './room/buddyDisplay';
-import { perchFor } from './room/buddyFlight';
+import { friendDepth, perchFor } from './room/buddyFlight';
 import { Character } from './room/Character';
 import { aspectIconTexture, bubbleTexture, globeTexture, starTexture } from './room/icons';
 import { currentProgress } from './room/progress';
@@ -194,7 +194,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         : undefined;
       if (viewButton) objs.push(viewButton);
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
-      const buddyPose = { ...home, angle: 0 };
+      const buddyPose = { ...home, angle: 0, scaleX: 1 };
       // Faery Tale has its own companion aspect (friend) instead of the win-based buddy: the equipped creature
       // roams the same way a buddy does, but there's no progress bar, station tile or unlock-on-win for it.
       let buddy: Phaser.GameObjects.Image | undefined;
@@ -208,15 +208,23 @@ const roomScreen: ScreenFactory = (): Screen => {
         }
       }
       if (buddy) {
-        // A buddy crossing the narrower pane flies behind the model on its way to a station.
+        // A buddy crossing the narrower pane flies behind the model on its way to a station. The win-based
+        // buddy (race/dino) keeps the old fixed-per-layout depth unchanged; the Faery Friend instead gets a
+        // per-frame depth from `friendDepth` (below `home.y` = nearer the viewer/in front, at or above = behind)
+        // so it reads correctly whichever side of her it's currently flying past, in both pane layouts.
         const buddyDepth = ctx.layout === 'tall' ? 99 : 110;
-        objs.push(buddy.setDepth(buddyDepth).setName('workshop-buddy'));
+        objs.push(buddy.setDepth(ws === 'faery' ? WS_FRIEND.depth.front : buddyDepth).setName('workshop-buddy'));
         if (buddiesOn) objs.push(buddyBar(scene, L.buddyBar, progress.buddies));
         animateBuddyIdle(scene, buddy, buddyPose);
-        // Keep the wing animation, but leave position and heading to the path while the buddy moves.
+        // Keep the wing animation, but leave position, heading, turn-skew and (faery only) depth to the path
+        // while the buddy moves - animateBuddyIdle's own 'update' listener runs before 'postupdate' and would
+        // otherwise overwrite them with its idle bob/scale.
         const activeBuddy = buddy;
         const applyMovingPose = () => {
-          if (buddyTween?.isPlaying()) activeBuddy.setPosition(buddyPose.x, buddyPose.y).setAngle(buddyPose.angle);
+          if (!buddyTween?.isPlaying()) return;
+          activeBuddy.setPosition(buddyPose.x, buddyPose.y).setAngle(buddyPose.angle)
+            .setScale(activeBuddy.scaleY * (buddyPose.scaleX ?? 1), activeBuddy.scaleY);
+          if (ws === 'faery') activeBuddy.setDepth(friendDepth(buddyPose.y, home.y));
         };
         scene.events.on('postupdate', applyMovingPose);
         activeBuddy.once('destroy', () => scene.events.off('postupdate', applyMovingPose));

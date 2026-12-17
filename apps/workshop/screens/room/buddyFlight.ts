@@ -19,10 +19,15 @@ export function pointAngle(from: FlightPoint, target: FlightPoint, flipX: boolea
   return tilt(target.x - from.x, target.y - from.y, flipX);
 }
 
+/** Clamps `deg` to +/-`maxDeg`. Factored out of `tilt` so the flight swoop's own (tighter) clamp can reuse the
+ *  same maths rather than re-deriving it (see `flightPose`'s optional damping below). */
+function clampDeg(deg: number, maxDeg: number): number {
+  return Math.max(-maxDeg, Math.min(maxDeg, deg));
+}
+
 function tilt(dx: number, dy: number, flipX: boolean): number {
   const a = Math.atan2(dy, flipX ? -dx : dx) * DEG;
-  const c = WS_BUDDIES.fly.maxTiltDeg;
-  return Math.max(-c, Math.min(c, flipX ? -a : a));
+  return clampDeg(flipX ? -a : a, WS_BUDDIES.fly.maxTiltDeg);
 }
 
 /** Whether the buddy faces left when pointing at `target` from `from` (keeps `current` when almost straight above/below). */
@@ -45,8 +50,18 @@ const FLIGHT_FLIP_DEAD_UX = 0.12;
  * `prevFlipX`, when given, is the buddy's facing the previous frame: whenever the path's instantaneous heading is
  * nearly vertical (horizontal speed under `FLIGHT_FLIP_DEAD_UX` of total speed) the mirror is held instead of
  * re-decided, so a brief near-vertical wobble mid-arc can't flutter the sprite back and forth.
+ *
+ * `prevAngleDeg`/`dtSec`, when BOTH given, rate-limit and clamp the returned tilt the same way `advanceOrbit`
+ * already damps its heading (`clampDeg` + `easeHeadingDeg`, reused rather than re-derived), so a kid dragging the
+ * selection up and down doesn't see the buddy's nose snap toward a steep angle - it stays mostly horizontal with
+ * only a gentle lean, and the lean itself eases in rather than jumping. Omitting them (as every existing call
+ * site did before this pair of params existed) keeps the old, unclamped, un-eased raw-tangent angle - this is
+ * deliberate so callers that don't track a previous angle/frame time see unchanged behaviour.
  */
-export function flightPose(a: FlightPoint, b: FlightPoint, t: number, o: FlightOpts, prevFlipX?: boolean): FlightPose {
+export function flightPose(
+  a: FlightPoint, b: FlightPoint, t: number, o: FlightOpts, prevFlipX?: boolean,
+  prevAngleDeg?: number, dtSec?: number,
+): FlightPose {
   if (t <= 0) return { ...a, angle: o.startAngle, flipX: o.startFlipX };
   if (t >= 1) return { ...b, angle: o.endAngle, flipX: o.endFlipX };
   const f = WS_BUDDIES.fly;
@@ -69,7 +84,67 @@ export function flightPose(a: FlightPoint, b: FlightPoint, t: number, o: FlightO
   const speed = Math.hypot(vx, vy) || 1;
   const rawFlip = vx < 0;
   const flipX = prevFlipX !== undefined && Math.abs(vx) / speed < FLIGHT_FLIP_DEAD_UX ? prevFlipX : rawFlip;
-  return { x, y, angle: Math.atan2(flipX ? -vy : vy, Math.abs(vx)) * DEG, flipX };
+  const rawAngle = Math.atan2(flipX ? -vy : vy, Math.abs(vx)) * DEG;
+  const angle = prevAngleDeg !== undefined && dtSec !== undefined
+    ? easeHeadingDeg(prevAngleDeg, clampDeg(rawAngle, WS_BUDDIES.fly.swoopMaxTiltDeg), WS_BUDDIES.fly.swoopTurnRateDegPerSec * dtSec)
+    : rawAngle;
+  return { x, y, angle, flipX };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Turn skew: a shared "squash before you flip" transition for any sprite that mirrors on facing change (used by
+// both the point-to-point flightPose swoop above, via flyBuddy, and the idle orbit below, via mountFriendOrbit).
+// Purely cosmetic - it never changes where the sprite IS, only how its width reads while its facing flips.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Tunables for the turn-skew animation; live in config.ts (`WS_BUDDIES.turn`) with the rest of the shared flight maths. */
+export const BUDDY_TURN = WS_BUDDIES.turn;
+
+export interface TurnSkew {
+  /** Facing currently committed/displayed. Flips only at the turn's midpoint (see `advanceTurnSkew`), so a
+   *  caller that mirrors the sprite from this field (not from the raw desired facing) sees the skew play out
+   *  before the mirror happens, instead of an instant flip. */
+  flipX: boolean;
+  /** ms elapsed in the turn currently in progress; absent when not turning. */
+  elapsedMs?: number;
+  /** The facing being turned toward; absent when not turning. */
+  targetFlipX?: boolean;
+}
+
+/** A fresh, non-turning skew state already facing `flipX`. */
+export function initTurnSkew(flipX: boolean): TurnSkew {
+  return { flipX };
+}
+
+/** Horizontal scale multiplier for a turn in progress at `t` (0..1 of the turn's duration): squashes from 1 down
+ *  to `minScaleX` at the midpoint - where `advanceTurnSkew` flips the committed facing - then stretches back out
+ *  to 1. Outside [0, 1] `t` is clamped, so it's safe to call with a slightly-over-1 progress value. */
+export function turnScaleX(t: number, minScaleX: number = BUDDY_TURN.minScaleX): number {
+  const u = Math.max(0, Math.min(1, t));
+  return u < 0.5 ? 1 + (minScaleX - 1) * (u / 0.5) : minScaleX + (1 - minScaleX) * ((u - 0.5) / 0.5);
+}
+
+/**
+ * Advances a turn-skew state toward `desiredFlipX` by `deltaMs` of wall-clock time, starting a new turn whenever
+ * the desired facing first differs from the committed one. Returns the horizontal scale multiplier a caller
+ * should apply this frame (1 outside a turn). `state.flipX` - the facing a caller should actually render - only
+ * changes at the turn's midpoint, so the visible effect is squash, flip, stretch, rather than an instant mirror.
+ *
+ * A turn once started always runs to completion even if `desiredFlipX` changes again mid-turn: kept simple on
+ * purpose, since the dead zones upstream (`flightPose`'s `prevFlipX`, `advanceOrbit`'s own hysteresis) already
+ * keep `desiredFlipX` from flickering in the first place.
+ */
+export function advanceTurnSkew(state: TurnSkew, desiredFlipX: boolean, deltaMs: number): number {
+  if (state.targetFlipX === undefined) {
+    if (desiredFlipX === state.flipX) return 1;
+    state.targetFlipX = desiredFlipX;
+    state.elapsedMs = 0;
+  }
+  state.elapsedMs = (state.elapsedMs ?? 0) + Math.max(0, deltaMs);
+  const t = Math.min(1, state.elapsedMs / BUDDY_TURN.durationMs);
+  if (t >= 0.5) state.flipX = state.targetFlipX;
+  if (t >= 1) { state.targetFlipX = undefined; state.elapsedMs = undefined; return 1; }
+  return turnScaleX(t);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -150,6 +225,50 @@ export function advanceOrbit(state: OrbitState, owner: FlightPoint, dtSec: numbe
   state.headingDeg = easeHeadingDeg(state.headingDeg, target, BUDDY_ORBIT.turnRateDegPerSec * dtSec);
   const p = orbitPoint(owner, state.angleDeg);
   return { x: p.x, y: p.y, angle: state.headingDeg, flipX: state.flipX };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ground pacing: a `friend:ground` creature (Squirrel today) walks back and forth at floor level in the Friend
+// selection menu instead of flying the aerial orbit above. Kept as a separate, much simpler loop (no ellipse, no
+// lift, no tilt - the sprite stays upright) rather than a degenerate case of the orbit maths, since a ground
+// walker has no "front arc to hurry past" and no tangent-driven tilt.
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface PaceState {
+  /** Offset from the owner anchor along the ground, px; oscillates within +/-`WS_FRIEND.ground.rangePx`. */
+  offsetX: number;
+  direction: 1 | -1;
+  flipX: boolean;
+}
+
+/** A fresh pacing state centred under the owner, already facing `flipX` (so a caller can seed it from whatever
+ *  the sprite's facing already was, e.g. when switching a preview from the aerial orbit to ground pacing). */
+export function initPaceState(flipX = false): PaceState {
+  return { offsetX: 0, direction: flipX ? -1 : 1, flipX };
+}
+
+/** Advances a ground-pacing walk by `dtSec`, turning around at the range limit. `owner` is the floor-level
+ *  anchor (so it can track a moving/zooming model, same as `advanceOrbit`'s `owner`); the returned pose always
+ *  has `angle: 0` since a ground walker doesn't tilt. */
+export function advancePace(state: PaceState, owner: FlightPoint, dtSec: number): FlightPose {
+  const g = WS_FRIEND.ground;
+  state.offsetX += state.direction * g.speedPxPerSec * dtSec;
+  if (state.offsetX > g.rangePx) { state.offsetX = g.rangePx; state.direction = -1; }
+  else if (state.offsetX < -g.rangePx) { state.offsetX = -g.rangePx; state.direction = 1; }
+  state.flipX = state.direction < 0;
+  return { x: owner.x + state.offsetX, y: owner.y, angle: 0, flipX: state.flipX };
+}
+
+/**
+ * Depth for a friend that may pass in front of or behind the faery rig (which sits at depth 100): below
+ * `referenceY` reads as nearer the viewer (in front: the higher depth value), at or above reads as farther
+ * (behind). Shared by the station's continuous orbit (`referenceY` = the ellipse's own vertical centre, so this
+ * is exactly "which half of the ellipse it is on") and the room's point-to-point travel (`referenceY` = the
+ * "beside her" home anchor); works the same way in both pane layouts since it depends on relative position, not
+ * on a per-layout constant.
+ */
+export function friendDepth(y: number, referenceY: number): number {
+  return y >= referenceY ? WS_FRIEND.depth.front : WS_FRIEND.depth.behind;
 }
 
 export interface PerchRect { x: number; y: number; w: number; h: number }

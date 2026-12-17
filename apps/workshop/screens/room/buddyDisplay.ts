@@ -1,11 +1,14 @@
 import type Phaser from 'phaser';
 import { animateBuddyIdle, buddyPulse, BUDDY_KINDS, buddyTexture, type BuddyKind } from '../../../../shared/buddies';
 import { partImage } from '../../art/bake';
-import { faeryFriendArt } from '../../art/faery/buddyArt';
-import { WS_BUDDIES } from '../../config';
+import { faeryFriendArt, friendIsGrounded } from '../../art/faery/buddyArt';
+import { WS_BUDDIES, WS_FRIEND } from '../../config';
 import type { WorkshopBuddies } from '../../core/types';
 import { COLORS, makeText, roundedTexture } from '../../ui/style';
-import { advanceOrbit, facesLeft, flightPose, initOrbitState, pointAngle, type FlightPoint, type OrbitState } from './buddyFlight';
+import {
+  advanceOrbit, advancePace, advanceTurnSkew, BUDDY_ORBIT, facesLeft, flightPose, friendDepth, initOrbitState,
+  initPaceState, initTurnSkew, pointAngle, type FlightPoint, type OrbitState, type PaceState, type TurnSkew,
+} from './buddyFlight';
 import type { Rect } from './layout';
 
 export function buddyImage(scene: Phaser.Scene, kind: BuddyKind, x: number, y: number, size: number): Phaser.GameObjects.Image {
@@ -56,11 +59,21 @@ export function buddyCelebration(scene: Phaser.Scene, x: number, y: number, kind
   return scene.add.container(x, y, [panel, title, image]).setDepth(700).setName('buddy-celebration');
 }
 
-export interface BuddyPose { x: number; y: number; angle: number }
+export interface BuddyPose {
+  x: number; y: number; angle: number;
+  /** Horizontal scale multiplier for the turn-skew squash (1 outside a turn); see `advanceTurnSkew`. Optional so
+   *  existing callers that only track x/y/angle keep compiling; a caller that wants the squash applied reads
+   *  this field and multiplies it into the sprite's own base scaleX each frame (see roomScreen.ts). */
+  scaleX?: number;
+}
 
 /**
  * Flies the buddy along a curved, gently looping path to `to`, tilting along the path and ending pointing at `pointAt`
  * (or at a fixed `endAngle`). Returns the tween so the caller can cancel it.
+ *
+ * The buddy's facing mirror is driven through a turn-skew (squash, flip, stretch - see `advanceTurnSkew`) rather
+ * than an instant `setFlipX`, and the nose tilt is damped (`flightPose`'s optional `prevAngleDeg`/`dtSec`) so
+ * following a moving target up and down reads as a gentle lean rather than a steep bank.
  */
 export function flyBuddy(
   scene: Phaser.Scene, buddy: Phaser.GameObjects.Image, pose: BuddyPose, to: { x: number; y: number },
@@ -72,17 +85,27 @@ export function flyBuddy(
   const side = to.x < from.x ? 1 : -1;
   const opts = { side, startAngle: pose.angle, startFlipX: buddy.flipX, endAngle, endFlipX } as const;
   const progress = { t: 0 };
+  const turn: TurnSkew = initTurnSkew(buddy.flipX);
+  let prevElapsedMs = 0;
+  let prevAngleDeg = pose.angle;
+  pose.scaleX = 1;
   return scene.tweens.add({
     targets: progress, t: 1, duration: WS_BUDDIES.driftMs, ease: 'Sine.easeInOut',
-    onUpdate: () => {
-      // NB: flightPose accepts an optional `prevFlipX` that holds the mirror through a near-vertical wobble.
-      // Deliberately NOT passed here: flyBuddy is the shared race/dino buddy flight, and this change is scoped
-      // to Faery Tale only. Revisit if the same jitter fix is ever wanted for the other two workshops.
-      const p = flightPose(from, to, progress.t, opts);
+    onUpdate: (tween) => {
+      const deltaMs = Math.max(0, tween.elapsed - prevElapsedMs);
+      prevElapsedMs = tween.elapsed;
+      // `turn.flipX` (the previous frame's COMMITTED facing, which lags a turn in progress) is the dead-zone
+      // hysteresis arg; `prevAngleDeg`/`dtSec` opt in to the swoop's angle damping (see flightPose's doc).
+      const p = flightPose(from, to, progress.t, opts, turn.flipX, prevAngleDeg, deltaMs / 1000);
+      prevAngleDeg = p.angle;
       pose.x = p.x; pose.y = p.y; pose.angle = p.angle;
-      buddy.setFlipX(p.flipX);
+      pose.scaleX = advanceTurnSkew(turn, p.flipX, deltaMs);
+      buddy.setFlipX(turn.flipX);
     },
-    onComplete: () => { pose.x = to.x; pose.y = to.y; pose.angle = endAngle; buddy.setFlipX(endFlipX); },
+    onComplete: () => {
+      pose.x = to.x; pose.y = to.y; pose.angle = endAngle; pose.scaleX = 1;
+      buddy.setFlipX(endFlipX);
+    },
   });
 }
 
@@ -94,16 +117,25 @@ export interface FriendPreviewHandle {
   destroy(): void;
 }
 
+/** The two anchors a Friend preview can be pinned to: the aerial orbit circles `center` (chest/wing height),
+ *  while a `friend:ground` creature paces back and forth at `ground` (floor level) instead - see `friendIsGrounded`. */
+export interface FriendAnchors { center: () => FlightPoint; ground: () => FlightPoint }
+
 /**
- * Mounts a live creature preview that continuously circles `owner()` (a function, so the anchor can track a
- * moving or zooming model) rather than sitting still: used both for the Friend select screen, so the highlighted
+ * Mounts a live creature preview that continuously moves beside `anchors` (functions, so they can track a moving
+ * or zooming model) rather than sitting still: used both for the Friend select screen, so the highlighted
  * creature shows up immediately instead of only after confirming and returning to the room, and as a drop-in
  * replacement for the room's static "parked at home" idle pose so the Friend visibly keeps its owner company.
- * `facing` biases which side counts as the front arc the orbit hurries through (see `BUDDY_ORBIT.frontArcDeg`)
+ * `facing` biases which side counts as the front arc the aerial orbit hurries through (see `BUDDY_ORBIT.frontArcDeg`)
  * so the loop can be told to stay clear of a face known to be looking in that direction; defaults to the right.
+ *
+ * A `friend:ground` variant (Squirrel today, via `friendIsGrounded`) paces at floor level instead of flying the
+ * aerial orbit; switching variants via `setVariant` picks the right mode for the new creature automatically.
+ * Depth is recomputed every frame from `friendDepth` so the creature passes behind the faery rig (depth 100)
+ * crossing one way and in front crossing the other, instead of sitting at one fixed depth for the whole preview.
  */
 export function mountFriendOrbit(
-  scene: Phaser.Scene, owner: () => FlightPoint, size: number, variantId: string, facing: 1 | -1 = 1,
+  scene: Phaser.Scene, anchors: FriendAnchors, size: number, variantId: string, facing: 1 | -1 = 1,
   // The station zooms its model inside a `world` container, so the creature has to live in the same container
   // to share that transform; mounted at scene root it would sit in raw screen space and ignore the zoom.
   parent?: Phaser.GameObjects.Container,
@@ -111,18 +143,29 @@ export function mountFriendOrbit(
   let image: Phaser.GameObjects.Image | undefined;
   let baseScale = 1;
   let elapsedSec = 0;
-  const state: OrbitState = initOrbitState();
+  let grounded = false;
+  const orbit: OrbitState = initOrbitState();
+  const pace: PaceState = initPaceState();
+  const turn: TurnSkew = initTurnSkew(false);
 
   const setVariant = (id: string) => {
     image?.destroy();
     image = undefined;
     const spec = faeryFriendArt(id);
     if (!spec) return;
-    const home = owner();
+    grounded = friendIsGrounded(id);
+    const home = grounded ? anchors.ground() : anchors.center();
     image = partImage(scene, spec, home.x, home.y);
     parent?.add(image);
     baseScale = size / Math.max(image.width, image.height);
     image.setScale(baseScale);
+    // Reset motion state for the (possibly new) mode so switching friends never inherits a stale orbit angle or
+    // pacing offset from whatever the previously-previewed creature was doing.
+    Object.assign(orbit, initOrbitState());
+    Object.assign(pace, initPaceState(image.flipX));
+    turn.flipX = image.flipX;
+    turn.targetFlipX = undefined;
+    turn.elapsedMs = undefined;
   };
   setVariant(variantId);
 
@@ -132,9 +175,14 @@ export function mountFriendOrbit(
     // angle forward in one jump; advanceOrbit is itself continuous, so this only guards the frame-to-frame step.
     const dtSec = Math.min(0.05, deltaMs / 1000);
     elapsedSec += dtSec;
-    const pose = advanceOrbit(state, owner(), dtSec, facing);
-    const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while circling
-    image.setPosition(pose.x, pose.y).setAngle(pose.angle).setFlipX(pose.flipX).setScale(baseScale * pulse);
+    const pose = grounded ? advancePace(pace, anchors.ground(), dtSec) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
+    const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while moving
+    const scaleXMul = advanceTurnSkew(turn, pose.flipX, deltaMs);
+    // A ground walker never crosses behind her (it stays on her near side at floor level), so it always reads
+    // as in front; the aerial orbit's depth comes from which half of its ellipse it's currently on.
+    const depth = grounded ? WS_FRIEND.depth.front : friendDepth(pose.y, anchors.center().y - BUDDY_ORBIT.liftPx);
+    image.setPosition(pose.x, pose.y).setAngle(grounded ? 0 : pose.angle).setFlipX(turn.flipX)
+      .setScale(baseScale * pulse * scaleXMul, baseScale * pulse).setDepth(depth);
   };
   scene.events.on('update', onUpdate);
 
