@@ -181,11 +181,15 @@ const stationScreen: ScreenFactory = (): Screen => {
             { count: wandSparkleCount(WS_ELEMENT_FX.stationCount), size: WS_ELEMENT_FX.ambientSize });
           fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
           if (aspect === 'friend') {
-            // The creature must circle her WHILE you are choosing, updating on highlight rather than on
-            // confirm. Mounted into `world` so it shares the station's zoom transform with the model.
+            // The creature must circle (or, for a friend:ground variant, pace the floor) WHILE you are
+            // choosing, updating on highlight rather than on confirm. Mounted into `world` so it shares the
+            // station's zoom transform with the model.
             friendOrbit = mountFriendOrbit(
               scene,
-              () => ({ x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * WS_FRIEND.centreOfRig }),
+              {
+                center: () => ({ x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * WS_FRIEND.centreOfRig }),
+                ground: () => ({ x: RL.model.x, y: RL.model.groundY }),
+              },
               modelRig.height * s0 * WS_FRIEND.sizeOfRig,
               candidate().friend ?? '',
               1,
