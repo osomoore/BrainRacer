@@ -3,7 +3,7 @@ import type { ModelRig } from '../../core/runtime';
 import type { Model } from '../../core/types';
 import { createFaeryComposite } from './composite';
 import type { FaeryView } from './lineupParts';
-import { equippedWardrobe } from './wardrobe';
+import { equippedWardrobe, faeryWardrobe } from './wardrobe';
 
 export const FAERY_GROUND = 261;
 
@@ -32,8 +32,10 @@ export class FaeryBuilderRig implements BuilderRig {
   private composite?: Phaser.GameObjects.Container;
   private wings?: Phaser.GameObjects.Container | null;
   private lantern?: Phaser.GameObjects.Container | null;
+  private extraSprite?: Phaser.GameObjects.Image | null;
   private flutter?: Phaser.Tweens.Tween;
   private lanternDrift?: Phaser.Tweens.Tween;
+  private bellSway?: Phaser.Tweens.Tween;
   private roomIdle = false;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView) {
@@ -75,6 +77,7 @@ export class FaeryBuilderRig implements BuilderRig {
   destroy(): void {
     this.flutter?.remove();
     this.lanternDrift?.remove();
+    this.bellSway?.remove();
     if (this.composite) this.scene.tweens.killTweensOf(this.composite);
     this.root.destroy();
   }
@@ -84,6 +87,8 @@ export class FaeryBuilderRig implements BuilderRig {
     this.flutter = undefined;
     this.lanternDrift?.remove();
     this.lanternDrift = undefined;
+    this.bellSway?.remove();
+    this.bellSway = undefined;
     if (this.composite) {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
@@ -92,6 +97,14 @@ export class FaeryBuilderRig implements BuilderRig {
     this.composite = root.setY(-FAERY_GROUND);
     this.wings = wingPivot;
     this.lantern = lanternPivot;
+    // The Bell sways in her hand — an animation on this live rig, never on the baked station swatches. There
+    // is no dedicated pivot for the Extra (unlike wings/lantern), so find the image composite.ts actually drew
+    // by its texture key (faeryWardrobe's own gear table, keyed the same way accessories.ts bakes it) rather
+    // than adding one: this package doesn't own composite.ts.
+    const extraKey = this.model.extra ? faeryWardrobe(this.view).gear[this.model.extra]?.key : undefined;
+    this.extraSprite = extraKey
+      ? (this.composite.list.find((o) => (o as Phaser.GameObjects.Image).texture?.key === extraKey) as Phaser.GameObjects.Image | undefined) ?? null
+      : null;
     this.root.add(this.composite);
     if (this.roomIdle) this.playFlutter();
   }
@@ -109,6 +122,15 @@ export class FaeryBuilderRig implements BuilderRig {
       this.lanternDrift = this.scene.tweens.add({
         targets: this.lantern, angle: { from: -3.5, to: 3.5 }, y: this.lantern.y - 7,
         duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.inOut',
+      });
+    }
+    // The Bell sways lightly in her hand, out of step with both of the above so nothing reads as marching
+    // in unison. Small angle, slow-ish: a sway, not a ring.
+    if (!this.bellSway && this.extraSprite && this.model.extra === 'extra.bell') {
+      const base = this.extraSprite.angle;
+      this.bellSway = this.scene.tweens.add({
+        targets: this.extraSprite, angle: { from: base - 5, to: base + 5 },
+        duration: 650, yoyo: true, repeat: -1, ease: 'Sine.inOut',
       });
     }
   }

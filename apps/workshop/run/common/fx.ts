@@ -14,7 +14,7 @@ import type { Rng } from '../../core/rng';
 import type { StageContext } from '../types';
 import { OUTLINE, bakeKey, circ, fl, ol, poly } from './draw';
 
-export type FxKind = 'mud' | 'splash' | 'dust' | 'sparkle' | 'snow' | 'confetti' | 'smoke' | 'drops' | 'leaves' | 'hay' | 'hearts' | 'notes' | 'bubbles';
+export type FxKind = 'mud' | 'splash' | 'dust' | 'sparkle' | 'snow' | 'confetti' | 'smoke' | 'drops' | 'leaves' | 'hay' | 'hearts' | 'notes' | 'bubbles' | 'pixieDust';
 
 /** Soft round puff texture (dust, smoke, transitions). */
 export function puffTexture(sc: Phaser.Scene): string {
@@ -81,6 +81,9 @@ export class Fx {
       case 'hearts': return { tex: k.heart, count: 4, cfg: { speed: { min: 40, max: 110 }, angle: { min: 250, max: 290 }, gravityY: -40, lifespan: 1400, scale: { start: 1, end: 0.4 }, alpha: { start: 1, end: 0 }, tint: 0xff7eb6 } };
       case 'notes': return { tex: k.note, count: 3, cfg: { speed: { min: 60, max: 140 }, angle: { min: 240, max: 300 }, lifespan: 1100, scale: { start: 1, end: 0.6 }, alpha: { start: 1, end: 0 }, rotate: { min: -20, max: 20 }, tint: 0x1b1b3a } };
       case 'bubbles': return { tex: k.bub, count: 6, cfg: { speed: { min: 30, max: 90 }, angle: { min: 250, max: 290 }, gravityY: -200, lifespan: 1100, scale: { start: 0.6, end: 1.2 }, alpha: { start: 1, end: 0 }, tint: 0xffffff } };
+      // Pixie Dust (Faery Tale extra): slow, nearly-vertical sand-like fall — angle stays tight around 90
+      // (straight down) rather than the wide cones above, and gravity is gentle so it never reads as debris.
+      case 'pixieDust': return { tex: k.dot, count: 10, cfg: { speed: { min: 8, max: 22 }, angle: { min: 83, max: 97 }, gravityY: 18, lifespan: 1400, scale: { start: 0.55, end: 0.3 }, alpha: { start: 0.9, end: 0 }, tint: [0xffe9a8, 0xfff6d9, 0xffd877] } };
     }
   }
 

@@ -31,8 +31,11 @@ import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 import type { Model } from '../core/types';
 import { elementFx } from '../art/faery/elementArt';
 import { songFxKind } from '../art/faery/songArt';
+import { LANTERN_FLOAT, LANTERN_FLOAT_DROP } from '../art/faery/fit';
 import { Fx } from '../run/common/fx';
-import { startElementFx, startWingArcFx, wandSparkleCount, wandTipLocal } from './room/elementFx';
+import {
+  pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx, startWingArcFx, wandSparkleCount, wandTipLocal,
+} from './room/elementFx';
 
 const BAND = 0x232a66;
 
@@ -52,6 +55,12 @@ const stationScreen: ScreenFactory = (): Screen => {
   let fx: Fx | undefined;
   let fxStream: { stop(): void } | undefined;
   let fxAnchor: { x: number; y: number } | undefined;
+  // Pixie Dust (from the Extra) and the Lantern's light are live on every faery station, not just their own —
+  // tracked separately from fxStream/fxAnchor above so they don't get caught up in that pair's song/element-only
+  // restart logic. `extraOrigin` is her ground anchor + scale, the same on every aspect's station.
+  let extraFx: { stop(): void } | undefined;
+  let lanternFx: { stop(): void } | undefined;
+  let extraOrigin: { x: number; y: number; scale: number } | undefined;
   /** The Friend creature circling her on the Friend station, so the choice is visible while you make it. */
   let friendOrbit: FriendPreviewHandle | undefined;
   let detail: Phaser.GameObjects.Container | null = null;
@@ -100,6 +109,26 @@ const stationScreen: ScreenFactory = (): Screen => {
           : elementFx(model.element ?? '');
         if (!spec) return;
         fxStream = fx.stream(world, spec.kind, null, fxAnchor.x, fxAnchor.y, 320, spec.over ?? {});
+      };
+      /**
+       * Pixie Dust and the lantern light, live on every faery station (unlike `playAspectFx` above, which only
+       * covers the Song/Element stations' own louder preview). `aspect === 'lantern'` gates the light so it
+       * only shows on the Lantern station itself, the way the wand-tip sparkle already behaves for 'wand'.
+       */
+      const updateExtraFx = (model: Model): void => {
+        if (!fx || !extraOrigin) return;
+        extraFx?.stop();
+        extraFx = undefined;
+        lanternFx?.stop();
+        lanternFx = undefined;
+        const view = faeryBuilderView(scene);
+        const hand = pixieDustLocal(view);
+        extraFx = startPixieDustFx(fx, world, { x: extraOrigin.x + hand.x * extraOrigin.scale, y: extraOrigin.y + hand.y * extraOrigin.scale }, model.extra) ?? undefined;
+        if (aspect === 'lantern') {
+          const floatAt = LANTERN_FLOAT[view];
+          const floatPoint = { x: floatAt.x, y: floatAt.y + LANTERN_FLOAT_DROP };
+          lanternFx = startLanternLightFx(fx, world, { x: extraOrigin.x + floatPoint.x * extraOrigin.scale, y: extraOrigin.y + floatPoint.y * extraOrigin.scale }, model.lantern) ?? undefined;
+        }
       };
       const bg = roomBackdrop(scene, ws, ctx.layout, RL.floorY);
       world.add(scene.add.image(0, 0, bg.key).setOrigin(0));
@@ -160,9 +189,18 @@ const stationScreen: ScreenFactory = (): Screen => {
         }
         modelRig.root.setPosition(RL.model.x, RL.model.groundY).setScale(s0);
         world.add(modelRig.root);
+        if (modelRig instanceof FaeryBuilderRig) {
+          // Enables the live rig's own idle animations (wing flutter, lantern bob, bell sway — see
+          // `builderRig.ts`'s `playFlutter`), which otherwise only ran in the room. Re-applied after every
+          // `setModel` call inside `draw()`, so browsing swatches here keeps them running.
+          modelRig.play('idle');
+        }
+        if (ws === 'faery') {
+          extraOrigin = { x: RL.model.x, y: RL.model.groundY, scale: s0 };
+          fx ??= new Fx({ scene, layer: world });
+        }
         if (ws === 'faery' && (aspect === 'song' || aspect === 'element')) {
           fxAnchor = { x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * 0.88 };
-          fx = new Fx({ scene, layer: world });
           playAspectFx(progress.model);
         } else if (ws === 'faery') {
           // Ambient element fx for every other aspect station: a quieter version of the room stream, so her
@@ -171,14 +209,16 @@ const stationScreen: ScreenFactory = (): Screen => {
           // tip in front. The wing layer is inserted just before the rig in `world`'s child list so it paints
           // behind it (Phaser Containers paint children in list order, not by `.depth`).
           fxAnchor = { x: RL.model.x, y: RL.model.groundY };
-          fx = new Fx({ scene, layer: world });
           const behindRig = scene.add.container(0, 0);
           world.addAt(behindRig, world.list.indexOf(modelRig.root));
           const rigSize = { width: modelRig.width * s0, height: modelRig.height * s0 };
-          const wing = startWingArcFx(fx, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount);
+          const wing = startWingArcFx(fx!, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount);
           const tip = wandTipLocal(faeryBuilderView(scene));
-          const wand = startElementFx(fx, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, progress.model.element,
-            { count: wandSparkleCount(WS_ELEMENT_FX.stationCount), size: WS_ELEMENT_FX.ambientSize });
+          // The Wand station gets its own stronger tip sparkle (WS_ELEMENT_FX.wandStationCount) instead of the
+          // usual quieter wandSparkleCount(stationCount) — you're looking right at the wand.
+          const wandCount = aspect === 'wand' ? WS_ELEMENT_FX.wandStationCount : wandSparkleCount(WS_ELEMENT_FX.stationCount);
+          const wand = startElementFx(fx!, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, progress.model.element,
+            { count: wandCount, size: WS_ELEMENT_FX.ambientSize });
           fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
           if (aspect === 'friend') {
             // The creature must circle her WHILE you are choosing, updating on highlight rather than on
@@ -193,6 +233,7 @@ const stationScreen: ScreenFactory = (): Screen => {
             );
           }
         }
+        if (ws === 'faery') updateExtraFx(progress.model);
         zoomTo = (ms) => {
           const f = { ...modelRig.focus(aspect) };
           if (ws === 'faery') {
@@ -360,6 +401,7 @@ const stationScreen: ScreenFactory = (): Screen => {
           zoomTo(260);
         }
         playAspectFx(model);
+        if (ws === 'faery') updateExtraFx(model);
         // The Song is the one aspect you cannot see, so previewing it has to be audible; the cue's own
         // retrigger gate (WS_SONG_AUDIO.retriggerMs) keeps a fast arrow sweep from stacking voices.
         if (ws === 'faery' && aspect === 'song') playSongCue(ctx.audio, model.song ?? '');
@@ -460,6 +502,8 @@ const stationScreen: ScreenFactory = (): Screen => {
           cleanSwatches();
           swatches = buildSwatches();
           refresh();
+          // OFFHAND/LANTERN_FLOAT differ by view, so the pixie dust / lantern light anchor has to recompute too.
+          if (ws === 'faery') updateExtraFx(candidate());
         }).setDepth(16);
         objs.push(viewButton);
         setViewFocus = (focused) => {
@@ -493,10 +537,15 @@ const stationScreen: ScreenFactory = (): Screen => {
       tweens.length = 0;
       fxStream?.stop();
       fxStream = undefined;
+      extraFx?.stop();
+      extraFx = undefined;
+      lanternFx?.stop();
+      lanternFx = undefined;
       friendOrbit?.destroy();
       friendOrbit = undefined;
       fx = undefined;
       fxAnchor = undefined;
+      extraOrigin = undefined;
       rig?.destroy();
       rig = undefined;
       detail?.destroy();

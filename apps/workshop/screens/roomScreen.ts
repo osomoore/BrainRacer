@@ -31,11 +31,15 @@ import { shell } from '../shell/shell';
 import { goToWorld } from '../shell/worldSwap';
 import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
-import { buildBuilderModel, builderReferenceBounds, faeryRoomViewPosition, faeryViewButton } from './builderModel';
+import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
-import { ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, startElementFx, type ElementFxHandle, type ElementFxTunables } from './room/elementFx';
+import {
+  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, pixieDustLocal, startPixieDustFx,
+  startRoomElementFx, type ElementFxTunables, type RoomElementFxHandle,
+} from './room/elementFx';
 import { startSongFx, type SongFxHandle } from '../art/faery/songArt';
+import { getParticleQuality } from '../shell/particleQuality';
 import { Slider } from '../ui/Slider';
 
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
@@ -68,7 +72,8 @@ const roomScreen: ScreenFactory = (): Screen => {
   let canGoToWorld = false;
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
-  let elementFxHandle: ElementFxHandle | undefined;
+  let elementFxHandle: RoomElementFxHandle | undefined;
+  let pixieDustHandle: { stop(): void } | undefined;
   let songFxHandle: SongFxHandle | undefined;
 
   const walk = (stand: Point, then: () => void) => {
@@ -135,13 +140,24 @@ const roomScreen: ScreenFactory = (): Screen => {
       objs.push(scene.add.ellipse(L.model.x, L.model.groundY + 6, Math.min(roomFit.width, rig.width * s * 1.05), 40, 0x000000, 0.22).setDepth(90));
       rig.root.setPosition(L.model.x, L.model.groundY).setScale(s).setDepth(100);
       if (ws === 'faery') {
-        // Her element throws its particles around her in the room, not only in the station preview.
-        const fxLayer = scene.add.container(0, 0).setDepth(101);
+        // Her element throws its particles around her in the room, not only in the station preview. The wing-
+        // arc emitters sit BEHIND the model (depth 99 < the model's 100), matching stations/board — this used
+        // to be a single centred stream in FRONT of her at a flat fraction of her height (roughly her neck),
+        // which read as the element shooting out of her throat instead of coming from her wings.
+        const fxLayer = scene.add.container(0, 0).setDepth(99);
         objs.push(fxLayer);
         const fx = new Fx({ scene, layer: fxLayer });
-        const anchor = { x: L.model.x, y: L.model.groundY - rig.height * s * 0.55 };
+        const anchor = { x: L.model.x, y: L.model.groundY };
+        const rigSize = { width: rig.width * s, height: rig.height * s };
         const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
-        elementFxHandle = startElementFx(fx, fxLayer, anchor, progress.model.element, tunables) ?? undefined;
+        elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, rigSize, progress.model.element, tunables) ?? undefined;
+        // Pixie Dust falls from wherever the Extra is held, in front of her (a separate top-level layer, same
+        // reason as the song layer below: Containers paint children in list order, not by `.depth`).
+        const pixieDustLayer = scene.add.container(0, 0).setDepth(101);
+        objs.push(pixieDustLayer);
+        const handOffset = pixieDustLocal(faeryBuilderView(scene));
+        const handAnchor = { x: anchor.x + handOffset.x * s, y: anchor.y + handOffset.y * s };
+        pixieDustHandle = startPixieDustFx(fx, pixieDustLayer, handAnchor, progress.model.extra) ?? undefined;
         // Her equipped Song is otherwise invisible on her (it only shows as an icon on its station sign);
         // notes (and her song's own theme symbol) floating around her in the room give it a presence here too.
         // A separate top-level layer + depth, not nested in fxLayer: Containers paint children in list order
@@ -151,7 +167,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         objs.push(songFxLayer);
         const songAnchor = { x: L.model.x, y: L.model.groundY - rig.height * s * SONG_FX_HEIGHT_FRACTION };
         songFxHandle = startSongFx(scene, fx, songFxLayer, songAnchor, progress.model.song) ?? undefined;
-        if (elementFxHandle && ctx.adminMode) {
+        if (elementFxHandle && ctx.adminMode && getParticleQuality() !== 'off') {
           // Tuning controls, grown-ups only: bottom left, clear of the board and the station ring.
           const retune = (next: Partial<ElementFxTunables>) => {
             Object.assign(tunables, next);
@@ -435,6 +451,8 @@ const roomScreen: ScreenFactory = (): Screen => {
     destroy() {
       elementFxHandle?.stop();
       elementFxHandle = undefined;
+      pixieDustHandle?.stop();
+      pixieDustHandle = undefined;
       songFxHandle?.stop();
       songFxHandle = undefined;
       cancelWorldRequest?.();

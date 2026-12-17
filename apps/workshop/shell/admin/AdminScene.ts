@@ -23,6 +23,7 @@ import { familySync } from '../../../../shared/sync/runtime';
 import { isAdminPanelOpen } from '../../../../shared/sync/panel';
 import { openProfilesPanel } from '../../../../shared/profilesPanel';
 import { openProgressReport } from '../../../../shared/progressReport';
+import { getParticleQuality, setParticleQuality, type ParticleQuality } from '../particleQuality';
 
 type View = { kind: 'gate' } | { kind: 'main' } | { kind: 'player'; profile: string } | { kind: 'workshop'; profile: string; ws: WorkshopId };
 
@@ -122,6 +123,12 @@ export class AdminScene extends Phaser.Scene {
         set: (id) => shell.setAdminMode(id === 'on'),
       });
       rows.push({ kind: 'note', label: 'On: all parts open, 10 test challenges, nothing is saved.' });
+      rows.push({
+        kind: 'value', label: 'Particles', value: getParticleQuality(),
+        options: [{ id: 'normal', label: 'Normal' }, { id: 'light', label: 'Light' }, { id: 'off', label: 'Off' }],
+        set: (id) => setParticleQuality(id as ParticleQuality),
+      });
+      rows.push({ kind: 'note', label: "Faery Tale's room, station and board motes, pixie dust and lantern light." });
       rows.push({ kind: 'section', label: 'Players' });
       rows.push({ kind: 'action', label: 'Profiles', tag: '>', run: () => openProfilesPanel({ onClose: () => this.parentPanelClosed() }) });
       const profiles = listProfiles();

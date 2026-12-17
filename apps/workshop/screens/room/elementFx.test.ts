@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
-import { PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import { afterEach, describe, expect, it } from 'vitest';
+import { WS_ELEMENT_FX, WS_PARTICLE_QUALITY, WS_ROOM_FX } from '../../config';
+import { OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import { setParticleQuality } from '../../shell/particleQuality';
 import {
-  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, elementFxFrequency,
-  splitAmbientCount, wandSparkleCount, wandTipLocal, wingArcFrequency,
+  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, elementFxFrequency, lanternGlowTint,
+  pixieDustLocal, qualityScaledCount, splitAmbientCount, wandSparkleCount, wandTipLocal, wingArcFrequency,
 } from './elementFx';
 
 describe('room element fx tunables', () => {
@@ -62,5 +63,46 @@ describe('ambient element fx (stations/board)', () => {
       x: leftHand.x - drawn.x + WAND_TIP.side.x,
       y: leftHand.y - drawn.y + WAND_TIP.side.y,
     });
+  });
+});
+
+describe('particle quality scaling', () => {
+  afterEach(() => setParticleQuality('normal'));
+
+  it('leaves the count unchanged for normal', () => {
+    setParticleQuality('normal');
+    expect(qualityScaledCount(50)).toBe(50);
+  });
+
+  it('thins the count for light, by WS_PARTICLE_QUALITY.lightScale, never below 1', () => {
+    setParticleQuality('light');
+    expect(qualityScaledCount(30)).toBe(Math.round(30 * WS_PARTICLE_QUALITY.lightScale));
+    expect(qualityScaledCount(1)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('drops the count to 0 for off', () => {
+    setParticleQuality('off');
+    expect(qualityScaledCount(50)).toBe(0);
+  });
+});
+
+describe('pixie dust anchor', () => {
+  it('resolves to the same point the equipped Extra is actually drawn at (OFFHAND, fit.ts)', () => {
+    expect(pixieDustLocal('front')).toEqual(OFFHAND.front);
+    expect(pixieDustLocal('side')).toEqual(OFFHAND.side);
+  });
+});
+
+describe('lantern glow tint', () => {
+  it('has a tint for every lantern variant that is not "none"', () => {
+    for (const id of ['lantern.glowMoss', 'lantern.moonBeam', 'lantern.starlight', 'lantern.sunrise']) {
+      expect(lanternGlowTint(id)).toBe(WS_ELEMENT_FX.lanternGlowTint[id]);
+    }
+  });
+
+  it('is undefined for "none", unknown ids, and undefined', () => {
+    expect(lanternGlowTint('lantern.none')).toBeUndefined();
+    expect(lanternGlowTint('not-a-lantern')).toBeUndefined();
+    expect(lanternGlowTint(undefined)).toBeUndefined();
   });
 });
