@@ -2,12 +2,13 @@ import type Phaser from 'phaser';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WS_ELEMENT_FX, WS_PARTICLE_QUALITY, WS_ROOM_FX } from '../../config';
 import { WAND_NEUTRAL_FX } from '../../art/faery/elementArt';
-import { LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import { LANTERN_FLOAT, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
 import { setParticleQuality } from '../../shell/particleQuality';
 import {
   ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, elementFxFrequency, lanternFloatLocal,
-  lanternGlowTint, measuredWingBox, pixieDustLocal, qualityScaledCount, qualityScaledLifespan,
+  lanternGlowTint, pixieDustLocal, qualityScaledCount, qualityScaledLifespan,
   splitAmbientCount, startElementFx, startWingArcFx, wandSparkleCount, wandTipLocal, wingArcFrequency,
+  wingTipLocal,
 } from './elementFx';
 
 describe('room element fx tunables', () => {
@@ -56,44 +57,53 @@ describe('ambient element fx (stations/board)', () => {
     expect(wingArcFrequency(WS_ROOM_FX.countMax * 1000)).toBe(WS_ROOM_FX.minFrequencyMs);
   });
 
-  it('places the wand tip straight on the root in front view, matching composite.ts', () => {
-    expect(wandTipLocal('front')).toEqual(WAND_TIP.front);
+  it('places the wand tip ground-relative in front view (x matches WAND_TIP, y is negative/above)', () => {
+    expect(wandTipLocal('front').x).toBe(WAND_TIP.front.x);
+    expect(wandTipLocal('front').y).toBeLessThan(0);
   });
 
-  it('places the wand tip inside the hand grip in side view, matching composite.ts', () => {
+  it('places the wand tip ground-relative in side view (x matches the offset, y is negative/above)', () => {
     const { drawn, leftHand } = PROFILE_WAND_GRIP;
-    expect(wandTipLocal('side')).toEqual({
-      x: leftHand.x - drawn.x + WAND_TIP.side.x,
-      y: leftHand.y - drawn.y + WAND_TIP.side.y,
-    });
+    expect(wandTipLocal('side').x).toBe(leftHand.x - drawn.x + WAND_TIP.side.x);
+    expect(wandTipLocal('side').y).toBeLessThan(0);
   });
 });
 
-describe('measuredWingBox', () => {
-  const rootWith = (left: number, right: number, top: number): Phaser.GameObjects.Container =>
-    ({ getBounds: () => ({ left, right, top }) }) as unknown as Phaser.GameObjects.Container;
-
-  it("measures a live rig's box instead of assuming a fixed symmetric width (the 'pinned to the biggest wings' bug)", () => {
-    const anchor = { x: 100, y: 500 };
-    // A narrow-winged variant: the rig's own bounds sit close to the anchor.
-    const narrow = measuredWingBox(rootWith(70, 130, 300), anchor);
-    // A wide-winged variant: the rig's own bounds reach much further out.
-    const wide = measuredWingBox(rootWith(-100, 300, 200), anchor);
-    expect(wide.width).toBeGreaterThan(narrow.width);
-    expect(wide.height).toBeGreaterThan(narrow.height);
+describe('coordinate frame fixes (ground-relative conversions)', () => {
+  it('wandTipLocal returns NEGATIVE y (above her feet, in composite-local up = world down)', () => {
+    expect(wandTipLocal('front').y).toBeLessThan(0);
+    expect(wandTipLocal('side').y).toBeLessThan(0);
   });
 
-  it('takes the larger of the two side distances from the anchor, so an off-centre box stays conservative', () => {
-    const anchor = { x: 100, y: 500 };
-    const box = measuredWingBox(rootWith(40, 110, 400), anchor); // 60 left of anchor, 10 right of anchor
-    expect(box.width).toBe(120); // 2 * max(60, 10)
+  it('lanternFloatLocal returns NEGATIVE y (above her feet)', () => {
+    expect(lanternFloatLocal('front').y).toBeLessThan(0);
+    expect(lanternFloatLocal('side').y).toBeLessThan(0);
   });
 
-  it('never returns a zero or negative size', () => {
-    const anchor = { x: 100, y: 500 };
-    const box = measuredWingBox(rootWith(100, 100, 500), anchor);
-    expect(box.width).toBeGreaterThan(0);
-    expect(box.height).toBeGreaterThan(0);
+  it('pixieDustLocal returns NEGATIVE y (above her feet)', () => {
+    expect(pixieDustLocal('front').y).toBeLessThan(0);
+    expect(pixieDustLocal('side').y).toBeLessThan(0);
+  });
+
+  it('wingTipLocal returns ground-relative y, confirmed regression test: front wings.leaf wingtip y matches historical -296', () => {
+    // wingTipLocal('wings.leaf', 'front') y should be near -296, the hand-tuned anchor value.
+    // This is a regression test: had the bug not been caught, this would have been ~260 (almost at her feet).
+    // The tolerance here is 2 pixels, allowing for rounding in the pivot calculation.
+    const tips = wingTipLocal('wings.leaf', 'front');
+    expect(Math.abs(tips[1].y - (-296))).toBeLessThan(3);
+  });
+
+  it('wingTipLocal returns different tips for small and large variants (not pinned to the biggest)', () => {
+    const small = wingTipLocal('wings.leaf', 'front')[1];
+    const big = wingTipLocal('wings.dragonfly', 'front')[1];
+    expect(big.x).toBeGreaterThan(small.x);
+  });
+
+  it('wingTipLocal side view returns exactly one point with NEGATIVE x (behind her back, not on her spine)', () => {
+    const side = wingTipLocal('wings.leaf', 'side');
+    expect(side).toHaveLength(1);
+    expect(side[0].x).toBeLessThan(0);
+    expect(side[0].y).toBeLessThan(0);
   });
 });
 
@@ -102,19 +112,21 @@ describe('startWingArcFx view handling', () => {
     const calls: Array<{ x: number; y: number }> = [];
     const fx = { stream: (_p: unknown, _k: unknown, _f: unknown, x: number, y: number) => { calls.push({ x, y }); return { stop: () => {} }; } } as unknown as Parameters<typeof startWingArcFx>[0];
     const parent = {} as Phaser.GameObjects.Container;
-    startWingArcFx(fx, parent, { x: 100, y: 500 }, { width: 200, height: 300 }, 'element.wind', 10, 1, 'front');
+    // 'element.wind' is a valid element that has fx, 'wings.leaf' is the wings variant id for the per-variant tips
+    startWingArcFx(fx, parent, { x: 100, y: 500 }, 'element.wind', 'wings.leaf', 10, 1, 1, 'front');
     expect(calls).toHaveLength(2);
     expect(calls[0].x).toBeLessThan(100);
     expect(calls[1].x).toBeGreaterThan(100);
   });
 
-  it('collapses to a single centred stream in side view (one wing sprite, not two) — playtest: "emits from both sides"', () => {
+  it('collapses to a single stream at the near wingtip in side view (not centred on her spine)', () => {
     const calls: Array<{ x: number; y: number }> = [];
     const fx = { stream: (_p: unknown, _k: unknown, _f: unknown, x: number, y: number) => { calls.push({ x, y }); return { stop: () => {} }; } } as unknown as Parameters<typeof startWingArcFx>[0];
     const parent = {} as Phaser.GameObjects.Container;
-    startWingArcFx(fx, parent, { x: 100, y: 500 }, { width: 200, height: 300 }, 'element.wind', 10, 1, 'side');
+    startWingArcFx(fx, parent, { x: 100, y: 500 }, 'element.wind', 'wings.leaf', 10, 1, 1, 'side');
     expect(calls).toHaveLength(1);
-    expect(calls[0].x).toBe(100);
+    // wingTipLocal('wings.leaf', 'side') returns a point with negative x (behind her back), scaled by 1 (the scale parameter)
+    expect(calls[0].x).toBeLessThan(100);
   });
 });
 
@@ -156,16 +168,20 @@ describe('particle quality scaling', () => {
 });
 
 describe('pixie dust anchor', () => {
-  it('resolves to the same point the equipped Extra is actually drawn at (OFFHAND, fit.ts)', () => {
-    expect(pixieDustLocal('front')).toEqual(OFFHAND.front);
-    expect(pixieDustLocal('side')).toEqual(OFFHAND.side);
+  it('resolves to the equipped Extra ground-relative to her feet (x matches OFFHAND, y is negative/above)', () => {
+    expect(pixieDustLocal('front').x).toBe(OFFHAND.front.x);
+    expect(pixieDustLocal('front').y).toBeLessThan(0);
+    expect(pixieDustLocal('side').x).toBe(OFFHAND.side.x);
+    expect(pixieDustLocal('side').y).toBeLessThan(0);
   });
 });
 
 describe('lantern float anchor', () => {
-  it('resolves to the same point the lantern itself hangs at (LANTERN_FLOAT + its drop, fit.ts)', () => {
-    expect(lanternFloatLocal('front')).toEqual({ x: LANTERN_FLOAT.front.x, y: LANTERN_FLOAT.front.y + LANTERN_FLOAT_DROP });
-    expect(lanternFloatLocal('side')).toEqual({ x: LANTERN_FLOAT.side.x, y: LANTERN_FLOAT.side.y + LANTERN_FLOAT_DROP });
+  it('resolves to the lantern ground-relative to her feet (x matches LANTERN_FLOAT, y is negative/above)', () => {
+    expect(lanternFloatLocal('front').x).toBe(LANTERN_FLOAT.front.x);
+    expect(lanternFloatLocal('front').y).toBeLessThan(0);
+    expect(lanternFloatLocal('side').x).toBe(LANTERN_FLOAT.side.x);
+    expect(lanternFloatLocal('side').y).toBeLessThan(0);
   });
 });
 

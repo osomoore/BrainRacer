@@ -371,11 +371,10 @@ const boardScreen: ScreenFactory = (): Screen => {
         const anchor = { x: RL.model.x, y: RL.model.groundY };
         const bounds = builderReferenceBounds(ctx, ws(), progress.model);
         const fitScale = Math.min(RL.model.maxW / bounds.width, RL.model.maxH / bounds.height);
-        const rigSize = { width: bounds.width * fitScale, height: bounds.height * fitScale };
         const fxLayer = scene.add.container(0, 0).setDepth(AMBIENT_FX_DEPTH);
         staticObjs.push(fxLayer);
         const fx = new Fx({ scene, layer: fxLayer });
-        const wing = startWingArcFx(fx, fxLayer, anchor, rigSize, progress.model.element, WS_ELEMENT_FX.boardCount);
+        const wing = startWingArcFx(fx, fxLayer, anchor, progress.model.element, progress.model.wings, WS_ELEMENT_FX.boardCount, fitScale);
         const tip = wandTipLocal(faeryBuilderView(scene));
         const wand = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * fitScale, y: anchor.y + tip.y * fitScale }, progress.model.element,
           { count: wandSparkleCount(WS_ELEMENT_FX.boardCount), size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX });

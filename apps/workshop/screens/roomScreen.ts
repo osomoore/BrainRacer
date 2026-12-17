@@ -35,7 +35,7 @@ import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomV
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
 import {
-  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, lanternFloatLocal, measuredWingBox,
+  ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, lanternFloatLocal,
   pixieDustLocal, startLanternLightFx, startPixieDustFx, startRoomElementFx, type ElementFxTunables,
   type RoomElementFxHandle,
 } from './room/elementFx';
@@ -163,8 +163,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
         refreshElementFx = () => {
           elementFxHandle?.stop();
-          const rigSize = measuredWingBox(rig!.root, anchor);
-          elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, rigSize, progress.model.element, tunables, faeryBuilderView(scene)) ?? undefined;
+          elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, progress.model.element, progress.model.wings, s, tunables, faeryBuilderView(scene)) ?? undefined;
         };
         refreshElementFx();
         // Pixie Dust falls from wherever the Extra is held, and the Lantern's light falls from its float

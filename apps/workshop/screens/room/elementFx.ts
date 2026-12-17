@@ -32,7 +32,7 @@
 import type Phaser from 'phaser';
 import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP } from '../../art/faery/fit';
+import { FAERY_GROUND, LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP, wingTipPoints } from '../../art/faery/fit';
 import type { FaeryView } from '../../art/faery/lineupParts';
 import { Fx, type FxKind } from '../../run/common/fx';
 import { getParticleQuality, qualityScaledCount, qualityScaledLifespan } from '../../shell/particleQuality';
@@ -153,64 +153,69 @@ export function wingArcFrequency(count: number): number {
 }
 
 /**
- * The wand's lit tip, as an offset from the model rig's own local origin (its ground anchor), for the faery
- * `view` in force. Front view draws the tip straight onto the root (see composite.ts's `WAND_TIP.front` use);
- * side view holds the wand in the hand grip at `PROFILE_WAND_GRIP.leftHand`, drawn at `-drawn + WAND_TIP.side`
- * inside that grip, so the root-local point is the grip's anchor plus that same offset.
+ * The wand's lit tip, relative to her GROUND LINE (feet), for the faery `view` in force. The raw WAND_TIP
+ * constant is composite-local, 261 design-units UP from the ground, so we subtract FAERY_GROUND to get a
+ * point that callers can add directly to their ground anchor without further arithmetic.
+ *
+ * Front view draws the tip straight onto the root (see composite.ts's `WAND_TIP.front` use); side view holds
+ * the wand in the hand grip at `PROFILE_WAND_GRIP.leftHand`, drawn at `-drawn + WAND_TIP.side` inside that grip.
  */
 export function wandTipLocal(view: FaeryView): { x: number; y: number } {
-  if (view === 'front') return { ...WAND_TIP.front };
+  if (view === 'front') {
+    return { x: WAND_TIP.front.x, y: WAND_TIP.front.y - FAERY_GROUND };
+  }
   const { drawn, leftHand } = PROFILE_WAND_GRIP;
-  return { x: leftHand.x - drawn.x + WAND_TIP.side.x, y: leftHand.y - drawn.y + WAND_TIP.side.y };
+  return {
+    x: leftHand.x - drawn.x + WAND_TIP.side.x,
+    y: leftHand.y - drawn.y + WAND_TIP.side.y - FAERY_GROUND,
+  };
 }
 
-export interface RigSize { width: number; height: number }
-
 /**
- * FALLBACK until pkg/faery-rig2's real per-variant, per-view wingtip lookup lands in fit.ts (docs/FAERY.md:
- * `FAERY_BUILDER_BOUNDS` is a fixed box sized for the largest wings, so every variant's emitters sit at the
- * same ±132 offset regardless of how big its own wings actually are — the confirmed root cause of them
- * looking pinned/misaligned). That branch had nothing on it as of this writing (checked via
- * `git log pkg/faery-rig2 -- apps/workshop/art/faery/fit.ts`); rather than block on it, this measures the
- * LIVE rendered rig's own bounds instead of the fixed constant — a real per-variant box, just not a real
- * per-variant wingtip point (which needs the wing art's own geometry, not just its overall bounding box).
- * Swap this out for the real helper once it lands: both call sites (roomScreen.ts, stationScreen.ts) only
- * need a RigSize back, so the swap is a one-line change at each.
+ * The real per-variant, per-view wingtip point(s), relative to her GROUND LINE (feet), for the faery in
+ * `view` in force. The raw wingTipPoints (from fit.ts) are composite-local, 261 design-units UP from the
+ * ground, so we subtract FAERY_GROUND from each y to get points that callers can add directly to their ground
+ * anchor without further arithmetic.
+ *
+ * Front returns both tips (mirrored across x = 0, since both wings are visible face-on). Side returns exactly
+ * ONE point — the near tip behind her back (negative x, NOT centred on her spine). Unlike the old
+ * measuredWingBox fallback, this reads the actual drawn geometry per wings id, so a small pair of wings gets a
+ * tip closer to her back and a large pair gets one further out.
  */
-export function measuredWingBox(root: Phaser.GameObjects.Container, anchor: { x: number; y: number }): RigSize {
-  const b = root.getBounds();
-  const halfWidth = Math.max(b.right - anchor.x, anchor.x - b.left, 1);
-  const height = Math.max(anchor.y - b.top, 1);
-  return { width: halfWidth * 2, height };
+export function wingTipLocal(wingsVariantId: string, view: FaeryView): readonly { x: number; y: number }[] {
+  const points = wingTipPoints(wingsVariantId, view);
+  return points.map((p) => ({ x: p.x, y: p.y - FAERY_GROUND }));
 }
 
 /**
- * Starts the wing-mote stream(s) for the equipped element, anchored level with her wings (see the module doc
- * above). `anchor` is her ground point and `rig` is her measured on-screen width/height (already multiplied
- * by whatever scale the screen fit her to, or see `measuredWingBox` above), so the wing offsets scale with
- * her. Returns null when nothing is equipped or particle quality is 'off', same as `startElementFx`.
+ * Starts the wing-mote stream(s) for the equipped element, anchored at the real per-variant wingtip(s)
+ * (see the module doc above). `anchor` is her ground point, `elementVariantId` is the equipped element
+ * variant id (for the fx spec), `wingsVariantId` is the equipped wings variant id (for the tip points),
+ * and `scale` is the on-screen scale multiplier. Returns null when nothing is equipped or particle quality is
+ * 'off', same as `startElementFx`.
  *
  * `view` matters: in front view her wings art is one bilaterally-symmetric sprite spanning both sides of her
- * spine, so two mirrored streams (fanning up-left and up-right) is right. In side view (composite.ts's
- * `createFaeryComposite`) there is only ONE wing sprite — the side silhouette of both wings together, drawn
- * centred behind her back — so a mirrored pair used to show a mote on her FRONT where there is no wing at all
- * (playtest: "profile view emits from both sides"). Side view collapses to a single centred stream instead.
+ * spine, so two mirrored streams (fanning up-left and up-right) is right, anchored at the two wingtips.
+ * In side view (composite.ts's `createFaeryComposite`) there is only ONE wing sprite — the side silhouette of
+ * both wings together, drawn centred behind her back — so a single stream at the near wingtip (negative x,
+ * behind her back, NOT on her spine). The old centred stream that read as "emits from both sides" has been
+ * replaced with the real wingtip location.
  */
 export function startWingArcFx(
   fx: Fx,
   parent: Phaser.GameObjects.Container,
   anchor: { x: number; y: number },
-  rig: RigSize,
-  variantId: string | undefined,
+  elementVariantId: string | undefined,
+  wingsVariantId: string | undefined,
   count: number,
+  scale: number,
   size: number = WS_ELEMENT_FX.ambientSize,
   view: FaeryView = 'front',
 ): { stop(): void } | null {
-  const spec = elementFx(variantId ?? '');
+  const spec = elementFx(elementVariantId ?? '');
   if (!spec) return null;
   if (getParticleQuality() === 'off') return null;
-  const dy = rig.height * WS_ELEMENT_FX.wingOffsetY;
-  const y = anchor.y - dy;
+  const tips = wingTipLocal(wingsVariantId ?? '', view);
   const over = (angle: { min: number; max: number }): Record<string, unknown> => ({
     ...(spec.over ?? {}),
     lifespan: qualityScaledLifespan(WS_ELEMENT_FX.trailLifespanMs),
@@ -220,14 +225,43 @@ export function startWingArcFx(
     gravityY: WS_ELEMENT_FX.arcGravityY,
   });
   if (view === 'side') {
+    // Side view: exactly one tip, at the near wingtip (negative x, behind her back, not at her spine).
+    // wingTipLocal returns exactly one point in side view.
     const total = qualityScaledCount(count) || 1;
-    const single = fx.stream(parent, spec.kind, null, anchor.x, y, wingArcFrequency(total), over({ min: WS_ELEMENT_FX.arcLeft.min, max: WS_ELEMENT_FX.arcRight.max }));
+    const tip = tips[0];
+    const single = fx.stream(
+      parent,
+      spec.kind,
+      null,
+      anchor.x + tip.x * scale,
+      anchor.y + tip.y * scale,
+      wingArcFrequency(total),
+      over({ min: WS_ELEMENT_FX.arcLeft.min, max: WS_ELEMENT_FX.arcRight.max }),
+    );
     return { stop: () => single.stop() };
   }
-  const dx = rig.width * WS_ELEMENT_FX.wingOffsetX;
+  // Front view: two mirrored tips, one stream per side, split the count between them.
   const [leftCount, rightCount] = splitAmbientCount(qualityScaledCount(count));
-  const left = fx.stream(parent, spec.kind, null, anchor.x - dx, y, wingArcFrequency(leftCount || 1), over(WS_ELEMENT_FX.arcLeft));
-  const right = fx.stream(parent, spec.kind, null, anchor.x + dx, y, wingArcFrequency(rightCount || 1), over(WS_ELEMENT_FX.arcRight));
+  const leftTip = tips[0];
+  const rightTip = tips[1];
+  const left = fx.stream(
+    parent,
+    spec.kind,
+    null,
+    anchor.x + leftTip.x * scale,
+    anchor.y + leftTip.y * scale,
+    wingArcFrequency(leftCount || 1),
+    over(WS_ELEMENT_FX.arcLeft),
+  );
+  const right = fx.stream(
+    parent,
+    spec.kind,
+    null,
+    anchor.x + rightTip.x * scale,
+    anchor.y + rightTip.y * scale,
+    wingArcFrequency(rightCount || 1),
+    over(WS_ELEMENT_FX.arcRight),
+  );
   return { stop: () => { left.stop(); right.stop(); } };
 }
 
@@ -248,18 +282,19 @@ export function startRoomElementFx(
   fx: Fx,
   parent: Phaser.GameObjects.Container,
   anchor: { x: number; y: number },
-  rig: RigSize,
-  variantId: string | undefined,
+  elementVariantId: string | undefined,
+  wingsVariantId: string | undefined,
+  scale: number,
   tunables: ElementFxTunables,
   view: FaeryView = 'front',
 ): RoomElementFxHandle | null {
-  if (!elementFx(variantId ?? '')) return null;
-  let handle = startWingArcFx(fx, parent, anchor, rig, variantId, tunables.count, tunables.size, view);
+  if (!elementFx(elementVariantId ?? '')) return null;
+  let handle = startWingArcFx(fx, parent, anchor, elementVariantId, wingsVariantId, tunables.count, scale, tunables.size, view);
   return {
     stop: () => handle?.stop(),
     setTunables: (t) => {
       handle?.stop();
-      handle = startWingArcFx(fx, parent, anchor, rig, variantId, t.count, t.size, view);
+      handle = startWingArcFx(fx, parent, anchor, elementVariantId, wingsVariantId, t.count, scale, t.size, view);
     },
   };
 }
@@ -281,12 +316,14 @@ function fallOver(scale: unknown): Record<string, unknown> {
 // --- extra.pixieDust: gentle sand-like fall from wherever the equipped Extra is shown ----------------------
 
 /**
- * The root-local point the equipped Extra is drawn at, for the faery `view` in force. `OFFHAND` (fit.ts)
- * already resolves to this point for both views — see that constant's doc and `composite.ts`'s use of it — so
- * this is a thin, named wrapper rather than new geometry.
+ * The equipped Extra's location, relative to her GROUND LINE (feet), for the faery `view` in force. The raw
+ * OFFHAND constant is composite-local, 261 design-units UP from the ground, so we subtract FAERY_GROUND to get
+ * a point that callers can add directly to their ground anchor without further arithmetic. `OFFHAND` (fit.ts)
+ * already resolves to this point for both views — see that constant's doc and `composite.ts`'s use of it.
  */
 export function pixieDustLocal(view: FaeryView): { x: number; y: number } {
-  return { ...OFFHAND[view] };
+  const hand = OFFHAND[view];
+  return { x: hand.x, y: hand.y - FAERY_GROUND };
 }
 
 /**
@@ -316,13 +353,14 @@ export function lanternGlowTint(lanternVariantId: string | undefined): number | 
 }
 
 /**
- * The lantern's float point in root-local units (fit.ts's `LANTERN_FLOAT` plus its hang-drop), for the faery
- * `view` in force — the same point the lantern itself is drawn at once floating free of her hand. Exported so
- * both the room and the station preview anchor the light at the exact same spot the lantern hangs from.
+ * The lantern's float point, relative to her GROUND LINE (feet), for the faery `view` in force. The raw
+ * LANTERN_FLOAT constant is composite-local, 261 design-units UP from the ground, so we subtract FAERY_GROUND
+ * to get a point that callers can add directly to their ground anchor without further arithmetic. The returned
+ * y is the actual float position (LANTERN_FLOAT.y + LANTERN_FLOAT_DROP), not the base float anchor.
  */
 export function lanternFloatLocal(view: FaeryView): { x: number; y: number } {
   const at = LANTERN_FLOAT[view];
-  return { x: at.x, y: at.y + LANTERN_FLOAT_DROP };
+  return { x: at.x, y: at.y + LANTERN_FLOAT_DROP - FAERY_GROUND };
 }
 
 /**

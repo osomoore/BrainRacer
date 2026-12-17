@@ -1,5 +1,18 @@
 import type { FaeryView } from './lineupParts';
 
+/**
+ * The composite's root is placed at y = -FAERY_GROUND, so composite-local y=0 sits 261 design-units ABOVE her
+ * feet (ground anchor). Conversion: `y_groundRelative = y_compositeLocal - FAERY_GROUND`.
+ *
+ * Every anchor constant in this file is in composite-local space. Consumers split into two camps:
+ * - CORRECT: they subtract FAERY_GROUND (runRig.ts, dev scenes)
+ * - WRONG: they do NOT subtract it (the three screens: stationScreen, boardScreen, roomScreen)
+ *
+ * The fix wires EVERY anchor lookup through `*Local` helpers in elementFx.ts that do the subtraction,
+ * making the convention explicit so it cannot be re-broken.
+ */
+export const FAERY_GROUND = 261;
+
 export const EXTRA_ART_ANCHOR = {
   front: { x: -56, y: 119 },
   side: { x: -48, y: 114 },

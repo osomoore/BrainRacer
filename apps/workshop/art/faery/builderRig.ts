@@ -2,11 +2,11 @@ import type Phaser from 'phaser';
 import type { ModelRig } from '../../core/runtime';
 import type { Model } from '../../core/types';
 import { createFaeryComposite } from './composite';
-import { lanternFloatBox, OFFHAND } from './fit';
+import { lanternFloatBox, OFFHAND, FAERY_GROUND } from './fit';
 import type { FaeryView } from './lineupParts';
 import { equippedWardrobe, faeryWardrobe } from './wardrobe';
 
-export const FAERY_GROUND = 261;
+export { FAERY_GROUND };
 
 /** Envelope for the standing wardrobe, including the widest wings and tallest hat. */
 export const FAERY_BUILDER_BOUNDS = { x: -195, y: -435, width: 390, height: 449 };

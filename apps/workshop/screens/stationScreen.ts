@@ -33,7 +33,7 @@ import { WAND_NEUTRAL_FX, elementFx } from '../art/faery/elementArt';
 import { songFxKind } from '../art/faery/songArt';
 import { Fx } from '../run/common/fx';
 import {
-  lanternFloatLocal, measuredWingBox, pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx,
+  lanternFloatLocal, pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx,
   startWingArcFx, wandSparkleCount, wandTipLocal,
 } from './room/elementFx';
 
@@ -210,11 +210,7 @@ const stationScreen: ScreenFactory = (): Screen => {
           fxAnchor = { x: RL.model.x, y: RL.model.groundY };
           const behindRig = scene.add.container(0, 0);
           world.addAt(behindRig, world.list.indexOf(modelRig.root));
-          // measuredWingBox: fallback until pkg/faery-rig2's real per-variant wingtip lookup lands — see
-          // startWingArcFx's doc (room/elementFx.ts) for why this reads the live rig instead of the fixed
-          // FAERY_BUILDER_BOUNDS box.
-          const rigSize = measuredWingBox(modelRig.root, fxAnchor);
-          const wing = startWingArcFx(fx!, behindRig, fxAnchor, rigSize, progress.model.element, WS_ELEMENT_FX.stationCount, WS_ELEMENT_FX.ambientSize, faeryBuilderView(scene));
+          const wing = startWingArcFx(fx!, behindRig, fxAnchor, progress.model.element, progress.model.wings, WS_ELEMENT_FX.stationCount, s0, WS_ELEMENT_FX.ambientSize, faeryBuilderView(scene));
           const tip = wandTipLocal(faeryBuilderView(scene));
           // The Wand station gets its own stronger tip sparkle (WS_ELEMENT_FX.wandStationCount) instead of the
           // usual quieter wandSparkleCount(stationCount) — you're looking right at the wand.
