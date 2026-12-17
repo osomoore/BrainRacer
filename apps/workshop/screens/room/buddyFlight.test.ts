@@ -4,7 +4,7 @@ import { RACE_ASPECTS } from '../../content/race/variants';
 import { DINO_ASPECTS } from '../../content/dino/variants';
 import {
   advanceOrbit, advancePace, advanceTurnSkew, angleDelta, BUDDY_ORBIT, BUDDY_TURN, easeHeadingDeg, facesLeft,
-  flightPose, friendDepth, initOrbitState, initPaceState, initTurnSkew, normalizeDeg, orbitPoint, perchFor,
+  flightPose, friendDepth, hopMetrics, hopPhase, initOrbitState, initPaceState, initTurnSkew, normalizeDeg, orbitPoint, perchFor,
   pointAngle, turnScaleX, type OrbitState, type PaceState,
 } from './buddyFlight';
 import { rectsOverlap, roomLayout, type LayoutKind } from './layout';
@@ -223,6 +223,56 @@ describe('buddy flight', () => {
       advancePace(state, owner, 1); // overshoots the limit, forcing a turnaround this step
       expect(state.direction).toBe(-1);
       expect(state.flipX).toBe(true);
+    });
+  });
+
+  describe('hopping (advancePace with isHopping: true)', () => {
+    const owner = { x: 960, y: 900 };
+
+    it('hopPhase produces smooth motion through crouch, flight, landing, and pause', () => {
+      const phases = [0, 0.08, 0.16, 0.4, 0.65, 0.75, 0.85, 1.0];
+      for (const t of phases) {
+        const p = hopPhase(t);
+        expect(p.liftPx).toBeGreaterThanOrEqual(-50); // crouch phase
+        expect(p.liftPx).toBeLessThanOrEqual(50); // peak
+        expect(p.squashY).toBeGreaterThan(0.5); // never completely squashed
+      }
+    });
+
+    it('hopPhase lifts during flight and returns to ground during pause', () => {
+      const crouch = hopPhase(0.1);
+      const flight = hopPhase(0.4);
+      const pause = hopPhase(0.9);
+      expect(flight.liftPx).toBeGreaterThan(crouch.liftPx); // flight is higher than crouch
+      expect(pause.liftPx).toBeCloseTo(0, 1); // pause near ground
+    });
+
+    it('keeps facing stable when hopping (no flip with direction changes)', () => {
+      const state: PaceState = { offsetX: 0, direction: 1, flipX: false };
+      const initialFlip = state.flipX;
+      // Run for many cycles to trigger direction reversals if they were to occur
+      for (let i = 0; i < 500; i++) advancePace(state, owner, 0.016, true); // 16ms per frame
+      // Facing should never change during hopping
+      expect(state.flipX).toBe(initialFlip);
+    });
+
+    it('generates vertical lift during hopping motion', () => {
+      const state = initPaceState();
+      let seenLift = false;
+      for (let i = 0; i < 100; i++) {
+        const pose = advancePace(state, owner, 0.02, true);
+        if (Math.abs(pose.y - owner.y) > 2) seenLift = true; // Some vertical movement
+      }
+      expect(seenLift).toBe(true);
+    });
+
+    it('stays mostly in place with gentle horizontal drift while hopping', () => {
+      const state = initPaceState();
+      const hop = hopMetrics();
+      // Run for 3 full hop cycles
+      for (let i = 0; i < Math.ceil(hop.duration * 3 / 16); i++) advancePace(state, owner, 0.016, true);
+      // Hopping creatures should stay within a small range of center, much smaller than walking creatures
+      expect(Math.abs(state.offsetX)).toBeLessThan(100); // Much less than rangePx (110)
     });
   });
 

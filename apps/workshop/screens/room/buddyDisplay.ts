@@ -175,7 +175,7 @@ export function mountFriendOrbit(
     // angle forward in one jump; advanceOrbit is itself continuous, so this only guards the frame-to-frame step.
     const dtSec = Math.min(0.05, deltaMs / 1000);
     elapsedSec += dtSec;
-    const pose = grounded ? advancePace(pace, anchors.ground(), dtSec) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
+    const pose = grounded ? advancePace(pace, anchors.ground(), dtSec, true) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
     const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while moving
     const scaleXMul = advanceTurnSkew(turn, pose.flipX, deltaMs);
     // A ground walker never crosses behind her (it stays on her near side at floor level), so it always reads
