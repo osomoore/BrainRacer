@@ -15,6 +15,26 @@ export const PROFILE_WAND_GRIP = {
   leftHand: { x: 34, y: 67 },
 };
 
+/**
+ * Where effects come FROM. These are not drawing offsets — the rigs expose them through `anchor()` so
+ * particles and notes leave the right part of her instead of her centre.
+ *
+ * `mouth` is where singing comes from, and sits on the lower third of the head (the head art is 396 tall
+ * with its neck at 380, drawn at `HEAD_SCALE`, so the face spans roughly 122 design units above the neck).
+ * In profile it steps forward because she faces +x.
+ *
+ * `wingTip` is a fraction of the rig's own box rather than a fixed point, matching how `wingAnchors()` has
+ * always placed the element trail (`WS_ELEMENT_FX.wingOffsetX/Y`). Keeping the same fractions means asking
+ * for the anchor reproduces today's position, so callers can move to it without changing the look first.
+ */
+export const FX_ANCHORS = {
+  mouth: {
+    front: { x: 0, y: -300 },
+    side: { x: 16, y: -300 },
+  } satisfies Record<FaeryView, { x: number; y: number }>,
+  wingTip: { fracX: 0.34, fracY: 0.66 },
+};
+
 export const LANTERN_BODY = {
   front: { x: 38, y: 108 },
   side: { x: 30, y: 106 },
