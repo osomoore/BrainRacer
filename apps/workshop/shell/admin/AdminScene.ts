@@ -345,7 +345,7 @@ export class AdminScene extends Phaser.Scene {
     const text = makeText(this, cx, 350, '', { size: 80, color: COLORS.ink, small: true });
     this.gate = { q, entered: '', text };
     const pad = new NumberPad(this, {
-      x: cx, y: 440, key: 120, gap: 14, small: true,
+      x: cx, y: 425, key: WS_UI.tapMin, gap: 8, small: true,
       onDigit: (d) => this.gateDigit(d),
       onDelete: () => this.gateSet(this.gate!.entered.slice(0, -1)),
       onOk: () => this.gateSubmit(),

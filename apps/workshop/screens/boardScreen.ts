@@ -11,6 +11,7 @@ import { engine } from '../logic';
 import { failLines } from '../logic/failHints';
 import { newAdminChallenges } from '../shell/adminMode';
 import { Button } from '../ui/Button';
+import { Confirm } from '../ui/Confirm';
 import { FocusGroup } from '../ui/FocusGroup';
 import { Pager } from '../ui/Pager';
 import { pageCount, pageItems } from '../ui/paging';
@@ -71,6 +72,8 @@ const boardScreen: ScreenFactory = (): Screen => {
   let cardObjs: Phaser.GameObjects.GameObject[] = [];
   let detailObjs: Phaser.GameObjects.GameObject[] = [];
   let backBtn: Button;
+  let helpBtn: Button;
+  let help: Confirm | undefined;
   let newBtn: Button | undefined;
   let testBtn: Button | undefined;
   let ring: Phaser.GameObjects.Image | undefined;
@@ -284,7 +287,7 @@ const boardScreen: ScreenFactory = (): Screen => {
     if (newBtn) list.push(newBtn);
     if (textPager) list.push(...textPager.buttons);
     if (testBtn) list.push(testBtn);
-    list.push(backBtn);
+    list.push(backBtn, helpBtn);
     group.set(list);
     const selectedCard = cardBtns[sel - cardPage * L.perPage];
     let target: Button | undefined = lastFocus && list.includes(lastFocus) ? lastFocus : selectedCard;
@@ -317,6 +320,21 @@ const boardScreen: ScreenFactory = (): Screen => {
     setFocusables(restore);
     ctx.selectBoardChallenge(challenge()?.id);
   }
+
+  const openHelp = () => {
+    if (busy || help?.open) return;
+    ctx.audio.sfx('select');
+    help = new Confirm(ctx.scene, {
+      cx: L.size.w / 2, cy: L.size.h / 2, w: Math.min(900, L.size.w - 60),
+      text: [
+        `${CARD_STATUS_BADGE.owned.glyph}  You own all the parts.`,
+        `${CARD_STATUS_BADGE.buyable.glyph}  You can buy the parts.`,
+        `Red ${CARD_STATUS_BADGE.locked.glyph}  Parts you can’t get yet.`,
+      ].join('\n'),
+      single: true, touch: ctx.input.touch, audio: ctx.audio,
+      onYes: () => { help = undefined; },
+    });
+  };
 
   const handleBack = () => {
     if (isBackGuarded(ctx, ctx.scene.time.now)) return;
@@ -382,7 +400,13 @@ const boardScreen: ScreenFactory = (): Screen => {
       }
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
       backBtn = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: ctx.input.touch ? 'Room' : 'Back', fontSize: 52, color: 0xffb3b3, badge: promptLabel(ctx.input, 'back'), onClick: handleBack });
-      staticObjs.push(backBtn);
+      helpBtn = new Button(scene, {
+        x: wide() ? L.testBtn.x - L.testBtn.w / 2 - 120 : L.size.w - 130,
+        y: !wide() && ctx.adminMode ? 72 : L.back.y,
+        w: 170, h: WS_UI.tapMin, label: 'Help', fontSize: 48,
+        color: COLORS.blue, textColor: COLORS.paper, onClick: openHelp,
+      });
+      staticObjs.push(backBtn, helpBtn);
       if (ctx.input.touch) {
         staticObjs.push(addTouchBackButton(scene, leaveToPicker));
       }
@@ -394,6 +418,7 @@ const boardScreen: ScreenFactory = (): Screen => {
     },
     update() {
       for (const a of ctx.input.poll()) {
+        if (help?.open) { help.handle(a); return; }
         if (busy) continue;
         const f = group.focused;
         if (a === 'back') { handleBack(); continue; }
@@ -420,6 +445,7 @@ const boardScreen: ScreenFactory = (): Screen => {
     },
     destroy() {
       if (!busy && group) saveReturn();
+      help?.destroy();
       group?.destroy();
       cardPager?.destroy(); textPager?.destroy();
       cardPager = undefined; textPager = undefined;
