@@ -145,7 +145,9 @@ export function fernKey(n: number): string {
   return k;
 }
 
-def('flowers', 240, 170, 120, 166, (g) => {
+def('flowers', 240, 190, 120, 186, (g) => {
+  g.save();
+  g.translate(0, 20);
   for (const x of [-80, -50, 50, 84]) { g.save(); g.translate(120 + x, 166); g.rotate(x / 220); g.beginPath(); g.ellipse(0, -36, 12, 38, 0, 0, 6.3); g.fillStyle = '#3f9f4a'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.restore(); }
   const fl: [number, number, number][] = [[-84, -100, 24], [-46, -128, 28], [-4, -112, 24], [40, -134, 28], [84, -104, 24], [-24, -150, 20], [66, -156, 18]];
   for (const [x, y, r] of fl) {
@@ -153,6 +155,7 @@ def('flowers', 240, 170, 120, 166, (g) => {
     for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; oval(g, 120 + x + Math.cos(a) * r * 0.62, 166 + y + Math.sin(a) * r * 0.62, r * 0.46, r * 0.46, '#a45cff', 3); }
     oval(g, 120 + x, 166 + y, r * 0.36, r * 0.36, '#ffd23f', 3);
   }
+  g.restore();
 });
 
 def('bush', 300, 190, 150, 186, (g) => {
