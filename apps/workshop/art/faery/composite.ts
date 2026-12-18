@@ -26,17 +26,66 @@ export function preloadFaeryHeads(scene: Phaser.Scene): void {
   for (const view of FAERY_VIEWS) scene.load.image(headKey(view), HEADS[view].url);
 }
 
+/** Where `HatFit.sideHairCurve`'s piecewise-linear `cut` value lands as a head-texture crop row. */
+function hairCutRow(cut: number): number {
+  return HEAD_NECK_Y + (cut + HAT_DROP) / HEAD_SCALE;
+}
+
+function curveCutAt(points: readonly { x: number; cut: number }[], screenX: number): number {
+  const pts = [...points].sort((a, b) => a.x - b.x);
+  if (screenX <= pts[0].x) return pts[0].cut;
+  const last = pts[pts.length - 1];
+  if (screenX >= last.x) return last.cut;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (screenX <= b.x) return a.cut + (b.cut - a.cut) * ((screenX - a.x) / (b.x - a.x));
+  }
+  return last.cut;
+}
+
+/**
+ * Bakes a head texture whose hair is cropped to a piecewise-linear curve across x instead of one flat line
+ * (`HatFit.sideHairCurve`): a hat's own underside is rarely a horizontal line (a bonnet's brim dips at the
+ * front and rises toward the back; a pointy hat's crown narrows toward the back), so one scalar `hairCut` is
+ * only ever right for a single column. Baked once per hat id and cached by key, like every other part texture
+ * (CLAUDE.md rule 15: no per-frame redrawing).
+ */
+function curvedHeadTexture(scene: Phaser.Scene, view: FaeryView, hatId: string,
+  points: readonly { x: number; cut: number }[]): string {
+  const key = `${headKey(view)}:${hatId}:curve`;
+  if (scene.textures.exists(key)) return key;
+  const { width, neckX } = HEADS[view];
+  const src = scene.textures.get(headKey(view)).getSourceImage() as CanvasImageSource;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = 396;
+  const g = canvas.getContext('2d');
+  if (!g) return headKey(view);
+  g.drawImage(src, 0, 0, width, 396);
+  for (let x = 0; x < width; x++) {
+    const screenX = (x - neckX) * HEAD_SCALE;
+    const cutY = Math.round(hairCutRow(curveCutAt(points, screenX)));
+    if (cutY > 0) g.clearRect(x, 0, 1, Math.min(cutY, 396));
+  }
+  scene.textures.addCanvas(key, canvas);
+  return key;
+}
+
 function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: FaeryView, hatId: string, hat: PartSpec | null): void {
   const { width, neckX } = HEADS[view];
-  const head = scene.add.image(0, 0, headKey(view)).setOrigin(neckX / width, HEAD_NECK_Y / 396).setScale(HEAD_SCALE);
   const fit = HAT_FIT[hatId];
+  const curve = view === 'side' && hat ? fit?.sideHairCurve : undefined;
+  const headTexKey = curve ? curvedHeadTexture(scene, view, hatId, curve) : headKey(view);
+  const head = scene.add.image(0, 0, headTexKey).setOrigin(neckX / width, HEAD_NECK_Y / 396).setScale(HEAD_SCALE);
   if (!fit || !hat) {
     root.add(head);
     return;
   }
-  const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
-  const cutY = Math.round(HEAD_NECK_Y + (hairCut + HAT_DROP) / HEAD_SCALE);
-  head.setCrop(0, cutY, width, 396 - cutY);
+  if (!curve) {
+    const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
+    const cutY = Math.round(HEAD_NECK_Y + (hairCut + HAT_DROP) / HEAD_SCALE);
+    head.setCrop(0, cutY, width, 396 - cutY);
+  }
   const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP + (fit.drop ?? 0);
   const seatX = view === 'side' ? (fit.sideX ?? 0) : 0;
   const layer = () => partImage(scene, hat, seatX, seatY).setScale(fit.scale / Q);
@@ -140,11 +189,12 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   if (!hemPivot) add(clothes);
   hemPivot?.setAngle(pose === 'hover' ? 5 : pose === 'step' ? -3 : 0);
   if (view === 'front') {
-    // The extra sits in front of the dress and body, but the holding hand (drawn separately from the
-    // front body, which has no other arm layer) covers it — matching how the side view's own hand/arm
-    // layer already draws over its held extra below.
+    // The extra sits in front of the dress and body (so it isn't swallowed by the outfit), but front has no
+    // separate arm layer to redraw over it the way the side view's `profileArm` does — the body's own baked-in
+    // hand is already under the clothes here. A bare-fist patch drawn over everything was tried and reverted
+    // (2026-12-17): it painted skin over the dress even with nothing held, and over any outfit that should
+    // cover the arm. Revisit with a proper front arm layer if the held-item silhouette needs fixing.
     add(extra);
-    add(core.frontHand);
     add(wand);
     if (wand && tint !== null) root.add(elementMote(scene, WAND_TIP.front.x, WAND_TIP.front.y, tint, 0.46, 0.85));
   }
