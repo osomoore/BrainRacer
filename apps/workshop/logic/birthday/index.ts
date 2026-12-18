@@ -51,8 +51,8 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     intro: 'Rapunzel is waiting in an enchanted tower. Help her find a way out and reach the meadow.',
     stages: [
       stage('brambles', 'Through the Brambles', 'Cross the prickly garden safely.', 'The faery slips through the prickly branches.', oneOf([stat('fly', 4)], [stat('tough', 5)])),
-      stage('window', 'The High Window', 'Climb up to Rapunzel’s window.', 'Rapunzel waves as the faery reaches her window.', oneOf([stat('climb', 5)], [stat('fly', 6)])),
-      stage('spell', 'Break the Spell', 'Use spell-breaking magic to open the way.', 'The window opens, and Rapunzel can climb down at last!', tag('disenchant'), stat('magic', 4)),
+      stage('window', 'The High Window', 'Reach Rapunzel’s high window.', 'Rapunzel waves as the faery reaches her window.', oneOf([stat('climb', 5)], [stat('fly', 6)])),
+      stage('spell', 'Break the Spell', 'Open the enchanted way out.', 'The window opens, and Rapunzel can climb down at last!', tag('disenchant'), stat('magic', 4)),
     ],
     ending: 'Rapunzel steps into a sunny meadow filled with flowers!',
     reward: { backgroundId: 'birthday.rapunzel.tower', backgroundName: 'Rosevine Tower', appearanceId: 'birthday.rapunzel.wings', appearanceName: 'Rosevine Wings', parentVariantId: 'wings.butterfly' },
@@ -74,7 +74,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     stages: [
       stage('hedge', 'Across the Rose Hedge', 'Get through the hedge without getting hurt.', 'The faery makes it safely through the thorny roses.', oneOf([stat('fly', 4)], [stat('tough', 5)])),
       stage('entrance', 'The Enchanted Door', 'Break the spell on the castle entrance.', 'The enchantment breaks, and the castle gate swings open.', tag('disenchant'), stat('magic', 4)),
-      stage('court', 'Wake the Court', 'Sing a bright song to wake everyone.', 'The Morning Song wakes the whole castle.', tag('song:morning'), stat('song', 3)),
+      stage('court', 'Wake the Court', 'Help everyone in the castle wake up.', 'The faery’s song wakes the whole castle.', tag('song:morning'), stat('song', 3)),
     ],
     ending: 'The whole castle wakes, and the thorny roses burst into bloom!',
     reward: { backgroundId: 'birthday.sleeping-beauty.castle', backgroundName: 'Castle of Sleeping Roses', appearanceId: 'birthday.sleeping-beauty.gown', appearanceName: 'Briar Rose Gown', parentVariantId: 'clothes.ballGown' },
@@ -83,7 +83,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     id: 'jack', title: 'Jack and the Beanstalk: The Giant’s Treasure',
     intro: 'Jack has found a giant’s castle in the clouds. Help him bring a special goose home.',
     stages: [
-      stage('clouds', 'Up to the Clouds', 'Climb high into the cloud kingdom.', 'The faery reaches Jack above the clouds.', oneOf([stat('climb', 5)], [stat('fly', 6)])),
+      stage('clouds', 'Up to the Clouds', 'Reach the kingdom above the clouds.', 'The faery reaches Jack above the clouds.', oneOf([stat('climb', 5)], [stat('fly', 6)])),
       stage('giant', 'Past the Giant', 'Sneak past the sleeping giant.', 'The sleeping giant keeps snoring while Jack slips by.', stat('quiet', 6)),
       stage('goose', 'Carry the Goose', 'Carry the goose safely back down.', 'The faery carries the goose safely back to Jack’s home.', stat('carry', 5)),
     ],
@@ -94,9 +94,9 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     id: 'hansel-gretel', title: 'Hansel and Gretel: The Gingerbread House',
     intro: 'Hansel and Gretel are trapped in a candy house. Help them find the door and escape.',
     stages: [
-      stage('house', 'Find the Sweet House', 'Shine a light to find the house in the woods.', 'A glow lights up the trail to the candy door.', stat('glow', 3)),
-      stage('witch', 'A Sleepy Witch', 'Sing a lullaby to help the witch fall asleep.', 'The witch yawns and falls asleep to the Lullaby.', tag('song:lullaby'), stat('song', 3)),
-      stage('lock', 'The Tiny Lock', 'Shrink the lock so the children can get out.', 'The lock shrinks and drops off. The door is open!', tag('shrink'), stat('magic', 4)),
+      stage('house', 'Find the Sweet House', 'Find the candy house in the dark woods.', 'A glow lights up the trail to the candy door.', stat('glow', 3)),
+      stage('witch', 'A Sleepy Witch', 'Help the witch fall asleep.', 'The witch yawns and falls asleep.', tag('song:lullaby'), stat('song', 3)),
+      stage('lock', 'The Locked Door', 'Open the lock so the children can get out.', 'The lock shrinks and drops off. The door is open!', tag('shrink'), stat('magic', 4)),
     ],
     ending: 'The children escape and follow their faery friend safely home!',
     reward: { backgroundId: 'birthday.hansel-gretel.glen', backgroundName: 'Gingerbread Glade', appearanceId: 'birthday.hansel-gretel.hat', appearanceName: 'Peppermint Pointy Hat', parentVariantId: 'head.pointyHat' },
@@ -105,7 +105,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     id: 'mermaid', title: 'The Little Mermaid: The Stolen Voice',
     intro: 'A sea witch has hidden the mermaid’s voice in an enchanted shell. Help get her voice back.',
     stages: [
-      stage('grotto', 'To the Grotto', 'Swim down to the mermaid’s grotto.', 'The faery swims through the coral gate.', stat('swim', 5)),
+      stage('grotto', 'To the Grotto', 'Reach the mermaid’s grotto under the sea.', 'The faery swims through the coral gate.', stat('swim', 5)),
       stage('cavern', 'Light the Cavern', 'Brighten the dark underwater cave.', 'The cavern lights up, and the enchanted shell glitters.', stat('glow', 3)),
       stage('shell', 'Open the Shell', 'Break the spell hiding the mermaid’s voice.', 'The shell opens and gives the mermaid her voice back.', tag('disenchant'), stat('magic', 4)),
       stage('song', 'Sing Together', 'Sing with the mermaid when her voice returns.', 'The mermaid and the faery sing as the fish swim closer.', stat('song', 3)),
@@ -118,8 +118,8 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     intro: 'Gerda has reached the Snow Queen’s frozen palace. Help her bring Kai home.',
     stages: [
       stage('storm', 'Through the Snowstorm', 'Stay warm as you cross the snowy land.', 'Gerda and the faery reach the palace warm and safe.', stat('warmth', 5)),
-      stage('door', 'Melt the Icy Door', 'Use fire magic to open the frozen entrance.', 'The ice melts away, and the door swings open.', tag('element:fire'), stat('magic', 3)),
-      stage('kai', 'Remember Home', 'Sing a loving song to remind Kai of home.', 'Kai hears the Love Song and remembers Gerda.', tag('song:love'), stat('song', 3)),
+      stage('door', 'Melt the Icy Door', 'Open the frozen entrance.', 'The ice melts away, and the door swings open.', tag('element:fire'), stat('magic', 3)),
+      stage('kai', 'Remember Home', 'Remind Kai of home.', 'Kai hears the faery’s song and remembers Gerda.', tag('song:love'), stat('song', 3)),
     ],
     ending: 'Kai and Gerda hug, and spring flowers peek through the snow!',
     reward: { backgroundId: 'birthday.snow-queen.ice-palace', backgroundName: 'Aurora Ice Palace', appearanceId: 'birthday.snow-queen.dress', appearanceName: 'Aurora Winter Dress', parentVariantId: 'clothes.furCoat' },
@@ -129,8 +129,8 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     intro: 'Belle has reached the castle just in time. Help her save the Beast before the last rose petal falls.',
     stages: [
       stage('castle', 'Reach the Castle', 'Get to the castle before time runs out.', 'Belle arrives with one petal still on the rose.', oneOf([stat('speed', 6)], [stat('fly', 4)])),
-      stage('beast', 'A Gentle Song', 'Sing a loving song to help the Beast feel calm.', 'The Beast hears the Love Song and takes a quiet breath.', tag('song:love'), stat('song', 3)),
-      stage('rose', 'Break the Rose Spell', 'Use spell-breaking magic on the enchanted rose.', 'The rose shines as its enchantment breaks.', tag('disenchant'), stat('magic', 4)),
+      stage('beast', 'Calm the Beast', 'Help the Beast feel calm.', 'The Beast hears the faery’s song and takes a quiet breath.', tag('song:love'), stat('song', 3)),
+      stage('rose', 'Break the Rose Spell', 'Free the rose from its enchantment.', 'The rose shines as its enchantment breaks.', tag('disenchant'), stat('magic', 4)),
     ],
     ending: 'The Beast becomes a prince, and the garden fills with flowers!',
     reward: { backgroundId: 'birthday.beauty-beast.garden', backgroundName: 'Enchanted Rose Garden', appearanceId: 'birthday.beauty-beast.gown', appearanceName: 'Golden Rose Gown', parentVariantId: 'clothes.ballGown' },

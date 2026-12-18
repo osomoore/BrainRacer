@@ -1,7 +1,7 @@
 // `npm run art:pick`: tiny local server for voting on ComfyUI art candidates (no dependencies).
 // Serves tools/art-pick/index.html, art-candidates/ (png + index.json) and reads/writes
 // apps/workshop/art/paint/picks.json (or apps/world/art/picks.json in --world mode). See docs/WORKSHOP_ART_PIPELINE.md.
-// /garden/ reviews the Garden UI icon candidates and stores votes alongside their manifest.
+// /garden/ and /birthdays/ review the Garden icons and Faery Birthday Test art.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, resolve, sep } from 'node:path';
@@ -16,6 +16,9 @@ const picksPath = worldMode
   : join(root, 'apps', 'workshop', 'art', 'paint', 'picks.json');
 const gardenDir = join(root, 'tools', 'garden', 'sprite-lab', 'action-icons');
 const gardenVotes = join(gardenDir, 'picks.json');
+const birthdayDir = join(root, 'public', 'art', 'workshop', 'birthdays');
+const birthdayConfig = join(root, 'apps', 'workshop', 'art', 'faery');
+const birthdayVotes = join(birthdayConfig, 'birthdayArtPicks.json');
 const PORT = Number(process.env.ART_PICK_PORT ?? (worldMode ? 5215 : 5203));
 const HOST = worldMode && process.env.ART_PICK_HOST === '::1' ? '::1' : '127.0.0.1';
 
@@ -44,19 +47,41 @@ function gardenCatalog() {
   return { index: { version: 1, jobs }, picks };
 }
 
+function birthdayCatalog() {
+  const stories = readJson(join(birthdayConfig, 'birthdayArtManifest.json'), {});
+  const jobs = {};
+  for (const [id, story] of Object.entries(stories)) {
+    for (const kind of ['scene', 'wearable']) {
+      const key = id + ':' + kind;
+      jobs[key] = {
+        file: id, workshop: 'Faery Tale', aspect: kind === 'scene' ? 'Room scene' : 'Wearable',
+        part: story.name, kind, seeds: [1, 2, 3, 4], defaultPick: story[kind],
+      };
+    }
+  }
+  return { index: { version: 1, jobs } };
+}
+
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const garden = url.pathname.startsWith('/garden/');
-  const path = decodeURIComponent(garden ? url.pathname.slice('/garden'.length) : url.pathname);
-  const candidates = garden ? gardenDir : candDir;
-  const votes = garden ? gardenVotes : picksPath;
-  const catalog = garden ? gardenCatalog() : undefined;
+  const birthday = url.pathname.startsWith('/birthdays/');
+  if (url.pathname === '/birthdays') {
+    res.writeHead(302, { Location: '/birthdays/' });
+    res.end();
+    return;
+  }
+  const prefix = birthday ? '/birthdays' : garden ? '/garden' : '';
+  const path = decodeURIComponent(url.pathname.slice(prefix.length));
+  const candidates = birthday ? birthdayDir : garden ? gardenDir : candDir;
+  const votes = birthday ? birthdayVotes : garden ? gardenVotes : picksPath;
+  const catalog = birthday ? birthdayCatalog() : garden ? gardenCatalog() : undefined;
   const loadVotes = () => readJson(votes, catalog?.picks ?? {});
   if (req.method === 'GET' && (path === '/' || path === '/index.html')) return send(res, 200, readFileSync(join(here, 'index.html')), 'text/html; charset=utf-8');
   if (req.method === 'GET' && path === '/api/index') return send(res, 200, JSON.stringify(catalog?.index ?? readJson(join(candDir, 'index.json'), { version: 1, jobs: {} })));
-  if (req.method === 'GET' && path === '/api/mode') return send(res, 200, JSON.stringify({ world: worldMode }));
+  if (req.method === 'GET' && path === '/api/mode') return send(res, 200, JSON.stringify({ world: worldMode && !prefix }));
   if (req.method === 'GET' && path === '/api/picks') return send(res, 200, JSON.stringify(loadVotes()));
   if (req.method === 'POST' && path === '/api/pick') {
     let body = '';
@@ -66,12 +91,13 @@ const server = createServer((req, res) => {
         const { key, pick, comment } = JSON.parse(body);
         if (typeof key !== 'string' || (catalog && !Object.hasOwn(catalog.index.jobs, key))) throw new Error('key');
         if (catalog && Number.isInteger(pick) && !catalog.index.jobs[key].seeds.includes(pick)) throw new Error('pick');
+        if (birthday && pick === 'shape') throw new Error('pick');
         const picks = loadVotes();
         const cm = typeof comment === 'string' && comment.trim() ? comment.trim() : undefined;
         if (pick === null || pick === undefined) { if (cm) picks[key] = { pick: 'pending', comment: cm }; else delete picks[key]; }
         else if (pick === 'shape' || pick === 'more' || Number.isInteger(pick)) {
           const prev = picks[key];
-          const layout = Number.isInteger(pick)
+          const layout = !birthday && Number.isInteger(pick)
             ? readJson(join(candDir, 'index.json'), {}).jobs?.[key]?.patterns?.[pick]?.seed
               ?? (prev?.pick === pick ? prev.patternSeed : undefined)
             : undefined;
@@ -87,11 +113,15 @@ const server = createServer((req, res) => {
   }
   if (req.method === 'GET' && path.startsWith('/cand/')) {
     const file = normalize(join(candidates, path.slice(6)));
-    if (!file.startsWith(candidates + sep) || !file.endsWith('.png') || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
-    return send(res, 200, readFileSync(file), 'image/png');
+    if (birthday && !/^[a-z0-9-]+-(?:scene|wearable-(?:front|side))-[1-4]\.webp$/.test(path.slice(6))) {
+      return send(res, 404, 'not found', 'text/plain');
+    }
+    const extension = birthday ? '.webp' : '.png';
+    if (!file.startsWith(candidates + sep) || !file.endsWith(extension) || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
+    return send(res, 200, readFileSync(file), birthday ? 'image/webp' : 'image/png');
   }
   send(res, 404, 'not found', 'text/plain');
 });
 
 mkdirSync(candDir, { recursive: true });
-server.listen(PORT, HOST, () => console.log(`art:pick  http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/   (candidates: ${candDir}, votes: ${picksPath})  |  Garden icons http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/garden/`));
+server.listen(PORT, HOST, () => console.log(`art:pick  http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/   (candidates: ${candDir}, votes: ${picksPath})  |  Garden icons http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/garden/  |  Faery birthdays /birthdays/`));

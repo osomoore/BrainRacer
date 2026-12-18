@@ -20,6 +20,7 @@ main > * + *{margin-top:10px}
 .card.chosen h4 i{background:var(--ok)}
 .pic{display:flex;align-items:center;justify-content:center;border-radius:6px;padding:6px;min-width:120px}
 .pic img{display:block}
+.pic a{color:#112845;text-align:center}
 .world-comparison{display:flex;align-items:flex-start;gap:14px}
 .world-shape{position:sticky;top:0;flex-shrink:0}
 .world-candidates{display:grid;gap:14px;justify-items:start;min-width:0}
@@ -41,6 +42,7 @@ main > * + *{margin-top:10px}
 </style></head><body>
 <header>
   <a id="pickerLink" href="/garden/">Garden icons</a>
+  <a id="birthdayLink" href="/birthdays/">Faery birthdays</a>
   <span class="count" id="count">-</span>
   <button id="prev" title="Left arrow">&larr; Prev</button><button id="next" title="Right arrow">Next &rarr;</button>
   <label>Workshop <select id="fWs"></select></label>
@@ -51,7 +53,7 @@ main > * + *{margin-top:10px}
   <span class="sp"></span>
   <label>Zoom <select id="zoom"><option>1</option><option selected>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
   <label><input type="checkbox" id="auto" checked> auto-advance</label>
-  <span class="help"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <kbd>0</kbd> keep code shape &middot; <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move<span id="bgHelp"> &middot; <kbd>B</kbd> background</span> &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
+  <span class="help"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <span id="shapeHelp"><kbd>0</kbd> keep code shape &middot; </span> <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move<span id="bgHelp"> &middot; <kbd>B</kbd> background</span> &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
 </header>
 <main id="main"></main>
 <footer class="comment-editor" id="commentEditor" hidden>
@@ -64,17 +66,24 @@ main > * + *{margin-top:10px}
 </footer>
 <script>
 const garden = location.pathname.startsWith('/garden/');
-const base = garden ? '/garden' : '';
+const birthday = location.pathname.startsWith('/birthdays/');
+const base = birthday ? '/birthdays' : garden ? '/garden' : '';
 const $ = (id) => document.getElementById(id);
 let index = { jobs: {} }, picks = {}, list = [], cur = 0, bgMode = 'checker', worldMode = false;
 const status = (k) => { const p = picks[k]; if (!p || p.pick === 'pending') return 'none'; return p.pick === 'shape' ? 'shape' : p.pick === 'more' ? 'more' : 'seed'; };
-if (garden) {
+if (garden || birthday) {
   $('pickerLink').href = '/';
   $('pickerLink').textContent = 'Workshop';
-  document.title = 'JBQ Garden Art Picker';
+  document.title = birthday ? 'Faery Birthday Art Picker' : 'JBQ Garden Art Picker';
+}
+if (birthday) {
+  $('birthdayLink').hidden = true;
+  $('shapeHelp').hidden = true;
+  $('zoom').add(new Option('0.5', '0.5', true, true), 0);
+  $('zoom').add(new Option('0.75', '0.75'), 1);
 }
 const cache = Date.now();
-const imgUrl = (j, name) => base + '/cand/' + encodeURIComponent(j.file) + '/' + encodeURIComponent(name) + '?' + cache;
+const imgUrl = (j, name) => base + '/cand/' + (birthday ? '' : encodeURIComponent(j.file) + '/') + encodeURIComponent(name) + '?' + cache;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function fillSelect(sel, values, label) {
@@ -125,7 +134,7 @@ let pendingWrite = Promise.resolve();
 async function render() {
   const seq = ++renderSeq;
   const j = list[cur];
-  if (j && !worldMode) await getBBox(j);
+  if (j && !worldMode && !birthday) await getBBox(j);
   if (seq !== renderSeq) return;
   if (commentKey !== j?.key) {
     saveComment();
@@ -143,11 +152,12 @@ async function render() {
   }
   if (!j) {
     const command = worldMode ? 'art:world:paint' : 'art:paint';
-    main.innerHTML = '<div class="empty">No jobs match. Generate candidates with <code>npm run ' + command + ' -- --candidates 4</code> or change the filters.</div>';
+    main.innerHTML = birthday ? '<div class="empty">No birthday artwork matches these filters.</div>'
+      : '<div class="empty">No jobs match. Generate candidates with <code>npm run ' + command + ' -- --candidates 4</code> or change the filters.</div>';
     return;
   }
   const p = picks[j.key], st = status(j.key), z = Number($('zoom').value);
-  const stTxt = st === 'none' ? 'not voted' : st === 'shape' ? 'keep CODE SHAPE' : st === 'more' ? 'wants MORE candidates' : (garden ? 'picked option ' : 'picked seed ') + p.pick;
+  const stTxt = st === 'none' ? (birthday ? 'using default render ' + j.defaultPick : 'not voted') : st === 'shape' ? 'keep CODE SHAPE' : st === 'more' ? 'wants MORE candidates' : (birthday ? 'picked render ' : garden ? 'picked option ' : 'picked seed ') + p.pick;
   const bg = bgMode === 'checker' ? 'bg-checker' : 'bg-sky';
   const bb = bboxes[j.key];
   const terrain = /^#[0-9a-f]{6}$/i.test(j.terrainColor || '') ? j.terrainColor : '#86ad5b';
@@ -157,6 +167,18 @@ async function render() {
   // show only the painted area (the texture has transparent padding); image offset inside a clipping box
   const frame = (url) => '<div style="position:relative;overflow:hidden;width:' + Math.round(bb.w * z) + 'px;height:' + Math.round(bb.h * z) + 'px"><img style="position:absolute;left:' + (-Math.round(bb.x * z)) + 'px;top:' + (-Math.round(bb.y * z)) + 'px;width:' + Math.round(j.w * z) + 'px;height:' + Math.round(j.h * z) + 'px" src="' + url + '"></div>';
   const cards = j.seeds.map((s, i) => {
+    if (birthday) {
+      const active = (st === 'seed' ? p.pick : j.defaultPick) === s;
+      const pictures = (j.kind === 'scene' ? [['scene', 'Scene']] : [['wearable-front', 'Front'], ['wearable-side', 'Side']])
+        .map(([kind, label]) => {
+          const url = imgUrl(j, j.file + '-' + kind + '-' + s + '.webp');
+          return '<div class="pic ' + bg + '"><a href="' + url + '" target="_blank" rel="noopener">' +
+            '<img style="zoom:' + z + '" src="' + url + '" alt="' + label + ' render ' + s + '">' +
+            'Open ' + label.toLowerCase() + ' at full size</a></div>';
+        }).join('');
+      return '<div class="card cand ' + (active ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>Render ' +
+        s + (s === j.defaultPick ? ' · default' : '') + '</h4>' + pictures + '<div class="actions"><button type="button">Pick render ' + s + '</button></div></div>';
+    }
     if (worldMode) {
       const orientations = [0, 90, 180, 270].map((deg) => '<figure>' + worldPreview(s + '.png', deg, 'Candidate rotated ' + deg + ' degrees') + '<figcaption>' + deg + '°</figcaption></figure>').join('');
       return '<div class="card cand ' + (p && p.pick === s ? 'chosen' : '') + '" data-i="' + i + '"><h4><i>' + (i + 1) + '</i>seed ' + s + '</h4><div class="world-angles">' + orientations + '</div></div>';
@@ -173,9 +195,10 @@ async function render() {
   main.innerHTML = '<div class="title"><b>' + esc(j.part + ' ' + (j.view || '')) + '</b> &middot; ' + esc(j.workshop) + ' / ' + esc(j.aspect) + '<br>' + esc(j.key) + '</div>' +
     '<div class="status st-' + st + '">' + stTxt + '</div>' +
     comparison +
-    '<div class="actions"><button data-a="shape" class="' + (st === 'shape' ? 'on' : '') + '">0 Keep code shape (reject all)</button><button data-a="more" class="' + (st === 'more' ? 'on' : '') + '">M Need more candidates</button><button data-a="clear">U Clear vote</button></div>' +
+    '<div class="actions">' + (birthday ? '' : '<button data-a="shape" class="' + (st === 'shape' ? 'on' : '') + '">0 Keep code shape (reject all)</button>') +
+    '<button data-a="more" class="' + (st === 'more' ? 'on' : '') + '">M Need more candidates</button><button data-a="clear">U Clear vote</button></div>' +
     '<div class="help">' + (j.prompt ? 'Prompt: ' + esc(j.prompt) : '') + '</div>';
-  main.querySelectorAll('.cand').forEach((el) => { el.onclick = (e) => { if (!e.target.closest('details')) vote(j.seeds[Number(el.dataset.i)]); }; });
+  main.querySelectorAll('.cand').forEach((el) => { el.onclick = (e) => { if (!e.target.closest('details, a')) vote(j.seeds[Number(el.dataset.i)]); }; });
   main.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => vote(b.dataset.a === 'clear' ? null : b.dataset.a); });
 }
 async function post(key, pick, comment) {
@@ -220,11 +243,11 @@ $('clearComment').onclick = () => {
 };
 function move(d) { cur = Math.max(0, Math.min(list.length - 1, cur + d)); render(); }
 document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || (e.key === 'Enter' && e.target.tagName === 'BUTTON') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || (e.key === 'Enter' && ['A', 'BUTTON'].includes(e.target.tagName)) || e.ctrlKey || e.altKey || e.metaKey) return;
   const j = list[cur]; const k = e.key.toLowerCase();
   if (k === 'arrowright' || k === 'enter') { move(1); e.preventDefault(); }
   else if (k === 'arrowleft') { move(-1); e.preventDefault(); }
-  else if (k === '0') vote('shape');
+  else if (k === '0' && !birthday) vote('shape');
   else if (k === 'm') vote('more');
   else if (k === 'u') vote(null);
   else if (k === 'b' && !worldMode) { bgMode = bgMode === 'checker' ? 'sky' : 'checker'; render(); }

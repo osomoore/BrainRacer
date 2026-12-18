@@ -100,12 +100,11 @@ const birthdayScreen: ScreenFactory = () => {
       addText(193, story.title, narrow ? 52 : 62);
       addText(312, story.intro, 42);
       addText(411, 'Get ready with one outfit for all the goals.', 41, 0xffdf9a);
-      const step = story.stages.length > 3 ? 109 : 132;
+      const step = story.stages.length > 3 ? 91 : 110;
       story.stages.forEach((stage, i) => {
-        const y = 495 + i * step;
+        const y = 535 + i * step;
         const line = addText(y, stage.title, 47);
         fitText(line, panelWidth - 70);
-        addText(y + 51, stageNeeds[stage.id], 40, 0xd8c9ff);
       });
       const gear = new Button(scene, {
         x: cx - 194, y: 966, w: 344, h: 110, label: 'Change Gear', color: 0xe3ccff, onClick: room,

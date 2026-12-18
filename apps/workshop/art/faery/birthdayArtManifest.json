@@ -1,0 +1,52 @@
+{
+  "cinderella": {
+    "name": "Cinderella",
+    "scene": 2,
+    "wearable": 1
+  },
+  "rapunzel": {
+    "name": "Rapunzel",
+    "scene": 3,
+    "wearable": 3
+  },
+  "snow-white": {
+    "name": "Snow White",
+    "scene": 1,
+    "wearable": 1
+  },
+  "sleeping-beauty": {
+    "name": "Sleeping Beauty",
+    "scene": 4,
+    "wearable": 1
+  },
+  "jack": {
+    "name": "Jack and the Beanstalk",
+    "scene": 2,
+    "wearable": 4
+  },
+  "hansel-gretel": {
+    "name": "Hansel and Gretel",
+    "scene": 1,
+    "wearable": 2
+  },
+  "mermaid": {
+    "name": "The Little Mermaid",
+    "scene": 3,
+    "wearable": 1
+  },
+  "snow-queen": {
+    "name": "The Snow Queen",
+    "scene": 2,
+    "wearable": 4
+  },
+  "beauty-beast": {
+    "name": "Beauty and the Beast",
+    "scene": 3,
+    "wearable": 3
+  },
+  "thumbelina": {
+    "name": "Thumbelina",
+    "scene": 3,
+    "wearable": 4
+  }
+}

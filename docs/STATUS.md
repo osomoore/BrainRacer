@@ -8,9 +8,9 @@ Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [
 
 Win three ordinary Faery Tale challenges on the same local day. A Birthday Test appears as soon as one of the remaining stories can be completed with equipment your faery can already wear. Buying or claiming a needed part can unlock the test after the third win. An assigned story stays in the room until you finish it, even if the date changes or you close the game.
 
-Open **Birthday Test** to see every goal and its preparation needs. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and one appearance for an existing item. Choose **Backgrounds** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
+Open **Birthday Test** to see the story goals. If a stage fails, the retry card shows what gear or abilities would help with that stage. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and one appearance for an existing item. Choose **Backgrounds** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
 
-For art review, open **[Birthday Story Art Picker](http://localhost:5173/workshop.html?dev=FaeryBirthdayArtPicker)** with the Workshop dev server running. Each story has four scene renders and four wearable renders with paired front and profile views. Choices apply to Workshop in the same browser and site. The Workshop builder opens in front view.
+Run **npm run art:pick** and open **[Faery birthdays](http://127.0.0.1:5203/birthdays/)** in the existing art picker. Use its Zoom menu or open a render at full size in a new tab. Each wearable vote selects both views. Votes save to the project and apply when Workshop reloads or rebuilds.
 
 ## JBQ Garden
 

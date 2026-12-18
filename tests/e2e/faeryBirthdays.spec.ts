@@ -85,10 +85,12 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   await tapLabel(page, 'Hooray!');
   await expect.poll(() => text(page, 'Happy Birthday!')).toBe(false);
   await tapNamed(page, 'birthday-test');
-  await expect.poll(() => text(page, 'Enlarge + Magic')).toBe(true);
+  await expect.poll(() => text(page, 'A Pumpkin Coach')).toBe(true);
+  expect(await text(page, 'Enlarge')).toBe(false);
   await tapNamed(page, 'birthday-start-story');
   // A failed first stage ends the attempt while leaving the same story available.
   await expect.poll(() => text(page, 'Almost there!')).toBe(true);
+  await expect.poll(() => text(page, 'Enlarge + Magic')).toBe(true);
   await finishStage(page, 'Try this birthday again');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
 
