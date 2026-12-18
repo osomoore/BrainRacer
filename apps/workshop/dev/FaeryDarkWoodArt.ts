@@ -1,9 +1,8 @@
 ﻿import Phaser from 'phaser';
 import { buildRig } from '../art';
-import { FAERY_GROUND } from '../art/faery/builderRig';
 import { preloadFaeryHeads } from '../art/faery/composite';
 import { faeryDarkWoodArt } from '../art/faery/darkWoodArt';
-import { LANTERN_BODY_TOP, LANTERN_FLOAT, LANTERN_FLOAT_DROP } from '../art/faery/fit';
+import { faeryFxAnchors } from '../art/faery/fxAnchors';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
 import { Rng } from '../core/rng';
@@ -111,10 +110,12 @@ export default class FaeryDarkWoodArt extends Phaser.Scene {
       const light = lightTexture(this);
       this.add.image(faeryX + 152, GROUND + 25, light).setTint(lantern.color)
         .setScale(2.7, 0.58).setAlpha(0.64).setBlendMode(Phaser.BlendModes.ADD).setName('lantern-path-light');
-      const at = LANTERN_FLOAT.side;
-      const lanternX = faeryX + at.x * RIG_SCALE;
-      const lanternY = GROUND + (at.y + LANTERN_FLOAT_DROP - LANTERN_BODY_TOP - FAERY_GROUND) * RIG_SCALE;
-      this.add.image(lanternX, lanternY, light).setTint(lantern.color)
+      // The halo sits where the live screens drop the lantern's light: the bottom of the cropped frame, from
+      // the shared anchor table. This scene used to compose its own point from LANTERN_FLOAT_DROP and
+      // LANTERN_BODY_TOP, which lands near the TOP of the frame and so disagreed with the real room.
+      // Empty build: only the wingtips vary per variant (FX_ANCHOR_ASPECT), and the rig is built further down.
+      const { lanternBottom } = faeryFxAnchors('side', {}, { x: faeryX, y: GROUND }, RIG_SCALE);
+      this.add.image(lanternBottom.x, lanternBottom.y, light).setTint(lantern.color)
         .setScale(1.54).setAlpha(0.28).setBlendMode(Phaser.BlendModes.ADD).setName('lantern-halo');
     }
 

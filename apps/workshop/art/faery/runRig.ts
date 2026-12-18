@@ -6,7 +6,7 @@ import { Fx } from '../../run/common/fx';
 import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
 import { createFaeryComposite } from './composite';
 import { elementFx } from './elementArt';
-import { FX_ANCHORS, PROFILE_WAND_GRIP, wingTipPoints } from './fit';
+import { faeryFxAnchorsLocal, type FaeryFxAnchorName } from './fxAnchors';
 import type { FaeryProfilePose } from './lineupParts';
 import { equippedWardrobe } from './wardrobe';
 
@@ -33,23 +33,16 @@ export class FaeryRunRig implements ModelRig {
 
   focus() { return { x: 0, y: -FAERY_GROUND / 2, zoom: 1 }; }
 
+  /**
+   * Emission points come from the shared `faeryFxAnchors` table (art/faery/fxAnchors.ts), the one owner of
+   * that composition — this rig used to spell out its own copy of the wand and wingtip arithmetic, which is
+   * how the run ended up disagreeing with the room/station/board screens about where effects start.
+   */
   anchor(name: string) {
-    if (name === 'wandTip') {
-      const { leftHand, drawn } = PROFILE_WAND_GRIP;
-      return { x: leftHand.x + 44, y: leftHand.y + 48 - drawn.y - FAERY_GROUND };
-    }
-    if (name === 'mouth') return { ...FX_ANCHORS.mouth[this.view === 'side' ? 'side' : 'front'] };
-    if (name === 'wingTipL' || name === 'wingTipR') {
-      // Real per-variant, per-view wingtip (fit.ts), not the old fixed fraction of FAERY_BUILDER_BOUNDS
-      // (FX_ANCHORS.wingTip) — that fraction was sized for the largest wings and never got the per-variant fix
-      // the room/station/board screens already have (playtest: run particles anchor too high and too far out).
-      // Side view has only one near tip (the profile silhouette is a single combined wing shape behind her
-      // back); front view has two, mirrored across the spine.
-      const view = this.view === 'side' ? 'side' : 'front';
-      const points = wingTipPoints(this.model.wings ?? '', view);
-      const point = view === 'side' ? points[0] : (name === 'wingTipR' ? points[1] : points[0]);
-      return { x: point.x, y: point.y - FAERY_GROUND };
-    }
+    const view = this.view === 'side' ? 'side' : 'front';
+    const points = faeryFxAnchorsLocal(view, this.model);
+    const point = points[name as FaeryFxAnchorName];
+    if (point) return { ...point };
     return { x: 0, y: name === 'headTop' || name === 'roof' ? -385 : 0 };
   }
 

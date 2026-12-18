@@ -2,9 +2,8 @@
 import { buildRig } from '../art';
 import { faeryBuddyArt } from '../art/faery/buddyArt';
 import { animateSquirrel, animateWren, frogHop } from '../art/faery/buddyMotion';
-import { FAERY_GROUND } from '../art/faery/builderRig';
 import { preloadFaeryHeads } from '../art/faery/composite';
-import { OFFHAND } from '../art/faery/fit';
+import { faeryFxAnchors } from '../art/faery/fxAnchors';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
 import { Rng } from '../core/rng';
@@ -92,9 +91,9 @@ export default class FaeryBuddyArt extends Phaser.Scene {
     const rig = buildRig(this, 'faery', model, 'side');
     rig.root.setPosition(faeryX, GROUND).setScale(RIG_SCALE);
 
-    const hand = OFFHAND.side;
-    const frogX = faeryX + hand.x * RIG_SCALE + 2;
-    const frogY = GROUND + (hand.y - FAERY_GROUND) * RIG_SCALE;
+    const { pixieHand } = faeryFxAnchors('side', model, { x: faeryX, y: GROUND }, RIG_SCALE);
+    const frogX = pixieHand.x + 2;
+    const frogY = pixieHand.y;
     if (params.get('frog') === 'hop') {
       const startX = faeryX + 99;
       const frog = placeReviewArt(this, faeryBuddyArt.frog, startX, GROUND, 0.61).setName('hopping-frog');
