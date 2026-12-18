@@ -1,3 +1,5 @@
+import type { BirthdayLooks } from '../../logic/birthdayRewards';
+import { birthdayWearable } from './birthdayTextures';
 import type Phaser from 'phaser';
 import { bakeCanvas, partImage, Q, type PartSpec } from '../bake';
 import {
@@ -177,8 +179,13 @@ function attachSkirt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, sp
 
 /** Assemble the character at the neck anchor and expose the lantern pivot to movement. */
 export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe,
-  pose: FaeryProfilePose = 'stand', element?: string, blink = false) {
+  pose: FaeryProfilePose = 'stand', element?: string, blink = false, looks?: BirthdayLooks) {
   const { core, gear } = PARTS[view];
+  const wear = (id: string): PartSpec | null => {
+    const spec = gear[id];
+    const look = looks?.[id];
+    return spec && look ? birthdayWearable(scene, spec, look, view) : spec;
+  };
   // Element is not a wearable, so it arrives separately; it colours her glow, wand tip and wing edges.
   const tint = element ? elementTint(element) : null;
   const root = scene.add.container(0, 0);
@@ -188,7 +195,7 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const add = (spec: PartSpec | null): void => {
     if (spec) root.add(partImage(scene, spec));
   };
-  const wings = gear[build.wings];
+  const wings = wear(build.wings);
   const wingX = view === 'side' ? -18 : 0;
   // The attachment point sits 13 design pixels (5% of the neck-to-floor height) higher.
   const wingPivot = wings ? scene.add.container(wingX, 43) : null;
@@ -214,8 +221,8 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const shoes = view === 'side' ? profileFootwear(scene, build.shoes, pose) : [];
   if (shoes.length) root.add(shoes);
   else add(gear[build.shoes]);
-  const { headRig: headPivot, blinkLids } = addHead(scene, root, view, build.head, gear[build.head], blink);
-  const clothes = gear[build.clothes];
+  const { headRig: headPivot, blinkLids } = addHead(scene, root, view, build.head, wear(build.head), blink);
+  const clothes = wear(build.clothes);
   const skirtMoves = view === 'side' && (build.clothes === 'clothes.ballGown' || build.clothes === 'clothes.furCoat'
     || build.clothes === 'clothes.shadowCloak');
   const hemPivot = clothes && skirtMoves ? attachSkirt(scene, root, clothes) : null;

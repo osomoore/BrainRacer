@@ -3,12 +3,15 @@
  * hangs bottom-center. Picking a destination (pad focus + A, keyboard, or a tap) makes the little character walk
  * there, then the station / board screen opens. B goes back to the workshop picker.
  */
+import { getBirthdayStory, reevaluateBirthday } from '../logic/birthday';
+import { earnedBirthdayStories } from '../logic/birthdayRewards';
+import { openBirthdayAnnouncement } from './room/birthdayAnnouncement';
 import type Phaser from 'phaser';
 import { animateBuddyIdle, bakeBuddyTextures } from '../../../shared/buddies';
 import { getProfile } from '../../../shared/profiles';
 import { playWorkshopSfx } from '../audio';
 import { partImage } from '../art/bake';
-import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
+import type { BuilderRig } from '../art/faery/builderRig';
 import { faeryFriendArt } from '../art/faery/buddyArt';
 import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
@@ -32,7 +35,7 @@ import { shell } from '../shell/shell';
 import { goToWorld } from '../shell/worldSwap';
 import { isStore } from '../platform/target';
 import { roomReferenceFit } from './modelFit';
-import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
+import { buildBuilderModel, builderReferenceBounds, faeryBuilderView } from './builderModel';
 import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
 import {
@@ -46,12 +49,6 @@ import { getParticleQuality } from '../shell/particleQuality';
 import { Slider } from '../ui/Slider';
 
 const STATION_WELCOME_INPUT_GUARD_MS = 350;
-// Should move to config.ts (WS_ROOM) alongside the element fx layer's depth (101); kept local here only
-// because this screen's edit scope doesn't include config.ts.
-// Above the Profile/Front view-toggle button's depth (130, faeryViewButton) — playtest: the button used to
-// sit on top of the song notes drifting up past it (both anchor near the same x, at the top of the room) and
-// hid them. The button stays interactive at any depth (its hit zone isn't depth-dependent); this only changes
-// paint order, so the notes now drift over it instead of being hidden behind it.
 const SONG_FX_DEPTH = 135;
 /** How high above the ground anchor the song notes/symbol float, as a fraction of her on-screen height —
  * above her head, clear of the chest-level element glow (ELEMENT_FX anchor uses 0.55 of the same height). */
@@ -84,12 +81,6 @@ const roomScreen: ScreenFactory = (): Screen => {
   let pixieDustHandle: { stop(): void } | undefined;
   let lanternFxHandle: { stop(): void } | undefined;
   let songFxHandle: SongFxHandle | undefined;
-  // OFFHAND/lanternFloatLocal differ by view (faeryViewButton's own `change` callback refreshes this), same
-  // reason stationScreen.ts recomputes its own equivalent on view toggle.
-  let refreshExtraFx: (() => void) | undefined;
-  // The wing-arc shape (two mirrored streams vs a single centred one) depends on view too — see
-  // startWingArcFx's doc — and the measured rig box changes once setView() swaps the displayed art.
-  let refreshElementFx: (() => void) | undefined;
 
   const walk = (stand: Point, then: () => void) => {
     if (!character) { then(); return; }
@@ -120,14 +111,22 @@ const roomScreen: ScreenFactory = (): Screen => {
       canGoToWorld = !isStore && ws !== 'faery';
       const scene = ctx.scene;
       ctx.audio.music(ws === 'race' ? 'raceShop' : 'dinoLab');
-      const progress = currentProgress(ctx, ws);
+      let progress = currentProgress(ctx, ws);
       const cat = engine.catalog(ws);
+      if (ws === 'faery' && progress.birthday && !ctx.adminMode) {
+        const birthday = reevaluateBirthday(progress.birthday, cat, engine.available(ws, progress));
+        if (birthday.assignedStoryId !== progress.birthday.assignedStoryId) {
+          progress = { ...progress, birthday };
+          const save = ctx.save();
+          ctx.commit({ ...save, workshops: { ...save.workshops, faery: progress } });
+        }
+      }
       const L = roomLayout(ctx.layout, visibleAspectIds(cat, progress), buddiesOn);
       bakeBuddyTextures(scene);
 
       const bg = roomBackdrop(scene, ws, ctx.layout, L.floorY);
       objs.push(scene.add.image(0, 0, bg.key).setOrigin(0).setDepth(-900));
-      if (ws === 'faery') objs.push(addFaeryRoomPainting(scene, L.size));
+      if (ws === 'faery') objs.push(addFaeryRoomPainting(scene, L.size, progress.faeryBirthdayBackground));
       const bubble = bubbleTexture(scene);
       for (const t of bg.tanks) {
         // two bubbles per tank (each looping tween costs per-frame work, and the 2P room runs two scenes)
@@ -139,11 +138,10 @@ const roomScreen: ScreenFactory = (): Screen => {
       }
 
       // model
-      rig = buildBuilderModel(ctx, ws, progress.model);
-      const togglePosition = faeryRoomViewPosition(L, ctx.layout);
+      rig = buildBuilderModel(ctx, ws, progress.model, progress.faeryBirthdayLooks);
       // The root is grounded at y=0, so clamp by the silhouette's height above that anchor.
       const referenceBounds = builderReferenceBounds(ctx, ws, progress.model);
-      const roomFit = roomReferenceFit(referenceBounds, L, ctx.layout, ws, ctx.input.touch, ws === 'faery' ? [togglePosition] : []);
+      const roomFit = roomReferenceFit(referenceBounds, L, ctx.layout, ws, ctx.input.touch);
       const s = roomFit.scale;
       objs.push(scene.add.ellipse(L.model.x, L.model.groundY + 6, Math.min(roomFit.width, rig.width * s * 1.05), 40, 0x000000, 0.22).setDepth(90));
       rig.root.setPosition(L.model.x, L.model.groundY).setScale(s).setDepth(100);
@@ -157,18 +155,13 @@ const roomScreen: ScreenFactory = (): Screen => {
         const fx = new Fx({ scene, layer: fxLayer });
         const anchor = { x: L.model.x, y: L.model.groundY };
         const tunables: ElementFxTunables = { ...ELEMENT_FX_DEFAULTS };
-        refreshElementFx = () => {
-          elementFxHandle?.stop();
-          elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, progress.model.element, progress.model.wings, s, tunables, faeryBuilderView(scene)) ?? undefined;
-          // The wand only sparkled on its own station and the board — the room (the main view) never started
-          // one. Same tip-sparkle accent as boardScreen.ts, just with the room's own base count instead of the
-          // board's much quieter one (WS_ELEMENT_FX.roomWandCount, not boardCount).
-          wandFxHandle?.stop();
-          const tip = wandTipLocal(faeryBuilderView(scene));
-          wandFxHandle = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * s, y: anchor.y + tip.y * s }, progress.model.element,
-            { count: wandSparkleCount(WS_ELEMENT_FX.roomWandCount), size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX }) ?? undefined;
-        };
-        refreshElementFx();
+        elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, progress.model.element, progress.model.wings, s, tunables, faeryBuilderView(scene)) ?? undefined;
+        // The wand only sparkled on its own station and the board — the room (the main view) never started
+        // one. Same tip-sparkle accent as boardScreen.ts, just with the room's own base count instead of the
+        // board's much quieter one (WS_ELEMENT_FX.roomWandCount, not boardCount).
+        const tip = wandTipLocal(faeryBuilderView(scene));
+        wandFxHandle = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * s, y: anchor.y + tip.y * s }, progress.model.element,
+          { count: wandSparkleCount(WS_ELEMENT_FX.roomWandCount), size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX }) ?? undefined;
         // Pixie Dust falls from wherever the Extra is held, and the Lantern's light falls from its float
         // point — both in front of her (a separate top-level layer, same reason as the song layer below:
         // Containers paint children in list order, not by `.depth`). The Lantern light used to only run on
@@ -176,16 +169,11 @@ const roomScreen: ScreenFactory = (): Screen => {
         // room — it now shows here too, same as Pixie Dust already did.
         const extraFxLayer = scene.add.container(0, 0).setDepth(101);
         objs.push(extraFxLayer);
-        refreshExtraFx = () => {
-          pixieDustHandle?.stop();
-          lanternFxHandle?.stop();
-          const view = faeryBuilderView(scene);
-          const handOffset = pixieDustLocal(view);
-          pixieDustHandle = startPixieDustFx(fx, extraFxLayer, { x: anchor.x + handOffset.x * s, y: anchor.y + handOffset.y * s }, progress.model.extra) ?? undefined;
-          const floatPoint = lanternFloatLocal(view);
-          lanternFxHandle = startLanternLightFx(fx, extraFxLayer, { x: anchor.x + floatPoint.x * s, y: anchor.y + floatPoint.y * s }, progress.model.lantern) ?? undefined;
-        };
-        refreshExtraFx();
+        const view = faeryBuilderView(scene);
+        const handOffset = pixieDustLocal(view);
+        pixieDustHandle = startPixieDustFx(fx, extraFxLayer, { x: anchor.x + handOffset.x * s, y: anchor.y + handOffset.y * s }, progress.model.extra) ?? undefined;
+        const floatPoint = lanternFloatLocal(view);
+        lanternFxHandle = startLanternLightFx(fx, extraFxLayer, { x: anchor.x + floatPoint.x * s, y: anchor.y + floatPoint.y * s }, progress.model.lantern) ?? undefined;
         // Her equipped Song is otherwise invisible on her (it only shows as an icon on its station sign);
         // notes (and her song's own theme symbol) floating around her in the room give it a presence here too.
         // A separate top-level layer + depth, not nested in fxLayer: Containers paint children in list order
@@ -217,13 +205,6 @@ const roomScreen: ScreenFactory = (): Screen => {
         }
       }
       rig.play('idle');
-      const viewButton = rig instanceof FaeryBuilderRig
-        ? faeryViewButton(ctx, rig, togglePosition, () => !busy && !popup && !inputShield && !cancelWorldRequest && !celebration, () => {
-          refreshExtraFx?.();
-          refreshElementFx?.();
-        }).setDepth(130)
-        : undefined;
-      if (viewButton) objs.push(viewButton);
       const home = { x: L.buddy.x, y: L.buddy.y - L.buddy.size / 2 };
       const buddyPose = { ...home, angle: 0, scaleX: 1 };
       // Faery Tale has its own companion aspect (friend) instead of the win-based buddy: the equipped creature
@@ -380,7 +361,28 @@ const roomScreen: ScreenFactory = (): Screen => {
         zone.on('pointerdown', requestWorld);
         objs.push(image, zone);
       }
-      group.set([...signs, ...(buddies ? [buddies] : []), ...(viewButton ? [viewButton] : []), board]);
+      const birthdayButtons: Button[] = [];
+      if (ws === 'faery' && !ctx.adminMode) {
+        const tall = ctx.layout === 'tall';
+        const add = (name: string, label: string, color: number, x: number, y: number, target: 'birthday' | 'birthdayRewards') => {
+          const button = new Button(scene, { x, y, w: tall ? 315 : 370, h: 105, label, fontSize: 45, color,
+            onClick: () => {
+              if (busy || popup || inputShield) return;
+              ctx.audio.sfx('select');
+              ctx.go(target);
+            },
+          }).setDepth(130).setName(name);
+          birthdayButtons.push(button);
+          objs.push(button);
+        };
+        if (progress.birthday?.assignedStoryId && getBirthdayStory(progress.birthday.assignedStoryId)) {
+          add('birthday-test', 'Birthday Test', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
+        }
+        if (earnedBirthdayStories(progress.birthday).length) {
+          add('birthday-backgrounds', 'Backgrounds', 0xc5e1ff, tall ? 480 : 445, tall ? 300 : 980, 'birthdayRewards');
+        }
+      }
+      group.set([...signs, ...(buddies ? [buddies] : []), ...birthdayButtons, board]);
       const from = data.from;
       const fi = L.stations.findIndex((st) => st.aspect === from);
       group.focus(from === 'buddies' && buddies ? buddies : fi >= 0 ? signs[fi] : board);
@@ -441,7 +443,22 @@ const roomScreen: ScreenFactory = (): Screen => {
         });
       };
       stationWelcomeSequence = !!shell.panes[ctx.index]?.peekStationWelcome(ws);
-      celebrateNext();
+      popup = openBirthdayAnnouncement(ctx, () => {
+        popup = undefined;
+        celebrateNext();
+      });
+      if (popup) {
+        rig.play('happy');
+        inputShield = scene.add.rectangle(L.size.w / 2, L.size.h / 2, L.size.w, L.size.h, 0x000000, 0)
+          .setDepth(810).setInteractive();
+        inputShieldTimer = scene.time.delayedCall(STATION_WELCOME_INPUT_GUARD_MS, () => {
+          inputShield?.destroy();
+          inputShield = undefined;
+          inputShieldTimer = undefined;
+        });
+      } else {
+        celebrateNext();
+      }
 
       const leave = () => {
         if (popup || (stationWelcomeSequence && celebration)) return;
@@ -496,12 +513,10 @@ const roomScreen: ScreenFactory = (): Screen => {
       elementFxHandle = undefined;
       wandFxHandle?.stop();
       wandFxHandle = undefined;
-      refreshElementFx = undefined;
       pixieDustHandle?.stop();
       pixieDustHandle = undefined;
       lanternFxHandle?.stop();
       lanternFxHandle = undefined;
-      refreshExtraFx = undefined;
       songFxHandle?.stop();
       songFxHandle = undefined;
       cancelWorldRequest?.();

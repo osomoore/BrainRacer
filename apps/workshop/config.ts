@@ -211,19 +211,7 @@ export const WS_ROOM = {
   modelBelowFloorPx: 20,
   /** Keep the tallest room silhouette this far below the pane edge and buttons. */
   modelTopClearancePx: 16,
-  faeryViewToggle: {
-    /** A small rotate-symbol icon (see screens/builderModel.ts's `rotateIconTexture`) rather than a "View:
-     *  Front/Profile" text label (rule 14: no word popups) - a square that still meets `WS_UI.tapMin` so it
-     *  stays an easy target for kids even though it reads small on screen. */
-    w: 120, h: 120,
-    /** Room: tucked in the pane's lower-right corner (inset px from each edge, both layouts), clear of the
-     *  board (bottom-centre) and the world globe (top-right). It used to sit centred near the top of the room,
-     *  over the drifting song notes/element motes above her head - see roomScreen.ts's SONG_FX_DEPTH comment,
-     *  which raised the fx above the button to work around that; now that the button has moved, that depth
-     *  bump may no longer be needed (left for the fx code's own owner to confirm/remove). */
-    roomInset: 90,
-    station: { wide: { x: 166, y: 302 }, tall: { x: 166, y: 337 } },
-  },
+
   /** Station sign size per layout (px). */
   signSize: { wide: { w: 300, h: 170 }, tall: { w: 172, h: 144 } },
   /** Station screen: camera zoom tween, sparkle burst before returning to the room (ms), max total scale. */

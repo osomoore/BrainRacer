@@ -1,3 +1,4 @@
+import type { BirthdayLooks } from '../../logic/birthdayRewards';
 import type Phaser from 'phaser';
 import type { ModelRig } from '../../core/runtime';
 import type { Model } from '../../core/types';
@@ -59,7 +60,7 @@ export class FaeryBuilderRig implements BuilderRig {
   private blinkLids?: Phaser.GameObjects.Image;
   private roomIdle = false;
 
-  constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView) {
+  constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView, private readonly looks?: BirthdayLooks) {
     this.root = scene.add.container(0, 0).setName('faery-builder-model');
     this.draw();
   }
@@ -121,7 +122,7 @@ export class FaeryBuilderRig implements BuilderRig {
       this.composite.destroy();
     }
     const { root, wingPivot, lanternPivot, headPivot, blinkLids } =
-      createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element, true);
+      createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element, true, this.looks);
     this.composite = root.setY(-FAERY_GROUND);
     this.wings = wingPivot;
     this.lantern = lanternPivot;

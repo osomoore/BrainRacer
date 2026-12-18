@@ -2,6 +2,7 @@
  * station: the configuration menu for ONE aspect (data.aspect). The camera zooms on that part of the model; a strip
  * of swatches shows owned parts and the next shop offers. The model previews the highlighted part live.
  */
+import { earnedBirthdayStories } from '../logic/birthdayRewards';
 import Phaser from 'phaser';
 import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
@@ -26,7 +27,7 @@ import { guardBackAfterPreview, isBackGuarded } from './backGuard';
 import { cameraTarget, clampIndex, stationLayout, stripOffset, swatchLeft, withVariant } from './station/layout';
 import { swatchTexture } from './station/swatch';
 import { roomReferenceFit } from './modelFit';
-import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
+import { buildBuilderModel, builderReferenceBounds, faeryBuilderView } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 import type { Model } from '../core/types';
 import { WAND_NEUTRAL_FX } from '../art/faery/elementArt';
@@ -75,9 +76,8 @@ const stationScreen: ScreenFactory = (): Screen => {
   let doApply: () => void = () => {};
   let doLeave: () => void = () => {};
   let cleanSwatches: () => void = () => {};
-  let setViewFocus: ((focused: boolean) => void) | undefined;
-  let viewButton: Button | undefined;
-  let viewFocused = false;
+  let focusAppearance: ((focused: boolean) => void) | undefined;
+  let appearanceButton: Button | undefined;
 
   return {
     create(c, data) {
@@ -86,6 +86,7 @@ const stationScreen: ScreenFactory = (): Screen => {
       const ws = ctx.workshop ?? 'race';
       const cat = engine.catalog(ws);
       let progress = currentProgress(ctx, ws);
+      const rewardParents = new Set(earnedBirthdayStories(progress.birthday).map(({ reward }) => reward.parentVariantId));
       const shown = visibleAspectIds(cat, progress);
       const aspect = data.aspect && shown.includes(data.aspect) ? data.aspect : shown[0];
       const springsCloseup = ws === 'race' && aspect === 'springs';
@@ -163,11 +164,10 @@ const stationScreen: ScreenFactory = (): Screen => {
       if (detail) {
         placeDetail(detail);
       } else {
-        const modelRig = rig = buildBuilderModel(ctx, ws, progress.model);
+        const modelRig = rig = buildBuilderModel(ctx, ws, progress.model, progress.faeryBirthdayLooks);
         const baseW = modelRig.width; // measured before the root is scaled (setModel re-measures including the scale)
         const roomBounds = builderReferenceBounds(ctx, ws, progress.model);
-        let s0 = roomReferenceFit(roomBounds, RL, ctx.layout, ws, ctx.input.touch,
-          ws === 'faery' ? [faeryRoomViewPosition(RL, ctx.layout)] : []).scale;
+        let s0 = roomReferenceFit(roomBounds, RL, ctx.layout, ws, ctx.input.touch).scale;
         if (aspect === 'size' || ws === 'faery') {
           const availableW = L.size.w - 2 * WS_ROOM.modelTopClearancePx;
           const availableH = L.strip.bandY - L.topBandH - 2 * WS_ROOM.modelTopClearancePx;
@@ -315,7 +315,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         const b = new Button(scene, { x: 0, y: L.strip.y, w: L.strip.swatch, h: L.strip.swatch, color: offer ? (offer.affordable ? 0xffe4b8 : 0xe3dce5) : cardColor(i + 2), onClick: () => {
           if (busy) return;
           if (popup) return;
-          setViewFocus?.(false);
+          focusAppearance?.(false);
           if (ctx.input.touch) {
             if (lastTouchTap !== i) {
               if (i !== index) select(i);
@@ -396,7 +396,7 @@ const stationScreen: ScreenFactory = (): Screen => {
         scrollTo(!firstRefresh);
         firstRefresh = false;
         swatches.forEach((b, i) => {
-          b.setFocused(!viewFocused && i === index);
+          b.setFocused(!appearanceButton?.isFocused && i === index);
           b.setEnabled(true);
         });
         left.setEnabled(index > 0).setVisible(options.length > 1);
@@ -409,6 +409,11 @@ const stationScreen: ScreenFactory = (): Screen => {
         nameText.setText(nameOf(v) + (v === installed ? '  ✓' : ''));
         nameText.setFontSize(L.name.size);
         fitText(nameText, L.name.maxW);
+        if (appearanceButton) {
+          const hasLook = owned.includes(v) && rewardParents.has(v);
+          appearanceButton.setEnabled(hasLook).setVisible(hasLook);
+          if (!hasLook) focusAppearance?.(false);
+        }
       };
 
       const preview = () => {
@@ -525,19 +530,16 @@ const stationScreen: ScreenFactory = (): Screen => {
       moveBy = (d) => select(index + d); doApply = apply; doLeave = leave;
       swatches = buildSwatches();
       cleanSwatches = () => swatches.forEach((b) => b.destroy());
-      if (rig instanceof FaeryBuilderRig) {
-        viewButton = faeryViewButton(ctx, rig, WS_ROOM.faeryViewToggle.station[ctx.layout], () => !busy && !popup, () => {
-          lastTouchTap = undefined;
-          cleanSwatches();
-          swatches = buildSwatches();
-          refresh();
-          // OFFHAND/LANTERN_FLOAT differ by view, so the pixie dust / lantern light anchor has to recompute too.
-          if (ws === 'faery') updateExtraFx(candidate());
-        }).setDepth(16);
-        objs.push(viewButton);
-        setViewFocus = (focused) => {
-          viewFocused = focused;
-          viewButton?.setFocused(focused);
+      if (ws === 'faery' && !ctx.adminMode && rewardParents.size) {
+        appearanceButton = new Button(scene, {
+          x: 170, y: L.topBandH + 60, w: 305, h: 100, label: 'Appearance', fontSize: 42, color: 0xf4b8e8,
+          onClick: () => {
+            if (!busy && !popup) ctx.go('birthdayRewards', { aspect, variant: options[index] });
+          },
+        }).setDepth(16).setName('birthday-appearance');
+        objs.push(appearanceButton);
+        focusAppearance = (focused) => {
+          appearanceButton?.setFocused(focused);
           swatches[index]?.setFocused(!focused);
         };
       }
@@ -548,11 +550,11 @@ const stationScreen: ScreenFactory = (): Screen => {
         if (popup) { popup.handle(a); continue; }
         if (busy) continue;
         if (a === 'left' || a === 'right') {
-          setViewFocus?.(false);
+          focusAppearance?.(false);
           moveBy(a === 'left' ? -1 : 1);
-        } else if (a === 'up' && viewButton) setViewFocus?.(true);
-        else if (a === 'down' && viewButton) setViewFocus?.(false);
-        else if (a === 'confirm' && viewFocused) viewButton?.activate();
+        } else if (a === 'up' && appearanceButton?.isEnabled) focusAppearance?.(true);
+        else if (a === 'down') focusAppearance?.(false);
+        else if (a === 'confirm' && appearanceButton?.isFocused) appearanceButton.activate();
         else if (a === 'confirm') doApply();
         else if (a === 'back') doLeave();
       }

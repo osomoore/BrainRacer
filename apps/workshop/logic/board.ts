@@ -1,4 +1,5 @@
 /** Board and progression: refill, wins, fails, hints, regenerate, overrides. All functions return new objects. */
+import { createBirthdayState, recordOrdinaryWin, reevaluateBirthday } from './birthday';
 import { challengeRulesVersion, WS_BUDDIES_ENABLED, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
@@ -350,6 +351,9 @@ export function purchase(cat: WorkshopCatalog, p: WorkshopProgress, aspect: stri
   progress.wallet -= price;
   if (progress.freeParts[aspect] === variant) delete progress.freeParts[aspect];
   sortBoard(progress, affordability(cat, progress));
+  if (cat.id === 'faery' && progress.birthday) {
+    progress.birthday = reevaluateBirthday(progress.birthday, cat, available(cat, progress), new Date());
+  }
   return { progress, status: 'bought', price };
 }
 
@@ -406,6 +410,10 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
   }
   delete q.fails[challengeId];
   if (q.failHints) delete q.failHints[challengeId];
+  if (cat.id === 'faery') {
+    const date = new Date(now);
+    q.birthday = recordOrdinaryWin(q.birthday ?? createBirthdayState(date), cat, available(cat, q), date);
+  }
   const progress = refreshBoard(cat, q);
   return { progress, firstWin: true, payout, newChallenges: progress.active.filter((id) => !p.active.includes(id)), unlockedBuddy,
     ...(openedAspect && openedPart ? { openedStation: { aspect: openedAspect, freePart: openedPart } } : {}) };
@@ -419,6 +427,7 @@ export function setOverride(cat: WorkshopCatalog, p: WorkshopProgress, variant: 
   const q = copyProgress(p);
   if (value === 'auto') delete q.overrides[variant]; else q.overrides[variant] = value;
   q.model = sanitizeModel(cat, q, q.model);
+  if (cat.id === 'faery' && q.birthday) q.birthday = reevaluateBirthday(q.birthday, cat, available(cat, q), new Date());
   return refreshBoard(cat, q);
 }
 

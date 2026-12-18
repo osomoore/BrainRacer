@@ -7,6 +7,8 @@
  * Long checklists shrink the font (never below 40 px), then are paged (the payout and message stay on every page).
  * Input is ignored for a moment after the screen opens so a held A from the run does not press a button.
  */
+import type { Confirm } from '../ui/Confirm';
+import { openBirthdayAnnouncement } from './room/birthdayAnnouncement';
 import type Phaser from 'phaser';
 import type { PaneContext, Screen, ScreenData, ScreenFactory } from '../core/runtime';
 import type { Challenge, Requirement, RunResult } from '../core/types';
@@ -36,6 +38,7 @@ const resultsScreen: ScreenFactory = (): Screen => {
   let pager: Pager | undefined;
   let challengeId = '';
   let age = 0;
+  let birthdayAnnouncement: Confirm | undefined;
   const objs: Phaser.GameObjects.GameObject[] = [];
   const pageObjs: Phaser.GameObjects.GameObject[] = [];
   const timers: Phaser.Time.TimerEvent[] = [];
@@ -212,17 +215,25 @@ const resultsScreen: ScreenFactory = (): Screen => {
         group.set(actions);
       }
       group.focus(result.passed ? board : room);
+      if (result.passed) birthdayAnnouncement = openBirthdayAnnouncement(ctx, () => { birthdayAnnouncement = undefined; });
     },
     update(dt: number) {
       age += dt;
       const actions = ctx.input.poll();
       if (age < INPUT_GUARD_MS) return;
+      if (birthdayAnnouncement) {
+        const announcement = birthdayAnnouncement;
+        for (const action of actions) announcement.handle(action);
+        return;
+      }
       for (const a of actions) {
         if (a === 'back') toBoard();
         else group?.handle(a);
       }
     },
     destroy() {
+      birthdayAnnouncement?.destroy();
+      birthdayAnnouncement = undefined;
       group?.destroy();
       group = undefined;
       pager?.destroy();

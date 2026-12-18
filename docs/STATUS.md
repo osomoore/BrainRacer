@@ -4,6 +4,14 @@
 
 Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [docs/PLAN.md](PLAN.md), which this file supersedes where they differ.
 
+## Faery Tale Birthday Tests
+
+Win three ordinary Faery Tale challenges on the same local day. A Birthday Test appears as soon as one of the remaining stories can be completed with equipment your faery can already wear. Buying or claiming a needed part can unlock the test after the third win. An assigned story stays in the room until you finish it, even if the date changes or you close the game.
+
+Open **Birthday Test** to see every goal and its preparation needs. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and one appearance for an existing item. Choose **Backgrounds** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
+
+For art review, open **[Birthday Story Art Picker](http://localhost:5173/workshop.html?dev=FaeryBirthdayArtPicker)** with the Workshop dev server running. Each story has four scene renders and four wearable renders with paired front and profile views. Choices apply to Workshop in the same browser and site. The Workshop builder opens in front view.
+
 ## JBQ Garden
 
 Open **JBQ Garden** from the blank tile immediately after Math Stunt Racer on the web launcher, or go directly to `/garden.html`. Tap a region to bring its hexes into view, then select a plant. Tapping the plant artwork in its sidebar starts its contextual action. Select a garden feature to see its artwork and unlock status.

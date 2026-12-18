@@ -1,3 +1,5 @@
+import { birthdayArtUrl } from '../../art/faery/birthdayArt';
+import { addBirthdayPicture } from '../../art/faery/birthdayTextures';
 import type Phaser from 'phaser';
 import { bakeCanvas } from '../../art/bake';
 import {
@@ -71,7 +73,15 @@ function startAtmosphere(layer: Phaser.GameObjects.Container, { w, h }: Size, ef
 }
 
 /** Overlay a painted, proportionally cropped scene on the meadow fallback. */
-export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size): Phaser.GameObjects.Container {
+export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, birthday?: string): Phaser.GameObjects.Container {
+  if (birthday) {
+    const layer = addBirthdayPicture(scene, birthdayArtUrl(birthday, 'scene'), size.w / 2, size.h / 2, size.w, size.h, -890);
+    layer.setName('faery-birthday-room-painting');
+    const ambient = scene.add.container(-size.w / 2, -size.h / 2);
+    layer.add(ambient);
+    startAtmosphere(ambient, size, birthday === 'snow-queen' ? 'snow' : 'motes');
+    return layer;
+  }
   const layer = scene.add.container(0, 0).setDepth(-890).setName('faery-room-painting');
   if (!paintedEnabled()) return layer;
   const requested = new URLSearchParams(location.search).get('faeryScene') ?? DEFAULT_FAERY_ROOM_SCENE;

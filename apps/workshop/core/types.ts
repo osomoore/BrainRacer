@@ -5,6 +5,7 @@
  * (Model, Challenge, PlayerSave). See docs/WORKSHOP.md for the design.
  */
 
+import type { BirthdayState } from '../logic/birthday';
 import type { BuddyKind } from '../../../shared/buddies/catalog';
 
 export type WorkshopId = 'race' | 'dino' | 'faery';
@@ -339,6 +340,9 @@ export interface WorkshopProgress {
   faeryPlaytestFunded?: true;
   /** Butterflies handed out by the playtest allowance so far; a raised allowance tops up the difference. */
   faeryPlaytestGranted?: number;
+  birthday?: BirthdayState;
+  faeryBirthdayLooks?: Partial<Record<VariantId, string>>;
+  faeryBirthdayBackground?: string;
   buddies: WorkshopBuddies;
   /** Variants actually bought. The first starter for each aspect is implicitly owned. */
   bought: VariantId[];

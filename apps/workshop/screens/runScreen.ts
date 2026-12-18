@@ -4,6 +4,7 @@
  * A / confirm toggles fast-forward (4x, shown as a ">>" icon). B skips straight to the results (once).
  * Input is ignored for the first INPUT_GUARD_MS so a button held from the board / results does not trigger anything.
  */
+import { FaeryRunRig } from '../art/faery/runRig';
 import type Phaser from 'phaser';
 import type { PaneContext, Screen, ScreenData, ScreenFactory } from '../core/runtime';
 import type { Challenge, Model, RunResult } from '../core/types';
@@ -114,7 +115,9 @@ const runScreen: ScreenFactory = (): Screen => {
       try {
         handle = playRun({
           scene: ctx.scene, origin: { x: 0, y: 0 }, size: ctx.size, workshop: ws, model: testedBuild,
-          challenge, result, audio: ctx.audio, buildRig: ctx.buildRig, seed: challenge.seed,
+          challenge, result, audio: ctx.audio, buildRig: ws === 'faery'
+            ? (scene, _workshop, model, view) => new FaeryRunRig(scene, model, view, progress.faeryBirthdayLooks)
+            : ctx.buildRig, seed: challenge.seed,
           buddy: WS_BUDDIES_ENABLED[ws] ? progress.buddies.selected : undefined,
           // Faery Tale turns the win-based buddies off and equips a Friend instead, so the run takes it
           // from the build being tested rather than from `buddies.selected` (which is always empty here).

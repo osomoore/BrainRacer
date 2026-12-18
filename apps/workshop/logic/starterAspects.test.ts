@@ -55,10 +55,11 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     expect(progress).toEqual(p);
     expect(visibleAspectIds(cat, progress)).toEqual(playtest ? order : order.slice(0, 4));
 
+    const now = Date.now();
     for (let win = 1; win <= 10; win++) {
       const challengeId = progress.active[0];
       const solution = solve(cat, flatChecks(progress.challenges[challengeId]), available(cat, progress))!;
-      const outcome = engine.recordWin(id, progress, challengeId, solution.build, win);
+      const outcome = engine.recordWin(id, progress, challengeId, solution.build, now + win);
       expect(outcome.firstWin).toBe(true);
       progress = outcome.progress;
       expect(visibleAspectIds(cat, progress)).toEqual(playtest ? order : order.slice(0, win === 10 ? 5 : 4));

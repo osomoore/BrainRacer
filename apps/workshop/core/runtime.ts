@@ -96,12 +96,15 @@ export type ScreenId =
   | 'room'         // workshop room: stations + walking character + center model area
   | 'station'      // configuration menu for one aspect
   | 'buddyStation' // pick a buddy from this workshop's collection
+  | 'birthday'     // Birthday Test briefing and adventure
+  | 'birthdayRewards' // unlocked Faery backgrounds or appearances
   | 'board'        // model view + challenge board (3, or 10 in Admin Mode)
   | 'run'          // test run (stages in sequence)
   | 'results';     // checklist + hint + Retry / Workshop / Other challenge
 
 export interface ScreenData {
   aspect?: AspectId;
+  variant?: VariantId;
   challengeId?: ChallengeId;
   result?: RunResult;
   /** Room: where the character stands when the room opens (station aspect, 'buddies' or 'center'). */

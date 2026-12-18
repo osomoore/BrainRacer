@@ -1,3 +1,4 @@
+import { mergeBirthdayStates } from '../../apps/workshop/logic/birthday';
 import { WORKSHOP_IDS, type PlayerSave, type WorkshopId, type WorkshopProgress } from '../../apps/workshop/core/types';
 import { WS_ASPECT_ORDER } from '../../apps/workshop/config';
 import { challengeKey } from '../../apps/workshop/logic/generator';
@@ -50,6 +51,16 @@ function challenge(value: unknown, id: string, workshop: string): boolean {
         && Array.isArray(req.checks) && req.checks.length > 0 && req.checks.every(check)));
 }
 
+function birthdayProgress(value: unknown): boolean {
+  if (!object(value)) return false;
+  const day = (key: unknown): boolean => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key);
+  return day(value.dayKey) && stamp(value.ordinaryWinsToday)
+    && (value.lastCompletedDayKey === null || day(value.lastCompletedDayKey))
+    && (value.assignedStoryId === null || profileId(value.assignedStoryId))
+    && (value.announcementPendingStoryId === null || value.announcementPendingStoryId === value.assignedStoryId)
+    && stringList(value.completedStoryIds) && value.completedStoryIds.every(profileId);
+}
+
 function workshopProgress(value: unknown, workshop: string): boolean {
   if (!object(value) || !object(value.challenges) || !object(value.completed) || !object(value.buddies)) return false;
   const cards = value.challenges;
@@ -60,6 +71,9 @@ function workshopProgress(value: unknown, workshop: string): boolean {
     && Object.entries(value.completed).every(([id, v]) => Object.hasOwn(cards, id) && object(v)
       && stringMap(v.build) && stamp(v.wonAt) && stamp(v.payout))
     && object(value.fails) && Object.values(value.fails).every(stamp)
+    && (value.birthday === undefined || (workshop === 'faery' && birthdayProgress(value.birthday)))
+    && (value.faeryBirthdayLooks === undefined || stringMap(value.faeryBirthdayLooks))
+    && (value.faeryBirthdayBackground === undefined || profileId(value.faeryBirthdayBackground))
     && (value.learning === undefined || (object(value.learning) && Object.entries(value.learning).every(
       ([id, entry]) => profileId(id) && validLearningEntry(entry))))
     && (value.recentTries === undefined || (Array.isArray(value.recentTries) && value.recentTries.every(validLearningTry)))
@@ -138,8 +152,10 @@ function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress, worksho
     }
   }
   const olderVisible = new Set(WS_ASPECT_ORDER[workshop].slice(0, older.unlockedAspects));
+  const birthday = older.birthday && newer.birthday ? mergeBirthdayStates(older.birthday, newer.birthday) : newer.birthday ?? older.birthday;
   return {
     ...newer,
+    ...(birthday ? { birthday } : {}),
     ...(older.faeryPlaytestFunded || newer.faeryPlaytestFunded ? { faeryPlaytestFunded: true } : {}),
     ...mergeLearning(older, newer, aliases),
     bought: union(older.bought, newer.bought),

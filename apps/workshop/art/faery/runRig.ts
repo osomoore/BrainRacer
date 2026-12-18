@@ -1,3 +1,4 @@
+import type { BirthdayLooks } from '../../logic/birthdayRewards';
 import type Phaser from 'phaser';
 import type { ModelRig, RigAnim } from '../../core/runtime';
 import type { Model, View } from '../../core/types';
@@ -24,7 +25,7 @@ export class FaeryRunRig implements ModelRig {
   /** For the win-burst celebration puff of her equipped element; parented to `root` so it tears down with it. */
   private readonly fx: Fx;
 
-  constructor(private readonly scene: Phaser.Scene, private model: Model, readonly view: View) {
+  constructor(private readonly scene: Phaser.Scene, private model: Model, readonly view: View, private readonly looks?: BirthdayLooks) {
     this.root = scene.add.container(0, 0).setName('faery-run-model');
     this.root.once('destroy', () => this.motion?.remove());
     this.fx = new Fx({ scene, layer: this.root });
@@ -131,7 +132,7 @@ export class FaeryRunRig implements ModelRig {
   private show(id: FaeryProfilePose): Pose {
     let pose = this.poses.get(id);
     if (!pose) {
-      pose = createFaeryComposite(this.scene, 'side', equippedWardrobe(this.model), id, this.model.element);
+      pose = createFaeryComposite(this.scene, 'side', equippedWardrobe(this.model), id, this.model.element, false, this.looks);
       this.root.add(pose.root);
       this.poses.set(id, pose);
     }

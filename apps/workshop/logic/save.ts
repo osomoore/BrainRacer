@@ -1,4 +1,6 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
+import { birthdayDayKey, createBirthdayState, normalizeBirthdayState } from './birthday';
+import { normalizeBirthdayRewards } from './birthdayRewards';
 import { CHALLENGE_RULES_VERSION, challengeRulesVersion, WS_BUDDIES, WS_FAERY_PLAYTEST_FIRST_GRANT, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
 import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
@@ -108,6 +110,10 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
   if (cat.id === 'faery' && raw.faeryPlaytestFunded === true) out.faeryPlaytestFunded = true;
   if (cat.id === 'faery' && isNum(raw.faeryPlaytestGranted)) out.faeryPlaytestGranted = Math.max(0, Math.floor(raw.faeryPlaytestGranted));
+  if (cat.id === 'faery' && raw.birthday !== undefined) {
+    out.birthday = normalizeBirthdayState(raw.birthday);
+    Object.assign(out, normalizeBirthdayRewards(out.birthday, raw.faeryBirthdayLooks, raw.faeryBirthdayBackground));
+  }
   if (isObj(raw.overrides)) {
     for (const [k, v] of Object.entries(raw.overrides)) {
       if (ix.variantById.has(k) && (v === 'open' || v === 'locked')) out.overrides[k] = v as VariantOverride;
@@ -142,6 +148,12 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   }
   if (Array.isArray(raw.active)) {
     out.active = [...new Set((raw.active as unknown[]).filter((id): id is ChallengeId => typeof id === 'string' && !!out.challenges[id]))].slice(0, WS_RULES.boardSize);
+  }
+  // Older Faery saves already timestamp their ordinary wins, so today's progress can count on upgrade.
+  if (cat.id === 'faery' && raw.birthday === undefined) {
+    const birthday = createBirthdayState();
+    const todaysWins = Object.values(out.completed).filter(({ wonAt }) => birthdayDayKey(new Date(wonAt)) === birthday.dayKey);
+    if (todaysWins.length) out.birthday = { ...birthday, ordinaryWinsToday: todaysWins.length };
   }
   if (isObj(raw.fails)) {
     for (const [k, v] of Object.entries(raw.fails)) if (out.challenges[k] && isNum(v) && v > 0) out.fails[k] = Math.floor(v);
