@@ -292,6 +292,13 @@ export const WS_ELEMENT_FX = {
   elementStationCount: 32,
   /** Ambient motes around the model on the challenge board. */
   boardCount: 12,
+  /**
+   * Ambient wing-mote count feeding the room's own wand-tip sparkle (`wandSparkleCount(roomWandCount)`,
+   * screens/roomScreen.ts). Not the same as `boardCount`: the room is the main view (its wing stream already
+   * runs louder, off the admin-tunable `WS_ROOM_FX.countDefault`), so the wand tip gets its own fixed base
+   * rather than reusing the board's much quieter one.
+   */
+  roomWandCount: 30,
   /** Scale for both ambient cases: smaller than the room's, so they read as a background shimmer. */
   ambientSize: 0.7,
   /** Motes trailing her during a faery run, emitted from the trail anchor below/behind the rig. */

@@ -176,6 +176,8 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     root.add(attachProfileWand(scene, wand, tint));
     add(core.profileWandArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileWandSleeve);
+    if (build.clothes === 'clothes.shadowCloak') add(core.profileWandCloakSleeve);
+    if (build.clothes === 'clothes.barkArmor') add(core.profileWandBarkPad);
   }
   add(view === 'side' ? core.profileBodies[pose] : core.body);
   const shoes = view === 'side' ? profileFootwear(scene, build.shoes, pose) : [];
@@ -209,6 +211,7 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     add(core.profileArm);
     if (build.clothes === 'clothes.furCoat') add(core.profileSleeve);
     if (build.clothes === 'clothes.barkArmor') add(core.profileBarkPad);
+    if (build.clothes === 'clothes.shadowCloak') add(core.profileCloakSleeve);
   }
   if (lanternPivot) root.add(lanternPivot);
   return { root, lanternPivot, wingPivot, hemPivot };
