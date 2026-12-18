@@ -68,7 +68,7 @@ const newProfileScreen: ScreenFactory = (): Screen => {
       ctx.setProfile(profile.id);
       familySync.chooseProfile(profile.id);
       ctx.audio.sfx('sparkle');
-      ctx.go('pickWorkshop');
+      ctx.go('welcome');
     });
     const back = addBackButton(ctx, showName);
     objs.push(...buttons, back);

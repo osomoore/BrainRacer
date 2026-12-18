@@ -91,6 +91,7 @@ export type ScreenId =
   | 'profile'      // pick an existing profile or New
   | 'newProfile'   // name (letter grid) + reading level
   | 'reading'      // reading level for an existing profile entering the workshop the first time
+  | 'welcome'      // one-time Workshop introduction for this profile
   | 'pickWorkshop' // Race Shop / Dino Lab
   | 'room'         // workshop room: stations + walking character + center model area
   | 'station'      // configuration menu for one aspect

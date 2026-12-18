@@ -93,6 +93,15 @@ test('keyboard 1P: join, new profile, reading level, workshop, room placeholder,
   });
   await expect.poll(pickerLabels).toEqual(expect.arrayContaining(['New Reader', 'Learning More', 'Confident Reader']));
   await key(page, 'Space'); // Learning More is preselected
+  await screens(page).toBe('welcome');
+  const welcomeText = () => page.evaluate(() => {
+    const found: string[] = [];
+    const visit = (object: any) => { if (object.type === 'Text' && object.visible) found.push(String(object.text)); object.list?.forEach(visit); };
+    (window as any).__ws.panes[0].children.list.forEach(visit);
+    return found;
+  });
+  await expect.poll(welcomeText).toEqual(expect.arrayContaining(['Welcome, builder!', 'Read each test carefully.', 'Build a racer or dino, then test it!', 'Unlock new abilities every 10 missions you finish!']));
+  await key(page, 'Space'); // Welcome is saved to this profile
   await screens(page).toBe('pickWorkshop');
 
   const stored = await page.evaluate(() => ({
@@ -101,6 +110,7 @@ test('keyboard 1P: join, new profile, reading level, workshop, room placeholder,
   }));
   expect(stored.profiles.map((p: { name: string }) => p.name)).toEqual(['Zoe']);
   expect(stored.players[stored.profiles[0].id].reading).toBe(2);
+  expect(stored.players[stored.profiles[0].id].welcomeSeen).toBe(true);
 
   await key(page, 'Space'); // Race Shop
   await screens(page).toBe('room');

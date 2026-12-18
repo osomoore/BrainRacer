@@ -52,6 +52,8 @@ async function makeWorkshopProfile(page: Page, name: string): Promise<string> {
   await page.keyboard.type(name, { delay: 45 });
   await key(page, 'Enter');
   await key(page, 'ArrowLeft'); // Easy
+  await key(page, 'Space');
+  await expectScreen(page, 'welcome'); await key(page, 'Enter');
   await key(page, 'Space'); await expectScreen(page, 'pickWorkshop');
   await key(page, 'Space'); await expectScreen(page, 'room');
   return page.evaluate(() => JSON.parse(localStorage.getItem('hub.profiles') ?? '[]').at(-1).id as string);
