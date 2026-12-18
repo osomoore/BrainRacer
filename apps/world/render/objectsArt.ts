@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
+import { extraObstacleArt } from '../art/objectShapes';
 
 type Paint = (c: CanvasRenderingContext2D) => void;
-const size = 128;
+export const WORLD_OBJECT_TEXTURE_SIZE = 128;
+const size = WORLD_OBJECT_TEXTURE_SIZE;
 
 function ellipse(c: CanvasRenderingContext2D, color: string, x: number, y: number, rx: number, ry: number): void {
   c.fillStyle = color;
@@ -272,6 +274,7 @@ function ripple(c: CanvasRenderingContext2D): void {
 
 const obstacleArt = new Map<string, Paint>(Object.entries({
   boulder, rock: boulder, bush, tree, log, iceBlock, cactus, vent, appleTree,
+  ...extraObstacleArt,
 }));
 const propArt = {
   item, giver, home, door, treasure, jump, bridge, tunnel: roof, cave: roof, narrow,
@@ -279,8 +282,14 @@ const propArt = {
   bearAwake: (c: CanvasRenderingContext2D) => bearFace(c, true), frog, apple, doggy, ripple,
 };
 
+export const worldObjectKinds = { obstacle: [...obstacleArt.keys()], prop: Object.keys(propArt) };
+
+export function worldObjectKey(kind: string, obstacle = false): string {
+  return `world:w5a:${obstacle ? 'obstacle' : 'prop'}:${kind}`;
+}
+
 export function objectTexture(scene: Phaser.Scene, kind: string, obstacle = false): string {
-  const key = `world:w5a:${obstacle ? 'obstacle' : 'prop'}:${kind}`;
+  const key = worldObjectKey(kind, obstacle);
   if (scene.textures.exists(key)) return key;
   const draw = obstacle ? obstacleArt.get(kind) ?? boulder : propArt[kind as keyof typeof propArt];
   const texture = scene.textures.createCanvas(key, size, size)!;

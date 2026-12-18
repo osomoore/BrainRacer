@@ -35,6 +35,9 @@
     "audio:workshop": "tsx scripts/renderWorkshopAudio.ts",
     "art:shapes": "tsx scripts/art/exportShapes.ts",
     "art:paint": "tsx scripts/art/paint.ts",
+    "art:world:shapes": "tsx scripts/art/exportShapes.ts --world",
+    "art:world:paint": "tsx scripts/art/paint.ts --world",
+    "art:world:pick": "node tools/art-pick/server.mjs --world",
     "art:review": "node tools/art-review/capture-grading.cjs",
     "art:pick": "node tools/art-pick/server.mjs"
   },
