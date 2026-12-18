@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { challengeRulesVersion } from '../config';
+import { challengeRulesVersion, WS_RULES, WS_START_ASPECTS } from '../config';
 import { CATALOGS } from '../content';
 import { READING_LEVELS, WORKSHOP_IDS, type RunResult } from '../core/types';
 import { isHiddenAspect, visibleAspectIds } from './aspects';
 import { available, availableFor, sanitizeModel } from './available';
-import { hint, newProgress } from './board';
+import { hint, newProgress, refreshBoard } from './board';
 import { chooseFix } from './failHints';
 import { engine } from './index';
 import { priceOf, shopOffers } from './shop';
@@ -50,9 +50,11 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     const save = engine.newPlayerSave(1);
     const p = engine.progressOf(save, id);
     const raisedSave = { ...save, reading: 3, workshops: { [id]: p } } as const;
-    expect(engine.normalizeSave(raisedSave)!.workshops[id]).toEqual(p);
+    // Everything but the tracked reading level itself survives the change: stations, purchases and cards stay
+    // put, while `reading` follows the profile so card length tracks the current level (board.ts's maxStages).
+    expect(engine.normalizeSave(raisedSave)!.workshops[id]).toEqual({ ...p, reading: 3 });
     let progress = engine.progressOf(raisedSave, id);
-    expect(progress).toEqual(p);
+    expect(progress).toEqual({ ...p, reading: 3 });
     expect(visibleAspectIds(cat, progress)).toEqual(playtest ? order : order.slice(0, 4));
 
     for (let win = 1; win <= 10; win++) {
@@ -75,7 +77,8 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     }
     const lowered = engine.normalizeSave({ ...save, workshops: { [id]: progress } })!;
     const reopened = engine.progressOf(lowered, id);
-    expect(reopened).toEqual(progress);
+    // Dropping back to New Reader keeps every station, price and card; only the tracked level follows.
+    expect(reopened).toEqual({ ...progress, reading: 1 });
     expect(visibleAspectIds(cat, reopened)).toEqual(playtest ? order : order.slice(0, 5));
     expect(priceOf(cat, startingPart, reopened)).toBe(2);
     expect(reopened.freeParts[order[4]]).toBe(welcomePart);
@@ -143,4 +146,33 @@ it('uses a quality line when the named win mentions a hidden part', () => {
   const lines = successReasons(cat, challenge, result, 1, new Set(visibleAspectIds(cat, p)));
   expect(lines).toHaveLength(1);
   expect(cat.successPhrases!['mud.grip'].quality[1]).toContain(lines[0]);
+});
+
+describe.each(WORKSHOP_IDS)('%s generated card length follows the current reading level', id => {
+  const cat = CATALOGS[id];
+  const longest = (p: ReturnType<typeof newProgress>) =>
+    Math.max(...p.active.map(key => p.challenges[key].stages.length));
+
+  it('keeps New Reader cards short even at the top tier', () => {
+    const p = refreshBoard(cat, { ...newProgress(cat, undefined, 1), firstWins: WS_RULES.maxTier * WS_RULES.winsPerTier });
+    expect(p.reading).toBe(1);
+    expect(longest(p)).toBeLessThanOrEqual(WS_RULES.starterMaxStages);
+  });
+
+  /**
+   * The regression this pins: `startingAspects` is fixed when the profile is created, so a level-2 profile
+   * later moved to New Reader kept being dealt the longer cards. The level now comes from the save on load.
+   */
+  it('shortens cards for a profile moved to New Reader after creation', () => {
+    const created = newProgress(cat, undefined, 2);
+    expect(created.startingAspects.length).toBeGreaterThan(WS_START_ASPECTS[1]);
+    const moved = refreshBoard(cat, { ...created, reading: 1, firstWins: WS_RULES.maxTier * WS_RULES.winsPerTier });
+    expect(longest(moved)).toBeLessThanOrEqual(WS_RULES.starterMaxStages);
+  });
+
+  it('still allows longer cards for a confident reader', () => {
+    const p = newProgress(cat, undefined, 3);
+    expect(p.reading).toBe(3);
+    expect(refreshBoard(cat, p).active.length).toBe(WS_RULES.boardSize);
+  });
 });

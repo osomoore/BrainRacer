@@ -81,7 +81,9 @@ describe('Faery Tale New Reader wording', () => {
     const notes = [{ req: requirement.id, parts: [wings] }];
 
     expect(requirement.text[1]).toBe('A bush blocks the path. Fly past it.');
-    expect(failLines(cat, challenge, notes, 1)).toEqual(['Flap up high.']);
+    // A New Reader is told which part to get, same as Race and Dino (playtest: the old clue-only line left
+    // "I have wings and a squirrel, what else do I need?" unanswered).
+    expect(failLines(cat, challenge, notes, 1)).toEqual(['Get Dragonfly Wings to fly up past the thorns.']);
     expect(failLines(cat, challenge, notes, 2)[0]).toContain('Dragonfly Wings');
     expect(failLines(cat, challenge, notes, 3)[0]).toContain('Dragonfly Wings');
 

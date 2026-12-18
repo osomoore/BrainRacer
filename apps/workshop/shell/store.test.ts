@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../logic';
 import { challengeRulesVersion } from '../config';
-import { WORKSHOP_IDS } from '../core/types';
+import { WORKSHOP_IDS, type PlayerSave, type ReadingLevel } from '../core/types';
 import { DEVICE_KEY, PLAYERS_KEY, SaveStore, type StorageLike } from './store';
 import { createProfile, deleteProfile, listProfiles } from '../../../shared/profiles';
 import { retireLocalProfile } from '../../../shared/profileManager';
@@ -57,19 +57,29 @@ describe('SaveStore', () => {
     expect(progress).toMatchObject({ wallet: 62 + 200, faeryPlaytestGranted: 300 });
   });
 
-  it('persists a reading-level change without altering either workshop', () => {
+  it('persists a reading-level change, carrying it onto each workshop', () => {
     const st = memStorage();
     const id = createProfile('Switch')!.id;
     const store = new SaveStore(st);
     const save = engine.newPlayerSave(1);
     for (const workshop of WORKSHOP_IDS) save.workshops[workshop] = engine.progressOf(save, workshop);
+    // Each workshop's progress tracks the profile's CURRENT level so generated cards stay the right length
+    // for the reader (board.ts's `maxStages`); nothing else about the workshop changes.
+    const at = (reading: ReadingLevel): PlayerSave => ({
+      ...save, reading,
+      workshops: Object.fromEntries(WORKSHOP_IDS.map(w => [w, { ...save.workshops[w]!, reading }])),
+    });
     store.setPlayer(id, save);
+    // `setPlayer` writes the save verbatim, so storage still shows the workshops at their previous level...
     store.setPlayer(id, { ...save, reading: 3 });
     expect(JSON.parse(st.data.get(PLAYERS_KEY)!)[id]).toEqual({ ...save, reading: 3 });
+    // ...and every read normalizes it down onto each workshop. The stored copy stays as written (the rewrite
+    // in `normalizedPlayers` only triggers on the top-level level, rulesVersion or unlockedAspects), which is
+    // harmless because the normalization runs on load.
     const raised = new SaveStore(st).player(id)!;
-    expect(raised).toEqual({ ...save, reading: 3 });
+    expect(raised).toEqual(at(3));
     store.setPlayer(id, { ...raised, reading: 1 });
-    expect(store.player(id)).toEqual(save);
+    expect(store.player(id)).toEqual(at(1));
   });
 
   it('migrates all four legacy profile levels and preserves both workshops’ progress', () => {

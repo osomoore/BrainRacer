@@ -250,7 +250,9 @@ export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProg
     applyFaeryPlaytest(cat, fresh);
     return refreshBoard(cat, { ...fresh, bought: [...STARTING_PARTS[cat.id]] });
   }
-  const progress = { ...saved };
+  // The profile's reading level lives on the save, not the workshop, so re-stamp it here: this is the
+  // accessor every screen goes through, and generated card length reads it (board.ts's `maxStages`).
+  const progress = { ...saved, reading: save.reading };
   applyFaeryPlaytest(cat, progress);
   return refreshBoard(cat, progress);
 }

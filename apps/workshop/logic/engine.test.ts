@@ -621,8 +621,11 @@ describe('saves', () => {
   it('loads a current-version save unchanged', () => {
     const p = fresh();
     expect(p.rulesVersion).toBe(CHALLENGE_RULES_VERSION);
+    // `fresh()` builds progress with no reading level; loading stamps the save's own level onto it so card
+    // length can follow the reader (board.ts's `maxStages`). Nothing else about the save changes.
     const save = { ...eng.newPlayerSave(2), workshops: { race: p } };
-    expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
+    expect(eng.normalizeSave(JSON.parse(JSON.stringify(save))))
+      .toEqual({ ...save, workshops: { race: { ...p, reading: 2 } } });
   });
 
   it('creates a progress with a full board when missing and leaves the save untouched', () => {
@@ -692,7 +695,8 @@ describe('saves', () => {
     const model = { ...eng.defaultModel('race'), wheels: 'wheels.mud' };
     const p = win(buyBuild(start, model), 'st-mud', model, 3);
     const save = { ...eng.newPlayerSave(3), workshops: { race: p }, lastWorkshop: 'race' as const };
-    expect(eng.normalizeSave(JSON.parse(JSON.stringify(save)))).toEqual(save);
+    expect(eng.normalizeSave(JSON.parse(JSON.stringify(save))))
+      .toEqual({ ...save, workshops: { race: { ...p, reading: 3 } } });
   });
 
   it('preserves the profile welcome marker through save normalization', () => {
