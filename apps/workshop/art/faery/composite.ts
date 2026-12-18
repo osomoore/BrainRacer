@@ -128,20 +128,8 @@ function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: 
   }
   const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP + (fit.drop ?? 0);
   const seatX = view === 'side' ? (fit.sideX ?? 0) : 0;
-  const layer = () => partImage(scene, hat, seatX, seatY).setScale(fit.scale / Q);
-  if (view === 'side' && hatId === 'head.pointyHat') {
-    // The far brim passes behind the profile hair. The crown and near brim remain in front.
-    const split = Math.round((hat.ox - 17) * Q);
-    const w = Math.ceil(hat.w * Q);
-    const h = Math.ceil(hat.h * Q);
-    headRig.add(layer().setCrop(0, 0, split, h));
-    headRig.add(headLayers);
-    headRig.add(layer().setCrop(split, 0, w - split, h));
-    root.add(headRig);
-    return { headRig, blinkLids };
-  }
   headRig.add(headLayers);
-  headRig.add(layer());
+  headRig.add(partImage(scene, hat, seatX, seatY).setScale(fit.scale / Q));
   root.add(headRig);
   return { headRig, blinkLids };
 }

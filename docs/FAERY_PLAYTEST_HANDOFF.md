@@ -21,8 +21,11 @@ Open Faery boards from older saves are dealt again so the Friend wording appears
 
 - **Paint four new candidates each for Firefly Wood, Misty Falls, and Rainy Crossing.** Give Firefly Wood one clear crossing in place of the parallel bridges. In Misty Falls, join the road naturally to both ends of the bridge. In Rainy Crossing, guide the foreground path onto the bridge deck. The picker has open requests for all three, and the build uses the current installed takes until replacement picks are made. Lantern Bridge stays the normal room. The other eleven scenes are available by preview link.
 - **Leaf Bonnet profile hair.** Close the pale triangular gap where the hair meets the angled brim. Compare against the [Leaf Bonnet screenshot](art/faery-leaf-bonnet-profile.png) and check the fit with idle motion on and off.
-- **Pointy Hat profile hair and brim.** Hair peeks in front of the hat where it should sit behind the brim. Fit the hair mask to the brim, curve the bottom of the cone to follow the hat band, and make the front brim render in front of the hair. Check the runtime layering and render fresh hat candidates from the corrected shape. The painted hat still shows the old seam. [Pointy Hat screenshot](art/faery-pointy-hat-profile.png)
 - **Particle emission anchors.** The shared-anchor refactor is still open. Derive the emission points from the equipped gear and character transform, then verify them in the room, stations, board, and runs in both views. See the [particle anchor notes](#todo-unify-the-particle-emission-anchors-2026-12-17).
+
+## Pointy Hat fit
+
+A shared per-view quadratic fits the cone base to the brim. The profile hair mask follows that fitted curve, and the brim composites above the head. Check [front, idle off](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=front&idle=off), [front, drift](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=front&idle=drift), [side, idle off](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=side&idle=off), and [side, drift](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=side&idle=drift). The exact `npm run art:paint` script hit `tsx uv_os_get_passwd ENOMEM`, so both views were painted directly to the manifest using the existing ArtExport scene and `paint.py --force` with responsive ComfyUI `realcartoonXL_v6` (68 seconds). Only the front and side manifest entries changed. [Pointy Hat screenshot from before the fit](art/faery-pointy-hat-profile.png)
 
 ## Earlier playtest notes
 
@@ -173,7 +176,7 @@ Held deliberately, not forgotten.
   The side view solves this with `profileArm` plus per-outfit sleeve patches (`profileSleeve`, `profileBarkPad`,
   and now the shadow-cloak pair). The real fix is to split the arm out of the front `body` bake into its own layer
   so the same patch pattern works face-on. Not attempted — it is a genuine art-pipeline change, not a tweak.
-- **Umbrella repaint complete.** The front and side paintings match the enlarged shapes and the manifest check passes. The Pointy Hat fit and repaint are in [Next Faery pass](#next-faery-pass).
+- **Umbrella repaint complete.** The front and side paintings match the enlarged shapes and the manifest check passes. See [Pointy Hat fit](#pointy-hat-fit) for the completed fit and repaint.
 - **Later run scenes need browser coverage.** Existing focused browser specs cover the room, Palace Ball,
   Thorn Hedge, Frozen Door, and the Mouse's Little Door. Use `?dev=FaeryLateRuns&scenario=<id>&pass=0|1` in
   Edge to check the other runs, including where effects originate during motion.

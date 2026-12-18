@@ -1,6 +1,8 @@
 import { headDetails } from './headDetails';
+import { WORN_HAT_PROFILE_X } from './config';
 import { EXTRA_ART_ANCHOR, LANTERN_BODY } from './fit';
 import type { FaeryView } from './lineupParts';
+import { pointyHatPaths } from './pointyHatShape';
 import { paintedWornPart, type FaeryPaintPart, type WearableBounds } from './wornParts';
 
 const HAT = [-112, -217, 224, 187] as const;
@@ -17,7 +19,7 @@ export function wornHats(view: FaeryView): FaeryPaintPart[] {
   const front = view === 'front';
   const hat = (name: string, subject: string, draw: FaeryPaintPart['spec']['draw']) =>
     paintedWornPart(view, `head.${name}`, HAT, subject, (g) => {
-      g.translate(front ? 0 : -6, 0);
+      g.translate(front ? 0 : WORN_HAT_PROFILE_X, 0);
       draw(g);
     });
   return [
@@ -43,21 +45,14 @@ export function wornHats(view: FaeryView): FaeryPaintPart[] {
       '#d89eb0', true);
       line('M -44 -80 L -44 -68 M -27 -84 L -27 -72 M -9 -86 L -9 -75 M 9 -85 L 9 -74 M 27 -84 L 27 -71 M 43 -81 L 43 -69', '#edc1ce', 3);
     }),
-    hat('pointyHat', 'isolated friendly pointed faery hat, plum felt with curled conical tip, wide soft brim, gold band and tiny star pin, no head or face', (g) => {
+    hat('pointyHat', 'isolated friendly pointed faery hat, plum felt with curled conical tip, wide soft curved brim joined smoothly to the crown, thin gold band and tiny star pin, no head or face', (g) => {
       const { fill, line } = headDetails(g);
-      // The brim is drawn first and the cone second so the cone's base paints over the brim where they
-      // overlap (not the other way around, 2026-12-17). That only works because the cone's base is a real
-      // curve now, not a straight chord: a chord used to close the path from the right base point straight
-      // back to the left one, which met the brim's own curved edge at a sharp kink no matter which shape was
-      // on top (user-reported, 2026-12-17). The closing `Q` below follows the brim's own upward arc (compare
-      // its `-14 -89`/`-14 -90` control points) so the two curves share a tangent and meet without a seam.
-      fill(front
-        ? 'M -69 -77 Q -14 -89 66 -77 Q 79 -66 59 -59 Q -4 -51 -66 -62 Q -77 -69 -69 -77 Z'
-        : 'M -74 -75 Q -14 -90 71 -75 Q 79 -66 61 -59 Q 7 -53 -68 -61 Q -80 -66 -74 -75 Z',
-      '#624572', true);
-      fill('M -47 -78 Q -36 -123 -22 -158 Q -8 -194 28 -195 Q 15 -182 16 -161 Q 19 -128 44 -76 Q -2 -90 -47 -78 Z', '#745687', true);
-      fill('M -45 -93 Q -4 -82 39 -91 L 46 -75 Q 0 -67 -48 -77 Z', '#dbaf65', true);
-      fill('M 13 -97 L 17 -91 L 24 -89 L 18 -86 L 15 -79 L 11 -85 L 4 -88 L 10 -91 Z', '#ffe1a4', true);
+      const { outline, brim, cone, band } = pointyHatPaths(view);
+      line(outline, undefined, 6);
+      fill(brim, '#624572');
+      fill(cone, '#745687');
+      fill(band, '#dbaf65');
+      fill('M 13 -101 L 17 -95 L 24 -93 L 18 -90 L 15 -83 L 11 -89 L 4 -92 L 10 -95 Z', '#ffe1a4', true);
       line('M -25 -121 Q -13 -157 8 -175 M -57 -69 Q -10 -62 53 -66', '#aa85b5', 3);
     }),
     hat('helmet', 'isolated practical fairy helmet, rounded brushed blue gray metal shell, reinforced bronze rivets and open face edge, no head or face', (g) => {
