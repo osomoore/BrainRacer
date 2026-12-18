@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { boxClearance, boxesOverlap, lanternFloatBox, wandReachBox, wingTipPoints, type Box } from './fit';
+import { boxClearance, boxesOverlap, HAT_FIT, lanternFloatBox, wandReachBox, wingTipPoints, type Box } from './fit';
+import { POINTY_HAT, WORN_HAT_PROFILE_X } from './config';
+import { pointyHatCrownAt, pointyHatPaths } from './pointyHatShape';
 
 /** The lantern's old (pre-fix) float anchors, reproduced here only to document the regression this guards. */
 const OLD_LANTERN_FLOAT = { front: { x: 118, y: -14 }, side: { x: 138 /* unused */, y: -40 } };
@@ -76,5 +78,40 @@ describe('wingTipPoints', () => {
 
   it('falls back to wings.leaf for an unknown id rather than throwing', () => {
     expect(() => wingTipPoints('wings.nope', 'front')).not.toThrow();
+  });
+});
+
+describe('pointy hat profile geometry', () => {
+  const views = ['front', 'side'] as const;
+
+  it.each(views)('%s cone base matches the curved brim across the configured contact span', (view) => {
+    const [back, near] = POINTY_HAT.coneContact;
+    const { base } = pointyHatPaths(view);
+    const atBase = (t: number) => {
+      const u = 1 - t;
+      return [u * u * base[0][0] + 2 * u * t * base[1][0] + t * t * base[2][0],
+        u * u * base[0][1] + 2 * u * t * base[1][1] + t * t * base[2][1]];
+    };
+    for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+      const [x, y] = atBase(t);
+      const [crownX, crownY] = pointyHatCrownAt(view, near + (back - near) * t);
+      expect(x).toBeCloseTo(crownX, 8);
+      expect(y).toBeCloseTo(crownY, 8);
+    }
+    // Guard against accidentally replacing the brim-matched quadratic with a straight chord.
+    expect(base[1][1]).not.toBeCloseTo((base[0][1] + base[2][1]) / 2, 5);
+  });
+
+  it('profile hair crop points follow the transformed crown and stay under the brim', () => {
+    const fit = HAT_FIT['head.pointyHat'];
+    const curve = fit.sideHairCurve!;
+    const ts = [0, 0.25, 0.5, 0.75, 1];
+    expect(curve).toHaveLength(ts.length);
+    for (let i = 0; i < ts.length; i++) {
+      const [x, y] = pointyHatCrownAt('side', ts[i]);
+      expect(curve[i].x).toBeCloseTo((x + WORN_HAT_PROFILE_X) * fit.scale + fit.sideX!, 8);
+      expect(curve[i].cut).toBeCloseTo(y * fit.scale + fit.seatY * (1 - fit.scale) + POINTY_HAT.hairOverlap, 8);
+      expect(curve[i].cut).toBeGreaterThan(y * fit.scale + fit.seatY * (1 - fit.scale));
+    }
   });
 });

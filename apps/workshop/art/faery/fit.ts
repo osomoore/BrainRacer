@@ -1,4 +1,6 @@
 import type { FaeryView } from './lineupParts';
+import { POINTY_HAT, WORN_HAT_PROFILE_X } from './config';
+import { pointyHatCrownAt } from './pointyHatShape';
 
 /**
  * The composite's root is placed at y = -FAERY_GROUND, so composite-local y=0 sits 261 design-units ABOVE her
@@ -236,6 +238,8 @@ interface HatFit {
 
 export const HAT_DROP = 4;
 
+const pointyHatFit = { scale: 0.75, seatY: -68, hairCut: -73, sideX: 12 };
+
 /** Resize about the brim so the cap still sits at the same height on the brow. */
 export const HAT_FIT: Readonly<Record<string, HatFit>> = {
   // The bonnet's profile brim dips low over the forehead (+x) but rises well clear of the head toward the
@@ -250,12 +254,16 @@ export const HAT_FIT: Readonly<Record<string, HatFit>> = {
     sideHairCurve: [{ x: -60, cut: -98 }, { x: -20, cut: -85 }, { x: 10, cut: -71 }, { x: 60, cut: -71 }],
   },
   'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90, sideX: 12, sideHairCut: -70 },
-  // The pointy hat's crown and brim both narrow sharply toward the back (-x); a flat cut tuned for the front
-  // left hair showing above/behind the hat's own shrinking silhouette there (user-reported, 2026-12-17). The
-  // back needs MORE cropping than the old flat -70; the front keeps the old value, which was already correct.
   'head.pointyHat': {
-    scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -70,
-    sideHairCurve: [{ x: -60, cut: -40 }, { x: -25, cut: -52 }, { x: 10, cut: -70 }, { x: 60, cut: -70 }],
+    ...pointyHatFit,
+    sideHairCurve: [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const [x, y] = pointyHatCrownAt('side', t);
+      const { scale, seatY, sideX } = pointyHatFit;
+      return {
+        x: (x + WORN_HAT_PROFILE_X) * scale + sideX,
+        cut: y * scale + seatY * (1 - scale) + POINTY_HAT.hairOverlap,
+      };
+    }),
   },
   'head.helmet': { scale: 0.75, seatY: -69, hairCut: -89, drop: 5, sideX: 12, sideHairCut: -69 },
 };
