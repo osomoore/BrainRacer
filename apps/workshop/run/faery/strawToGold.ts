@@ -1,14 +1,21 @@
 import { faeryMagicArt } from '../../art/faery/lateMagicArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
+import { P } from '../common/props';
 import { SideStage } from '../common/side';
 import type { ScenarioPlayer } from '../types';
 import { castWand, walkFaery } from './kit/wandStage';
 
-const WORLD_W = 1040;
+// Wide enough that the room still fills a full 1920-wide pane (viewW there is 1920; the stage draws
+// ground out to worldW + 400, so this needs to clear that with room to spare).
+const WORLD_W = 1900;
 const WHEEL_X = 680;
 const STRAW_X = 480;
 const STRAW_SCALE = 1.15;
+// Waiting haystack past the wheel: fills what would otherwise be bare floor on a wide pane, and reads
+// as "more straw for her to get through" rather than empty set dressing.
+const HAY_X = 1420;
+const HAY_SCALE = 1.6;
 
 const strawToGold: ScenarioPlayer = {
   workshop: 'faery',
@@ -30,6 +37,7 @@ const strawToGold: ScenarioPlayer = {
 
     const wheel = stage.put('back', faeryMagicArt.spinningWheel, WHEEL_X, 0, 0.94).setName('faery-wheel');
     const straw = stage.put('back', faeryMagicArt.straw, STRAW_X, -4, STRAW_SCALE).setName('faery-straw');
+    stage.put('back', P.haystack(), HAY_X, 0, HAY_SCALE).setName('faery-haystack');
 
     stage.place(220);
     await walkFaery(stage, STRAW_X - 110, 1000);
