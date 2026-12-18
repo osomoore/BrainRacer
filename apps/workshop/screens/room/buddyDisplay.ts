@@ -6,8 +6,8 @@ import { WS_BUDDIES, WS_FRIEND } from '../../config';
 import type { WorkshopBuddies } from '../../core/types';
 import { COLORS, makeText, roundedTexture } from '../../ui/style';
 import {
-  advanceOrbit, advancePace, advanceTurnSkew, BUDDY_ORBIT, facesLeft, flightPose, friendDepth, hopPhase, hopMetrics, initOrbitState,
-  initPaceState, initTurnSkew, pointAngle, type FlightPoint, type OrbitState, type PaceState, type TurnSkew,
+  advanceOrbit, advancePace, advanceTurnSkew, BUDDY_ORBIT, flightPose, friendDepth, hopPhase, hopMetrics, initOrbitState,
+  initPaceState, initTurnSkew, pointAngle, travelFacing, type FlightPoint, type OrbitState, type PaceState, type TurnSkew,
 } from './buddyFlight';
 import type { Rect } from './layout';
 
@@ -77,15 +77,21 @@ export interface BuddyPose {
  */
 export function flyBuddy(
   scene: Phaser.Scene, buddy: Phaser.GameObjects.Image, pose: BuddyPose, to: { x: number; y: number },
-  target: { pointAt?: { x: number; y: number }; endAngle?: number; endFlipX?: boolean },
+  target: { pointAt?: { x: number; y: number }; endAngle?: number; endFlipX?: boolean; holdFacing?: boolean },
 ): Phaser.Tweens.Tween {
   const from = { x: pose.x, y: pose.y };
-  const endFlipX = target.pointAt ? facesLeft(to, target.pointAt, buddy.flipX) : target.endFlipX ?? (to.x < from.x ? true : to.x > from.x ? false : buddy.flipX);
+  const facing = target.pointAt ? travelFacing(to, target.pointAt, buddy.flipX) : undefined;
+  const endFlipX = facing ? facing.endFlipX : target.endFlipX ?? (to.x < from.x ? true : to.x > from.x ? false : buddy.flipX);
   const endAngle = target.pointAt ? pointAngle(to, target.pointAt, endFlipX) : target.endAngle ?? 0;
   const side = to.x < from.x ? 1 : -1;
   const opts = { side, startAngle: pose.angle, startFlipX: buddy.flipX, endAngle, endFlipX } as const;
   const progress = { t: 0 };
   const turn: TurnSkew = initTurnSkew(buddy.flipX);
+  // Opt-in (see `target.holdFacing`'s doc / `travelFacing`): when this particular travel doesn't need a genuine
+  // left-right reversal, hold the committed facing fixed for the WHOLE flight rather than letting flightPose's
+  // moment-to-moment tangent re-decide it frame to frame - that used to read as a flip immediately followed by
+  // a flip back for an overall-vertical move (e.g. two menu options stacked on the same side).
+  const holdFacing = !!target.holdFacing && (facing ? facing.holdsFacing : endFlipX === buddy.flipX);
   let prevElapsedMs = 0;
   let prevAngleDeg = pose.angle;
   pose.scaleX = 1;
@@ -99,7 +105,8 @@ export function flyBuddy(
       const p = flightPose(from, to, progress.t, opts, turn.flipX, prevAngleDeg, deltaMs / 1000);
       prevAngleDeg = p.angle;
       pose.x = p.x; pose.y = p.y; pose.angle = p.angle;
-      pose.scaleX = advanceTurnSkew(turn, p.flipX, deltaMs);
+      const desiredFlipX = holdFacing ? opts.startFlipX : p.flipX;
+      pose.scaleX = advanceTurnSkew(turn, desiredFlipX, deltaMs);
       buddy.setFlipX(turn.flipX);
     },
     onComplete: () => {
@@ -178,10 +185,18 @@ export function mountFriendOrbit(
     const dtSec = Math.min(0.05, deltaMs / 1000);
     elapsedSec += dtSec;
     const pose = isHopping ? advancePace(pace, anchors.ground(), dtSec, true, currentVariantId) : advanceOrbit(orbit, anchors.center(), dtSec, facing);
-    const pulse = buddyPulse(elapsedSec, 8, false); // a gentle breathing scale so it reads as alive while moving
-    const scaleXMul = advanceTurnSkew(turn, pose.flipX, deltaMs);
+    // A milder breathing pulse than the shared default's full +/-13% (WS_FRIEND.scale's doc): the full amplitude,
+    // stacked with the turn-skew squash below, used to read as the whole creature growing and shrinking rather
+    // than gently breathing.
+    const rawPulse = buddyPulse(elapsedSec, 8, false);
+    const pulse = 1 + (rawPulse - 1) * WS_FRIEND.scale.pulseDamp;
+    // A shallower squash floor than flyBuddy's travel turn (BUDDY_TURN.minScaleX = 0.4): that squash is fine for
+    // a single "whoosh" turn mid-flight, but the orbit/pace's own facing flip repeats every lap or every ground
+    // reversal, so the full squash there read as constant resizing rather than an occasional turn.
+    const scaleXMul = advanceTurnSkew(turn, pose.flipX, deltaMs, WS_FRIEND.scale.turnMinScaleX);
 
-    // For hopping creatures, apply squash/stretch during the hop cycle
+    // For hopping creatures, apply squash/stretch during the hop cycle (kept at full strength - this is meant to
+    // read as a hop's squash, not damped the way the breathing pulse and turn squash are above).
     let scaleYMul = 1;
     if (isHopping) {
       const hop = hopMetrics(currentVariantId);
@@ -190,11 +205,15 @@ export function mountFriendOrbit(
       scaleYMul = phase.squashY;
     }
 
+    // Safety-net clamp on the FINAL combined multiplier (pulse * squash), so the creature's body never reads as
+    // changing size overall even if future tuning pushes the factors above back up (see WS_FRIEND.scale's doc).
+    const clamp = (m: number) => Math.max(WS_FRIEND.scale.minMul, Math.min(WS_FRIEND.scale.maxMul, m));
+
     // A hopper never crosses behind her (it stays on her near side at floor level), so it always reads
     // as in front; the aerial orbit's depth comes from which half of its ellipse it's currently on.
     const depth = isHopping ? WS_FRIEND.depth.front : friendDepth(pose.y, anchors.center().y - BUDDY_ORBIT.liftPx);
     image.setPosition(pose.x, pose.y).setAngle(isHopping ? 0 : pose.angle).setFlipX(turn.flipX)
-      .setScale(baseScale * pulse * scaleXMul, baseScale * pulse * scaleYMul).setDepth(depth);
+      .setScale(baseScale * clamp(pulse * scaleXMul), baseScale * clamp(pulse * scaleYMul)).setDepth(depth);
   };
   scene.events.on('update', onUpdate);
 

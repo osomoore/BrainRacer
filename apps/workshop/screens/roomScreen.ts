@@ -260,7 +260,11 @@ const roomScreen: ScreenFactory = (): Screen => {
       const drift = (at: Point, lean = 0, pointAt?: Point) => {
         if (!buddy) return;
         buddyTween?.remove();
-        buddyTween = flyBuddy(scene, buddy, buddyPose, at, pointAt ? { pointAt } : { endAngle: lean, endFlipX: lean < 0 ? true : undefined });
+        // `holdFacing` scoped to Faery only (see flyBuddy's doc): the Friend backs up between menu options on
+        // the same side instead of flipping and flipping back for a vertical move; the shared race/dino buddy
+        // keeps its current per-instant flip behaviour unchanged.
+        const holdFacing = ws === 'faery';
+        buddyTween = flyBuddy(scene, buddy, buddyPose, at, pointAt ? { pointAt, holdFacing } : { endAngle: lean, endFlipX: lean < 0 ? true : undefined, holdFacing });
       };
       const allTiles = buddiesOn ? [...L.stations, L.buddyStation, L.board] : [...L.stations, L.board];
       const peekAt = (st: { x: number; y: number; w: number; h: number }) => drift(perchFor(st, L.size, L.buddy.size, allTiles), 0, { x: st.x, y: st.y });

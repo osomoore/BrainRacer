@@ -36,6 +36,26 @@ export function facesLeft(from: FlightPoint, target: FlightPoint, current: boole
   return Math.abs(dx) < WS_BUDDIES.fly.flipDeadPx ? current : dx < 0;
 }
 
+export interface TravelFacing { endFlipX: boolean; holdsFacing: boolean }
+
+/**
+ * The per-travel facing decision for a point-to-point flight that ends pointing at `pointAt` from its new perch
+ * `to` (the room's menu travel between station perches - see `flyBuddy`'s `holdFacing` option). `endFlipX` is
+ * decided with the same dead zone `facesLeft` already uses for a single pose, so a perch nearly straight
+ * above/below `pointAt` keeps whatever it was already facing. `holdsFacing` is true exactly when that end
+ * facing already matches `currentFlipX` - no genuine left-right reversal is needed for this travel - which
+ * tells the caller to hold the creature's facing fixed for the WHOLE flight instead of letting `flightPose`'s
+ * moment-to-moment tangent decide frame-to-frame. That per-instant tangent can briefly point the "wrong" way
+ * mid-arc (the curved path still bulges sideways - see `flightPose`'s doc) even when the overall travel is
+ * purely vertical - e.g. two menu options stacked on the same side - which used to read as a flip immediately
+ * followed by a flip back rather than a plain back-up. A genuine reversal (different sides) returns
+ * `holdsFacing: false`, so the usual per-instant swoop decision still runs and the creature turns naturally.
+ */
+export function travelFacing(to: FlightPoint, pointAt: FlightPoint, currentFlipX: boolean): TravelFacing {
+  const endFlipX = facesLeft(to, pointAt, currentFlipX);
+  return { endFlipX, holdsFacing: endFlipX === currentFlipX };
+}
+
 function offset(p: FlightPoint, heading: number, distance: number): FlightPoint {
   return { x: p.x + Math.cos(heading) * distance, y: p.y + Math.sin(heading) * distance };
 }
@@ -133,8 +153,13 @@ export function turnScaleX(t: number, minScaleX: number = BUDDY_TURN.minScaleX):
  * A turn once started always runs to completion even if `desiredFlipX` changes again mid-turn: kept simple on
  * purpose, since the dead zones upstream (`flightPose`'s `prevFlipX`, `advanceOrbit`'s own hysteresis) already
  * keep `desiredFlipX` from flickering in the first place.
+ *
+ * `minScaleX`, when given, overrides the default squash floor (`BUDDY_TURN.minScaleX`) for just this call -
+ * e.g. the idle Friend orbit uses a much shallower squash than a one-off point-to-point `flyBuddy` turn, since
+ * the orbit's turn repeats every lap (see `WS_FRIEND.scale.turnMinScaleX`'s doc). Omitting it keeps the shared
+ * default, so existing callers (the race/dino buddy, `flyBuddy`'s swoop) are unaffected.
  */
-export function advanceTurnSkew(state: TurnSkew, desiredFlipX: boolean, deltaMs: number): number {
+export function advanceTurnSkew(state: TurnSkew, desiredFlipX: boolean, deltaMs: number, minScaleX?: number): number {
   if (state.targetFlipX === undefined) {
     if (desiredFlipX === state.flipX) return 1;
     state.targetFlipX = desiredFlipX;
@@ -144,7 +169,7 @@ export function advanceTurnSkew(state: TurnSkew, desiredFlipX: boolean, deltaMs:
   const t = Math.min(1, state.elapsedMs / BUDDY_TURN.durationMs);
   if (t >= 0.5) state.flipX = state.targetFlipX;
   if (t >= 1) { state.targetFlipX = undefined; state.elapsedMs = undefined; return 1; }
-  return turnScaleX(t);
+  return turnScaleX(t, minScaleX);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
