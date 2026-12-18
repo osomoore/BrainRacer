@@ -53,6 +53,10 @@ export class FaeryBuilderRig implements BuilderRig {
   private flutter?: Phaser.Tweens.Tween;
   private lanternDrift?: Phaser.Tweens.Tween;
   private bellSway?: Phaser.Tweens.Tween;
+  private headIdle?: Phaser.Tweens.Tween;
+  private headBlink?: Phaser.Tweens.Tween;
+  private headPivot?: Phaser.GameObjects.Container;
+  private blinkLids?: Phaser.GameObjects.Image;
   private roomIdle = false;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, private view: FaeryView) {
@@ -95,6 +99,8 @@ export class FaeryBuilderRig implements BuilderRig {
     this.flutter?.remove();
     this.lanternDrift?.remove();
     this.bellSway?.remove();
+    this.headIdle?.remove();
+    this.headBlink?.remove();
     if (this.composite) this.scene.tweens.killTweensOf(this.composite);
     this.root.destroy();
   }
@@ -106,14 +112,21 @@ export class FaeryBuilderRig implements BuilderRig {
     this.lanternDrift = undefined;
     this.bellSway?.remove();
     this.bellSway = undefined;
+    this.headIdle?.remove();
+    this.headIdle = undefined;
+    this.headBlink?.remove();
+    this.headBlink = undefined;
     if (this.composite) {
       this.scene.tweens.killTweensOf(this.composite);
       this.composite.destroy();
     }
-    const { root, wingPivot, lanternPivot } = createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element);
+    const { root, wingPivot, lanternPivot, headPivot, blinkLids } =
+      createFaeryComposite(this.scene, this.view, equippedWardrobe(this.model), undefined, this.model.element, true);
     this.composite = root.setY(-FAERY_GROUND);
     this.wings = wingPivot;
     this.lantern = lanternPivot;
+    this.headPivot = headPivot;
+    this.blinkLids = blinkLids;
     // The Bell sways in her hand — an animation on this live rig, never on the baked station swatches. There
     // is no dedicated pivot for the Extra (unlike wings/lantern), so find the image composite.ts actually drew
     // by its texture key (faeryWardrobe's own gear table, keyed the same way accessories.ts bakes it) rather
@@ -142,6 +155,20 @@ export class FaeryBuilderRig implements BuilderRig {
   }
 
   private playFlutter(): void {
+    // The fitted hair, hat and any crop mask share this pivot, so the small idle drift cannot loosen the fit.
+    // Runs build their own composite and do not use this builder/room idle path.
+    if (!this.headIdle && this.headPivot) {
+      this.headIdle = this.scene.tweens.add({
+        targets: this.headPivot, angle: { from: -0.9, to: 0.9 }, y: { from: -0.4, to: 0.8 },
+        duration: 2850, yoyo: true, repeat: -1, repeatDelay: 420, ease: 'Sine.inOut',
+      });
+    }
+    if (!this.headBlink && this.blinkLids) {
+      this.headBlink = this.scene.tweens.add({
+        targets: this.blinkLids, alpha: 1, duration: 65, hold: 35, yoyo: true, repeat: -1,
+        delay: 900, repeatDelay: 2700, ease: 'Sine.inOut',
+      });
+    }
     if (!this.flutter && this.wings) {
       this.flutter = this.scene.tweens.add({
         targets: this.wings, scaleX: 0.93, angle: this.view === 'side' ? 3 : 0,

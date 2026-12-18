@@ -19,7 +19,8 @@ import { Confirm } from '../ui/Confirm';
 import { FocusGroup } from '../ui/FocusGroup';
 import { addTouchBackButton, cardColor } from '../ui/screenChrome';
 import { COLORS, makeText, roundedTexture } from '../ui/style';
-import { faeryRoomCloud, roomBackdrop } from './room/backdrop';
+import { roomBackdrop } from './room/backdrop';
+import { addFaeryRoomPainting } from './room/faeryBackdrop';
 import { buddyBar, buddyCelebration, buddyImage, flyBuddy } from './room/buddyDisplay';
 import { friendDepth, perchFor } from './room/buddyFlight';
 import { Character } from './room/Character';
@@ -126,14 +127,7 @@ const roomScreen: ScreenFactory = (): Screen => {
 
       const bg = roomBackdrop(scene, ws, ctx.layout, L.floorY);
       objs.push(scene.add.image(0, 0, bg.key).setOrigin(0).setDepth(-900));
-      if (ws === 'faery') {
-        const cloud = faeryRoomCloud(scene);
-        for (const [i, [x, y, scale]] of [[0.18, 155, 0.65], [0.61, 260, 0.95], [0.78, 120, 0.5]].entries()) {
-          const image = scene.add.image(L.size.w * x, y, cloud).setScale(scale).setAlpha(0.48).setDepth(-850);
-          objs.push(image);
-          tweens.push(scene.tweens.add({ targets: image, x: image.x + 56, duration: 12000 + i * 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' }));
-        }
-      }
+      if (ws === 'faery') objs.push(addFaeryRoomPainting(scene, L.size));
       const bubble = bubbleTexture(scene);
       for (const t of bg.tanks) {
         // two bubbles per tank (each looping tween costs per-frame work, and the 2P room runs two scenes)

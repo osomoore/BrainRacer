@@ -88,10 +88,10 @@ export const FAERY_VARIANTS: readonly Variant[] = [
   v('extra.basket', 'Picnic Basket', { carry: 4, fly: -1, quiet: -1 }, ['basket'], 'Carries a lot, but is heavy and noisy.'),
 
   // Friend
-  v('friend.onFoot', 'Just Me', {}, [], 'Default; travel with no friend along.'),
+  v('friend.onFoot', 'Just Me', {}, [], 'Default; travel on your own.'),
   v('friend.firefly', 'Fire Fly', { fly: 2, glow: 3, speed: 1 }, ['friend', 'friend:air'], 'A flying fire fly that glows.'),
   v('friend.squirrel', 'Squirrel', { climb: 4, speed: 2, carry: 1 }, ['friend', 'friend:ground'], 'A quick squirrel that climbs well.'),
-  v('friend.frog', 'Frog', { swim: 3, climb: 1, carry: 1 }, ['friend', 'friend:water'], 'A frog for swimming and carrying.'),
+  v('friend.frog', 'Frog', { swim: 3, climb: 1, carry: 1 }, ['friend', 'friend:water'], 'A frog that helps you swim and carry.'),
   v('friend.bumblebee', 'Bumblebee', { fly: 3, speed: 2, carry: 1 }, ['friend', 'friend:air'], 'A speedy flying bumblebee.'),
-  v('friend.seahorse', 'Seahorse', { swim: 5, carry: 1 }, ['friend', 'friend:water'], 'A seahorse for swimming and carrying.'),
+  v('friend.seahorse', 'Seahorse', { swim: 5, carry: 1 }, ['friend', 'friend:water'], 'A seahorse that helps you swim and carry.'),
 ];

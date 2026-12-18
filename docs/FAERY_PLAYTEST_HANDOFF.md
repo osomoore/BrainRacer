@@ -1,7 +1,26 @@
 # Faery Tale playtest handoff
 
-**Faery Tale is merged and pushed: `origin/dev` is `16b1c8f`**, the tip of the whole Faery chain, and the user
-plays that build from GitHub on other machines. Start a fresh worktree and task branch from `dev`. Read
+## Starting room playtest
+
+Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html) and choose Faery Tale to see Lantern Bridge. Use these links to compare the selected paintings behind the actual stations and faery.
+
+| | | |
+| --- | --- | --- |
+| [Lantern Bridge](http://127.0.0.1:5330/workshop.html?faeryScene=lantern-bridge) | [Rainy Crossing](http://127.0.0.1:5330/workshop.html?faeryScene=rainy-crossing) | [Moonlit Tower](http://127.0.0.1:5330/workshop.html?faeryScene=moonlit-tower) |
+| [Morning Dew](http://127.0.0.1:5330/workshop.html?faeryScene=morning-dew) | [Firefly Wood](http://127.0.0.1:5330/workshop.html?faeryScene=firefly-wood) | [Sunbeam Ruins](http://127.0.0.1:5330/workshop.html?faeryScene=sunbeam-ruins) |
+| [Snow Lanterns](http://127.0.0.1:5330/workshop.html?faeryScene=snow-lanterns) | [Autumn Ribbon](http://127.0.0.1:5330/workshop.html?faeryScene=autumn-ribbon) | [Misty Falls](http://127.0.0.1:5330/workshop.html?faeryScene=misty-falls) |
+| [Rainbow Bank](http://127.0.0.1:5330/workshop.html?faeryScene=rainbow-bank) | [Starlit Pond](http://127.0.0.1:5330/workshop.html?faeryScene=starlit-pond) | [Candlelit Garden](http://127.0.0.1:5330/workshop.html?faeryScene=candlelit-garden) |
+
+The [art picker](http://localhost:5341/) shows both ComfyUI takes for each scene. The PNGs and picker index are in this worktree's local `art-candidates/` folder. Votes record the chosen take. Run `npm run art:paint -- --apply-picks` from the same worktree to install a changed vote. If the picker process has stopped, restart it from this worktree with `$env:ART_PICK_PORT='5341'; npm run art:pick`.
+
+Compare [gentle drift](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=drift), [a deeper nod](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=nod), [blink only](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=blink), [nod and blink in profile](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=side&idle=combo), or [still](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=side&idle=off). Both hats use the same neck pivot as the face and hair. The live room and station previews use gentle drift with an occasional blink.
+
+Open Faery boards from older saves are dealt again so the Friend wording appears. Completed cards, the wallet, and bought gear carry forward.
+
+## Earlier playtest notes
+
+The initial Faery Tale playtest was published at `16b1c8f`. For the starting-room work, the latest fetched `origin/dev` was `c6d94e1`.
+Start a fresh worktree and task branch from the updated `dev`. Read
 [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), [STATUS.md](STATUS.md), and [NEXT.md](NEXT.md) before
 editing.
 
@@ -127,13 +146,9 @@ fixed yet — now that `faeryFriendArt()` exists the swatch can draw the creatur
 
 Held deliberately, not forgotten.
 
-- **The six Friend facet stories still say "Ride a pal that…"** (`stories.ts`, the `steed.*` block), which is the
-  literal framing the rename exists to remove. They need rewriting to the helper theme at all three reading
-  tiers. Wording stays with the user; do not guess it.
-- **The default variant needs a name.** "On Foot" does not describe an empty companion slot. The house pattern
-  for empty slots is "No Lantern", "Empty Handed", "Barefoot", so "No Friend" matches the shape but reads bleak
-  for this audience; "On Your Own" is warmer and less decodable. User's call. The other five keep their settled
-  names: Fire Fly, Squirrel, Frog, Bumblebee, Seahorse.
+- **Friend wording is updated.** Practice clues across all three reading tiers describe how a pal helps.
+  The practice title is "A Friend Can Help," and the Tall Tower hint and success line use "friend."
+  The empty slot is "Just Me." The other five keep their settled names: Fire Fly, Squirrel, Frog, Bumblebee, Seahorse.
 - **Friend art does not exist.** The aspect has zero art and was deferred as "largest art cost" when it meant
   mounted poses of the faery. Drawing the creature beside her or on her shoulder removes that cost, so what is
   needed is six small creature sprites, not new faery poses. `wsr_faery_buddyArt_frog`, `_squirrel`, `_wren` and

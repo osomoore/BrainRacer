@@ -79,7 +79,7 @@ export const FAERY_SUCCESS_PHRASES: Readonly<Record<string, SuccessPhrases>> = {
     ['The frog hopped off the lily pad.', 'The frog splashed happily into the pond.'],
   ),
   'tallTower.up': success(
-    ['You got to the top!', 'Your pal can see you!'],
+    ['You got to the top!', 'Your friend can see you!'],
     ['You reached the tower window.', 'You met your friend up high.'],
     ['You reached the window high in the tower.', 'Your friend waved as you reached the window.'],
   ),

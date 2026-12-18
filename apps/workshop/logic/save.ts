@@ -1,5 +1,5 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
-import { CHALLENGE_RULES_VERSION, WS_BUDDIES, WS_FAERY_PLAYTEST_FIRST_GRANT, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, challengeRulesVersion, WS_BUDDIES, WS_FAERY_PLAYTEST_FIRST_GRANT, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
 import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
@@ -202,9 +202,10 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   }
   out.genSeq = seq;
   sortBoard(out, affordability(cat, out));
-  if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) {
+  const currentRulesVersion = challengeRulesVersion(cat.id);
+  if (raw.rulesVersion !== currentRulesVersion) {
     // Old pending stations predate the free-part grant and must not gain it retroactively.
-    out.pendingAspects = [];
+    if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) out.pendingAspects = [];
     return redeal(cat, out);
   }
   return out;
@@ -217,7 +218,7 @@ function redeal(cat: WorkshopCatalog, p: WorkshopProgress): WorkshopProgress {
   out.active = [];
   out.fails = {};
   out.failHints = {};
-  out.rulesVersion = CHALLENGE_RULES_VERSION;
+  out.rulesVersion = challengeRulesVersion(cat.id);
   // The build and the last win keep only parts the level can use (hidden aspects fall back to their first starter).
   out.model = sanitizeModel(cat, out, out.model);
   if (out.lastWin) out.lastWin = sanitizeModel(cat, out, out.lastWin);

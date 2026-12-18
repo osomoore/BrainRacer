@@ -16,6 +16,7 @@ import * as DS from '../dino/drawSide';
 import * as DT from '../dino/drawTop';
 import { frontHead } from '../faery/drawFront';
 import { sideHead } from '../faery/drawSide';
+import { FAERY_ROOM_SCENES, faeryRoomSceneKey } from '../faery/roomScenes';
 import { lineupParts } from '../faery/lineupParts';
 import { wardrobePaintParts } from '../faery/wardrobe';
 import { dinoLooks, skeleton } from '../dino/skeleton';
@@ -294,6 +295,12 @@ function promptJob(key: string, part: string, subject: string, prompt: string, w
 }
 
 export const PROMPT_JOBS: readonly ArtJob[] = [
+  ...FAERY_ROOM_SCENES.map(({ id, name, view }) => ({
+    ...promptJob(faeryRoomSceneKey(id), 'room backdrop', name,
+      `${BACKDROP_STYLE}, storybook side-view landscape for a tiny woodland faery, ${view}. Cohesive matte cel painted game scenery, soft shapes, medium contrast. Wide panorama with landmarks clustered in the middle half of the horizon, distant and small. The bottom third is an uninterrupted empty patch of soft level ground, a quiet central clearing for a character to stand. No characters or UI.`,
+      1024, 576, 1024, 576, false, ', foreground objects, busy foreground, coins, signage, interface, people, character, scary, photorealism, harsh black outlines'),
+    workshop: 'faery' as const,
+  })),
   promptJob('ws:bg:garage', 'backdrop', 'Race Shop garage', `${BACKDROP_STYLE}, wide view of a cozy car workshop garage interior, tool wall with wrenches, a workbench, tire stack, oil cans, big open garage door with blue sky, warm light, empty floor in the middle`, 1024, 576, 1024, 576),
   promptJob('ws:bg:dinolab', 'backdrop', 'Dino Lab', `${BACKDROP_STYLE}, wide view of a friendly dinosaur science lab with colorful machines, glowing green tubes, big round window showing a jungle and volcano, fern plants, empty floor in the middle`, 1024, 576, 1024, 576),
   // ---------------------------------------------------------------- Faery Tale look studies

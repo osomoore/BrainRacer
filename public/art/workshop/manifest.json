@@ -22,6 +22,126 @@
    "model": "realcartoonXL_v6.safetensors",
    "seed": 1773926660
   },
+  "ws:bg:faery-room:autumn-ribbon": {
+   "file": "ws_bg_faery-room_autumn-ribbon.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "07e32024c15717",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1987633243
+  },
+  "ws:bg:faery-room:candlelit-garden": {
+   "file": "ws_bg_faery-room_candlelit-garden.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0e34eeeb69be43",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2756144778
+  },
+  "ws:bg:faery-room:firefly-wood": {
+   "file": "ws_bg_faery-room_firefly-wood.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0ced2a9c26eb37",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 65856696
+  },
+  "ws:bg:faery-room:lantern-bridge": {
+   "file": "ws_bg_faery-room_lantern-bridge.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "1e3f9a43b04e11",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 169557547
+  },
+  "ws:bg:faery-room:misty-falls": {
+   "file": "ws_bg_faery-room_misty-falls.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "1057dd1f43ba35",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2134983997
+  },
+  "ws:bg:faery-room:moonlit-tower": {
+   "file": "ws_bg_faery-room_moonlit-tower.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "143ae746261db2",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1537990341
+  },
+  "ws:bg:faery-room:morning-dew": {
+   "file": "ws_bg_faery-room_morning-dew.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "1a0b889c3eed30",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 1897852382
+  },
+  "ws:bg:faery-room:rainbow-bank": {
+   "file": "ws_bg_faery-room_rainbow-bank.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0126c108fbfb7d",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 653475359
+  },
+  "ws:bg:faery-room:rainy-crossing": {
+   "file": "ws_bg_faery-room_rainy-crossing.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "18479b4646fe9e",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2307721174
+  },
+  "ws:bg:faery-room:snow-lanterns": {
+   "file": "ws_bg_faery-room_snow-lanterns.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0c85aef546ba75",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 3378009473
+  },
+  "ws:bg:faery-room:starlit-pond": {
+   "file": "ws_bg_faery-room_starlit-pond.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0c0fca138b1a04",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2116569318
+  },
+  "ws:bg:faery-room:sunbeam-ruins": {
+   "file": "ws_bg_faery-room_sunbeam-ruins.png",
+   "w": 1024,
+   "h": 576,
+   "specHash": "0b15082b4d9699",
+   "srcHash": "",
+   "shapeHash": "",
+   "model": "realcartoonXL_v6.safetensors",
+   "seed": 2288021165
+  },
   "ws:bg:garage": {
    "file": "ws_bg_garage.png",
    "w": 1024,
@@ -647,21 +767,21 @@
   },
   "ws:faery:worn:extra.umbrella:front": {
    "file": "ws_faery_worn_extra.umbrella_front.png",
-   "w": 333,
-   "h": 437,
-   "specHash": "17d864f2f2fdc9",
-   "srcHash": "562c31d40f09dcbc",
-   "shapeHash": "e8d3004c42fbb33f",
+   "w": 345,
+   "h": 480,
+   "specHash": "151f6cc288d246",
+   "srcHash": "c544929249d8e1ea",
+   "shapeHash": "4fcdf5d1a6faad91",
    "model": "realcartoonXL_v6.safetensors",
    "seed": 3228405643
   },
   "ws:faery:worn:extra.umbrella:side": {
    "file": "ws_faery_worn_extra.umbrella_side.png",
-   "w": 333,
-   "h": 437,
-   "specHash": "173b7f2f028021",
-   "srcHash": "562c31d40f09dcbc",
-   "shapeHash": "c4f092080a0ae3d4",
+   "w": 345,
+   "h": 480,
+   "specHash": "0145094329c164",
+   "srcHash": "c544929249d8e1ea",
+   "shapeHash": "8d255a60290510c3",
    "model": "realcartoonXL_v6.safetensors",
    "seed": 3312738807
   },

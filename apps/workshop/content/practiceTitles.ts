@@ -28,7 +28,7 @@ export const PRACTICE_TITLES: Readonly<Record<WorkshopId, Readonly<Record<string
   faery: {
     clothes: 'Box Trip', wings: 'Up the Hill', wand: 'One More Trick', element: 'Color Show',
     shoes: 'Foot Path', lantern: 'Look and Listen', head: 'Hat Fun', song: 'Move Day',
-    extra: 'Push and Roll', friend: 'A Ride Along',
+    extra: 'Push and Roll', friend: 'A Friend Can Help',
   },
 };
 

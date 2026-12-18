@@ -178,17 +178,3 @@ export function roomBackdrop(scene: Phaser.Scene, workshop: WorkshopId, kind: La
   g.destroy();
   return { key, tanks };
 }
-
-/** A small, translucent cloud baked once and drifted as a sprite in the Faery room. */
-export function faeryRoomCloud(scene: Phaser.Scene): string {
-  const key = 'ws:room:faery:cloud';
-  if (!scene.textures.exists(key)) bakeCanvas(scene, key, 280, 84, (g) => {
-    g.fillStyle = '#fffdf2';
-    g.beginPath();
-    g.ellipse(133, 55, 121, 19, 0, 0, Math.PI * 2);
-    g.ellipse(97, 44, 49, 23, 0, 0, Math.PI * 2);
-    g.ellipse(150, 40, 60, 24, 0, 0, Math.PI * 2);
-    g.fill();
-  });
-  return key;
-}

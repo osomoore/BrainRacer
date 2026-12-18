@@ -9,6 +9,9 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
 export const CHALLENGE_RULES_VERSION = 25;
+export const FAERY_CHALLENGE_RULES_VERSION = 26;
+export const challengeRulesVersion = (workshop: WorkshopId): number =>
+  workshop === 'faery' ? FAERY_CHALLENGE_RULES_VERSION : CHALLENGE_RULES_VERSION;
 
 export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
 /** Total playtest Butterflies handed out per profile. Raise it and every profile is topped up by the difference. */

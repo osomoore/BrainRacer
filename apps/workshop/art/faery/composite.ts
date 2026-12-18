@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { partImage, Q, type PartSpec } from '../bake';
+import { bakeCanvas, partImage, Q, type PartSpec } from '../bake';
 import {
   ELEMENT_GLOW, EXTRA_ART_ANCHOR, HAT_DROP, HAT_FIT, LANTERN_BODY, LANTERN_BODY_TOP, LANTERN_CROP_TOP,
   LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP,
@@ -43,6 +43,40 @@ function curveCutAt(points: readonly { x: number; cut: number }[], screenX: numb
   return last.cut;
 }
 
+// Eye patches use coordinates and colours sampled from the supplied head paintings. Their shared origin
+// keeps the lids aligned with the eyes, including when the head turns with fitted hair or a hat.
+const BLINK_PATHS = {
+  front: {
+    cover: 'M79 216 Q113 207 143 218 Q156 227 156 247 Q145 263 118 263 Q94 261 86 248 Z M193 241 Q196 213 232 212 Q248 213 267 215 L269 229 Q263 246 248 255 Q227 266 204 260 Z',
+    lashes: 'M89 232 Q108 248 141 234 M89 232 Q86 229 83 228 M204 235 Q242 248 260 229 M260 229 L264 225',
+  },
+  side: {
+    cover: 'M232 221 Q254 213 271 211 Q290 213 296 219 L294 234 Q290 247 280 251 Q260 251 243 241 Z',
+    lashes: 'M243 230 Q262 240 285 223 M243 230 Q240 226 236 226',
+  },
+};
+
+function addBlinkLids(scene: Phaser.Scene, view: FaeryView): Phaser.GameObjects.Image {
+  const key = `faery:blink:${view}`;
+  const { width, neckX } = HEADS[view];
+  if (!scene.textures.exists(key)) bakeCanvas(scene, key, width, 396, (g) => {
+    const { cover, lashes } = BLINK_PATHS[view];
+    g.filter = 'blur(1.6px)';
+    const skin = g.createLinearGradient(0, 210, 0, 264);
+    skin.addColorStop(0, '#fdc397');
+    skin.addColorStop(1, '#fdbd8e');
+    g.fillStyle = skin;
+    g.fill(new Path2D(cover));
+    g.filter = 'none';
+    g.strokeStyle = '#292235';
+    g.lineWidth = 4.4;
+    g.lineCap = 'round';
+    g.stroke(new Path2D(lashes));
+  });
+  return scene.add.image(0, 0, key).setOrigin(neckX / width, HEAD_NECK_Y / 396)
+    .setScale(HEAD_SCALE).setAlpha(0).setName('faery-idle-blink-lids');
+}
+
 /**
  * Bakes a head texture whose hair is cropped to a piecewise-linear curve across x instead of one flat line
  * (`HatFit.sideHairCurve`): a hat's own underside is rarely a horizontal line (a bonnet's brim dips at the
@@ -71,15 +105,21 @@ function curvedHeadTexture(scene: Phaser.Scene, view: FaeryView, hatId: string,
   return key;
 }
 
-function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: FaeryView, hatId: string, hat: PartSpec | null): void {
+function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: FaeryView, hatId: string, hat: PartSpec | null, blink: boolean) {
+  // The entire fitted head (including any hat layers and cropped hair mask) shares this neck pivot. Keeping
+  // those pieces together means idle motion cannot loosen the hat fit.
+  const headRig = scene.add.container(0, 0).setName(`faery-head-rig-${view}`);
   const { width, neckX } = HEADS[view];
   const fit = HAT_FIT[hatId];
   const curve = view === 'side' && hat ? fit?.sideHairCurve : undefined;
   const headTexKey = curve ? curvedHeadTexture(scene, view, hatId, curve) : headKey(view);
   const head = scene.add.image(0, 0, headTexKey).setOrigin(neckX / width, HEAD_NECK_Y / 396).setScale(HEAD_SCALE);
+  const blinkLids = blink ? addBlinkLids(scene, view) : undefined;
+  const headLayers = blinkLids ? [head, blinkLids] : [head];
   if (!fit || !hat) {
-    root.add(head);
-    return;
+    headRig.add(headLayers);
+    root.add(headRig);
+    return { headRig, blinkLids };
   }
   if (!curve) {
     const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
@@ -94,13 +134,16 @@ function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: 
     const split = Math.round((hat.ox - 17) * Q);
     const w = Math.ceil(hat.w * Q);
     const h = Math.ceil(hat.h * Q);
-    root.add(layer().setCrop(0, 0, split, h));
-    root.add(head);
-    root.add(layer().setCrop(split, 0, w - split, h));
-    return;
+    headRig.add(layer().setCrop(0, 0, split, h));
+    headRig.add(headLayers);
+    headRig.add(layer().setCrop(split, 0, w - split, h));
+    root.add(headRig);
+    return { headRig, blinkLids };
   }
-  root.add(head);
-  root.add(layer());
+  headRig.add(headLayers);
+  headRig.add(layer());
+  root.add(headRig);
+  return { headRig, blinkLids };
 }
 
 /**
@@ -146,7 +189,7 @@ function attachSkirt(scene: Phaser.Scene, root: Phaser.GameObjects.Container, sp
 
 /** Assemble the character at the neck anchor and expose the lantern pivot to movement. */
 export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build: FaeryWardrobe,
-  pose: FaeryProfilePose = 'stand', element?: string) {
+  pose: FaeryProfilePose = 'stand', element?: string, blink = false) {
   const { core, gear } = PARTS[view];
   // Element is not a wearable, so it arrives separately; it colours her glow, wand tip and wing edges.
   const tint = element ? elementTint(element) : null;
@@ -183,7 +226,7 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
   const shoes = view === 'side' ? profileFootwear(scene, build.shoes, pose) : [];
   if (shoes.length) root.add(shoes);
   else add(gear[build.shoes]);
-  addHead(scene, root, view, build.head, gear[build.head]);
+  const { headRig: headPivot, blinkLids } = addHead(scene, root, view, build.head, gear[build.head], blink);
   const clothes = gear[build.clothes];
   const skirtMoves = view === 'side' && (build.clothes === 'clothes.ballGown' || build.clothes === 'clothes.furCoat'
     || build.clothes === 'clothes.shadowCloak');
@@ -214,5 +257,5 @@ export function createFaeryComposite(scene: Phaser.Scene, view: FaeryView, build
     if (build.clothes === 'clothes.shadowCloak') add(core.profileCloakSleeve);
   }
   if (lanternPivot) root.add(lanternPivot);
-  return { root, lanternPivot, wingPivot, hemPivot };
+  return { root, lanternPivot, wingPivot, hemPivot, headPivot, blinkLids };
 }

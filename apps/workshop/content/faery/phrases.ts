@@ -77,7 +77,7 @@ export const FAERY_FACET_PHRASES: readonly FacetPhrases[] = [
     ['Pick a way to swim.', 'Try swimming to the lily pad.', 'If you cannot break the spell from shore, prepare to swim out.']),
   facet('tallTower.up', ['Tall Tower', 'High Tower'], ['Tall Tower', 'High Tower'], [['Climb, Fly, Fire Fly'], ['Squirrel, Climb, Fly, Bug']],
     ['Look at the Wings.', 'Look for a way to climb or fly higher.', 'Choose gear that gives you more climbing power or lift.'],
-    ['Try a big climb.', 'Look for gear or a buddy that climbs.', 'Add climbing help or enough lift to reach the higher window.']),
+    ['Try a big climb.', 'Look for gear or a friend that climbs.', 'Add climbing help or enough lift to reach the higher window.']),
   facet('trollBridge.past', ['Troll Bridge'], ['Troll Bridge'], [['quiet, Leaf Bonnet, Working Song, Bell', 'quiet, Leaf Bonnet, Working Song, Bell!']],
     ['Try a quiet step.', 'Look for quiet gear or a work song.', 'Try quieter gear or make a work song loud enough for the troll.'],
     ['Try a work song.', 'Try a tune that helps with work.', 'Find a work song and add sound if the troll cannot hear it.']),

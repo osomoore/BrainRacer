@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../logic';
-import { CHALLENGE_RULES_VERSION } from '../config';
+import { challengeRulesVersion } from '../config';
 import { WORKSHOP_IDS } from '../core/types';
 import { DEVICE_KEY, PLAYERS_KEY, SaveStore, type StorageLike } from './store';
 import { createProfile, deleteProfile, listProfiles } from '../../../shared/profiles';
@@ -115,7 +115,7 @@ describe('SaveStore', () => {
         const progress = player.workshops[id]!;
         const old = fixtures[legacy].workshops[id];
         expect(progress).toMatchObject({
-          rulesVersion: CHALLENGE_RULES_VERSION, firstWins: 1, completed: old.completed, wallet: old.wallet,
+          rulesVersion: challengeRulesVersion(id), firstWins: 1, completed: old.completed, wallet: old.wallet,
           bought: old.bought, buddies: { ...old.buddies, progress: 1 }, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
         });
         expect(progress.unlockedAspects).toBe(id !== 'faery' && (legacy === 'starter' || legacy === 'easy') ? 6 : 10);

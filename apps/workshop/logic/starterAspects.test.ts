@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHALLENGE_RULES_VERSION } from '../config';
+import { challengeRulesVersion } from '../config';
 import { CATALOGS } from '../content';
 import { READING_LEVELS, WORKSHOP_IDS, type RunResult } from '../core/types';
 import { isHiddenAspect, visibleAspectIds } from './aspects';
@@ -103,7 +103,7 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     expect(migrated).toMatchObject({
       unlockedAspects: id === 'faery' ? order.length : count,
       startingAspects: [...order.slice(0, reading + 3), ...(id === 'faery' ? order.slice(count) : [])],
-      rulesVersion: CHALLENGE_RULES_VERSION, firstWins, wallet: 17,
+      rulesVersion: challengeRulesVersion(id), firstWins, wallet: 17,
     });
     expect(migrated.active).toHaveLength(3);
     expect(migrated.model).toEqual(raw.model);

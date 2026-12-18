@@ -11,6 +11,7 @@ export interface PaintedManifest { version: 1; model?: string; entries: Record<s
 
 const BASE = 'art/workshop/';
 const images = new Map<string, HTMLImageElement>();
+const pendingImages = new Map<string, Promise<HTMLImageElement | null>>();
 type FinishPaint = (g: CanvasRenderingContext2D) => void;
 const watching = new Map<string, ((image: HTMLImageElement) => void)[]>();
 let started: Promise<void> | null = null;
@@ -61,7 +62,19 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Fetches the manifest and every painted PNG (once). Never rejects: missing art simply means code shapes. */
+function fetchPaintedImage(key: string, entry: PaintedEntry): Promise<HTMLImageElement | null> {
+  const existing = pendingImages.get(key);
+  if (existing) return existing;
+  const pending = loadImage(`${BASE}${entry.file}`).then((im) => {
+    pendingImages.delete(key);
+    if (im) images.set(key, im);
+    return im;
+  });
+  pendingImages.set(key, pending);
+  return pending;
+}
+
+/** Fetches the manifest and eagerly used PNGs. The Faery room requests its chosen painting on entry. */
 export function startPaintedArt(): Promise<void> {
   if (!paintedEnabled()) return Promise.resolve();
   if (started) return started;
@@ -73,9 +86,9 @@ export function startPaintedArt(): Promise<void> {
       if (m?.version !== 1 || !m.entries) return;
       manifest = m;
       await Promise.all(Object.entries(m.entries).map(async ([key, e]) => {
-        const im = await loadImage(`${BASE}${e.file}`);
+        if (key.startsWith('ws:bg:faery-room:')) return;
+        const im = await fetchPaintedImage(key, e);
         if (!im) return;
-        images.set(key, im);
         for (const apply of watching.get(key) ?? []) {
           try { apply(im); } catch { /* texture gone */ }
         }
@@ -94,6 +107,14 @@ export function startPaintedArt(): Promise<void> {
 export function preloadPaintedArt(): void { void startPaintedArt(); }
 export function paintedReady(timeoutMs = 4000): Promise<void> {
   return Promise.race([startPaintedArt(), new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+}
+
+/** Load a backdrop on demand and share the image between room panes. */
+export async function loadPaintedImage(key: string): Promise<HTMLImageElement | null> {
+  if (!paintedEnabled()) return null;
+  if (!manifest) await startPaintedArt();
+  const entry = manifest?.entries[key];
+  return images.get(key) ?? (entry ? fetchPaintedImage(key, entry) : null);
 }
 
 /** Painted texture key for prompt-only art (backdrops, textures): the key itself when its image is loaded into the scene. */

@@ -6,11 +6,38 @@ import { failLines } from '../../logic/failHints';
 import { makePracticeChallenge } from '../../logic/practice';
 import { starterChallenge } from '../../logic/starters';
 import { successReasons } from '../../logic/successReasons';
+import { CHALLENGE_RULES_VERSION, challengeRulesVersion, WS_FAERY_PLAYTEST_WALLET } from '../../config';
+import { CATALOGS } from '..';
+import { newProgress, refreshBoard } from '../../logic/board';
+import { newPlayerSave, normalizeSave } from '../../logic/save';
 
 const facets = cat.scenarios.flatMap((s) => s.facets);
 const all = new Set(cat.variants.map((v) => v.id));
 
 describe('Faery Tale balance', () => {
+  it('versions wording changes only for Faery, preserving current Race and Dino boards', () => {
+    const workshops = Object.fromEntries((['race', 'dino', 'faery'] as const).map((id) => {
+      const catalog = CATALOGS[id];
+      const progress = refreshBoard(catalog, newProgress(catalog));
+      return [id, progress];
+    }));
+    workshops.faery = {
+      ...workshops.faery, rulesVersion: CHALLENGE_RULES_VERSION,
+      wallet: 17, faeryPlaytestFunded: true, faeryPlaytestGranted: WS_FAERY_PLAYTEST_WALLET,
+      pendingAspects: ['friend'],
+    };
+    const save = { ...newPlayerSave(2), workshops };
+    const loaded = normalizeSave(CATALOGS, JSON.parse(JSON.stringify(save)))!;
+    for (const id of ['race', 'dino'] as const) {
+      expect(loaded.workshops[id]?.challenges).toEqual(workshops[id].challenges);
+      expect(loaded.workshops[id]?.active).toEqual(workshops[id].active);
+    }
+    expect(loaded.workshops.faery?.rulesVersion).toBe(challengeRulesVersion('faery'));
+    expect(loaded.workshops.faery?.genSeq).toBeGreaterThan(workshops.faery.genSeq);
+    expect(loaded.workshops.faery?.wallet).toBe(17);
+    expect(loaded.workshops.faery?.pendingAspects).toEqual(['friend']);
+  });
+
   it('lists every non-starter exactly once in its 35-part unlock order', () => {
     const starters = new Set(cat.aspects.flatMap((a) => [...a.starters]));
     expect(cat.unlockOrder).toHaveLength(35);
@@ -34,6 +61,18 @@ describe('Faery Tale balance', () => {
 });
 
 describe('Faery Tale New Reader wording', () => {
+  it('describes Friends as helpers, not mounts, in selection clues and tower hints', () => {
+    for (const id of ['friend.onFoot', 'friend.squirrel', 'friend.firefly', 'friend.frog', 'friend.bumblebee', 'friend.seahorse']) {
+      const clue = cat.practiceStories?.[id];
+      expect(clue, id).toBeDefined();
+      expect(clue?.[1]?.join(' '), id).not.toMatch(/\b(ride|riding|steed|mount)\b/i);
+    }
+    const tower = cat.facetPhrases.find(({ facet }) => facet === 'tallTower.up');
+    const towerHints = Object.values(tower?.hint ?? {}).flat();
+    expect(towerHints).toContain('Look for gear or a friend that climbs.');
+    expect(towerHints.join(' ')).not.toContain('buddy');
+  });
+
   it('gives a story goal and retry clue while later retries can name a fix', () => {
     const spec = cat.starters.find(({ id }) => id === 'faery-start-fly')!;
     const challenge = starterChallenge(cat, spec);
