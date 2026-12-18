@@ -10,7 +10,7 @@ import { playWorkshopSfx } from '../audio';
 import { partImage } from '../art/bake';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
 import { faeryFriendArt } from '../art/faery/buddyArt';
-import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
+import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -36,9 +36,10 @@ import { stationWelcomeLine, stationWelcomeNames } from './stationWelcome';
 import { Fx } from '../run/common/fx';
 import {
   ELEMENT_FX_DEFAULTS, clampElementFxCount, clampElementFxSize, lanternFloatLocal,
-  pixieDustLocal, startLanternLightFx, startPixieDustFx, startRoomElementFx, type ElementFxTunables,
-  type RoomElementFxHandle,
+  pixieDustLocal, startElementFx, startLanternLightFx, startPixieDustFx, startRoomElementFx,
+  wandSparkleCount, wandTipLocal, type ElementFxTunables, type RoomElementFxHandle,
 } from './room/elementFx';
+import { WAND_NEUTRAL_FX } from '../art/faery/elementArt';
 import { startSongFx, type SongFxHandle } from '../art/faery/songArt';
 import { getParticleQuality } from '../shell/particleQuality';
 import { Slider } from '../ui/Slider';
@@ -78,6 +79,7 @@ const roomScreen: ScreenFactory = (): Screen => {
   const objs: Phaser.GameObjects.GameObject[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
   let elementFxHandle: RoomElementFxHandle | undefined;
+  let wandFxHandle: { stop(): void } | undefined;
   let pixieDustHandle: { stop(): void } | undefined;
   let lanternFxHandle: { stop(): void } | undefined;
   let songFxHandle: SongFxHandle | undefined;
@@ -164,6 +166,13 @@ const roomScreen: ScreenFactory = (): Screen => {
         refreshElementFx = () => {
           elementFxHandle?.stop();
           elementFxHandle = startRoomElementFx(fx, fxLayer, anchor, progress.model.element, progress.model.wings, s, tunables, faeryBuilderView(scene)) ?? undefined;
+          // The wand only sparkled on its own station and the board — the room (the main view) never started
+          // one. Same tip-sparkle accent as boardScreen.ts, just with the room's own base count instead of the
+          // board's much quieter one (WS_ELEMENT_FX.roomWandCount, not boardCount).
+          wandFxHandle?.stop();
+          const tip = wandTipLocal(faeryBuilderView(scene));
+          wandFxHandle = startElementFx(fx, fxLayer, { x: anchor.x + tip.x * s, y: anchor.y + tip.y * s }, progress.model.element,
+            { count: wandSparkleCount(WS_ELEMENT_FX.roomWandCount), size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX }) ?? undefined;
         };
         refreshElementFx();
         // Pixie Dust falls from wherever the Extra is held, and the Lantern's light falls from its float
@@ -491,6 +500,8 @@ const roomScreen: ScreenFactory = (): Screen => {
     destroy() {
       elementFxHandle?.stop();
       elementFxHandle = undefined;
+      wandFxHandle?.stop();
+      wandFxHandle = undefined;
       refreshElementFx = undefined;
       pixieDustHandle?.stop();
       pixieDustHandle = undefined;

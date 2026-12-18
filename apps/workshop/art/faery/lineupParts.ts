@@ -14,6 +14,9 @@ const ICE = '#87bddb';
 const LIGHT_ICE = '#d8eff8';
 const DARK_ICE = '#427498';
 const GOLD = '#ffcd64';
+// Shadow cloak's own palette (must match wornParts.ts's `clothes.shadowCloak` draw exactly).
+const CLOAK_CLOTH = '#494359';
+const CLOAK_LINING = '#665572';
 const PROFILE_TORSO = 'M -22 5 Q -15 0 11 2 Q 22 9 23 28 Q 27 43 17 55 Q 13 59 16 69 L 25 113 L -25 113 Q -22 72 -25 46 Z';
 
 const PROFILE_LEGS: Record<Exclude<FaeryProfilePose, 'stand'>, readonly [string, string]> = {
@@ -235,6 +238,17 @@ export function lineupParts(view: FaeryView) {
     line('M -16 17 Q -9 12 0 18 M -17 25 Q -9 20 2 26', '#74503a', 2.8);
   });
 
+  // Shadow cloak's shoulder cape patches the bare `profileArm`/`profileWandArm` skin the same way
+  // `profileSleeve`/`profileWandSleeve` do for the fur coat: same silhouette as those two (the sleeve's own
+  // length/coverage already reads right there), just redrawn in the cloak's own cloth/lining colours so a
+  // shadow-cloak faery doesn't show a bare shoulder and upper arm in profile (playtest: "still showing her
+  // right shoulder uncovered... in the shadow cloak").
+  const profileCloakSleeve = part(view, 'profileCloakSleeve', (g) => {
+    const { fill } = headDetails(g);
+    fill('M -15 15 Q -5 6 3 18 Q 9 31 4 52 L 12 68 Q 27 79 49 81 L 46 97 Q 17 96 2 83 L -12 63 Q -20 46 -19 25 Z', CLOAK_CLOTH, true);
+    fill('M 45 78 L 53 80 L 50 99 L 43 98 Z', CLOAK_LINING, true);
+  });
+
   const profileWandArm = part(view, 'profileWandArm', (g) => {
     const { fill, line } = headDetails(g);
     fill('M -22 14 Q -9 9 -5 23 L -4 44 Q 7 55 26 61 Q 33 57 38 62 L 41 68 Q 40 76 32 77 L 24 73 Q 2 70 -12 59 Q -24 51 -25 29 Z', '#e2a47b', true);
@@ -247,8 +261,27 @@ export function lineupParts(view: FaeryView) {
     line('M 21 61 L 20 71', LIGHT_ICE, 3);
   });
 
+  // Wand-arm counterpart to `profileCloakSleeve` above, same shape as `profileWandSleeve`.
+  const profileWandCloakSleeve = part(view, 'profileWandCloakSleeve', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -22 14 Q -9 9 -5 23 L -4 44 Q 7 55 26 61 L 24 73 Q 2 70 -12 59 Q -24 51 -25 29 Z', CLOAK_CLOTH, true);
+    line('M 21 61 L 20 71', CLOAK_LINING, 3);
+  });
+
+  // Bark armor's wand-arm counterpart to `profileBarkPad` above: that pad already patches the off-hand
+  // `profileArm`, but the same armour plate was missing on the wand-holding `profileWandArm`, so a wand-
+  // holding faery in bark armor showed the same bare-shoulder gap as the shadow cloak did (found while fixing
+  // that bug). Shifted to sit over `profileWandArm`'s own shoulder curve, which starts a little further out
+  // and lower than `profileArm`'s (-22,14 vs -15,11).
+  const profileWandBarkPad = part(view, 'wandBarkPad', (g) => {
+    const { fill, line } = headDetails(g);
+    fill('M -25 14 Q -14 7 -3 18 L 1 33 Q -9 45 -25 38 L -31 28 Z', '#b8834e', true);
+    line('M -23 20 Q -16 15 -7 21 M -24 28 Q -16 23 -5 29', '#74503a', 2.8);
+  });
+
   return {
     wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands,
-    profileArm, profileSleeve, profileBarkPad, profileWandArm, profileWandSleeve,
+    profileArm, profileSleeve, profileBarkPad, profileCloakSleeve,
+    profileWandArm, profileWandSleeve, profileWandCloakSleeve, profileWandBarkPad,
   };
 }
