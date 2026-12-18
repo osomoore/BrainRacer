@@ -144,6 +144,66 @@ Held deliberately, not forgotten.
   remain a later art task.
 - `wand.*` has no PNGs by design; `wardrobe.test.ts` asserts it.
 
+## Other open items (2026-12-17)
+
+- **Front view has no arm/hand layer, so a held Extra has no visible gripping hand.** A `frontHand` patch (a bare
+  fist re-drawn over everything) was tried and reverted: it painted skin over the dress even with nothing equipped.
+  The side view solves this with `profileArm` plus per-outfit sleeve patches (`profileSleeve`, `profileBarkPad`,
+  and now the shadow-cloak pair). The real fix is to split the arm out of the front `body` bake into its own layer
+  so the same patch pattern works face-on. Not attempted — it is a genuine art-pipeline change, not a tweak.
+- **Repaint batch, waiting on one ComfyUI session.** `ws:faery:worn:extra.umbrella:{front,side}` (canvas grew, so
+  `specHash` is stale and `scripts/art/paintManifest.test.ts` fails BY DESIGN — this is the one expected unit-test
+  failure, do not "fix" it) and `ws:faery:worn:head.pointyHat:{front,side}` (the cone base became a real curve;
+  dimensions unchanged, so only the soft `srcHash` warning fires). **Until the hat is repainted the live build still
+  shows the old kinked cone**, so that fix will look unapplied when it is not.
+- **Run scenes have no automated coverage.** Unit tests never execute a run scene and the station fx fixes are
+  visual-only. `?dev=FaeryLateRuns&scenario=<id>&pass=0|1` driven in Playwright/Edge collecting `pageerror` is the
+  only thing that executes them.
+
+## TODO: unify the particle emission anchors (2026-12-17)
+
+Raised by the user after three rounds of particle fixes: *"The particle effects source system seems hackish — is it
+being hardcoded here and there around the different screens? It seems to be off in a lot of places. It should track
+to derived wing tip points — I'm seeing it move around constantly in different broken ways with different updates."*
+
+**They are right, and this is the cause of the whack-a-mole.** There is no single owner of "where does an effect come
+from". The geometry lives in one place but the *composition* is duplicated per surface, so a fix applied to one
+surface silently leaves the others wrong. Four independent compositions exist today:
+
+| Surface | Anchor composition |
+| --- | --- |
+| `screens/stationScreen.ts` | `fxAnchor.{x,y} + tip.{x,y} * s0` |
+| `screens/boardScreen.ts` | `anchor.{x,y} + tip.{x,y} * fitScale` |
+| `screens/roomScreen.ts` | same shape again inside the `refreshElementFx` closure |
+| `run/common/side.ts` | `scaledAnchor(ctx.rig.anchor(name), car.scaleX, car.scaleY)` |
+
+The wing arc is the one effect that is already encapsulated — `startWingArcFx` takes an anchor plus a scale and does
+the `wingTipLocal` lookup internally, which is why the wings are now consistent. **Every other emitter (wand tip,
+lantern, pixie dust) is composed by each caller**, which is exactly why they have each been wrong on a different
+surface at a different time.
+
+Three traps a refactor must respect — each cost a round to learn:
+
+1. **Two coordinate frames.** Every raw constant in `art/faery/fit.ts` is *composite-local*, where y=0 sits
+   `FAERY_GROUND` (261) design-units above her feet (`WAND_TIP.front.y = 48`, `OFFHAND.side.y = 91`). The `*Local`
+   helpers in `screens/room/elementFx.ts` convert to *ground-relative*. Mixing them put the wand and lantern below
+   the floor for two releases.
+2. **Phaser's `startFollow` offset is not scaled by the target's transform.** Run scenarios call `car.setScale(...)`,
+   so a design-unit offset overshoots by `1/scale` — the "really high up and away" bug. `scaledAnchor` in
+   `run/common/elementTrailMath.ts` exists for this.
+3. **Per-variant geometry.** `wingTipPoints(variantId, view)` in `fit.ts` reads each wings variant's own path, and
+   side view yields ONE point at negative x (behind her back, she faces +x). The old fixed-fraction anchor assumed
+   the largest wings for every variant.
+
+**Suggested shape:** one `faeryFxAnchors(view, model, anchor, scale)` returning every named emission point already in
+screen space — `wingTipL`, `wingTipR`, `wandTip`, `lanternBottom`, `pixieHand`, `mouth` — with all four surfaces and
+`runRig.anchor()` consuming it, so adding or moving an emitter is a one-place change. Pin it with a unit test per
+named point; the existing regression test asserting `wingTipLocal('wings.leaf','front').y` near **-296** (the
+long-tuned historical value) is the model to copy, and is the only reason the frame bug stayed fixed.
+
+**Not urgent.** The user marked this "not critical — mark as a TODO". Do it before the next round of particle work,
+not as an emergency.
+
 ## Continue from here
 
 1. Playtest the Faery room and dedicated runs on touch and controller, solo and in split-screen. Check front/profile switching, buying and equipping from the open stations, both outcomes on Big Bridge, and the Big Hill bounce at each level.
