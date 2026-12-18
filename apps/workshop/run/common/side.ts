@@ -18,7 +18,7 @@ import { type Ctx2D, PAL, bakeKey, bakeTemp, circ, darken, fl, hashKey, ol, prop
 import { P } from './props';
 import { WS_ELEMENT_FX, WS_RUN } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { streamFrequency, wandSparkleCount, wingAnchors, wingTrailFrequency } from './elementTrailMath';
+import { scaledAnchor, streamFrequency, wandSparkleCount, wingTrailFrequency } from './elementTrailMath';
 
 export interface HillLayer { color: string; h: number; f: number; waves?: number; seed?: number; dy?: number }
 export interface SideOpts {
@@ -133,12 +133,19 @@ export class SideStage {
     this.trail = undefined;
     const spec = elementFx(this.ctx.model.element ?? '');
     if (!spec) return;
-    const {
-      wingOffsetX, wingOffsetY, arcLeft, arcRight, arcSpeed, arcGravityY,
-      trailLifespanMs, runTrailCount, runTrailSize,
-    } = WS_ELEMENT_FX;
+    const { arcLeft, arcRight, arcSpeed, arcGravityY, trailLifespanMs, runTrailCount, runTrailSize } = WS_ELEMENT_FX;
     const over = spec.over ?? {};
-    const { left, right } = wingAnchors(this.ctx.rig.width, this.ctx.rig.height, wingOffsetX, wingOffsetY);
+    // `Fx.stream`'s `startFollow` positions the emitter at `follow.{x,y} + offset`, ignoring the follow
+    // target's own scale (Phaser doesn't scale follow offsets). Every faery run scenario calls
+    // `car.setScale(...)` to fit her to the stage BEFORE `place()` (hence `startElementTrail`) runs, so the
+    // rig's own anchors — unscaled design-unit points — have to be scaled down the same way her art is, or
+    // they overshoot by 1/scale: exactly "really high up and away" (playtest). See `scaledAnchor`'s doc.
+    const { scaleX, scaleY } = this.car;
+    // Real per-variant wingtip anchors (art/faery/fit.ts via runRig.ts's anchor()), not the old fixed fraction
+    // of FAERY_BUILDER_BOUNDS — the run never got the per-variant wingtip fix the room/station/board screens
+    // already have (playtest).
+    const left = scaledAnchor(this.ctx.rig.anchor('wingTipL'), scaleX, scaleY);
+    const right = scaledAnchor(this.ctx.rig.anchor('wingTipR'), scaleX, scaleY);
     const wingFreq = wingTrailFrequency(runTrailCount, trailLifespanMs);
     const wingBase = { ...over, lifespan: trailLifespanMs, scale: runTrailSize, gravityY: arcGravityY };
     // "Behind her" has to be child ORDER, not depth: a Phaser Container paints its children in list order and
@@ -153,7 +160,8 @@ export class SideStage {
     // The wand-tip accent uses the same "fitted wand tip" anchor castWand() already relies on (kit/wandStage.ts),
     // and keeps each element's own authored look (only lifespan/scale/frequency overridden) the same way the
     // room/station/board ambient previews do (screens/room/elementFx.ts) — it's an accent, not a directional arc.
-    const wandAnchor = this.ctx.rig.anchor('wandTip');
+    // Scaled the same way as the wing anchors above, for the same reason (this anchor is unscaled too).
+    const wandAnchor = scaledAnchor(this.ctx.rig.anchor('wandTip'), scaleX, scaleY);
     const wandFreq = streamFrequency(wandSparkleCount(runTrailCount), trailLifespanMs);
     const wand = this.fx.stream(this.layers.front, spec.kind, this.car, wandAnchor.x, wandAnchor.y, wandFreq, { ...over, lifespan: trailLifespanMs, scale: runTrailSize });
 

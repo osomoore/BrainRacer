@@ -29,7 +29,7 @@ import { roomReferenceFit } from './modelFit';
 import { buildBuilderModel, builderReferenceBounds, faeryBuilderView, faeryRoomViewPosition, faeryViewButton } from './builderModel';
 import { stationOfferPriceLabel, stationWelcomeFree } from './stationWelcome';
 import type { Model } from '../core/types';
-import { WAND_NEUTRAL_FX, elementFx } from '../art/faery/elementArt';
+import { WAND_NEUTRAL_FX } from '../art/faery/elementArt';
 import { songFxKind } from '../art/faery/songArt';
 import { Fx } from '../run/common/fx';
 import {
@@ -61,6 +61,11 @@ const stationScreen: ScreenFactory = (): Screen => {
   let extraFx: { stop(): void } | undefined;
   let lanternFx: { stop(): void } | undefined;
   let extraOrigin: { x: number; y: number; scale: number } | undefined;
+  // The ambient wing-arc + wand-sparkle fx (every aspect except Song, which keeps its own louder head-anchored
+  // preview — see `playAspectFx`). Previewing a swatch can change the equipped element/wings art (most directly
+  // on the Element/Wings stations themselves), so this has to be re-run on every highlight change, not just once
+  // at setup — see `preview()`'s call to it below, and its own doc for the bug this fixes.
+  let refreshAmbientFx: ((model: Model) => void) | undefined;
   /** The Friend creature circling her on the Friend station, so the choice is visible while you make it. */
   let friendOrbit: FriendPreviewHandle | undefined;
   let detail: Phaser.GameObjects.Container | null = null;
@@ -99,15 +104,17 @@ const stationScreen: ScreenFactory = (): Screen => {
       // ---- world: room backdrop + model, zoomed like a camera
       const world = scene.add.container(0, 0).setDepth(-500);
       objs.push(world);
-      /** Restart the Song notes / Element motes above her head for the model being previewed. */
+      /**
+       * Restart the Song notes above her head for the model being previewed. Song is the only aspect that
+       * keeps this head-anchored preview (singing comes from her mouth) — Element used to share this path too,
+       * which is why its particles appeared to come from her head (playtest); Element now goes through the
+       * same wing-anchored `refreshAmbientFx` as every other station, just louder (see that function's doc).
+       */
       const playAspectFx = (model: Model): void => {
         if (!fx || !fxAnchor) return;
         fxStream?.stop();
         fxStream = undefined;
-        const spec = aspect === 'song'
-          ? { kind: songFxKind(model.song ?? ''), over: undefined as Record<string, unknown> | undefined }
-          : elementFx(model.element ?? '');
-        if (!spec) return;
+        const spec = { kind: songFxKind(model.song ?? ''), over: undefined as Record<string, unknown> | undefined };
         fxStream = fx.stream(world, spec.kind, null, fxAnchor.x, fxAnchor.y, 320, spec.over ?? {});
       };
       /**
@@ -198,26 +205,40 @@ const stationScreen: ScreenFactory = (): Screen => {
           extraOrigin = { x: RL.model.x, y: RL.model.groundY, scale: s0 };
           fx ??= new Fx({ scene, layer: world });
         }
-        if (ws === 'faery' && (aspect === 'song' || aspect === 'element')) {
+        if (ws === 'faery' && aspect === 'song') {
           fxAnchor = { x: RL.model.x, y: RL.model.groundY - modelRig.height * s0 * 0.88 };
           playAspectFx(progress.model);
         } else if (ws === 'faery') {
           // Ambient element fx for every other aspect station: a quieter version of the room stream, so her
-          // element still reads as "hers" while this station's own part is in the spotlight. Two emission
+          // element still reads as "hers" while this station's own part is in the spotlight — EXCEPT on the
+          // Element station itself, which gets the same anchors but a louder count (WS_ELEMENT_FX
+          // .elementStationCount), the way the Wand station already does for its own tip sparkle. Two emission
           // sites (see elementFx.ts's module doc): wing motes arcing behind her, a small sparkle at the wand
           // tip in front. The wing layer is inserted just before the rig in `world`'s child list so it paints
           // behind it (Phaser Containers paint children in list order, not by `.depth`).
           fxAnchor = { x: RL.model.x, y: RL.model.groundY };
           const behindRig = scene.add.container(0, 0);
           world.addAt(behindRig, world.list.indexOf(modelRig.root));
-          const wing = startWingArcFx(fx!, behindRig, fxAnchor, progress.model.element, progress.model.wings, WS_ELEMENT_FX.stationCount, s0, WS_ELEMENT_FX.ambientSize, faeryBuilderView(scene));
-          const tip = wandTipLocal(faeryBuilderView(scene));
-          // The Wand station gets its own stronger tip sparkle (WS_ELEMENT_FX.wandStationCount) instead of the
-          // usual quieter wandSparkleCount(stationCount) — you're looking right at the wand.
-          const wandCount = aspect === 'wand' ? WS_ELEMENT_FX.wandStationCount : wandSparkleCount(WS_ELEMENT_FX.stationCount);
-          const wand = startElementFx(fx!, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, progress.model.element,
-            { count: wandCount, size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX });
-          fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
+          // Previewing a swatch can change the equipped element/wings art (most directly on the Element/Wings
+          // stations themselves), so this has to re-run on every highlight change — see `preview()` below.
+          // Assigning to the outer `refreshAmbientFx` lets `preview()` call it without re-deriving the layer
+          // the ambient streams live behind (`behindRig`) or the per-station wing count.
+          refreshAmbientFx = (model: Model) => {
+            if (!fx || !fxAnchor) return;
+            fxStream?.stop();
+            fxStream = undefined;
+            const view = faeryBuilderView(scene);
+            const wingCount = aspect === 'element' ? WS_ELEMENT_FX.elementStationCount : WS_ELEMENT_FX.stationCount;
+            const wing = startWingArcFx(fx, behindRig, fxAnchor, model.element, model.wings, wingCount, s0, WS_ELEMENT_FX.ambientSize, view);
+            const tip = wandTipLocal(view);
+            // The Wand station gets its own stronger tip sparkle (WS_ELEMENT_FX.wandStationCount) instead of the
+            // usual quieter wandSparkleCount(wingCount) — you're looking right at the wand.
+            const wandCount = aspect === 'wand' ? WS_ELEMENT_FX.wandStationCount : wandSparkleCount(wingCount);
+            const wand = startElementFx(fx, world, { x: fxAnchor.x + tip.x * s0, y: fxAnchor.y + tip.y * s0 }, model.element,
+              { count: wandCount, size: WS_ELEMENT_FX.ambientSize }, { fallback: WAND_NEUTRAL_FX });
+            fxStream = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
+          };
+          refreshAmbientFx(progress.model);
           if (aspect === 'friend') {
             // The creature must circle (or, for a friend:ground variant, pace the floor) WHILE you are
             // choosing, updating on highlight rather than on confirm. Mounted into `world` so it shares the
@@ -402,7 +423,13 @@ const stationScreen: ScreenFactory = (): Screen => {
           if (springsCloseup) revealSprings(rig);
           zoomTo(260);
         }
-        playAspectFx(model);
+        // Song keeps its own head-anchored preview; every other faery aspect (including Element) re-runs the
+        // wing/wand ambient fx so a previewed element/wings swap shows immediately (see refreshAmbientFx's doc
+        // above — calling the wrong one of these two unconditionally used to stop the ambient stream on every
+        // swatch move and not restart it, which is why the Wand station's particles used to flash once then
+        // vanish, playtest).
+        if (ws === 'faery' && aspect === 'song') playAspectFx(model);
+        else refreshAmbientFx?.(model);
         if (ws === 'faery') updateExtraFx(model);
         // The Song is the one aspect you cannot see, so previewing it has to be audible; the cue's own
         // retrigger gate (WS_SONG_AUDIO.retriggerMs) keeps a fast arrow sweep from stacking voices.

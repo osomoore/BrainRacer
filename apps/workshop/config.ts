@@ -269,8 +269,19 @@ export const WS_ROOM_FX = {
  * particles stay background texture and never compete with the thing the screen is actually for.
  */
 export const WS_ELEMENT_FX = {
-  /** Ambient motes on faery stations whose aspect is NOT element/song (those two keep their own louder preview). */
+  /**
+   * Ambient wing motes on faery stations whose aspect is NOT song (song keeps its own louder head-anchored
+   * preview — singing comes from her mouth, not her wings). Element used to share song's head-anchored path
+   * too (playtest: "still on the head"); it now uses this same wing-anchored ambient count, just louder
+   * (`elementStationCount`), the same pattern the Wand station already uses for its own tip sparkle.
+   */
   stationCount: 16,
+  /**
+   * The Element station's own stronger wing-mote count (still wing-anchored, unlike Song's head-anchored
+   * preview) — you're looking right at the element, so the "it's hers everywhere" accent is allowed to be the
+   * main event here, same reasoning as `wandStationCount` below.
+   */
+  elementStationCount: 32,
   /** Ambient motes around the model on the challenge board. */
   boardCount: 12,
   /** Scale for both ambient cases: smaller than the room's, so they read as a background shimmer. */

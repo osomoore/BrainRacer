@@ -32,7 +32,7 @@
 import type Phaser from 'phaser';
 import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { FAERY_GROUND, LANTERN_FLOAT, LANTERN_FLOAT_DROP, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP, wingTipPoints } from '../../art/faery/fit';
+import { FAERY_GROUND, LANTERN_FLOAT, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP, lanternFloatBox, wingTipPoints } from '../../art/faery/fit';
 import type { FaeryView } from '../../art/faery/lineupParts';
 import { Fx, type FxKind } from '../../run/common/fx';
 import { getParticleQuality, qualityScaledCount, qualityScaledLifespan } from '../../shell/particleQuality';
@@ -353,14 +353,17 @@ export function lanternGlowTint(lanternVariantId: string | undefined): number | 
 }
 
 /**
- * The lantern's float point, relative to her GROUND LINE (feet), for the faery `view` in force. The raw
- * LANTERN_FLOAT constant is composite-local, 261 design-units UP from the ground, so we subtract FAERY_GROUND
- * to get a point that callers can add directly to their ground anchor without further arithmetic. The returned
- * y is the actual float position (LANTERN_FLOAT.y + LANTERN_FLOAT_DROP), not the base float anchor.
+ * The lantern's light-drop point, relative to her GROUND LINE (feet), for the faery `view` in force: the
+ * LOWEST edge of the drawn, cropped lantern frame (`lanternFloatBox`'s `maxY`), not the hang point it swings
+ * from. Playtest: "lantern particle effects should originate from the bottom of the lantern, not the top" —
+ * `LANTERN_FLOAT_DROP` (44) only hangs the lantern's pivot container a little below `LANTERN_FLOAT`, which is
+ * close to the TOP of the frame once the handle loop is cropped off (`lanternFloatBox`'s own doc: cropped box
+ * is y in [42, 93] relative to this same pivot, i.e. `LANTERN_FLOAT_DROP` of 44 sits just past the top of that
+ * range). Using the box's `maxY` (93) instead reaches the bottom of the frame where the light bulb sits.
  */
 export function lanternFloatLocal(view: FaeryView): { x: number; y: number } {
   const at = LANTERN_FLOAT[view];
-  return { x: at.x, y: at.y + LANTERN_FLOAT_DROP - FAERY_GROUND };
+  return { x: at.x, y: lanternFloatBox(view).maxY - FAERY_GROUND };
 }
 
 /**
