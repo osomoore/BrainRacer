@@ -19,6 +19,7 @@ export class BootScene extends Phaser.Scene {
       const handoff = isStore ? null : takeHandoff('workshop');
       if (handoff) shell.startPanes(handoff.players.map((p) => p.device), handoff.players);
       else shell.toTitle(true);
+      document.getElementById('ws-loading')?.remove();
     });
   }
 }

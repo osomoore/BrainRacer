@@ -6,6 +6,7 @@ import { bootGame } from './launch';
 import { isStore } from './platform/target';
 
 const devName = isStore ? null : new URLSearchParams(location.search).get('dev');
+if (devName) document.getElementById('ws-loading')?.remove();
 void (devName ? bootDev(devName) : bootGame());
 
 async function bootDev(name: string): Promise<void> {

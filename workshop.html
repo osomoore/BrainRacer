@@ -13,9 +13,16 @@
 <link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  #ws-loading{position:fixed;inset:0;z-index:2;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#245b80 0,#14213d 58%,#10192d 100%);color:#fff;font-family:Arial,sans-serif;text-align:center}
+  #ws-loading .mark{width:82px;height:82px;margin:0 auto 24px;border-radius:24px;background:linear-gradient(135deg,#ffd166 0 35%,#45c4b0 35% 68%,#ff8066 68%);box-shadow:0 8px 28px #0005;transform:rotate(-8deg)}
+  #ws-loading strong{display:block;font-size:clamp(28px,5vw,54px);letter-spacing:.02em}
+  #ws-loading span{display:block;margin-top:14px;font-size:clamp(16px,2.5vw,24px);color:#c8deeb}
+  #ws-loading .dots{display:inline-block;animation:ws-pulse 1.2s ease-in-out infinite}
+  @keyframes ws-pulse{50%{opacity:.35}}
 </style>
 </head>
 <body>
+<div id="ws-loading" role="status" aria-live="polite"><div><div class="mark" aria-hidden="true"></div><strong>Didactic Dimensions</strong><span>Adventure Workshop<span class="dots"> · · ·</span></span></div></div>
 <div id="stage"></div>
 <script type="module" src="./apps/workshop/main.ts"></script>
 </body>
