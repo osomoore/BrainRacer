@@ -1,3 +1,4 @@
+import { isQuizCruisers } from '../config/quizCruisers';
 /**
  * Challenges for both question styles; forwards events to the bus and plays sfx. No scoring here.
  *  - 'drive' (DEPRECATED, unused: questions are always Stop & Answer; kept compiling): one ChallengeScheduler per player (continuous, timer bar, answered while driving).
@@ -43,7 +44,7 @@ export class ChallengeSystem implements GameSystem {
     this.ended = false;
     this.offRoundEnd = ctx.bus.on('round:end', () => { this.ended = true; ctx.questionBreak = false; });
     // Test hook: lets e2e read the current question's correct slot.
-    (globalThis as { __challenge?: unknown }).__challenge = {
+    if (!isQuizCruisers) (globalThis as { __challenge?: unknown }).__challenge = {
       current: (p: number): Challenge | null => this.breaks?.current(p as PlayerId) ?? this.schedulers[p]?.current ?? null,
       phase: () => this.breaks?.phase ?? 'drive',
       state: (p: number) => this.breaks?.playerState(p as PlayerId) ?? null,
@@ -127,7 +128,7 @@ export class ChallengeSystem implements GameSystem {
     this.schedulers = [];
     this.breaks = null;
     this.near = [];
-    delete (globalThis as { __challenge?: unknown }).__challenge;
+    if (!isQuizCruisers) delete (globalThis as { __challenge?: unknown }).__challenge;
   }
 
   // ───────────────────────── pause style ─────────────────────────

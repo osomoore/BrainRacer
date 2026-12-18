@@ -1,3 +1,4 @@
+import { isQuizCruisers } from '../config/quizCruisers';
 import { DINO, DINO_LASER, MAX_PLAYERS, DINO_RIDE, DINO_SMASH, PLAYER_COLORS } from '../config/gameConfig';
 import { MAP_BOSSES } from '../art/boss';
 import { debugActionFor, debugKeysEnabled } from '../input/debugKeys';
@@ -101,12 +102,12 @@ export class DinoSystem implements GameSystem {
     const rideSec = Number(q.get('dinoride'));
     if (rideSec > 0) this.rideSec = rideSec;
     // dev/e2e hook: beat the dino right now (it becomes tame and boardable)
-    (window as DevWindow).__dinoDefeat = () => {
+    if (!isQuizCruisers) (window as DevWindow).__dinoDefeat = () => {
       const d = this.dino;
       if (d && (this.mode === 'guard' || this.mode === 'drop' || this.mode === 'leaving')) { this.hitBy.add(0); this.tame(ctx, d); }
     };
     // ?debug=1 hotkeys: boss spawn/defeat and laser eyes (car cycling lives in RaceScene)
-    if (debugKeysEnabled(location.search)) {
+    if (!isQuizCruisers && debugKeysEnabled(location.search)) {
       this.debugKeyHandler = (e) => {
         const act = debugActionFor(e.code);
         if (act === 'boss') {
@@ -256,7 +257,7 @@ export class DinoSystem implements GameSystem {
     for (const off of this.offs) off();
     this.offs = [];
     const w = window as DevWindow;
-    if (w.__dinoDefeat) delete w.__dinoDefeat;
+    if (!isQuizCruisers && w.__dinoDefeat) delete w.__dinoDefeat;
     if (this.debugKeyHandler) { window.removeEventListener('keydown', this.debugKeyHandler); this.debugKeyHandler = null; }
     for (const r of [...this.rides.values(), ...this.ended]) r.dino.destroy();
     this.rides.clear();

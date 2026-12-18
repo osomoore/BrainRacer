@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isQuizCruisers, racerTitle } from '../config/quizCruisers';
 import policeStationArt from '../../images/scenes/scene_185.png?inline';
 import { generateTextures } from '../art';
 import { services } from '../core/services';
@@ -19,7 +20,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     const { width, height } = this.scale;
     const bar = this.add.rectangle(width / 2 - 400, height / 2, 0, 24, 0x2ecc40).setOrigin(0, 0.5);
-    this.add.text(width / 2, height / 2 - 60, 'BrainRacer', { fontFamily: 'Arial Black, Arial', fontSize: '64px', color: '#ffffff' }).setOrigin(0.5);
+    this.add.text(width / 2, height / 2 - 60, racerTitle, { fontFamily: 'Arial Black, Arial', fontSize: '64px', color: '#ffffff' }).setOrigin(0.5);
     this.load.on('progress', (p: number) => bar.setSize(800 * p, 24));
     this.load.on('loaderror', (f: Phaser.Loader.File) => console.warn(`[boot] failed to load ${f.key} (${f.url})`));
     // Bundle this art so the question can show it even if the standalone PNG is unavailable.
@@ -48,12 +49,16 @@ export class BootScene extends Phaser.Scene {
     services.audio = createAudio();
     generateTextures(this);
     ensureProfiles();      // shared profiles (first run on a device with old Brain Racer data migrates it)
-    migrateLegacyRacers(); // remaps Brain Racer's own saved data to the shared profile ids, once
+    if (!isQuizCruisers) migrateLegacyRacers(); // remaps Brain Racer's own saved data to the shared profile ids, once
     familySync.start();
     const startup = loadSettings();
     services.audio.setVolumes(startup.musicVolume, startup.sfxVolume);
     this.placeholderForMissingScenes();
     this.registry.set(REG.settings, startup);
+    if (isQuizCruisers) {
+      this.scene.start(SCENE.title);
+      return;
+    }
     const params = new URLSearchParams(location.search);
     const dev = params.get('dev');
     const quick = Number(params.get('race'));

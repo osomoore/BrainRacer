@@ -4,6 +4,16 @@ Thumbs.db
 .env
 dist/
 dist-store/
+dist-quiz-cruisers/
+/native/quiz-cruisers/out/
+/native/quiz-cruisers/android/.gradle/
+/native/quiz-cruisers/android/.idea/
+/native/quiz-cruisers/android/local.properties
+/native/quiz-cruisers/android/capacitor.settings.gradle
+/native/quiz-cruisers/android/capacitor-cordova-android-plugins/
+/native/quiz-cruisers/android/app/capacitor.build.gradle
+/native/quiz-cruisers/android/app/src/main/assets/
+/native/quiz-cruisers/android/app/src/main/res/xml/config.xml
 build/
 public/scenes/
 test-results/

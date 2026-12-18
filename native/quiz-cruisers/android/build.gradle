@@ -1,0 +1,11 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.0' }
+}
+apply from: 'variables.gradle'
+// Keep Capacitor dependency outputs in this checkout, even with a node_modules junction.
+subprojects {
+    if (name != 'app') {
+        layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("modules/" + name))
+    }
+}

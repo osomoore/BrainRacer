@@ -2,14 +2,16 @@ import type Phaser from 'phaser';
 import { platform } from '../platform/target';
 
 /** Pause the whole Workshop while its host is hidden, preserving which scenes were already paused. */
-export function bindWorkshopLifecycle(game: Phaser.Game): () => void {
+export function bindWorkshopLifecycle(
+  game: Phaser.Game,
+  context = (): AudioContext | undefined => (game.sound as unknown as { context?: AudioContext } | undefined)?.context,
+): () => void {
   let pausedScenes: string[] | undefined;
   let disposed = false;
   let retryFrame = 0;
   let audioTransition = Promise.resolve();
   let pausedAt: number | undefined;
   let pressedGamepadButtons = new Set<string>();
-  const context = (): AudioContext | undefined => (game.sound as unknown as { context?: AudioContext } | undefined)?.context;
 
   const detachAudioRetry = (): void => {
     window.removeEventListener('pointerdown', retryAudio, true);

@@ -1,3 +1,5 @@
+import { useFireTvRemote } from '../src/config/quizCruisers';
+
 /**
  * Mobile detection, decided once per page load. Mobile = a phone/tablet whose PRIMARY pointer is a coarse,
  * non-hovering touchscreen (`(pointer: coarse) and (hover: none)`). Touchscreen laptops have a fine primary
@@ -33,6 +35,7 @@ export function decideMobile(i: MobileInputs): boolean {
 let cached: boolean | undefined;
 
 export function isMobile(): boolean {
+  if (useFireTvRemote) return false;
   if (cached !== undefined) return cached;
   let override: boolean | null = null;
   let stored: boolean | null = null;

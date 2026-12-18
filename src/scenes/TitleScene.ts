@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { isQuizCruisers, racerTitle, useFireTvRemote } from '../config/quizCruisers';
+import { platform } from '../../apps/workshop/platform/target';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config/gameConfig';
 import { TEX } from '../core/assetKeys';
 import { services } from '../core/services';
@@ -46,18 +48,22 @@ export class TitleScene extends Phaser.Scene {
     } else {
       this.continueHint = new ConfirmPrompt(this, GAME_WIDTH / 2, 600, 'to play!', 96);
       this.tweens.add({ targets: this.continueHint, scale: { from: 1, to: 1.08 }, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      bigText(this, GAME_WIDTH / 2, 710, 'Keyboard: Space or Enter', 48, '#ffffff');
+      bigText(this, GAME_WIDTH / 2, 710, useFireTvRemote ? 'Remote: Press Select' : 'Keyboard: Space or Enter', 48, '#ffffff');
       bigText(this, GAME_WIDTH / 2, 780, '1 to 4 players', 56, '#ffd43b', { font: FONT_HEAD, stroke: 10 });
     }
 
     // Nobody has joined on the title screen, so back (B / Backspace) returns to the game launcher.
-    this.add.circle(64, 56, 31, 0xe03131).setStrokeStyle(4, 0xffffff);
-    bigText(this, 64, 56, 'B', 44, '#ffffff', { stroke: 5, shadow: false });
-    bigText(this, 112, 56, 'Back to games', 44, '#ffffff', { origin: [0, 0.5], stroke: 8 });
+    if (useFireTvRemote) {
+      bigText(this, 38, 56, 'Back: Exit game', 44, '#ffffff', { origin: [0, 0.5], stroke: 8 });
+    } else {
+      this.add.circle(64, 56, 31, 0xe03131).setStrokeStyle(4, 0xffffff);
+      bigText(this, 64, 56, 'B', 44, '#ffffff', { stroke: 5, shadow: false });
+      bigText(this, 112, 56, isQuizCruisers ? 'Exit game' : 'Back to games', 44, '#ffffff', { origin: [0, 0.5], stroke: 8 });
+    }
     if (mobile) {
       // Tappable on a phone (a tap anywhere else starts the game).
       const back = this.add.zone(0, 0, 520, 130).setOrigin(0, 0).setInteractive();
-      back.on('pointerdown', () => { if (this.leaving) return; this.leaving = true; goToHub(); });
+      back.on('pointerdown', () => { this.leaveTitle(); });
     }
 
     // Build info lives in the game chooser's "i" popup (apps/launcher).
@@ -125,8 +131,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private buildLogo() {
-    const word = 'BRAINRACER';
-    const size = 170;
+    const word = racerTitle.toUpperCase();
+    const size = isQuizCruisers ? 142 : 170;
     let total = 0;
     const adv: number[] = [];
     for (let i = 0; i < word.length; i++) {
@@ -165,10 +171,18 @@ export class TitleScene extends Phaser.Scene {
     this.continueHint?.setFamily(family);
     if (this.leaving) return;
     const any = input.any();
-    if (any.back) { this.leaving = true; goToHub(); return; }
+    if (any.back) { this.leaveTitle(); return; }
     if (any.confirm || any.back || any.pause || any.navX || any.navY) this.startAudio();
     const d = input.pollJoin([]);
     if (d) this.goJoin(d);
+  }
+
+  private leaveTitle(): void {
+    if (this.leaving) return;
+    if (isQuizCruisers && platform.name === 'web') return;
+    this.leaving = true;
+    if (isQuizCruisers) platform.exitApp();
+    else goToHub();
   }
 
   private goJoin(device: InputDevice) {

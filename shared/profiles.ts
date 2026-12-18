@@ -125,6 +125,6 @@ export function legacyIdMap(): Record<string, string> {
 export function ensureProfiles(): void {
   if (readShared<unknown>(PROFILES_KEY, null) !== null) return;
   writeShared(PROFILES_KEY, []);
-  const map = isStore ? {} : runLegacyMigration(createProfile);
+  const map = import.meta.env.MODE === 'quiz-cruisers' || isStore ? {} : runLegacyMigration(createProfile);
   if (Object.keys(map).length) writeShared(LEGACY_IDS_KEY, map);
 }

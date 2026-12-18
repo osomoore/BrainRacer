@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import type { Plugin, UserConfig } from 'vite';
+import { quizCruisersBuild } from './scripts/quizCruisersBuild';
 import { runStoreBuildAudit } from './scripts/storeBuildAudit';
 import { workshopNameHtml } from './shared/brand';
 
@@ -20,9 +21,10 @@ function gitHash(): string {
 
 export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   const storeBuild = mode === 'store';
+  const quizCruisers = mode === 'quiz-cruisers';
   return ({
   base: './',
-  appType: storeBuild ? 'mpa' : 'spa',
+  appType: storeBuild || quizCruisers ? 'mpa' : 'spa',
   plugins: [{
     name: 'workshop-brand-html',
     transformIndexHtml(html) {
@@ -68,7 +70,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
       },
     },
     async writeBundle() { await runStoreBuildAudit(); },
-  } satisfies Plugin] : command === 'build' ? [
+  } satisfies Plugin] : quizCruisers ? [quizCruisersBuild()] : command === 'build' ? [
     (await import('vite-plugin-pwa')).VitePWA({
       strategies: 'generateSW',
       registerType: 'autoUpdate',
@@ -87,7 +89,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
       },
     }),
   ] : [])],
-  cacheDir: storeBuild ? '.vite-cache/store' : '.vite-cache',
+  cacheDir: quizCruisers ? '.vite-cache/quiz-cruisers' : storeBuild ? '.vite-cache/store' : '.vite-cache',
   // Ignore only this checkout's nested .worktrees: a glob would also match the root of a server started inside a worktree.
   server: {
     port: 5173,
@@ -97,14 +99,16 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   build: {
     chunkSizeWarningLimit: 4000,
     // Multi-page site: launcher + one page per game (all at the root, relative paths).
-    outDir: storeBuild ? 'dist-store' : 'dist',
-    copyPublicDir: !storeBuild,
-    rolldownOptions: { input: storeBuild
+    outDir: quizCruisers ? 'dist-quiz-cruisers' : storeBuild ? 'dist-store' : 'dist',
+    copyPublicDir: !storeBuild && !quizCruisers,
+    ...(quizCruisers ? { target: 'chrome88' } : {}),
+    rolldownOptions: { input: quizCruisers ? { index: page('quiz-cruisers.html') } : storeBuild
       ? { index: page('workshop.html') }
       : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html'), stunt: page('stunt.html'), garden: page('garden.html') },
     },
   },
   define: {
+    __QUIZ_CRUISERS__: JSON.stringify(quizCruisers),
     __BUILD_ID__: JSON.stringify(process.env.BRAINRACER_BUILD_ID || gitHash()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },

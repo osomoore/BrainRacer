@@ -1,3 +1,4 @@
+import { isQuizCruisers } from '../config/quizCruisers';
 import Phaser from 'phaser';
 import { ANIMALS, CAT, DEPTH } from '../config/gameConfig';
 import { TEX } from '../core/assetKeys';
@@ -68,7 +69,7 @@ export class AnimalSystem implements GameSystem {
     M.world.on(Phaser.Physics.Matter.Events.COLLISION_START, this.handler);
     this.offRoar = ctx.bus.on('dino:roar', (e) => this.onRoar(e.x, e.y));
     this.ambientT = this.rng.range(ANIMALS.ambientSecMin, ANIMALS.ambientSecMax);
-    (globalThis as unknown as { __animals?: unknown }).__animals = this.views;
+    if (!isQuizCruisers) (globalThis as unknown as { __animals?: unknown }).__animals = this.views;
   }
 
   private makeView(ai: AnimalAI): AnimalView {
@@ -102,7 +103,7 @@ export class AnimalSystem implements GameSystem {
     this.views = [];
     this.bySprite.clear();
     this.enabled = false;
-    (globalThis as unknown as { __animals?: unknown }).__animals = undefined;
+    if (!isQuizCruisers) (globalThis as unknown as { __animals?: unknown }).__animals = undefined;
   }
 
   // ---- events -------------------------------------------------------------------------------------------------

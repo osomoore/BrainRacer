@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isQuizCruisers } from '../config/quizCruisers';
 import { AGE_BANDS, bandDifficulty, bandRoundSec, difficultyBand } from '../core/ageBands';
 import { ageLabel } from '../ui/menu/newRacerLogic';
 import { ENGINE_LEVELS, getTuning, resetTuning, setTuning, type DeviceTuning, type GasMode } from '../config/deviceTuning';
@@ -159,7 +160,7 @@ export class ConfigScene extends Phaser.Scene {
       if (this.showingRacerProfiles && !this.modal) this.showProfiles(this.profilePage, this.cursor);
     });
     this.events.once('shutdown', unsubscribeProfiles);
-    this.input.keyboard?.on('keydown-F9', () => {
+    if (!isQuizCruisers) this.input.keyboard?.on('keydown-F9', () => {
       const panels = window as Window & { __familySyncDialogOpen?: boolean; __profilesPanelOpen?: boolean };
       if (!panels.__familySyncDialogOpen && !panels.__profilesPanelOpen) this.toggle();
     });
@@ -207,7 +208,7 @@ export class ConfigScene extends Phaser.Scene {
     option(0, rowY(1), 'Traffic', () => TRAFFIC_LABEL[getTuning().traffic],
       (d) => setTuning({ traffic: cycle(TRAFFIC_LEVELS, getTuning().traffic, d) }));
 
-    action(0, rowY(2), 'Performance test', () => {
+    if (!isQuizCruisers) action(0, rowY(2), 'Performance test', () => {
       this.adminCursor = this.cursor;
       this.showPerf();
     });
@@ -229,9 +230,9 @@ export class ConfigScene extends Phaser.Scene {
     header(0, rowY(8), 'DISPLAY   (* needs reload)');
     option(0, rowY(9), 'Frame-rate cap*', () => `${getTuning().fpsCap} fps`,
       (d) => setTuning({ fpsCap: cycle(FPS, getTuning().fpsCap, d) }));
-    option(0, rowY(10), 'Debug readout', () => onOff(getTuning().debugReadout),
+    if (!isQuizCruisers) option(0, rowY(10), 'Debug readout', () => onOff(getTuning().debugReadout),
       () => setTuning({ debugReadout: !getTuning().debugReadout }));
-    option(0, rowY(11), 'Perf overlay', () => onOff(getTuning().perfHud),
+    if (!isQuizCruisers) option(0, rowY(11), 'Perf overlay', () => onOff(getTuning().perfHud),
       () => setTuning({ perfHud: !getTuning().perfHud }));
 
     header(1, 155, 'DEVICE');
@@ -243,7 +244,7 @@ export class ConfigScene extends Phaser.Scene {
     const audio = action(1, rowY(0), 'Audio', openAudio);
     audio.setSize(audio.w, audio.h).setInteractive().on('pointerdown', openAudio);
     header(1, rowY(2), 'ACTIONS');
-    option(1, rowY(3), 'Admin Mode', () => onOff(this.settings().developerMode === true),
+    if (!isQuizCruisers) option(1, rowY(3), 'Admin Mode', () => onOff(this.settings().developerMode === true),
       () => this.patchSettings(developerModeSettings(this.settings().developerMode !== true)));
     action(1, rowY(4), 'Reload game', () => { try { location.reload(); } catch { /* ignore */ } });
     action(1, rowY(5), 'Reset to defaults', () => this.resetAll());
@@ -547,7 +548,7 @@ export class ConfigScene extends Phaser.Scene {
     this.closeSub();
     this.panel.setVisible(false);
     for (const key of running) { try { this.scene.stop(key); } catch { /* ignore */ } }
-    this.scene.run('FourViewPerf', { map: this.perfMap, views: this.perfViews });
+    if (!isQuizCruisers) this.scene.run('FourViewPerf', { map: this.perfMap, views: this.perfViews });
   }
 
   private closeSub(): void {
@@ -657,7 +658,7 @@ export class ConfigScene extends Phaser.Scene {
       this.updateOpen();
     } else {
       const inp = services.input.any();
-      if (inp.pause && inp.brake >= COMBO_THRESHOLD && inp.throttle >= COMBO_THRESHOLD) this.toggle();
+      if (!isQuizCruisers && inp.pause && inp.brake >= COMBO_THRESHOLD && inp.throttle >= COMBO_THRESHOLD) this.toggle();
       if (getTuning().debugReadout) this.updateReadout(time);
       else if (this.readout.visible) { this.readout.setVisible(false); this.inputReadout.setVisible(false); }
     }
