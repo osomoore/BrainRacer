@@ -209,8 +209,16 @@ export const WS_ROOM = {
   /** Keep the tallest room silhouette this far below the pane edge and buttons. */
   modelTopClearancePx: 16,
   faeryViewToggle: {
-    w: 266, h: 70,
-    roomY: { wide: 238, tall: 151 },
+    /** A small rotate-symbol icon (see screens/builderModel.ts's `rotateIconTexture`) rather than a "View:
+     *  Front/Profile" text label (rule 14: no word popups) - a square that still meets `WS_UI.tapMin` so it
+     *  stays an easy target for kids even though it reads small on screen. */
+    w: 120, h: 120,
+    /** Room: tucked in the pane's lower-right corner (inset px from each edge, both layouts), clear of the
+     *  board (bottom-centre) and the world globe (top-right). It used to sit centred near the top of the room,
+     *  over the drifting song notes/element motes above her head - see roomScreen.ts's SONG_FX_DEPTH comment,
+     *  which raised the fx above the button to work around that; now that the button has moved, that depth
+     *  bump may no longer be needed (left for the fx code's own owner to confirm/remove). */
+    roomInset: 90,
     station: { wide: { x: 166, y: 302 }, tall: { x: 166, y: 337 } },
   },
   /** Station sign size per layout (px). */
@@ -492,6 +500,21 @@ export const WS_FRIEND = {
   /** Depth either side of the faery rig's own depth (100) for a friend that may pass in front of or behind her;
    *  see `friendDepth` in screens/room/buddyFlight.ts. */
   depth: { front: 110, behind: 90 },
+  /**
+   * Keeps the Friend's on-screen size close to constant while it's orbiting/pacing (see `mountFriendOrbit` in
+   * screens/room/buddyDisplay.ts). Several cosmetic scale effects multiply together there: the shared idle
+   * "breathing" pulse (`buddyPulse`, +/-13%) and the turn-skew squash played on a facing flip (shared
+   * `BUDDY_TURN.minScaleX` = 0.4 - fine for a single "whoosh" turn mid-travel, far too strong repeated every
+   * time the creature crosses the front of the orbit or reverses on the ground). Unclamped, that let the
+   * creature's width swing from ~35% to ~113% of its base size - it read as "growing and shrinking", not
+   * "breathing" or "turning". `pulseDamp` keeps a milder breathing pulse (fraction of the shared pulse's own
+   * amplitude kept); `turnMinScaleX` is a shallower squash floor used ONLY for the orbit/pace's own turn (the
+   * point-to-point travel between stations, `flyBuddy`'s `BUDDY_TURN.minScaleX`, is untouched so it keeps its
+   * current look); `minMul`/`maxMul` clamp the FINAL combined multiplier (pulse * squash) as a safety net. The
+   * hop's own squash/stretch (`hop.squash` above) is intentionally NOT damped here - that's meant to read as a
+   * hop, not "breathing".
+   */
+  scale: { pulseDamp: 0.45, turnMinScaleX: 0.9, minMul: 0.85, maxMul: 1.15 },
 } as const;
 
 // ---------------------------------------------------------------- faery song cues (apps/workshop/audio)

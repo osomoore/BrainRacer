@@ -5,7 +5,7 @@ import { DINO_ASPECTS } from '../../content/dino/variants';
 import {
   advanceOrbit, advancePace, advanceTurnSkew, angleDelta, BUDDY_ORBIT, BUDDY_TURN, easeHeadingDeg, facesLeft,
   flightPose, friendDepth, hopMetrics, hopPhase, initOrbitState, initPaceState, initTurnSkew, normalizeDeg, orbitPoint, perchFor,
-  pointAngle, turnScaleX, type OrbitState, type PaceState,
+  pointAngle, travelFacing, turnScaleX, type OrbitState, type PaceState,
 } from './buddyFlight';
 import { rectsOverlap, roomLayout, type LayoutKind } from './layout';
 
@@ -202,6 +202,39 @@ describe('buddy flight', () => {
       expect(turnScaleX(0)).toBeCloseTo(1);
       expect(turnScaleX(1)).toBeCloseTo(1);
       expect(turnScaleX(0.5)).toBeCloseTo(BUDDY_TURN.minScaleX);
+    });
+  });
+
+  describe('travelFacing: whole-travel facing decision for a point-to-point menu move', () => {
+    it('holds facing for a purely vertical move between two menu options stacked on the same side', () => {
+      // Two stations on the left side of the room, one above the other (same x, different y) - the perch and
+      // the pointAt target both sit a little right of the sign, so their x values move together too.
+      const to = { x: 300, y: 700 };
+      const pointAt = { x: 320, y: 700 }; // almost straight ahead of `to`, well inside facesLeft's dead zone
+      expect(travelFacing(to, pointAt, false).holdsFacing).toBe(true);
+      expect(travelFacing(to, pointAt, true).holdsFacing).toBe(true);
+    });
+    it('does not flip for a vertical move even when currently facing the other way', () => {
+      const to = { x: 300, y: 300 };
+      const pointAt = { x: 310, y: 300 };
+      const result = travelFacing(to, pointAt, true);
+      expect(result.endFlipX).toBe(true); // kept, not re-decided from the near-zero dx
+      expect(result.holdsFacing).toBe(true);
+    });
+    it('does not hold facing when the travel genuinely reverses left-right', () => {
+      // Moving to point at something clearly on the opposite side from the currently-committed facing.
+      const to = { x: 960, y: 500 };
+      const pointAt = { x: 1400, y: 500 }; // clearly to the right
+      const result = travelFacing(to, pointAt, true); // currently facing left
+      expect(result.endFlipX).toBe(false);
+      expect(result.holdsFacing).toBe(false);
+    });
+    it('does not hold facing when the travel reverses the other way', () => {
+      const to = { x: 960, y: 500 };
+      const pointAt = { x: 500, y: 500 }; // clearly to the left
+      const result = travelFacing(to, pointAt, false); // currently facing right
+      expect(result.endFlipX).toBe(true);
+      expect(result.holdsFacing).toBe(false);
     });
   });
 
