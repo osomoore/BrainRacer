@@ -11,11 +11,18 @@ Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html) and choose Faery 
 | [Snow Lanterns](http://127.0.0.1:5330/workshop.html?faeryScene=snow-lanterns) | [Autumn Ribbon](http://127.0.0.1:5330/workshop.html?faeryScene=autumn-ribbon) | [Misty Falls](http://127.0.0.1:5330/workshop.html?faeryScene=misty-falls) |
 | [Rainbow Bank](http://127.0.0.1:5330/workshop.html?faeryScene=rainbow-bank) | [Starlit Pond](http://127.0.0.1:5330/workshop.html?faeryScene=starlit-pond) | [Candlelit Garden](http://127.0.0.1:5330/workshop.html?faeryScene=candlelit-garden) |
 
-The [art picker](http://localhost:5341/) shows both ComfyUI takes for each scene. The PNGs and picker index are in this worktree's local `art-candidates/` folder. Votes record the chosen take. Run `npm run art:paint -- --apply-picks` from the same worktree to install a changed vote. If the picker process has stopped, restart it from this worktree with `$env:ART_PICK_PORT='5341'; npm run art:pick`.
+The [art picker](http://localhost:5341/) shows both ComfyUI takes for each scene. The Windows review checkout is `.worktrees/faery-review` under the Orca BrainRacer workspace. Its local `art-candidates/` folder holds the PNGs and picker index. Restart the picker from that checkout with `$env:ART_PICK_PORT='5341'; npm run art:pick`. Run `npm run art:paint -- --apply-picks` there to install a changed painting before promoting it to the release branch.
 
 Compare [gentle drift](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=drift), [a deeper nod](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=nod), [blink only](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=front&idle=blink), [nod and blink in profile](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=side&idle=combo), or [still](http://127.0.0.1:5330/workshop.html?dev=FaeryPoseStudy&view=side&idle=off). Both hats use the same neck pivot as the face and hair. The live room and station previews use gentle drift with an occasional blink.
 
 Open Faery boards from older saves are dealt again so the Friend wording appears. Completed cards, the wallet, and bought gear carry forward.
+
+## Next Faery pass
+
+- **Paint four new candidates each for Firefly Wood, Misty Falls, and Rainy Crossing.** Give Firefly Wood one clear crossing in place of the parallel bridges. In Misty Falls, join the road naturally to both ends of the bridge. In Rainy Crossing, guide the foreground path onto the bridge deck. The picker has open requests for all three, and the build uses the current installed takes until replacement picks are made. Lantern Bridge stays the normal room. The other eleven scenes are available by preview link.
+- **Leaf Bonnet profile hair.** Close the pale triangular gap where the hair meets the angled brim. Compare against the [Leaf Bonnet screenshot](art/faery-leaf-bonnet-profile.png) and check the fit with idle motion on and off.
+- **Pointy Hat profile hair and brim.** Hair peeks in front of the hat where it should sit behind the brim. Fit the hair mask to the brim, curve the bottom of the cone to follow the hat band, and make the front brim render in front of the hair. Check the runtime layering and render fresh hat candidates from the corrected shape. The painted hat still shows the old seam. [Pointy Hat screenshot](art/faery-pointy-hat-profile.png)
+- **Particle emission anchors.** The shared-anchor refactor is still open. Derive the emission points from the equipped gear and character transform, then verify them in the room, stations, board, and runs in both views. See the [particle anchor notes](#todo-unify-the-particle-emission-anchors-2026-12-17).
 
 ## Earlier playtest notes
 
@@ -53,7 +60,7 @@ Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html), select a profile
 | Animal motion | [Sunny Meadow](http://127.0.0.1:5330/workshop.html?dev=FaeryBuddyArt&frog=hop&split=1) |
 | Supplied scene art | [Troll steps aside](http://127.0.0.1:5330/workshop.html?dev=FaeryNewScenes&set=troll&state=after&split=1), [Pumpkin Stagecoach and pony](http://127.0.0.1:5330/workshop.html?dev=FaeryNewScenes&set=stagecoach&state=after&split=1) |
 
-## Current behavior
+## Behavior in the earlier playtest
 
 - The Faery room uses a light meadow with drifting clouds, a single roaming buddy, and ten open gear stations with distinct icons. Wings sit 13 design pixels higher and flutter at idle. The Faery room has no World button or World shortcut.
 - Faery prices, rewards, and the wallet use Butterflies. On a profile's first Faery playtest setup, its balance is raised to at least 100. The saved `faeryPlaytestFunded` marker prevents a refill after spending. On the live build, the Shadow Cloak purchase equipped the item and took the balance from 100 to 96. The temporary setup lives in `apps/workshop/logic/save.ts` and `apps/workshop/config.ts`.
@@ -166,14 +173,10 @@ Held deliberately, not forgotten.
   The side view solves this with `profileArm` plus per-outfit sleeve patches (`profileSleeve`, `profileBarkPad`,
   and now the shadow-cloak pair). The real fix is to split the arm out of the front `body` bake into its own layer
   so the same patch pattern works face-on. Not attempted — it is a genuine art-pipeline change, not a tweak.
-- **Repaint batch, waiting on one ComfyUI session.** `ws:faery:worn:extra.umbrella:{front,side}` (canvas grew, so
-  `specHash` is stale and `scripts/art/paintManifest.test.ts` fails BY DESIGN — this is the one expected unit-test
-  failure, do not "fix" it) and `ws:faery:worn:head.pointyHat:{front,side}` (the cone base became a real curve;
-  dimensions unchanged, so only the soft `srcHash` warning fires). **Until the hat is repainted the live build still
-  shows the old kinked cone**, so that fix will look unapplied when it is not.
-- **Run scenes have no automated coverage.** Unit tests never execute a run scene and the station fx fixes are
-  visual-only. `?dev=FaeryLateRuns&scenario=<id>&pass=0|1` driven in Playwright/Edge collecting `pageerror` is the
-  only thing that executes them.
+- **Umbrella repaint complete.** The front and side paintings match the enlarged shapes and the manifest check passes. The Pointy Hat fit and repaint are in [Next Faery pass](#next-faery-pass).
+- **Later run scenes need browser coverage.** Existing focused browser specs cover the room, Palace Ball,
+  Thorn Hedge, Frozen Door, and the Mouse's Little Door. Use `?dev=FaeryLateRuns&scenario=<id>&pass=0|1` in
+  Edge to check the other runs, including where effects originate during motion.
 
 ## TODO: unify the particle emission anchors (2026-12-17)
 
@@ -227,6 +230,10 @@ not as an emergency.
 4. Revisit the temporary wallet and station setup before release. Keep existing save data intact when changing the playtest defaults.
 
 ## Verification and delegation
+
+At `c60e420`, typecheck, 2,415 unit tests, and all six focused Faery browser tests passed with the selected
+starting-room paintings. The blanket Playwright invocation still has a discovery error at
+`import.meta.env.MODE` in `apps/workshop/platform/target.ts`.
 
 At `8ba1184`, typecheck, 2,264 unit tests, and the four focused Faery browser tests passed. The browser run built the production bundle. The broader Playwright suite had an existing discovery failure reading `import.meta.env.MODE` in `apps/workshop/platform/target.ts`.
 
