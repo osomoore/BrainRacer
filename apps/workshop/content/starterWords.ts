@@ -43,7 +43,12 @@ const NEEDED_WORDS = 'dino tractor parade river purple size paint'
   // Faery Tale (2026-12-07): irregular, but they name the thing in the scene. "faery" is the game's own
   // name, the same exemption "dino" already has.
   + ' faery palace lantern magic friend pixie charm'
-  + ' shoe shoes dance one work';
+  + ' shoe shoes dance one work'
+  // Faery Tale (2026-12-18): the Element station's parts read as "the Fire element" (catalog.ts's
+  // partPhrases), so every level-1 fail line naming one carries this word. Same exemption as "magic" and
+  // "lantern": it names the thing on the station sign, and the alternative is a New Reader never being told
+  // which part they are missing.
+  + ' element';
 /** Words a grown-up reviewer approved for Starter lines in the 2026-11-29 wording review. */
 const REVIEWED_WORDS = 'across away color crossed find fly found free open gulped heavy helped hurt landed matched parts pulled pushed saw stopped very was';
 /** Starter lines a grown-up reviewer approved past the usual word limit (matched as the end of the rendered line). */

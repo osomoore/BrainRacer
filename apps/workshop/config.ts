@@ -8,8 +8,11 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 
 // ---------------------------------------------------------------- engine (apps/workshop/logic)
 /** Bump when challenges are built, worded or checked differently; saved open cards are then re-dealt on load. */
-export const CHALLENGE_RULES_VERSION = 25;
-export const FAERY_CHALLENGE_RULES_VERSION = 26;
+// Bumped 2026-12-18: generated card length now follows the profile's CURRENT reading level (board.ts's
+// `maxStages`), so a profile moved to New Reader re-deals its unfinished cards at the short length instead of
+// keeping the 3-stage ones it was dealt before.
+export const CHALLENGE_RULES_VERSION = 26;
+export const FAERY_CHALLENGE_RULES_VERSION = 27;
 export const challengeRulesVersion = (workshop: WorkshopId): number =>
   workshop === 'faery' ? FAERY_CHALLENGE_RULES_VERSION : CHALLENGE_RULES_VERSION;
 

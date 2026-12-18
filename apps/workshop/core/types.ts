@@ -370,6 +370,13 @@ export interface WorkshopProgress {
   failHints?: Record<ChallengeId, FailNote[]>;
   /** CHALLENGE_RULES_VERSION the open cards were dealt under; a mismatch on load re-deals them. */
   rulesVersion?: number;
+  /**
+   * The profile's CURRENT reading level, refreshed from the save on every load. `startingAspects.length` used
+   * to stand in for this when sizing generated cards, but that is fixed when the profile is created, so a
+   * profile moved to New Reader afterwards kept being dealt the longer cards (playtest: 3-stage cards for a
+   * starting reader). Undefined only for progress built without a level (the admin sandbox).
+   */
+  reading?: ReadingLevel;
   /** Number visible from the workshop's fixed aspect order. */
   unlockedAspects: number;
   /** Aspects first opened by the starting allowance, which keep its prices. */

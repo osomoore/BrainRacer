@@ -7,77 +7,77 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['A bush blocks the path. Fly past it.', 'A thorn bush blocks the trail. Fly over its top.', 'A thorn bush sprawls across the trail. Fly clear of its highest tips.'],
     ['The bush is tall. Fly up high.', 'The thorns reach higher here. Fly well above them.', 'The thorny branches rise above your head. Fly high enough to clear them.'],
     ['The bush is very tall. Fly high past the thorns.', 'This hedge towers over the path. Fly higher still.', 'The hedge towers overhead. Give yourself enough lift to clear the tallest branches.'],
-  ], ['Flap up high.', 'Try {parts} to clear the thorns.', 'Try {parts} for enough lift to clear the thorny branches.']),
+  ], ['Get {parts} to fly up past the thorns.', 'Try {parts} to clear the thorns.', 'Try {parts} for enough lift to clear the thorny branches.']),
   'thornHedge.push': story([
     ['Thorns block the path. Push past them.', 'Sharp thorns block the trail. Protect yourself and push through.', 'Sharp thorns snag at your clothes. Find sturdy protection and push through the hedge.'],
     ['The thorns are thick. Push past them.', 'Thick thorns crowd the path. Find tougher gear to push through.', 'Tangled branches fill the path. Can you push through without getting snagged?'],
-  ], ['Pick a hard shell.', 'Try {parts} to protect you from thorns.', 'Try {parts} to keep the branches from snagging as you push through.']),
+  ], ['Get {parts} to push past the thorns.', 'Try {parts} to protect you from thorns.', 'Try {parts} to keep the branches from snagging as you push through.']),
   'frozenDoor.melt': story([
     ['The door is shut. Melt the ice.', 'Ice seals the door. Melt it with a warm spell.', 'Ice seals the wooden door. Cast a warm spell to melt it away.'],
     ['Thick ice shuts the door. Try heat and strong magic.', 'A thick layer of ice seals the door. Cast stronger magic.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
     ['The ice is very thick. Try heat and more magic.', 'A solid slab of ice seals the door. Bring powerful magic.', 'A slab of ice seals the door from top to bottom. Cast strong magic.'],
-  ], ['Look for heat. Try more magic for thick ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
+  ], ['Get {parts} to melt the thick ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
   'palaceBall.style': story([
     ['Go to the ball. Dress up!', 'The palace ball is tonight. Dress up for a dance.', 'The palace opens its doors for a dance tonight. Put together a festive outfit.'],
     ['The queen has a ball. Dress up!', 'The queen invites you to her ball. Can you dress to impress?', 'The queen invites you to her grand ball. Can you dress for the occasion?'],
     ['The king is at the ball. Dress up!', 'This is the grandest ball yet. Put together your finest outfit.', 'The ballroom glitters tonight. Can you dress for the grandest dance of the year?'],
-  ], ['Pick a dress to dance.', 'Try dressing up with {parts}.', 'Try adding {parts} to put together an outfit fit for the ballroom.']),
+  ], ['Get {parts} to dress up for the ball.', 'Try dressing up with {parts}.', 'Try adding {parts} to put together an outfit fit for the ballroom.']),
   'palaceBall.arrive': story([
     ['Go to the ball. Run or fly fast.', 'The ball starts soon. Fly or hurry to the palace.', 'The clock is ticking. Run or fly to the palace before midnight.'],
-  ], ['Go fast or fly.', 'Try {parts} to reach the gate in time.', 'Try {parts} to dash or fly through the gate before midnight.']),
+  ], ['Get {parts} to get to the ball in time.', 'Try {parts} to reach the gate in time.', 'Try {parts} to dash or fly through the gate before midnight.']),
   'palaceBall.slipper': story([
     ['A shoe is on a stand. Find a match.', 'A glass slipper is on display. Find shoes that match.', 'One glass slipper gleams on its stand. Can you find the matching pair?'],
-  ], ['Look for shoes that shine.', 'Try {parts} to match the slipper.', 'Try {parts} to match the glass slipper on the palace stand.']),
+  ], ['Get {parts} to match the shoe.', 'Try {parts} to match the slipper.', 'Try {parts} to match the glass slipper on the palace stand.']),
   'mouseDoor.shrink': story([
     ['A plug blocks the door. Get it small.', 'The mouse cannot get home. Shrink the plug in its doorway.', 'A plug blocks the mouse’s round doorway. Shrink it so the mouse can enter.'],
     ['The plug is big. A strong spell can help.', 'A bigger plug blocks the mouse’s door. Shrink it.', 'A bigger plug fills the mouse’s doorway. Give your shrinking spell more power.'],
-  ], ['Try a spell. If it is still stuck, try more magic.', 'Try {parts} to shrink the plug.', 'Try {parts} to shrink the plug and open the mouse’s doorway.']),
+  ], ['Get {parts} to open the mouse door.', 'Try {parts} to shrink the plug.', 'Try {parts} to shrink the plug and open the mouse’s doorway.']),
   'rainyWalk.warm': story([
     ['Cold rain falls. Keep warm.', 'Cold rain falls on the path. Can you stay warm?', 'Cold rain patters along the path. Bundle up for a warm walk.'],
     ['The rain is so cold. Stay warm.', 'The rain grows colder. Bundle up before you set out.', 'Rain chills the whole meadow. Find enough warm layers for the walk ahead.'],
-  ], ['Try a warm dress.', 'Try {parts} to stay warm.', 'Try {parts} for a warmer walk through the cold rain.']),
+  ], ['Get {parts} to stay warm.', 'Try {parts} to stay warm.', 'Try {parts} for a warmer walk through the cold rain.']),
   'rainyWalk.dry': story([
     ['Rain falls on the path. Stay dry.', 'Rain pours down. Find something to keep you dry.', 'Rain pours over the meadow path. Bring shelter or sturdy gear for the walk.'],
     ['The rain hits hard. Stay dry.', 'Hard rain pounds the path. Bring stronger protection for the walk.', 'Hard rain drums on the path. Find enough cover for the full walk.'],
-  ], ['Keep the rain off.', 'Try {parts} to keep the rain off.', 'Try {parts} for more protection on the walk through the rain.']),
+  ], ['Get {parts} to keep the rain off.', 'Try {parts} to keep the rain off.', 'Try {parts} for more protection on the walk through the rain.']),
   'bigBadWind.calm': story([
     ['The wind blows hard. Help it stop.', 'The wind bends the trees. Can you calm it with magic?', 'The wind bends the meadow flowers. Cast a spell to quiet the gusts.'],
     ['The wind blows so hard. Help it stop.', 'The gusts grow stronger. Keep your footing while you calm them.', 'Stronger gusts sweep the hill. Bring protection so you can stand firm and cast.'],
-  ], ['Match your magic to the wind.', 'Try {parts} to deal with the gusts.', 'Try {parts} to prepare for the wind and calm the gusts.']),
+  ], ['Get {parts} to stop the wind.', 'Try {parts} to deal with the gusts.', 'Try {parts} to prepare for the wind and calm the gusts.']),
   'sunnyMeadow.cool': story([
     ['The sun is hot. Keep cool.', 'The meadow is hot. Find a way to cool off.', 'Sun beats down on the open meadow. Find a way to stay cool outside.'],
     ['The field is too hot. Keep cool.', 'Heat shimmers over the field. Cool off before you cross.', 'Heat shimmers over the field. Bring cooling magic for the walk.'],
-  ], ['Look for cold magic. Take off warm things.', 'Try {parts} to stay cool.', 'Try {parts} to cool off before you cross the sunny field.']),
+  ], ['Get {parts} to keep cool.', 'Try {parts} to stay cool.', 'Try {parts} to cool off before you cross the sunny field.']),
   'darkWood.light': story([
     ['The wood is dark. Light the path.', 'The trees hide the trail. Bring a light to see it.', 'The trees cast deep shadows across the trail. Bring a glow to guide you.'],
     ['It is dark in the wood. Shine a light.', 'The path is hard to see. Bring a stronger glow.', 'The path fades under the trees. Gather enough light to see where you step.'],
     ['No moon. No stars. Light the path.', 'Even the moon is hidden. Bring your strongest light.', 'Clouds hide the moon and stars. Bring a glow that lights the path.'],
-  ], ['A glow can help.', 'Try {parts} to light the path.', 'Try {parts} to brighten the trees and see where the path leads.']),
+  ], ['Get {parts} to light the path.', 'Try {parts} to light the path.', 'Try {parts} to brighten the trees and see where the path leads.']),
   'frogPond.spell': story([
     ['Help the frog get in the pond. Swim or stop the spell.', 'A frog waits by the pond. Break the spell or swim over.', 'A frog waits on a lily pad. Break the spell or swim to it.'],
-  ], ['Try a spell or swim.', 'Try {parts} to help the frog.', 'Try {parts} to reach the frog or break the spell from shore.']),
+  ], ['Get {parts} to help the frog.', 'Try {parts} to help the frog.', 'Try {parts} to reach the frog or break the spell from shore.']),
   'tallTower.up': story([
     ['A pal is up high. Climb or fly.', 'A friend waits at the top. Climb the tower or fly.', 'A friend waves from the tower window. Climb up the wall or fly there.'],
     ['A pal is up very high. Climb or fly.', 'The tower is taller here. Climb or fly to the window.', 'The tower window is higher still. Bring more climbing help or lift.'],
-  ], ['Climb up or fly.', 'Try {parts} to reach the window.', 'Try {parts} to climb or fly to the tower window.']),
+  ], ['Get {parts} to go up the tower.', 'Try {parts} to reach the window.', 'Try {parts} to climb or fly to the tower window.']),
   'trollBridge.past': story([
     ['A troll blocks you. Sneak past or sing a work song.', 'A troll guards the bridge. Tiptoe past or sing a work song.', 'The toll is a work song. Sing for the troll or tiptoe across quietly.'],
-  ], ['Step softly or help the troll hear your song.', 'Try {parts} to get past the troll.', 'Try {parts} to tiptoe or play a work song.']),
+  ], ['Get {parts} to get past the troll.', 'Try {parts} to get past the troll.', 'Try {parts} to tiptoe or play a work song.']),
   'beanstalk.grow': story([
     ['A bean is in the dirt. Help it grow.', 'A bean lies in the soil. Grow it into a stalk.', 'A bean lies in the soil. Can earth magic coax it into a stalk?'],
     ['Grow a tall stalk. Climb it.', 'Grow the beanstalk tall enough to climb. Get ready to go up.', 'Grow a tall beanstalk and bring what you need to climb its twisting stem.'],
     ['Grow a big stalk. Climb up high.', 'Grow a beanstalk to the clouds. Get ready for a long climb.', 'Grow a beanstalk that reaches the clouds. Bring extra climbing help for the trip.'],
-  ], ['Look down at the dirt.', 'Try {parts} for the beanstalk.', 'Try {parts} to help with growing the beanstalk or climbing it.']),
+  ], ['Get {parts} to grow the bean stalk.', 'Try {parts} for the beanstalk.', 'Try {parts} to help with growing the beanstalk or climbing it.']),
   'piedPiper.tune': story([
     ['A mouse is at the door. Sing to it.', 'Mice peek out of their doors. Play a tune they will follow.', 'Mice peek out along the lane. Play a tune to coax them into line.'],
     ['More mice are here. Sing so they run to you.', 'Mice are all down the lane. Play louder so they can follow.', 'Mice listen all along the lane. Play a tune that carries to every door.'],
-  ], ['A tune can help.', 'Try {parts} to call the mice.', 'Try {parts} to play a tune the mice can hear and follow.']),
+  ], ['Get {parts} to help the mice hear.', 'Try {parts} to call the mice.', 'Try {parts} to play a tune the mice can hear and follow.']),
   'pumpkinCoach.grow': story([
     ['Grow a cart from a pumpkin. It must carry a pal.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
-  ], ['Grow it big and strong.', 'Try {parts} to grow and load the cart.', 'Try {parts} to make a coach that can carry its load.']),
+  ], ['Get {parts} to grow the cart big.', 'Try {parts} to grow and load the cart.', 'Try {parts} to make a coach that can carry its load.']),
   'strawToGold.spin': story([
     ['The king has straw. Turn it to gold.', 'A pile of straw waits by the wheel. Spin it into gold.', 'Straw lies beside the spinning wheel. Cast strong magic to turn it to gold.'],
-  ], ['A strong spell can help.', 'Try {parts} to spin straw into gold.', 'Try {parts} to power the spell that turns straw into gold.']),
+  ], ['Get {parts} to spin the straw.', 'Try {parts} to spin straw into gold.', 'Try {parts} to power the spell that turns straw into gold.']),
 };
 
 // Practice cards test one specific swap. Each clue describes a feature visible on its station card.

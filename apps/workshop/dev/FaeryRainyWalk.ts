@@ -1,8 +1,7 @@
 ﻿import Phaser from 'phaser';
 import { buildRig } from '../art';
-import { FAERY_GROUND } from '../art/faery/builderRig';
 import { preloadFaeryHeads } from '../art/faery/composite';
-import { OFFHAND } from '../art/faery/fit';
+import { faeryFxAnchors } from '../art/faery/fxAnchors';
 import { rainShelter } from '../art/faery/rainShelter';
 import { paintedReady, preloadPaintedArt } from '../art/paint/painted';
 import { FAERY_CATALOG } from '../content/faery/catalog';
@@ -122,11 +121,11 @@ export default class FaeryRainyWalk extends Phaser.Scene {
       y: shelter.y - 223 * SHELTER_SCALE,
     }];
     if (umbrella) {
-      const { x, y } = OFFHAND.side;
-      const handX = faeryX + x * RIG_SCALE;
+      const { pixieHand } = faeryFxAnchors('side', model, { x: faeryX, y: GROUND }, RIG_SCALE);
       covers.push({
-        left: handX - 105 * RIG_SCALE, right: handX + 65 * RIG_SCALE,
-        y: GROUND + (y - FAERY_GROUND - 165) * RIG_SCALE,
+        left: pixieHand.x - 105 * RIG_SCALE, right: pixieHand.x + 65 * RIG_SCALE,
+        // The canopy sits above the grip, not at it.
+        y: pixieHand.y - 165 * RIG_SCALE,
       });
     }
     this.rain(width, rng, covers, splashSpots);

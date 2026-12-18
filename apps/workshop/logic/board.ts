@@ -32,6 +32,7 @@ export type StationWelcomeOutcome = WinOutcome & { openedStation?: StationWelcom
 export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: ReadingLevel): WorkshopProgress {
   return {
     ...initialAspects(cat, reading),
+    ...(reading === undefined ? {} : { reading }),
     model: defaultModel(cat), wallet: WS_RULES.startWallet, bought: [], overrides: {}, challenges: {}, active: [], completed: {}, fails: {}, failHints: {},
     lastWin: null, nextStarter: 0, firstWins: 0, genSeq: 1, rulesVersion: challengeRulesVersion(cat.id),
     buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)), freeParts: {},
@@ -69,9 +70,14 @@ export function newestVariant(p: WorkshopProgress, avail: ReadonlySet<VariantId>
 
 type BoardBudget = ReturnType<typeof affordability>;
 
-/** New Reader saves start with the fewest stations; their generated cards stay short. */
+/**
+ * New Reader cards stay short. Keyed on the profile's CURRENT reading level, which `normalizeProgress`
+ * refreshes on every load; `startingAspects.length` is only the fallback for progress with no level recorded
+ * (the admin sandbox), because it is fixed at creation and so missed profiles moved to New Reader later.
+ */
 function maxStages(p: WorkshopProgress): number | undefined {
-  return p.startingAspects.length <= WS_START_ASPECTS[1] ? WS_RULES.starterMaxStages : undefined;
+  const starter = p.reading === undefined ? p.startingAspects.length <= WS_START_ASPECTS[1] : p.reading === 1;
+  return starter ? WS_RULES.starterMaxStages : undefined;
 }
 
 function categoryOf(challenge: Challenge, budget: BoardBudget, wallet: number): BoardCategory {

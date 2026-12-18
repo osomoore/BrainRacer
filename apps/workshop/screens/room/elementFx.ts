@@ -32,7 +32,7 @@
 import type Phaser from 'phaser';
 import { WS_ELEMENT_FX, WS_ROOM_FX } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { FAERY_GROUND, LANTERN_FLOAT, OFFHAND, PROFILE_WAND_GRIP, WAND_TIP, lanternFloatBox, wingTipPoints } from '../../art/faery/fit';
+import { faeryFxAnchorsLocal } from '../../art/faery/fxAnchors';
 import type { FaeryView } from '../../art/faery/lineupParts';
 import { Fx, type FxKind } from '../../run/common/fx';
 import { getParticleQuality, qualityScaledCount, qualityScaledLifespan } from '../../shell/particleQuality';
@@ -161,14 +161,7 @@ export function wingArcFrequency(count: number): number {
  * the wand in the hand grip at `PROFILE_WAND_GRIP.leftHand`, drawn at `-drawn + WAND_TIP.side` inside that grip.
  */
 export function wandTipLocal(view: FaeryView): { x: number; y: number } {
-  if (view === 'front') {
-    return { x: WAND_TIP.front.x, y: WAND_TIP.front.y - FAERY_GROUND };
-  }
-  const { drawn, leftHand } = PROFILE_WAND_GRIP;
-  return {
-    x: leftHand.x - drawn.x + WAND_TIP.side.x,
-    y: leftHand.y - drawn.y + WAND_TIP.side.y - FAERY_GROUND,
-  };
+  return faeryFxAnchorsLocal(view).wandTip;
 }
 
 /**
@@ -183,8 +176,9 @@ export function wandTipLocal(view: FaeryView): { x: number; y: number } {
  * tip closer to her back and a large pair gets one further out.
  */
 export function wingTipLocal(wingsVariantId: string, view: FaeryView): readonly { x: number; y: number }[] {
-  const points = wingTipPoints(wingsVariantId, view);
-  return points.map((p) => ({ x: p.x, y: p.y - FAERY_GROUND }));
+  const { wingTipL, wingTipR } = faeryFxAnchorsLocal(view, { wings: wingsVariantId });
+  // Profile has one tip, where faeryFxAnchorsLocal reports the same point for both sides; front has two.
+  return view === 'side' ? [wingTipL] : [wingTipL, wingTipR];
 }
 
 /**
@@ -322,8 +316,7 @@ function fallOver(scale: unknown): Record<string, unknown> {
  * already resolves to this point for both views — see that constant's doc and `composite.ts`'s use of it.
  */
 export function pixieDustLocal(view: FaeryView): { x: number; y: number } {
-  const hand = OFFHAND[view];
-  return { x: hand.x, y: hand.y - FAERY_GROUND };
+  return faeryFxAnchorsLocal(view).pixieHand;
 }
 
 /**
@@ -362,8 +355,7 @@ export function lanternGlowTint(lanternVariantId: string | undefined): number | 
  * range). Using the box's `maxY` (93) instead reaches the bottom of the frame where the light bulb sits.
  */
 export function lanternFloatLocal(view: FaeryView): { x: number; y: number } {
-  const at = LANTERN_FLOAT[view];
-  return { x: at.x, y: lanternFloatBox(view).maxY - FAERY_GROUND };
+  return faeryFxAnchorsLocal(view).lanternBottom;
 }
 
 /**

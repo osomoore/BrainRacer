@@ -397,11 +397,17 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
       if (outOfOrder(c)) err(`${where} row ${k + 1}: words must go level 2 <= level 3 (${c.join(' / ')})`);
     }
   };
-  const templates = (where: string, bank: LeveledPhrases | undefined, token: string): boolean => {
+  /**
+   * `clueOnly` keeps the level-1 line a clue that must NOT name a part. Faery's facet fail lines used to do
+   * this, which left every New Reader with "Climb up or fly." and no way to learn what was missing (playtest:
+   * "I have wings and a squirrel, what else do I need?"). They now name the parts like Race and Dino always
+   * have. Faery's shared practice fail bank still opts in.
+   */
+  const templates = (where: string, bank: LeveledPhrases | undefined, token: string, clueAtLevel1 = false): boolean => {
     if (!bank || READING_LEVELS.some((r) => !bank[r]?.length)) { err(`${where}: needs a line per reading level`); return false; }
     ordered(where, bank, (t) => wordCount(t.replace(token, '')));
     for (const r of READING_LEVELS) for (const t of bank[r]) {
-      const clueOnly = cat.id === 'faery' && r === 1;
+      const clueOnly = clueAtLevel1 && r === 1;
       if (clueOnly) {
         sentence(`${where} [1]`, t, FAIL_WORD_LIMIT[1]);
         if (t.includes(token)) err(`${where} [1]: use a clue without ${token}: "${t}"`);
@@ -436,12 +442,12 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
         const at = `facet ${f.id} level ${level} fail (${fix.join(', ')}) [${r}]`;
         const line = fillParts(cat, t, fix, r);
         sentence(at, line, FAIL_WORD_LIMIT[r]);
-        if (cat.id !== 'faery' || r !== 1) namesOne(at, line, fix);
+        namesOne(at, line, fix);
       }
     }
   }
 
-  const practiceFail = templates('practice fail', cat.practiceFail, '{parts}');
+  const practiceFail = templates('practice fail', cat.practiceFail, '{parts}', cat.id === 'faery');
   const practiceSentences = new Map<string, string>();
   for (const v of cat.variants) {
     if (isPlainDefault(cat, v.id)) continue;
