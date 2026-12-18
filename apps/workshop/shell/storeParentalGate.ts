@@ -37,11 +37,11 @@ export function requireParentalGate(): Promise<boolean> {
     root.setAttribute('aria-label', 'Grown-ups only');
     Object.assign(root.style, {
       position: 'fixed', inset: '0', zIndex: '2147483600', background: '#101d3b', color: '#fff',
-      display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '12px', boxSizing: 'border-box', overflowY: 'auto',
+      display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '8px 12px', boxSizing: 'border-box', overflowY: 'auto',
       font: 'bold 44px Arial, sans-serif', textAlign: 'center',
     });
     const panel = document.createElement('div');
-    Object.assign(panel.style, { width: 'min(100%, 920px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', margin: 'auto' });
+    Object.assign(panel.style, { width: 'min(100%, 920px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(4px, 1.2dvh, 12px)', margin: 'auto' });
     root.append(panel);
     document.body.append(root);
 
@@ -58,23 +58,24 @@ export function requireParentalGate(): Promise<boolean> {
     const title = document.createElement('div');
     title.textContent = 'Grown-ups only!';
     title.style.color = '#ffd43b';
-    title.style.fontSize = '52px';
+    title.style.fontSize = 'clamp(24px, 7dvh, 52px)';
     const prompt = document.createElement('div');
     prompt.textContent = `${question.a} × ${question.b} = ?`;
-    prompt.style.fontSize = '64px';
+    prompt.style.fontSize = 'clamp(28px, 8dvh, 64px)';
     const answer = document.createElement('div');
     answer.setAttribute('aria-live', 'polite');
-    Object.assign(answer.style, { minWidth: '320px', minHeight: '90px', padding: '8px 28px', boxSizing: 'border-box', background: '#fff', color: '#14213d', borderRadius: '14px', fontSize: '64px' });
+    Object.assign(answer.style, { width: 'min(100%, 320px)', minHeight: 'clamp(42px, 12dvh, 90px)', padding: '4px 16px', boxSizing: 'border-box', background: '#fff', color: '#14213d', borderRadius: '14px', fontSize: 'clamp(28px, 8dvh, 64px)' });
     panel.append(title, prompt, answer);
 
     const controls: HTMLButtonElement[] = [];
     const grid = document.createElement('div');
-    Object.assign(grid.style, { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(100px, 1fr))', gap: '10px', width: 'min(100%, 600px)' });
+    const keypadStyle = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'clamp(4px, 1dvh, 10px)', width: 'min(100%, 600px)' };
+    Object.assign(grid.style, keypadStyle);
     panel.append(grid);
     const styleButton = (button: HTMLButtonElement): void => {
       Object.assign(button.style, {
-        minHeight: '64px', border: '4px solid #fff', borderRadius: '12px', background: '#ffd43b', color: '#14213d',
-        font: 'bold 44px Arial, sans-serif', cursor: 'pointer', touchAction: 'manipulation',
+        minHeight: 'clamp(44px, 9dvh, 64px)', border: '4px solid #fff', borderRadius: '12px', background: '#ffd43b', color: '#14213d',
+        font: 'bold clamp(22px, 6dvh, 44px) Arial, sans-serif', cursor: 'pointer', touchAction: 'manipulation',
       });
     };
     const addButton = (label: string, run: () => void, parent: HTMLElement = grid): HTMLButtonElement => {
@@ -87,7 +88,7 @@ export function requireParentalGate(): Promise<boolean> {
     const updateAnswer = (): void => { answer.textContent = entered || ' '; };
     for (let digit = 1; digit <= 9; digit++) addButton(String(digit), () => { typedDirectly = false; entered = appendGateDigit(entered, digit, WS_ADMIN.gateMaxDigits); updateAnswer(); });
     const actions = document.createElement('div');
-    Object.assign(actions.style, { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(100px, 1fr))', gap: '10px', width: 'min(100%, 600px)' });
+    Object.assign(actions.style, keypadStyle);
     panel.append(actions);
     addButton('Clear', () => { typedDirectly = false; entered = ''; updateAnswer(); }, actions);
     addButton('0', () => { typedDirectly = false; entered = appendGateDigit(entered, 0, WS_ADMIN.gateMaxDigits); updateAnswer(); }, actions);

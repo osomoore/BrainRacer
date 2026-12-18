@@ -71,3 +71,20 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   expect(badResponses).toEqual([]);
   expect(outsideRequests).toEqual([]);
 });
+
+test('store settings gate fits its last button in a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 390 });
+  await page.goto('/');
+  const canvas = page.locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const gate = page.getByRole('dialog', { name: 'Grown-ups only' });
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width * 1845 / 1920, box.y + box.height * 75 / 1080);
+    await expect(gate).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 15_000 });
+  const cancel = gate.getByRole('button', { name: 'Cancel' });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  await cancel.click();
+  await expect(gate).toBeHidden();
+});

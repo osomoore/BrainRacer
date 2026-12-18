@@ -317,6 +317,23 @@ for (const [ws, players] of [['race', 1], ['dino', 1], ['race', 2], ['dino', 2]]
   });
 }
 
+test('board Help explains the three part badges and Back dismisses it', async ({ page }) => {
+  await boot(page);
+  await enter(page, { players: 1, ws: 'dino', screen: 'board' });
+  const canvas = (await page.locator('canvas').first().boundingBox())!;
+  const button = await page.evaluate(() => {
+    const pane = (window as any).__ws.panes[0];
+    const help = pane.children.list.find((o: any) => o.list?.some((child: any) => child.text === 'Help'));
+    return { x: help.x, y: help.y };
+  });
+  await page.mouse.click(canvas.x + button.x * canvas.width / 1920, canvas.y + button.y * canvas.height / 1080);
+  const legend = '✓ You own all the parts. $ You can buy the parts. Red X Parts you can’t get yet.';
+  await expect.poll(() => paneTexts(page)).toContain(legend);
+  await key(page, 'Escape');
+  await expect.poll(() => paneTexts(page)).not.toContain(legend);
+  await expectScreens(page, 'board');
+});
+
 test('board: B returns to the room and reopening the board restores card focus', async ({ page }) => {
   await boot(page);
   await enter(page, { players: 1, screen: 'board' });
