@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { READING_LEVELS } from '../../core/types';
 import { FAERY_CATALOG } from '../../content/faery/catalog';
 import { available } from '../available';
 import { newProgress } from '../board';
 import { solve } from '../solver';
 import {
-  achievableBirthdayStories, BIRTHDAY_STORIES, birthdayDayKey, completeBirthday,
+  achievableBirthdayStories, BIRTHDAY_STORIES, BIRTHDAY_WAIT_TEXT, birthdayDayKey, birthdayWaitMessage,
+  birthdayWaitReason, completeBirthday,
   consumeBirthdayAnnouncement, createBirthdayState, getBirthdayStory,
   isBirthdayStoryAchievable, mergeBirthdayStates, normalizeBirthdayState, recordOrdinaryWin,
   queueAdminBirthday, reevaluateBirthday, storyChecks, storyPassesStage,
@@ -153,4 +155,40 @@ it('queues all ten admin birthdays in order on one day without ordinary wins', (
   }
   expect(state.completedStoryIds).toEqual(BIRTHDAY_STORIES.map(({ id }) => id));
   expect(queueAdminBirthday(state)).toBe(state);
+});
+
+describe('the waiting message shown when no Birthday Test is ready', () => {
+  const today = day('2026-12-18');
+
+  it('tells a player their birthday is still coming', () => {
+    const state = createBirthdayState(today);
+    expect(birthdayWaitReason(state, today)).toBe('soon');
+    expect(birthdayWaitMessage(state, 1, today)).toContain('coming');
+  });
+
+  it('tells a player who already had one today to come back tomorrow', () => {
+    const done = completeBirthday({ ...createBirthdayState(today), assignedStoryId: 'cinderella' }, 'cinderella', today).state;
+    expect(birthdayWaitReason(done, today)).toBe('doneToday');
+    expect(birthdayWaitMessage(done, 1, today)).toContain('tomorrow');
+    // The block is for the day, not forever: tomorrow it reads as waiting again.
+    expect(birthdayWaitReason(done, day('2026-12-19'))).toBe('soon');
+  });
+
+  it('congratulates a player who has finished every story', () => {
+    const all = { ...createBirthdayState(today), completedStoryIds: BIRTHDAY_STORIES.map(({ id }) => id) };
+    expect(birthdayWaitReason(all, today)).toBe('allDone');
+    // Even on the day the last one was won, "come back tomorrow" would be a lie - there is nothing left.
+    expect(birthdayWaitReason({ ...all, lastCompletedDayKey: birthdayDayKey(today) }, today)).toBe('allDone');
+  });
+
+  it('has wording for every reason at every reading level', () => {
+    for (const reason of ['soon', 'doneToday', 'allDone'] as const) {
+      for (const level of READING_LEVELS) {
+        const text = BIRTHDAY_WAIT_TEXT[reason][level];
+        expect(text, `${reason}/${level}`).toBeTruthy();
+        // Level 1 is read by a New Reader: keep it to short lines they can get through alone.
+        for (const line of text.split('\n')) expect(line.length, `${reason}/${level}: "${line}"`).toBeLessThanOrEqual(level === 1 ? 32 : 60);
+      }
+    }
+  });
 });

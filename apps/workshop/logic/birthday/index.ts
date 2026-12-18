@@ -1,5 +1,5 @@
 /** Phaser-free birthday story content, feasibility rules, and per-player daily state. */
-import type { BasicCheck, Check, Model, VariantId, WorkshopCatalog } from '../../core/types';
+import type { BasicCheck, Check, Model, ReadingLevel, VariantId, WorkshopCatalog } from '../../core/types';
 import { Rng } from '../../../../src/core/rng';
 import { solve } from '../solver';
 import { allPass, computeModel } from '../stats';
@@ -260,6 +260,43 @@ export function queueAdminBirthday(state: BirthdayState): BirthdayState {
   if (state.assignedStoryId) return state;
   const story = BIRTHDAY_STORIES.find(({ id }) => !state.completedStoryIds.includes(id));
   return story ? { ...state, assignedStoryId: story.id, announcementPendingStoryId: story.id } : state;
+}
+
+export type BirthdayWaitReason = 'soon' | 'doneToday' | 'allDone';
+
+/**
+ * Why there is no Birthday Test to play right now. The button is always shown, so tapping it has to explain
+ * itself rather than doing nothing - a child cannot tell "not yet" from "broken".
+ */
+export function birthdayWaitReason(state: BirthdayState, now = new Date()): BirthdayWaitReason {
+  if (state.completedStoryIds.length >= BIRTHDAY_STORIES.length) return 'allDone';
+  return state.lastCompletedDayKey === birthdayDayKey(now) ? 'doneToday' : 'soon';
+}
+
+/**
+ * Wording per reading level (1 = New Reader). Short sentences and common words at level 1; level 3 carries the
+ * fuller phrasing. Shown in a single-button panel, so each line stands alone with no surrounding context.
+ */
+export const BIRTHDAY_WAIT_TEXT: Readonly<Record<BirthdayWaitReason, Readonly<Record<ReadingLevel, string>>>> = {
+  soon: {
+    1: 'Your birthday is coming!\nPass more tests.',
+    2: 'Your birthday is coming.\nKeep passing more tests!',
+    3: 'Your birthday is coming.\nKeep passing more tests to get there!',
+  },
+  doneToday: {
+    1: 'You had your birthday today.\nCome back tomorrow!',
+    2: 'Your birthday already happened today.\nCome back tomorrow!',
+    3: 'Your birthday already happened today.\nCome back tomorrow for the next one!',
+  },
+  allDone: {
+    1: 'You did every birthday!\nGreat work.',
+    2: 'You finished every birthday story!',
+    3: 'You have finished every birthday story. Well done!',
+  },
+};
+
+export function birthdayWaitMessage(state: BirthdayState, reading: ReadingLevel = 2, now = new Date()): string {
+  return BIRTHDAY_WAIT_TEXT[birthdayWaitReason(state, now)][reading];
 }
 
 export function consumeBirthdayAnnouncement(state: BirthdayState): { state: BirthdayState; storyId: string | null } {

@@ -6,7 +6,7 @@ import { failLines } from '../../logic/failHints';
 import { makePracticeChallenge } from '../../logic/practice';
 import { starterChallenge } from '../../logic/starters';
 import { successReasons } from '../../logic/successReasons';
-import { CHALLENGE_RULES_VERSION, challengeRulesVersion, WS_FAERY_PLAYTEST_WALLET } from '../../config';
+import { CHALLENGE_RULES_VERSION, challengeRulesVersion } from '../../config';
 import { CATALOGS } from '..';
 import { newProgress, refreshBoard } from '../../logic/board';
 import { newPlayerSave, normalizeSave } from '../../logic/save';
@@ -23,7 +23,7 @@ describe('Faery Tale balance', () => {
     }));
     workshops.faery = {
       ...workshops.faery, rulesVersion: CHALLENGE_RULES_VERSION,
-      wallet: 17, faeryPlaytestFunded: true, faeryPlaytestGranted: WS_FAERY_PLAYTEST_WALLET,
+      wallet: 17,
       pendingAspects: ['friend'],
     };
     const save = { ...newPlayerSave(2), workshops };

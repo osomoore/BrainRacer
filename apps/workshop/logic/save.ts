@@ -1,7 +1,7 @@
 /** Save creation, validation and repair. Input is untrusted (localStorage JSON); nothing is mutated. */
 import { birthdayDayKey, createBirthdayState, normalizeBirthdayState } from './birthday';
 import { normalizeBirthdayRewards } from './birthdayRewards';
-import { CHALLENGE_RULES_VERSION, challengeRulesVersion, WS_BUDDIES, WS_FAERY_PLAYTEST_FIRST_GRANT, WS_FAERY_PLAYTEST_WALLET, WS_RULES } from '../config';
+import { CHALLENGE_RULES_VERSION, challengeRulesVersion, FAERY_RESET_VERSION, WS_BUDDIES, WS_RULES } from '../config';
 import { STARTING_PARTS } from '../content/startingParts';
 import { BUDDY_KINDS } from '../../../shared/buddies/catalog';
 import type {
@@ -79,26 +79,26 @@ function validChallenge(c: unknown, id: string, workshop: WorkshopId): c is Chal
     && (s.requirements as unknown[]).every((r) => isObj(r) && typeof r.id === 'string' && Array.isArray(r.checks) && r.checks.length > 0 && r.checks.every(validCheck) && isObj(r.text) && isObj(r.hint)));
 }
 
-function applyFaeryPlaytest(cat: WorkshopCatalog, progress: WorkshopProgress): void {
-  if (cat.id !== 'faery') return;
-  // Top up by whatever the allowance has risen by, so raising it reaches profiles that were already funded.
-  // Profiles from before the counter carry only the boolean, and that marker was worth the first grant.
-  const granted = progress.faeryPlaytestGranted
-    ?? (progress.faeryPlaytestFunded ? WS_FAERY_PLAYTEST_FIRST_GRANT : 0);
-  if (granted < WS_FAERY_PLAYTEST_WALLET) {
-    progress.wallet += WS_FAERY_PLAYTEST_WALLET - granted;
-    progress.faeryPlaytestGranted = WS_FAERY_PLAYTEST_WALLET;
-    progress.faeryPlaytestFunded = true;
-  }
-  const newlyVisible = aspectIdsAt(cat, cat.aspects.length).slice(progress.unlockedAspects);
-  if (newlyVisible.length) {
-    progress.startingAspects = [...progress.startingAspects, ...newlyVisible];
-    progress.unlockedAspects = cat.aspects.length;
-  }
+/**
+ * True when this Faery profile predates `FAERY_RESET_VERSION` and must be wiped back to a fresh start. Retires
+ * the old playtest hand-out: every profile carries a 300-Butterfly top-up and all ten stations opened, which hid
+ * how the game really paces for a new player. Race and Dino are untouched - only Faery resets.
+ */
+function needsFaeryReset(cat: WorkshopCatalog, raw: Record<string, unknown>): boolean {
+  const version = typeof raw.resetVersion === 'number' ? raw.resetVersion : 0;
+  return cat.id === 'faery' && version < FAERY_RESET_VERSION;
+}
+
+/** A profile as if it had never been played: same shape a first visit produces in `progressOf`. */
+function freshProgress(cat: WorkshopCatalog, reading?: ReadingLevel): WorkshopProgress {
+  return { ...newProgress(cat, undefined, reading), bought: [...STARTING_PARTS[cat.id]] };
 }
 
 export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: ReadingLevel): WorkshopProgress | null {
   if (!isObj(raw)) return null;
+  // Everything saved is discarded, by design: wallet, bought parts, open stations, completed birthdays and the
+  // backgrounds and outfits they earned. `newProgress` stamps the current `resetVersion`, so this runs once.
+  if (needsFaeryReset(cat, raw)) return freshProgress(cat, reading);
   const ix = index(cat);
   const base = newProgress(cat, undefined, reading);
   const freeStarters = new Set(Object.values(base.model));
@@ -108,8 +108,6 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     ? [...new Set((raw.bought as unknown[]).filter((v): v is VariantId => typeof v === 'string' && ix.variantById.has(v) && !freeStarters.has(v)))]
     : [];
   out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
-  if (cat.id === 'faery' && raw.faeryPlaytestFunded === true) out.faeryPlaytestFunded = true;
-  if (cat.id === 'faery' && isNum(raw.faeryPlaytestGranted)) out.faeryPlaytestGranted = Math.max(0, Math.floor(raw.faeryPlaytestGranted));
   if (cat.id === 'faery' && raw.birthday !== undefined) {
     out.birthday = normalizeBirthdayState(raw.birthday);
     Object.assign(out, normalizeBirthdayRewards(out.birthday, raw.faeryBirthdayLooks, raw.faeryBirthdayBackground));
@@ -192,7 +190,6 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     out.nextStarter = 0; // Legacy indexes referred to a filtered list.
     if (out.buddies.unlocked.length < BUDDY_KINDS.length) out.buddies.progress = out.firstWins % WS_BUDDIES.winsPerUnlock;
   }
-  applyFaeryPlaytest(cat, out);
   out.freeParts = {};
   if (isObj(raw.freeParts)) {
     const visible = new Set(aspectIdsAt(cat, out.unlockedAspects));
@@ -259,12 +256,12 @@ export function progressOf(cat: WorkshopCatalog, save: PlayerSave): WorkshopProg
   if (!saved) {
     // A player's first visit to a workshop: it starts owning its starting parts (not equipped).
     const fresh = newProgress(cat, save.buddySeed, save.reading);
-    applyFaeryPlaytest(cat, fresh);
     return refreshBoard(cat, { ...fresh, bought: [...STARTING_PARTS[cat.id]] });
   }
   // The profile's reading level lives on the save, not the workshop, so re-stamp it here: this is the
   // accessor every screen goes through, and generated card length reads it (board.ts's `maxStages`).
+  // The pre-reset wipe deliberately does NOT live here: this accessor's result is not always written back, so
+  // resetting here would re-wipe a profile on every load. It belongs in `normalizeProgress`, which persists.
   const progress = { ...saved, reading: save.reading };
-  applyFaeryPlaytest(cat, progress);
   return refreshBoard(cat, progress);
 }

@@ -156,7 +156,6 @@ function mergeProgress(older: WorkshopProgress, newer: WorkshopProgress, worksho
   return {
     ...newer,
     ...(birthday ? { birthday } : {}),
-    ...(older.faeryPlaytestFunded || newer.faeryPlaytestFunded ? { faeryPlaytestFunded: true } : {}),
     ...mergeLearning(older, newer, aliases),
     bought: union(older.bought, newer.bought),
     buddies: { ...newer.buddies, unlocked: union(older.buddies.unlocked, newer.buddies.unlocked) },

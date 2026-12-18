@@ -17,10 +17,18 @@ export const challengeRulesVersion = (workshop: WorkshopId): number =>
   workshop === 'faery' ? FAERY_CHALLENGE_RULES_VERSION : CHALLENGE_RULES_VERSION;
 
 export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
-/** Total playtest Butterflies handed out per profile. Raise it and every profile is topped up by the difference. */
-export const WS_FAERY_PLAYTEST_WALLET = 300;
-/** What the first grant was worth, for profiles carrying only the old boolean marker. */
-export const WS_FAERY_PLAYTEST_FIRST_GRANT = 100;
+
+/**
+ * Bump to force every Faery profile back to a fresh start on its next load: starting wallet, the reading level's
+ * own stations, nothing bought, no birthdays completed, no backgrounds earned. Used once to retire the playtest
+ * hand-out (a 300-Butterfly top-up plus all ten stations opened on every load), which made it impossible to see
+ * how the game actually paces for a new player. Normal play is now the only mode outside Admin.
+ *
+ * The reset runs in `save.ts`'s `normalizeProgress` and stamps `resetVersion`; `shell/store.ts` includes that
+ * field in its rewrite check so the marker is persisted even for a profile the reset did not visibly change.
+ * Without that, an already-fresh profile would be wiped again on every single load.
+ */
+export const FAERY_RESET_VERSION = 1;
 export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {
   race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra'],
   dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'],

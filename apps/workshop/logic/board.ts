@@ -1,6 +1,6 @@
 /** Board and progression: refill, wins, fails, hints, regenerate, overrides. All functions return new objects. */
 import { createBirthdayState, recordOrdinaryWin, reevaluateBirthday } from './birthday';
-import { challengeRulesVersion, WS_BUDDIES_ENABLED, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
+import { challengeRulesVersion, FAERY_RESET_VERSION, WS_BUDDIES_ENABLED, WS_PRICES, WS_RULES, WS_START_ASPECTS } from '../config';
 import type { PurchaseOutcome, WinOutcome } from '../core/engineApi';
 import type {
   AspectId, Challenge, ChallengeId, FacetDef, FailNote, Model, ReadingLevel, RunResult, VariantId, VariantOverride, WorkshopCatalog, WorkshopProgress,
@@ -33,6 +33,8 @@ export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: 
   return {
     ...initialAspects(cat, reading),
     ...(reading === undefined ? {} : { reading }),
+    // Stamped on creation so a profile made now is never mistaken for a pre-reset one and wiped on its next load.
+    ...(cat.id === 'faery' ? { resetVersion: FAERY_RESET_VERSION } : {}),
     model: defaultModel(cat), wallet: WS_RULES.startWallet, bought: [], overrides: {}, challenges: {}, active: [], completed: {}, fails: {}, failHints: {},
     lastWin: null, nextStarter: 0, firstWins: 0, genSeq: 1, rulesVersion: challengeRulesVersion(cat.id),
     buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)), freeParts: {},

@@ -3,7 +3,7 @@
  * hangs bottom-center. Picking a destination (pad focus + A, keyboard, or a tap) makes the little character walk
  * there, then the station / board screen opens. B goes back to the workshop picker.
  */
-import { getBirthdayStory, reevaluateBirthday } from '../logic/birthday';
+import { birthdayWaitMessage, getBirthdayStory, reevaluateBirthday } from '../logic/birthday';
 import { earnedBirthdayStories } from '../logic/birthdayRewards';
 import { openBirthdayAnnouncement } from './room/birthdayAnnouncement';
 import type Phaser from 'phaser';
@@ -364,19 +364,34 @@ const roomScreen: ScreenFactory = (): Screen => {
       const birthdayButtons: Button[] = [];
       if (ws === 'faery') {
         const tall = ctx.layout === 'tall';
-        const add = (name: string, label: string, color: number, x: number, y: number, target: 'birthday' | 'birthdayRewards') => {
+        const add = (name: string, label: string, color: number, x: number, y: number,
+          target: 'birthday' | 'birthdayRewards' | (() => void)) => {
           const button = new Button(scene, { x, y, w: tall ? 315 : 370, h: 105, label, fontSize: 45, color,
             onClick: () => {
               if (busy || popup || inputShield) return;
               ctx.audio.sfx('select');
-              ctx.go(target);
+              if (typeof target === 'function') target(); else ctx.go(target);
             },
           }).setDepth(130).setName(name);
           birthdayButtons.push(button);
           objs.push(button);
         };
-        if (progress.birthday?.assignedStoryId && getBirthdayStory(progress.birthday.assignedStoryId)) {
+        const story = progress.birthday?.assignedStoryId;
+        if (story && getBirthdayStory(story)) {
           add('birthday-test', 'Birthday Test', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
+        } else if (progress.birthday) {
+          // The button stays put with nothing to play, and says why. Without it the feature simply vanishes
+          // between birthdays and a child has no way to tell "not yet" from "broken". Dimmed so it does not
+          // read as the same invitation as a real Birthday Test waiting to be played.
+          const waiting = progress.birthday;
+          add('birthday-waiting', 'Birthday Test', 0xd9c6d6, tall ? 480 : 1475, tall ? 170 : 980, () => {
+            popup = new Confirm(scene, {
+              cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
+              text: birthdayWaitMessage(waiting, ctx.reading()), yes: 'OK', single: true,
+              audio: ctx.audio, touch: ctx.input.touch, depth: 800,
+              onYes: () => { popup = undefined; },
+            });
+          });
         }
         if (earnedBirthdayStories(progress.birthday).length) {
           const wideAdmin = ctx.adminMode && !tall;

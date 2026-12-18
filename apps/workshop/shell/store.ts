@@ -58,7 +58,11 @@ export class SaveStore {
           if (previous.reading !== save.reading || WORKSHOP_IDS.some(id => {
             const progress = save.workshops[id];
             const old = previous.workshops?.[id];
-            return progress && (old?.rulesVersion !== progress.rulesVersion || old?.unlockedAspects !== progress.unlockedAspects);
+            // `resetVersion` is in here so the one-time Faery reset marker is always written back. A profile the
+            // reset did not visibly change (an already-fresh one) would otherwise keep no record of it and be
+            // wiped again on every load, destroying the progress made since.
+            return progress && (old?.rulesVersion !== progress.rulesVersion || old?.unlockedAspects !== progress.unlockedAspects
+              || old?.resetVersion !== progress.resetVersion);
           })) {
             players[id] = save;
             migrated = true;

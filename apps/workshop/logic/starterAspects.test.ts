@@ -41,12 +41,11 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     expect(available(cat, p).has(bought)).toBe(false);
     expect(chooseFix(cat, p, [[bought]])).toBeNull();
     const raised = engine.progressOf({ ...engine.newPlayerSave(2), workshops: { [id]: p } }, id);
-    expect(available(cat, raised).has(bought)).toBe(id === 'faery');
+    expect(available(cat, raised).has(bought)).toBe(false);
     expect(raised.bought).toEqual([bought]);
   });
 
   it('keeps unlocked aspects across reading levels and opens the next station if any remain', () => {
-    const playtest = id === 'faery';
     const save = engine.newPlayerSave(1);
     const p = engine.progressOf(save, id);
     const raisedSave = { ...save, reading: 3, workshops: { [id]: p } } as const;
@@ -55,7 +54,7 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     expect(engine.normalizeSave(raisedSave)!.workshops[id]).toEqual({ ...p, reading: 3 });
     let progress = engine.progressOf(raisedSave, id);
     expect(progress).toEqual({ ...p, reading: 3 });
-    expect(visibleAspectIds(cat, progress)).toEqual(playtest ? order : order.slice(0, 4));
+    expect(visibleAspectIds(cat, progress)).toEqual(order.slice(0, 4));
 
     const now = Date.now();
     for (let win = 1; win <= 10; win++) {
@@ -64,23 +63,22 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
       const outcome = engine.recordWin(id, progress, challengeId, solution.build, now + win);
       expect(outcome.firstWin).toBe(true);
       progress = outcome.progress;
-      expect(visibleAspectIds(cat, progress)).toEqual(playtest ? order : order.slice(0, win === 10 ? 5 : 4));
+      expect(visibleAspectIds(cat, progress)).toEqual(order.slice(0, win === 10 ? 5 : 4));
     }
 
     const startingPart = cat.aspects.find(a => a.id === order[0])!.starters[1];
     expect(priceOf(cat, startingPart, progress)).toBe(2);
     const welcomePart = progress.freeParts[order[4]];
-    if (playtest) expect(welcomePart).toBeUndefined();
-    else expect(priceOf(cat, welcomePart!, progress)).toBe(0);
+    expect(priceOf(cat, welcomePart!, progress)).toBe(0);
     for (const part of order.slice(4)) {
       const id = cat.aspects.find(a => a.id === part)!.starters[1];
-      expect(priceOf(cat, id, progress)).toBe(playtest ? 2 : id === welcomePart ? 0 : 8);
+      expect(priceOf(cat, id, progress)).toBe(id === welcomePart ? 0 : 8);
     }
     const lowered = engine.normalizeSave({ ...save, workshops: { [id]: progress } })!;
     const reopened = engine.progressOf(lowered, id);
     // Dropping back to New Reader keeps every station, price and card; only the tracked level follows.
     expect(reopened).toEqual({ ...progress, reading: 1 });
-    expect(visibleAspectIds(cat, reopened)).toEqual(playtest ? order : order.slice(0, 5));
+    expect(visibleAspectIds(cat, reopened)).toEqual(order.slice(0, 5));
     expect(priceOf(cat, startingPart, reopened)).toBe(2);
     expect(reopened.freeParts[order[4]]).toBe(welcomePart);
     if (welcomePart) expect(priceOf(cat, welcomePart, reopened)).toBe(0);
@@ -88,11 +86,11 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
 
   it('preserves aspects and prices already granted by the previous level-change rule', () => {
     const save = engine.newPlayerSave(1);
-    const p = id === 'faery' ? engine.newProgress(id, undefined, 1) : engine.progressOf(save, id);
+    const p = engine.progressOf(save, id);
     const saved = { ...p, unlockedAspects: 6, startingAspects: [...p.startingAspects, order[5]], firstWins: 10 };
     const loaded = engine.normalizeSave({ ...save, workshops: { [id]: saved } })!.workshops[id]!;
-    expect(visibleAspectIds(cat, loaded)).toEqual(id === 'faery' ? order : order.slice(0, 6));
-    expect(loaded.startingAspects).toEqual(id === 'faery' ? [...saved.startingAspects, ...order.slice(6)] : saved.startingAspects);
+    expect(visibleAspectIds(cat, loaded)).toEqual(order.slice(0, 6));
+    expect(loaded.startingAspects).toEqual(saved.startingAspects);
   });
 
   it.each([
@@ -105,8 +103,8 @@ describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
     const raw = { ...old, starterOnly, firstWins, wallet: 17, rulesVersion: 15 };
     const migrated = engine.normalizeSave({ ...save, workshops: { [id]: raw } })!.workshops[id]!;
     expect(migrated).toMatchObject({
-      unlockedAspects: id === 'faery' ? order.length : count,
-      startingAspects: [...order.slice(0, reading + 3), ...(id === 'faery' ? order.slice(count) : [])],
+      unlockedAspects: count,
+      startingAspects: [...order.slice(0, reading + 3)],
       rulesVersion: challengeRulesVersion(id), firstWins, wallet: 17,
     });
     expect(migrated.active).toHaveLength(3);

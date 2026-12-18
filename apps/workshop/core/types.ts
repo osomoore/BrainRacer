@@ -336,10 +336,12 @@ export interface WorkshopProgress {
   model: Model;
   /** Balance of Coins, Bio Juice, or Butterflies, depending on workshop. */
   wallet: number;
-  /** The Faery playtest allowance has already been applied to this profile. */
-  faeryPlaytestFunded?: true;
-  /** Butterflies handed out by the playtest allowance so far; a raised allowance tops up the difference. */
-  faeryPlaytestGranted?: number;
+  /**
+   * Which `FAERY_RESET_VERSION` this profile has been reset to. Older or missing means the profile predates the
+   * current reset and is wiped back to a fresh start on load. Replaced the playtest allowance markers
+   * (`faeryPlaytestFunded`/`faeryPlaytestGranted`), which are now ignored wherever they still sit in old saves.
+   */
+  resetVersion?: number;
   birthday?: BirthdayState;
   faeryBirthdayLooks?: Partial<Record<VariantId, string>>;
   faeryBirthdayBackground?: string;

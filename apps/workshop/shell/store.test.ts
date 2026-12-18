@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../logic';
-import { challengeRulesVersion } from '../config';
+import { challengeRulesVersion, FAERY_RESET_VERSION } from '../config';
 import { WORKSHOP_IDS, type PlayerSave, type ReadingLevel } from '../core/types';
 import { DEVICE_KEY, PLAYERS_KEY, SaveStore, type StorageLike } from './store';
 import { createProfile, deleteProfile, listProfiles } from '../../../shared/profiles';
@@ -25,36 +25,42 @@ describe('SaveStore', () => {
     expect(store.hasPlayer('p2')).toBe(false);
   });
 
-  it('opens all Faery stations and funds a profile once for playtesting', () => {
+  it('resets a pre-reset Faery profile to a fresh start and records that it did', () => {
     const storage = memStorage();
     const id = createProfile('Faery Playtest')!.id;
     const legacy = engine.newPlayerSave(1);
-    legacy.workshops.faery = { ...engine.newProgress('faery', 1, 1), wallet: 9 };
-    legacy.workshops.dino = engine.newProgress('dino', 1, 1);
+    // A profile as the retired playtest hand-out left it: topped-up wallet, every station open, parts bought.
+    legacy.workshops.faery = {
+      ...engine.newProgress('faery', 1, 1), wallet: 309, unlockedAspects: 10, bought: ['wand.disenchant'],
+    };
+    delete (legacy.workshops.faery as { resetVersion?: number }).resetVersion;
+    legacy.workshops.dino = { ...engine.newProgress('dino', 1, 1), wallet: 77 };
     storage.setItem(PLAYERS_KEY, JSON.stringify({ [id]: legacy }));
 
     const store = new SaveStore(storage);
-    const save = store.player(id)!;
-    const progress = engine.progressOf(save, 'faery');
-    // The allowance is a running total: an unfunded profile is topped up by the whole of it.
-    expect(progress).toMatchObject({ wallet: 9 + 300, unlockedAspects: 10, faeryPlaytestFunded: true, faeryPlaytestGranted: 300 });
-    expect(engine.progressOf(engine.newPlayerSave(1), 'faery').wallet).toBe(4 + 300);
-    expect(save.workshops.dino).toMatchObject({ wallet: 4, unlockedAspects: 4 });
+    const progress = engine.progressOf(store.player(id)!, 'faery');
+    expect(progress).toMatchObject({ wallet: 4, unlockedAspects: 4, bought: ['clothes.furCoat'] });
+    // Only Faery resets; the other workshops keep whatever they had.
+    expect(store.player(id)!.workshops.dino).toMatchObject({ wallet: 77 });
 
-    store.setPlayer(id, { ...save, workshops: { ...save.workshops, faery: { ...progress, wallet: 37 } } });
-    expect(engine.progressOf(new SaveStore(storage).player(id)!, 'faery').wallet).toBe(37);
+    // The marker has to reach storage, or the next load wipes the profile all over again.
+    const stored = JSON.parse(storage.getItem(PLAYERS_KEY)!) as Record<string, { workshops: Record<string, { resetVersion?: number }> }>;
+    expect(stored[id].workshops.faery.resetVersion).toBe(FAERY_RESET_VERSION);
   });
 
-  it('tops a profile funded under the old allowance up by the difference', () => {
+  it('leaves an already-reset profile alone, so progress since the reset survives a reload', () => {
     const storage = memStorage();
-    const id = createProfile('Old Playtester')!.id;
+    const id = createProfile('Settled In')!.id;
     const save = engine.newPlayerSave(1);
-    // Profiles funded before the counter existed carry only the boolean, and it was worth 100.
-    save.workshops.faery = { ...engine.newProgress('faery', 1, 1), wallet: 62, faeryPlaytestFunded: true };
+    // Already carries the current marker, and has earned since: none of it may be thrown away.
+    save.workshops.faery = { ...engine.newProgress('faery', 1, 1), wallet: 26, bought: ['wand.dazzle'] };
     storage.setItem(PLAYERS_KEY, JSON.stringify({ [id]: save }));
 
-    const progress = engine.progressOf(new SaveStore(storage).player(id)!, 'faery');
-    expect(progress).toMatchObject({ wallet: 62 + 200, faeryPlaytestGranted: 300 });
+    expect(engine.progressOf(new SaveStore(storage).player(id)!, 'faery'))
+      .toMatchObject({ wallet: 26, bought: ['wand.dazzle'] });
+    // And again from a second store reading the same storage, which is where a repeat wipe would show up.
+    expect(engine.progressOf(new SaveStore(storage).player(id)!, 'faery'))
+      .toMatchObject({ wallet: 26, bought: ['wand.dazzle'] });
   });
 
   it('persists a reading-level change, carrying it onto each workshop', () => {
@@ -128,7 +134,7 @@ describe('SaveStore', () => {
           rulesVersion: challengeRulesVersion(id), firstWins: 1, completed: old.completed, wallet: old.wallet,
           bought: old.bought, buddies: { ...old.buddies, progress: 1 }, model: old.model, lastWin: old.lastWin, overrides: old.overrides,
         });
-        expect(progress.unlockedAspects).toBe(id !== 'faery' && (legacy === 'starter' || legacy === 'easy') ? 6 : 10);
+        expect(progress.unlockedAspects).toBe(legacy === 'starter' || legacy === 'easy' ? 6 : 10);
         expect(progress).not.toHaveProperty('easy');
         expect(progress.active).toHaveLength(3);
         expect(progress.challenges).not.toHaveProperty('legacy-open');
