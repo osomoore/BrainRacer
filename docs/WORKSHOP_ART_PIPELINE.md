@@ -76,6 +76,30 @@ npm run art:paint -- --apply-picks                                              
 - **More candidates**: vote `M`, then run `npm run art:paint -- --candidates 4 --only "<same glob>"`. Jobs voted `more` get 4 fresh seeds
   added to the existing ones (the `more` vote is cleared, a comment is kept); reload the vote page.
 
+## Adventure World overhead art
+
+World uses the same code-shape export and ComfyUI paint pass with its own jobs and votes. The prompts ask for
+straight overhead sprites, and the vote page shows all four quarter turns alongside the code shape on a
+representative in-game terrain colour. Use the shape's silhouette and screen size when judging a candidate.
+
+```sh
+npm run art:world:shapes                          # Edge exports art-src/world/ (PNG + jobs.json)
+npm run art:world:paint -- --dry-run --candidates 4
+npm run art:world:paint -- --candidates 4          # with ComfyUI running, writes art-candidates/world/
+npm run art:world:pick                            # http://localhost:5215/ (votes go to apps/world/art/picks.json)
+npm run art:world:paint -- --apply-picks           # installs votes to public/art/world/ and its manifest
+```
+
+Close the vote server before running another export or paint command so port 5215 is free. Add `--only "world:w5a:obstacle:*"`
+to focus a run. If the source pixels or paint job change, generate and vote on fresh candidates. World loads
+its painted canvases in the background and displays the code shapes while loading. Compare using `world.html?art=shapes`.
+If port 5215 is occupied on IPv4 only, set `ART_PICK_HOST=::1` and open `http://[::1]:5215/` for voting.
+
+`apps/world/art/jobs.ts` selects jobs from the object texture table. Add another baked prop to
+`extraWorldShapes` in `apps/world/art/extraTextures.ts` with its runtime texture key, baked dimensions, subject,
+terrain swatch and a call to its existing canvas baker. Export checks the actual key and pixel size. Use one
+texture per live prop or state that needs its own painted image. Keep labels, countdowns and interaction effects in code.
+
 ## Settings that worked (ComfyUI, RTX 3060 Laptop 6 GB, 16 GB RAM)
 - Checkpoint `realcartoonXL_v6` ONLY (never load two SDXL checkpoints: the server crashed out of RAM). `paint.py` calls `POST /free` first,
   batch 1, ~1024 px long side, and stops cleanly (exit 2) when the server dies. Run big jobs in `--aspect/--part/--limit` slices.

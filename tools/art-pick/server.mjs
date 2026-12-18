@@ -1,6 +1,6 @@
 // `npm run art:pick`: tiny local server for voting on ComfyUI art candidates (no dependencies).
 // Serves tools/art-pick/index.html, art-candidates/ (png + index.json) and reads/writes
-// apps/workshop/art/paint/picks.json. See docs/WORKSHOP_ART_PIPELINE.md.
+// apps/workshop/art/paint/picks.json (or apps/world/art/picks.json in --world mode). See docs/WORKSHOP_ART_PIPELINE.md.
 // /garden/ reviews the Garden UI icon candidates and stores votes alongside their manifest.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -9,14 +9,19 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
-const candDir = join(root, 'art-candidates');
-const picksPath = join(root, 'apps', 'workshop', 'art', 'paint', 'picks.json');
+const worldMode = process.argv.includes('--world');
+const candDir = join(root, 'art-candidates', worldMode ? 'world' : '');
+const picksPath = worldMode
+  ? join(root, 'apps', 'world', 'art', 'picks.json')
+  : join(root, 'apps', 'workshop', 'art', 'paint', 'picks.json');
 const gardenDir = join(root, 'tools', 'garden', 'sprite-lab', 'action-icons');
 const gardenVotes = join(gardenDir, 'picks.json');
-const PORT = Number(process.env.ART_PICK_PORT ?? 5203);
+const PORT = Number(process.env.ART_PICK_PORT ?? (worldMode ? 5215 : 5203));
+const HOST = worldMode && process.env.ART_PICK_HOST === '::1' ? '::1' : '127.0.0.1';
 
 const readJson = (p, fallback) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return fallback; } };
 function writePicks(picksPath, picks) {
+  mkdirSync(dirname(picksPath), { recursive: true });
   const sorted = Object.fromEntries(Object.entries(picks).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   const tmp = picksPath + '.tmp';
   writeFileSync(tmp, JSON.stringify(sorted, null, 1) + '\n', 'utf8');
@@ -51,6 +56,7 @@ const server = createServer((req, res) => {
   const loadVotes = () => readJson(votes, catalog?.picks ?? {});
   if (req.method === 'GET' && (path === '/' || path === '/index.html')) return send(res, 200, readFileSync(join(here, 'index.html')), 'text/html; charset=utf-8');
   if (req.method === 'GET' && path === '/api/index') return send(res, 200, JSON.stringify(catalog?.index ?? readJson(join(candDir, 'index.json'), { version: 1, jobs: {} })));
+  if (req.method === 'GET' && path === '/api/mode') return send(res, 200, JSON.stringify({ world: worldMode }));
   if (req.method === 'GET' && path === '/api/picks') return send(res, 200, JSON.stringify(loadVotes()));
   if (req.method === 'POST' && path === '/api/pick') {
     let body = '';
@@ -88,4 +94,4 @@ const server = createServer((req, res) => {
 });
 
 mkdirSync(candDir, { recursive: true });
-server.listen(PORT, '127.0.0.1', () => console.log(`Art picker http://localhost:${PORT}/  |  Garden icons http://localhost:${PORT}/garden/`));
+server.listen(PORT, HOST, () => console.log(`art:pick  http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/   (candidates: ${candDir}, votes: ${picksPath})  |  Garden icons http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}/garden/`));

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { watchWorldPaint } from '../art/painted';
 import { WORLD_HOST } from '../config';
 import { DEPTH, type HexLive, type WorldContext, type WorldModule } from '../core/runtime';
 import type { ErrandSpotKind, Feature, Vec } from '../core/types';
@@ -25,8 +26,12 @@ export default class ObjectsModule implements WorldModule {
   private readonly hexes = new Map<string, HexImages>();
   private readonly pool: Image[] = [];
   private centers = '';
+  private stopWorldPaint?: () => void;
 
-  init(ctx: WorldContext): void { this.ctx = ctx; }
+  init(ctx: WorldContext): void {
+    this.ctx = ctx;
+    this.stopWorldPaint = watchWorldPaint(ctx.scene.textures);
+  }
 
   update(dt: number): void {
     const { world, players } = this.ctx;
@@ -61,6 +66,7 @@ export default class ObjectsModule implements WorldModule {
   }
 
   destroy(): void {
+    this.stopWorldPaint?.();
     for (const images of this.hexes.values()) this.release(images);
     this.hexes.clear();
     for (const image of this.pool) image.destroy();

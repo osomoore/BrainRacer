@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ComfyUI paint pass for Adventure Workshop art (see docs/WORKSHOP_ART_PIPELINE.md).
+"""ComfyUI paint pass for Adventure Workshop and Adventure World (see docs/WORKSHOP_ART_PIPELINE.md).
 
 Normally started through `npm run art:paint` (scripts/art/paint.ts exports the shape PNGs first, then runs this).
 
@@ -361,7 +361,9 @@ def load_cand_index() -> dict:
 
 def save_cand_index(idx: dict) -> None:
     CAND.mkdir(parents=True, exist_ok=True)
-    (CAND / "index.json").write_text(json.dumps(idx, indent=1) + "\n", encoding="utf8")
+    tmp = CAND / "index.json.tmp"
+    tmp.write_text(json.dumps(idx, indent=1) + "\n", encoding="utf8")
+    tmp.replace(CAND / "index.json")
 
 
 def source_shape(job: dict) -> pathlib.Path:
@@ -387,8 +389,12 @@ def export_candidate_patterns(tasks: list) -> None:
                        cwd=ROOT, check=True)
 
 
-def apply_picks(jobs: list, shape_hashes: dict, src_hash: str) -> None:
-    """Copy each voted candidate into public/art/workshop + manifest; drop entries voted 'shape'; list 'more' jobs."""
+def world_candidate_revision(job: dict, shape_hashes: dict) -> str:
+    return job["defaultSpecHash"] + ":" + shape_hashes[job["key"]]
+
+
+def apply_picks(jobs: list, shape_hashes: dict, src_hash: str, world: bool) -> None:
+    """Install voted candidates, remove entries voted 'shape', and list 'more' jobs."""
     picks = load_picks()
     by_key = {j["key"]: j for j in jobs}
     mpath = OUT / "manifest.json"
@@ -421,7 +427,11 @@ def apply_picks(jobs: list, shape_hashes: dict, src_hash: str) -> None:
             if j["seed"] != c:
                 print(f"skip {key}: job seed {j['seed']} != picked {c} (shapes export stale?)")
                 continue
-            meta = idx["jobs"].get(key, {}).get("patterns", {}).get(str(c), {})
+            candidate_job = idx["jobs"].get(key, {})
+            if world and (candidate_job.get("revision") != world_candidate_revision(j, shape_hashes) or c not in candidate_job.get("seeds", [])):
+                print(f"skip {key}: source shape or paint job changed; generate and vote on a fresh candidate")
+                continue
+            meta = candidate_job.get("patterns", {}).get(str(c), {})
             pattern_seed = p.get("patternSeed")
             if (meta.get("seed") != pattern_seed or j.get("patternSeed") != pattern_seed
                     or (pattern_seed is not None and meta.get("shapeHash") != shape_hashes.get(key))):
@@ -440,20 +450,25 @@ def apply_picks(jobs: list, shape_hashes: dict, src_hash: str) -> None:
         print("   more:", k)
 
 
-def candidate_tasks(jobs: list, picks: dict, a) -> list:
+def candidate_tasks(jobs: list, picks: dict, a, shape_hashes: dict) -> list:
     """Expand jobs into one task per missing candidate seed. A job voted 'more' gets N fresh seeds; others are topped up to N."""
     idx = load_cand_index()["jobs"]
     tasks = []
     more = [j["key"] for j in jobs if picks.get(j["key"], {}).get("pick") == "more"]
     for j in jobs:
         entry = idx.get(j["key"], {})
-        have = set(entry.get("seeds", []))
+        revision = world_candidate_revision(j, shape_hashes) if a.world else None
+        have = set(entry.get("seeds", [])) if not a.world or entry.get("revision") == revision else set()
+        if a.world:
+            have = {seed for seed in have if (CAND / j["file"] / f"{seed}.png").exists()}
         patterned = "defaultPatternSeed" in j
         layouts = {meta["seed"] for meta in entry.get("patterns", {}).values()}
         count = len(layouts) if patterned else len(have)
         is_more = j["key"] in more
         remaining = a.candidates if is_more else max(0, a.candidates - count)
         picked = picks.get(j["key"], {}).get("pick")
+        if a.world and entry.get("revision") != revision and isinstance(picked, int):
+            have.add(picked)  # a vote for a stale image cannot transfer to a fresh candidate
         if patterned and isinstance(picked, int):
             have.add(picked)  # reserve legacy votes even if their local candidate files were archived
         if "patternSeed" in j:
@@ -465,6 +480,8 @@ def candidate_tasks(jobs: list, picks: dict, a) -> list:
             if sd in have:
                 continue
             task = dict(j, seed=sd, _cand=True, _more=is_more)
+            if a.world:
+                task["_revision"] = revision
             if patterned:
                 task["_pickedPatternSeed"] = j.get("patternSeed")
                 layout = cand_seed(j["defaultPatternSeed"], layout_index)
@@ -503,6 +520,7 @@ def rescrub_candidates() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="glob on the texture key (comma separated alternatives)")
+    ap.add_argument("--world", action="store_true", help="use Adventure World jobs and art paths")
     ap.add_argument("--force", action="store_true", help="repaint even if the job is unchanged")
     ap.add_argument("--aspect", help="only jobs of these aspects (comma list: color,head,paint,body ...)")
     ap.add_argument("--part", help="only these part families (comma list: head,torso,body,wheel ...; prompt jobs have part backdrop/texture)")
@@ -518,7 +536,7 @@ def main() -> None:
     ap.add_argument("--control", type=float)
     ap.add_argument("--no-keep-outline", dest="keep_outline", action="store_false", help="use the painted outline instead of the shape's")
     ap.add_argument("--candidates", type=int, help="paint N candidates (different seeds) per job into art-candidates/<file>/<seed>.png; the game manifest is untouched")
-    ap.add_argument("--apply-picks", dest="apply_picks", action="store_true", help="install the candidates voted in apps/workshop/art/paint/picks.json (no ComfyUI needed)")
+    ap.add_argument("--apply-picks", dest="apply_picks", action="store_true", help="install the voted candidates for the selected game (no ComfyUI needed)")
     ap.add_argument("--rescrub", action="store_true", help="re-run the invented-stroke scrub over the face-safe candidates in art-candidates/ (no ComfyUI)")
     ap.add_argument("--no-protect", dest="no_protect", action="store_true", help="paint face parts without the feature mask (to compare)")
     for k, v in DEFAULTS.items():
@@ -528,20 +546,30 @@ def main() -> None:
         ap.error("--candidates must be positive")
     if a.candidates and a.seed is not None:
         ap.error("--seed cannot be combined with --candidates")
+    if a.world and a.model not in (None, MODEL):
+        ap.error(f"World art uses {MODEL}")
+    if a.world and a.dry_run and (a.apply_picks or a.prune or a.rescrub):
+        ap.error("--dry-run lists paint jobs; run apply-picks, prune, or rescrub separately")
     o = {k: getattr(a, k) for k in DEFAULTS}
     o.update(sticker=a.sticker, denoise=a.denoise, control=a.control, keep_outline=a.keep_outline, no_protect=a.no_protect)
 
+    global SRC, OUT, CAND, PICKS
+    if a.world:
+        SRC = ROOT / "art-src" / "world"
+        OUT = ROOT / "public" / "art" / "world"
+        CAND = ROOT / "art-candidates" / "world"
+        PICKS = ROOT / "apps" / "world" / "art" / "picks.json"
     if a.rescrub:
         rescrub_candidates()
         return
-
     data = json.loads((SRC / "jobs.json").read_text(encoding="utf8"))
     jobs, shape_hashes, src_hash = data["jobs"], data.get("shapeHashes", {}), data.get("srcHash", "")
     pats = [p.strip() for p in (a.only or "*").split(",")]
     match = lambda key: any(fnmatch.fnmatchcase(key, p) for p in pats)  # noqa: E731
 
     out_dir = pathlib.Path(a.out) if a.out else OUT
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not a.dry_run:
+        out_dir.mkdir(parents=True, exist_ok=True)
     mpath = OUT / "manifest.json"
     manifest = json.loads(mpath.read_text(encoding="utf8")) if mpath.exists() else {"version": 1, "entries": {}}
     entries = manifest["entries"]
@@ -555,7 +583,7 @@ def main() -> None:
             print(f"pruned {k}")
 
     if a.apply_picks:
-        apply_picks(jobs, shape_hashes, src_hash)
+        apply_picks(jobs, shape_hashes, src_hash, a.world)
         return
 
     picks = load_picks()
@@ -582,10 +610,10 @@ def main() -> None:
         if a.candidates or a.out or a.force or not unchanged:
             todo.append(j)
     if a.candidates:
-        todo = candidate_tasks(todo, picks, a)
+        todo = candidate_tasks(todo, picks, a, shape_hashes)
     if a.limit:
         todo = todo[: a.limit]
-    if a.candidates:
+    if a.candidates and not a.dry_run:
         export_candidate_patterns(todo)
     print(f"{len(todo)} {'candidate image(s)' if a.candidates else 'job(s)'} to paint with {model} (of {len(jobs)} jobs)")
     if a.dry_run:
@@ -632,6 +660,10 @@ def main() -> None:
                 (d / shape_name).write_bytes(baseline.read_bytes())
             ci = load_cand_index()
             ent = ci["jobs"].setdefault(j["key"], {"seeds": []})
+            if a.world and ent.get("revision") != j["_revision"]:
+                ent = ci["jobs"][j["key"]] = {"seeds": [], "revision": j["_revision"]}
+            if a.world:
+                ent["terrainColor"] = j["terrainColor"]
             ent.update(file=j["file"], workshop=j["workshop"], aspect=j["aspect"], part=j["part"], view=j.get("view"), kind=j["kind"],
                        w=j["w"], h=j["h"], prompt=j["prompt"], negative=j["negative"], shape=shape_name if j["kind"] == "shape" else None,
                        protect=j.get("protect"), model=model)
