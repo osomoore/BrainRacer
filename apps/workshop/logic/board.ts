@@ -19,6 +19,7 @@ import { makeFunRunChallenge, makePracticeChallenge, practiceChallenge, repeatRe
 import { isPlainDefault } from './plainDefaults';
 import { flatChecks, hashSeed } from './util';
 import { advanceBuddies, normalizeBuddies, startingBuddy } from './buddies';
+import { createFaeryRooms, recordRoomWin, type FaeryRoomSceneId } from './roomScenes';
 import type { BuddyKind } from '../../../shared/buddies/catalog';
 import { readingText, STARTER_HINT } from './wording';
 import { evaluate } from './evaluate';
@@ -34,7 +35,7 @@ export function newProgress(cat: WorkshopCatalog, buddySeed?: number, reading?: 
     ...initialAspects(cat, reading),
     ...(reading === undefined ? {} : { reading }),
     // Stamped on creation so a profile made now is never mistaken for a pre-reset one and wiped on its next load.
-    ...(cat.id === 'faery' ? { resetVersion: FAERY_RESET_VERSION } : {}),
+    ...(cat.id === 'faery' ? { resetVersion: FAERY_RESET_VERSION, faeryRooms: createFaeryRooms() } : {}),
     model: defaultModel(cat), wallet: WS_RULES.startWallet, bought: [], overrides: {}, challenges: {}, active: [], completed: {}, fails: {}, failHints: {},
     lastWin: null, nextStarter: 0, firstWins: 0, genSeq: 1, rulesVersion: challengeRulesVersion(cat.id),
     buddies: normalizeBuddies(undefined, buddySeed === undefined ? undefined : startingBuddy(buddySeed)), freeParts: {},
@@ -49,6 +50,7 @@ export function copyProgress(p: WorkshopProgress): WorkshopProgress {
     freeParts: { ...p.freeParts },
     model: { ...p.model },
     buddies: { ...p.buddies, unlocked: [...p.buddies.unlocked] },
+    ...(p.faeryRooms ? { faeryRooms: { ...p.faeryRooms, unlocked: [...p.faeryRooms.unlocked] } } : {}),
     bought: [...p.bought],
     overrides: { ...p.overrides },
     challenges: { ...p.challenges },
@@ -392,6 +394,14 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
   const { buddies, unlockedBuddy } = WS_BUDDIES_ENABLED[cat.id]
     ? advanceBuddies(q.buddies, challenge.seed, q.firstWins)
     : { buddies: q.buddies, unlockedBuddy: undefined as BuddyKind | undefined };
+  // Faery earns a room background on the same cadence instead of a buddy. Seeded from the challenge and the win
+  // count so a child's sequence is reproducible across loads but differs between children.
+  let unlockedRoom: FaeryRoomSceneId | undefined;
+  if (cat.id === 'faery') {
+    const earned = recordRoomWin(q.faeryRooms ?? createFaeryRooms(), challenge.seed + q.firstWins);
+    q.faeryRooms = earned.rooms;
+    unlockedRoom = earned.unlocked;
+  }
   q.buddies = buddies;
   const openedAspect = unlockAspectForWin(cat, q);
   const selectedWelcome = openedAspect ? selectedWelcomePart(cat, { ...q, active: q.active.filter(id => id !== challengeId) }, openedAspect) : undefined;
@@ -423,7 +433,7 @@ export function recordWin(cat: WorkshopCatalog, p: WorkshopProgress, challengeId
     q.birthday = recordOrdinaryWin(q.birthday ?? createBirthdayState(date), cat, available(cat, q), date);
   }
   const progress = refreshBoard(cat, q);
-  return { progress, firstWin: true, payout, newChallenges: progress.active.filter((id) => !p.active.includes(id)), unlockedBuddy,
+  return { progress, firstWin: true, payout, newChallenges: progress.active.filter((id) => !p.active.includes(id)), unlockedBuddy, unlockedRoom,
     ...(openedAspect && openedPart ? { openedStation: { aspect: openedAspect, freePart: openedPart } } : {}) };
 }
 
