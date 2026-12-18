@@ -33,3 +33,16 @@ export function wingTrailFrequency(totalCount: number, lifespanMs: number): numb
 export function wandSparkleCount(totalCount: number): number {
   return Math.max(1, Math.round(totalCount / 3));
 }
+
+/**
+ * Scales a rig-local anchor point (unscaled design units, from `runRig.ts`'s `anchor()`) by the rig's own
+ * actual on-screen scale. `Fx.stream`'s `startFollow(target, offsetX, offsetY)` (Phaser's particle emitter)
+ * positions the emitter at `target.{x,y} + offset`, WITHOUT scaling that offset by the target's own
+ * `scaleX`/`scaleY` — so an anchor used raw overshoots by `1 / scale` once the run has fitted the faery to the
+ * stage at anything other than 1:1 (every faery run scenario calls `car.setScale(...)` before `place()`).
+ * `scaleX`/`scaleY` separately, not one `scale`, because a couple of scenarios scale non-uniformly
+ * (thornHedge's airborne squash).
+ */
+export function scaledAnchor(anchor: TrailAnchor, scaleX: number, scaleY: number): TrailAnchor {
+  return { x: anchor.x * scaleX, y: anchor.y * scaleY };
+}
