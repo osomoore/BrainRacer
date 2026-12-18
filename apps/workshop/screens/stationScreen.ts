@@ -530,7 +530,7 @@ const stationScreen: ScreenFactory = (): Screen => {
       moveBy = (d) => select(index + d); doApply = apply; doLeave = leave;
       swatches = buildSwatches();
       cleanSwatches = () => swatches.forEach((b) => b.destroy());
-      if (ws === 'faery' && !ctx.adminMode && rewardParents.size) {
+      if (ws === 'faery' && rewardParents.size) {
         appearanceButton = new Button(scene, {
           x: 170, y: L.topBandH + 60, w: 305, h: 100, label: 'Appearance', fontSize: 42, color: 0xf4b8e8,
           onClick: () => {

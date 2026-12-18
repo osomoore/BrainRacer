@@ -251,6 +251,13 @@ export function recordOrdinaryWin(state: BirthdayState, cat: WorkshopCatalog, un
 export function reevaluateBirthday(state: BirthdayState, cat: WorkshopCatalog, unlocked: ReadonlySet<VariantId>, now = new Date(), pick: BirthdayPicker = defaultPicker): BirthdayState {
   return tryAssign(state, cat, unlocked, now, pick);
 }
+/** Admin Mode opens all gear, so its review sequence can use catalog order without a daily gate. */
+export function queueAdminBirthday(state: BirthdayState): BirthdayState {
+  if (state.assignedStoryId) return state;
+  const story = BIRTHDAY_STORIES.find(({ id }) => !state.completedStoryIds.includes(id));
+  return story ? { ...state, assignedStoryId: story.id, announcementPendingStoryId: story.id } : state;
+}
+
 export function consumeBirthdayAnnouncement(state: BirthdayState): { state: BirthdayState; storyId: string | null } {
   const storyId = state.announcementPendingStoryId;
   return { state: storyId ? { ...state, announcementPendingStoryId: null } : state, storyId };

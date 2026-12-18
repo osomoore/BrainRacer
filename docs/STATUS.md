@@ -10,6 +10,8 @@ Win three ordinary Faery Tale challenges on the same local day. A Birthday Test 
 
 Open **Birthday Test** to see the story goals. If a stage fails, the retry card shows what gear or abilities would help with that stage. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and one appearance for an existing item. Choose **Backgrounds** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
 
+In **Admin Mode**, the Faery room immediately offers the first story. Each successful test makes the next story available in order, with no daily wait. You can also try the earned cosmetics. Leaving Admin Mode ends the preview and restores the player's saved progress.
+
 Run **npm run art:pick** and open **[Faery birthdays](http://127.0.0.1:5203/birthdays/)** in the existing art picker. Use its Zoom menu or open a render at full size in a new tab. Each wearable vote selects both views. Votes save to the project and apply when Workshop reloads or rebuilds.
 
 ## JBQ Garden

@@ -5,7 +5,7 @@ import { FaeryRunRig } from '../art/faery/runRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
 import type { Check, WorkshopCatalog } from '../core/types';
 import { engine } from '../logic';
-import { completeBirthday, getBirthdayStory, storyPassesStage } from '../logic/birthday';
+import { completeBirthday, getBirthdayStory, queueAdminBirthday, storyPassesStage } from '../logic/birthday';
 import { mountBirthdayRun, type BirthdayRunHandle } from '../run/birthdayRun';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
@@ -44,10 +44,11 @@ const birthdayScreen: ScreenFactory = () => {
   return {
     create(context) {
       ctx = context;
+      const admin = ctx.adminMode;
       const progress = ctx.save().workshops.faery;
       const id = progress?.birthday?.assignedStoryId;
       const story = id ? getBirthdayStory(id) : undefined;
-      if (ctx.workshop !== 'faery' || ctx.adminMode || !progress || !story) {
+      if (ctx.workshop !== 'faery' || !progress || !story) {
         ctx.go('room');
         return;
       }
@@ -62,6 +63,7 @@ const birthdayScreen: ScreenFactory = () => {
       const room = () => ctx.go('room', { from: 'center' });
       const start = () => {
         if (run) return;
+        if (ctx.adminMode !== admin) { room(); return; }
         const latest = ctx.save().workshops.faery;
         if (latest?.birthday?.assignedStoryId !== story.id) { room(); return; }
         const model = { ...latest.model };
@@ -72,12 +74,14 @@ const birthdayScreen: ScreenFactory = () => {
         run = mountBirthdayRun(ctx, story, {
           backgroundUrl: url, faery: rig, passedStages, stageNeeds, startAt: 'first-stage',
           onSuccess: () => {
+            if (ctx.adminMode !== admin) return;
             const save = ctx.save();
             const current = save.workshops.faery;
             if (!current?.birthday) return;
             const { state } = completeBirthday(current.birthday, story.id);
             if (state !== current.birthday) {
-              ctx.commit({ ...save, workshops: { ...save.workshops, faery: { ...current, birthday: state } } });
+              const birthday = admin ? queueAdminBirthday(state) : state;
+              ctx.commit({ ...save, workshops: { ...save.workshops, faery: { ...current, birthday } } });
             }
           },
           onFinish: room,

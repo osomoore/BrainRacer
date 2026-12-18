@@ -1,1 +1,63 @@
-{}
+{
+ "beauty-beast:scene": {
+  "pick": 1
+ },
+ "beauty-beast:wearable": {
+  "pick": 3
+ },
+ "cinderella:scene": {
+  "pick": 1
+ },
+ "cinderella:wearable": {
+  "pick": 1
+ },
+ "hansel-gretel:scene": {
+  "pick": 1
+ },
+ "hansel-gretel:wearable": {
+  "pick": 4
+ },
+ "jack:scene": {
+  "pick": 1
+ },
+ "jack:wearable": {
+  "pick": 3
+ },
+ "mermaid:scene": {
+  "pick": 3
+ },
+ "mermaid:wearable": {
+  "pick": 1
+ },
+ "rapunzel:scene": {
+  "pick": 1
+ },
+ "rapunzel:wearable": {
+  "pick": 3
+ },
+ "sleeping-beauty:scene": {
+  "pick": 1
+ },
+ "sleeping-beauty:wearable": {
+  "pick": 3
+ },
+ "snow-queen:scene": {
+  "pick": 1
+ },
+ "snow-queen:wearable": {
+  "pick": 4
+ },
+ "snow-white:scene": {
+  "pick": 4,
+  "comment": "Should have no dwarves"
+ },
+ "snow-white:wearable": {
+  "pick": 2
+ },
+ "thumbelina:scene": {
+  "pick": 3
+ },
+ "thumbelina:wearable": {
+  "pick": 4
+ }
+}

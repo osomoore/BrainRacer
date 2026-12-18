@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { engine } from '../logic';
+import { completeBirthday, createBirthdayState, queueAdminBirthday } from '../logic/birthday';
 import { AdminSandboxes, sandboxSave } from './sandboxes';
 
 describe('AdminSandboxes', () => {
@@ -17,6 +18,23 @@ describe('AdminSandboxes', () => {
     expect(JSON.stringify(real)).toBe(before);
     sb.clear();
     expect(sb.size).toBe(0);
+  });
+  it('starts a fresh birthday review and keeps it when the sandbox board is re-dealt', () => {
+    const real = engine.newPlayerSave(3);
+    const original = { ...createBirthdayState(), assignedStoryId: 'snow-queen' };
+    real.workshops.faery = { ...engine.newProgress('faery'), birthday: original };
+    const sb = new AdminSandboxes();
+    const first = sb.get('p1', 'faery', real);
+    expect(first.birthday?.assignedStoryId).toBe('cinderella');
+
+    const birthday = queueAdminBirthday(completeBirthday(first.birthday!, 'cinderella').state);
+    sb.set('p1', 'faery', { ...first, birthday, faeryBirthdayBackground: 'cinderella' });
+    const rebuilt = sb.rebuild('p1', 'faery', real);
+    expect(rebuilt.birthday?.assignedStoryId).toBe('rapunzel');
+    expect(rebuilt.faeryBirthdayBackground).toBe('cinderella');
+    expect(real.workshops.faery.birthday).toBe(original);
+    sb.clear();
+    expect(sb.get('p1', 'faery', real).birthday?.assignedStoryId).toBe('cinderella');
   });
   it('seeds differ between calls', () => {
     const sb = new AdminSandboxes();

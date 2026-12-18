@@ -362,7 +362,7 @@ const roomScreen: ScreenFactory = (): Screen => {
         objs.push(image, zone);
       }
       const birthdayButtons: Button[] = [];
-      if (ws === 'faery' && !ctx.adminMode) {
+      if (ws === 'faery') {
         const tall = ctx.layout === 'tall';
         const add = (name: string, label: string, color: number, x: number, y: number, target: 'birthday' | 'birthdayRewards') => {
           const button = new Button(scene, { x, y, w: tall ? 315 : 370, h: 105, label, fontSize: 45, color,
@@ -379,7 +379,9 @@ const roomScreen: ScreenFactory = (): Screen => {
           add('birthday-test', 'Birthday Test', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
         }
         if (earnedBirthdayStories(progress.birthday).length) {
-          add('birthday-backgrounds', 'Backgrounds', 0xc5e1ff, tall ? 480 : 445, tall ? 300 : 980, 'birthdayRewards');
+          const wideAdmin = ctx.adminMode && !tall;
+          add('birthday-backgrounds', 'Backgrounds', 0xc5e1ff,
+            tall ? 480 : wideAdmin ? L.size.w / 2 : 445, tall ? 300 : wideAdmin ? 226 : 980, 'birthdayRewards');
         }
       }
       group.set([...signs, ...(buddies ? [buddies] : []), ...birthdayButtons, board]);

@@ -1,30 +1,32 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedProfiles } from './profiles';
 
-async function openFaeryPane(page: Page, prepare: 'pass' | 'fail' | 'restore') {
+async function openFaeryPane(page: Page, prepare: 'admin' | 'fail' | 'restore') {
   await page.goto('/workshop.html?mobile=1');
   await page.waitForFunction(() => (window as any).__ws?.state().scene === 'title');
   await tapLabel(page, 'Tap to play', 'title');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['profile']);
   await page.evaluate((mode) => {
-    const { contexts, engine, store } = (window as any).__ws;
+    const { contexts, engine, store, shell } = (window as any).__ws;
     const [ctx] = contexts();
     if (mode !== 'restore') {
       const save = engine.newPlayerSave(2);
       const progress = engine.progressOf(save, 'faery');
-      const model = { ...progress.model, wand: mode === 'pass' ? 'wand.enlarge' : 'wand.sparkle',
+      const model = { ...progress.model, wand: mode === 'admin' ? 'wand.enlarge' : 'wand.sparkle',
         wings: 'wings.butterfly', clothes: 'clothes.ballGown', lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
       const now = new Date();
       const dayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
       save.workshops.faery = { ...progress, model,
         bought: ['wand.enlarge', 'wings.butterfly', 'clothes.ballGown', 'lantern.starlight', 'shoes.ruby'],
-        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: 'cinderella',
-          announcementPendingStoryId: 'cinderella', completedStoryIds: [], lastCompletedDayKey: null },
+        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: mode === 'admin' ? 'snow-queen' : 'cinderella',
+          announcementPendingStoryId: mode === 'admin' ? null : 'cinderella',
+          completedStoryIds: mode === 'admin' ? ['jack'] : [], lastCompletedDayKey: null },
       };
       store.setPlayer('p1', save);
     }
     ctx.setProfile('p1');
     ctx.setWorkshop('faery');
+    if (mode === 'admin') shell.setAdminMode(true);
     ctx.go('room');
   }, prepare);
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
@@ -69,7 +71,7 @@ async function pressPad(page: Page, button: number) {
 
 test.use({ hasTouch: true, viewport: { width: 1280, height: 720 } });
 
-test('Faery birthday retries, unlocks both cosmetics, and remembers the selected rewards', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await seedProfiles(page);
   await page.addInitScript(() => {
     const padState = window as unknown as { birthdayPad: number };
@@ -79,6 +81,9 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
       buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: padState.birthdayPad === i })),
     }] });
   });
+});
+
+test('Faery birthday retries, unlocks both cosmetics, and remembers the selected rewards', async ({ page }) => {
   await openFaeryPane(page, 'fail');
   await expect.poll(() => text(page, 'Happy Birthday!')).toBe(true);
   await page.waitForTimeout(400);
@@ -102,11 +107,7 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   });
   await tapNamed(page, 'birthday-test');
   await tapNamed(page, 'birthday-start-story');
-  for (let i = 1; i <= 3; i++) {
-    await expect.poll(() => text(page, 'GOAL ' + i + ' OF 3  ·  COMPLETE!')).toBe(true);
-    await pressPad(page, 0);
-  }
-  await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
+  await winCinderella(page);
   await finishStage(page, 'Celebrate!');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
   await tapNamed(page, 'birthday-backgrounds');
@@ -141,4 +142,43 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   });
   expect(restored).toEqual({ completed: ['cinderella'], assignment: null, backdrop: 'cinderella',
     appearance: 'cinderella', parent: 'clothes.ballGown', oldSideButton: false });
+});
+
+async function winCinderella(page: Page) {
+  for (let i = 1; i <= 3; i++) {
+    await expect.poll(() => text(page, 'GOAL ' + i + ' OF 3  ·  COMPLETE!')).toBe(true);
+    await pressPad(page, 0);
+  }
+  await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
+}
+
+test('Faery birthday Admin Mode offers the next story immediately and keeps the real save', async ({ page }) => {
+  await openFaeryPane(page, 'admin');
+  const persistedBirthday = () => page.evaluate(() => (window as any).__ws.store.player('p1').workshops.faery.birthday);
+  const sandboxBirthday = () => page.evaluate(() => (window as any).__ws.contexts()[0].save().workshops.faery.birthday);
+  const original = await persistedBirthday();
+  expect(original.assignedStoryId).toBe('snow-queen');
+  await expect.poll(() => text(page, 'Happy Birthday!')).toBe(true);
+  expect(await sandboxBirthday()).toMatchObject({ assignedStoryId: 'cinderella', ordinaryWinsToday: 0, completedStoryIds: [] });
+  await page.waitForTimeout(400);
+  await tapLabel(page, 'Hooray!');
+  await tapNamed(page, 'birthday-test');
+  await expect.poll(() => text(page, 'Cinderella: A Night at the Palace')).toBe(true);
+  await tapNamed(page, 'birthday-start-story');
+  await winCinderella(page);
+  expect(await sandboxBirthday()).toMatchObject({ assignedStoryId: 'rapunzel', completedStoryIds: ['cinderella'] });
+  await finishStage(page, 'Celebrate!');
+  await expect.poll(() => text(page, 'Next Birthday Test')).toBe(true);
+  await page.waitForTimeout(400);
+  await tapLabel(page, 'OK');
+  await tapNamed(page, 'birthday-test');
+  await expect.poll(() => text(page, 'Rapunzel: The Tower in the Woods')).toBe(true);
+
+  await page.evaluate(() => {
+    const { contexts, shell } = (window as any).__ws;
+    shell.setAdminMode(false);
+    contexts()[0].go('room');
+  });
+  await expect.poll(sandboxBirthday).toEqual(original);
+  expect(await persistedBirthday()).toEqual(original);
 });

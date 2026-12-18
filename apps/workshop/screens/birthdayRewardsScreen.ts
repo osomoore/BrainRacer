@@ -25,9 +25,10 @@ const birthdayRewardsScreen: ScreenFactory = () => {
     create(context, { aspect, variant }) {
       ctx = context;
       close = () => aspect ? ctx.go('station', { aspect }) : ctx.go('room');
+      const admin = ctx.adminMode;
       const save = ctx.save();
       const progress = save.workshops.faery;
-      if (!progress || ctx.workshop !== 'faery' || ctx.adminMode ||
+      if (!progress || ctx.workshop !== 'faery' ||
         (variant && (!aspect || !engine.availableFor('faery', progress, aspect).includes(variant)))) {
         close();
         return;
@@ -68,6 +69,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         rig.play('idle');
       };
       const choose = () => {
+        if (ctx.adminMode !== admin) { close(); return; }
         const latest = ctx.save();
         let next = latest.workshops.faery;
         if (!next) { close(); return; }

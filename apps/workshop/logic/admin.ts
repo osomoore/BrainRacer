@@ -5,6 +5,7 @@ import { sanitizeModel } from './available';
 import { copyProgress, refreshBoard } from './board';
 import { challengeKey, generateChallenge } from './generator';
 import { hashSeed } from './util';
+import { createBirthdayState, queueAdminBirthday } from './birthday';
 
 export function adminSandbox(cat: WorkshopCatalog, p0: WorkshopProgress, seed: number, count: number): WorkshopProgress {
   const p = copyProgress(p0);
@@ -38,6 +39,7 @@ export function adminSandbox(cat: WorkshopCatalog, p0: WorkshopProgress, seed: n
   p.active = active;
   p.completed = {};
   p.fails = {};
+  if (cat.id === 'faery') p.birthday = queueAdminBirthday(createBirthdayState());
   return p;
 }
 

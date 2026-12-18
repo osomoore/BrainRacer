@@ -40,6 +40,11 @@ export class AdminSandboxes {
     const base = engine.progressOf(real, workshop);
     const source = old ? { ...base, model: old.model } : base;
     const p = engine.adminSandbox(workshop, source, this.nextSeed(), WS_RULES.adminBoardSize);
+    if (workshop === 'faery' && old) {
+      p.birthday = old.birthday;
+      p.faeryBirthdayLooks = old.faeryBirthdayLooks;
+      p.faeryBirthdayBackground = old.faeryBirthdayBackground;
+    }
     this.map.set(key, p);
     return p;
   }

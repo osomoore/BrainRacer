@@ -7,7 +7,7 @@ import {
   achievableBirthdayStories, BIRTHDAY_STORIES, birthdayDayKey, completeBirthday,
   consumeBirthdayAnnouncement, createBirthdayState, getBirthdayStory,
   isBirthdayStoryAchievable, mergeBirthdayStates, normalizeBirthdayState, recordOrdinaryWin,
-  reevaluateBirthday, storyChecks, storyPassesStage,
+  queueAdminBirthday, reevaluateBirthday, storyChecks, storyPassesStage,
 } from './index';
 
 const day = (date: string) => new Date(`${date}T12:00:00`);
@@ -138,4 +138,19 @@ describe('birthday daily state', () => {
     expect(complete.rewardIds).toEqual(['birthday.snow-queen.ice-palace', 'birthday.snow-queen.dress']);
     expect(complete.state.completedStoryIds).toContain('snow-queen');
   });
+});
+
+it('queues all ten admin birthdays in order on one day without ordinary wins', () => {
+  const today = day('2026-12-18');
+  let state = createBirthdayState(today);
+  for (const { id } of BIRTHDAY_STORIES) {
+    const ready = queueAdminBirthday(state);
+    expect(ready).toMatchObject({ assignedStoryId: id, announcementPendingStoryId: id, ordinaryWinsToday: 0 });
+    expect(queueAdminBirthday(ready)).toBe(ready);
+    const done = completeBirthday(ready, id, today);
+    expect(done.rewardIds).toHaveLength(2);
+    state = done.state;
+  }
+  expect(state.completedStoryIds).toEqual(BIRTHDAY_STORIES.map(({ id }) => id));
+  expect(queueAdminBirthday(state)).toBe(state);
 });
