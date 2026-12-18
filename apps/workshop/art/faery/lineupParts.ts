@@ -102,16 +102,6 @@ export function lineupParts(view: FaeryView) {
   });
   const profileBodies = { stand: body, step: poseBody('step'), hover: poseBody('hover') };
 
-  // The front view bakes its arms and hands into `body` (there is no separate front arm layer, unlike the
-  // side view's `profileArm`). An Extra held in the front hand needs to draw behind the hand but in front of
-  // the dress/body, so this re-draws just that hand on its own layer at the same spot `body` paints it
-  // (the curled fist on the near/left arm — the one `OFFHAND.front`/`EXTRA_ART_ANCHOR.front` point to).
-  const frontHand = part(view, 'frontHand', (g) => {
-    if (!front) return;
-    const { fill } = headDetails(g);
-    fill('M -24 5 Q -44 4 -49 25 L -54 70 L -61 104 Q -66 109 -64 123 Q -60 133 -53 128 L -50 119 Q -46 123 -45 117 L -46 107 L -37 73 L -30 35 Z', PEACH, true);
-  });
-
   const leafDress = part(view, 'leafDress', (g) => {
     const { fill, line } = headDetails(g);
     if (front) {
@@ -258,7 +248,7 @@ export function lineupParts(view: FaeryView) {
   });
 
   return {
-    wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands, frontHand,
+    wings, dragonfly, body, profileBodies, leafDress, winterDress, ballGown, glass, wands,
     profileArm, profileSleeve, profileBarkPad, profileWandArm, profileWandSleeve,
   };
 }

@@ -217,17 +217,45 @@ interface HatFit {
   /**
    * Overrides `hairCut` in the side view only. The profile head's hair bulges out toward the back (-x) more
    * than the front head does, so the same crop line that hides the hair in front leaves a sliver of her bun
-   * poking out behind the hat in profile; this crops a little more off the top there.
+   * poking out behind the hat in profile; this crops a little more off the top there. Ignored when
+   * `sideHairCurve` is set (the curve replaces this single flat line for that hat).
    */
   sideHairCut?: number;
+  /**
+   * A hat silhouette is not a horizontal line: a bonnet's brim dips at the front and rises toward the back,
+   * a pointy hat's crown narrows toward the back. A single `sideHairCut` scalar is only ever correct for one
+   * column, so it either leaves a bald gap where the hat's true edge sits higher than the line (leafBonnet)
+   * or lets hair poke out above the hat where the edge sits lower than the line (pointyHat). This is a
+   * piecewise-linear profile instead: control points in root-local x (same frame as `sideX`/`EXTRA_ART_ANCHOR`,
+   * negative = toward her back since she faces +x), each paired with the cut value `sideHairCut` would have
+   * held at that x. Values beyond the first/last point extend flat. `composite.ts` samples this per head-image
+   * column and bakes a once-per-hat masked head texture (no extra per-frame draw cost).
+   */
+  sideHairCurve?: readonly { x: number; cut: number }[];
 }
 
 export const HAT_DROP = 4;
 
 /** Resize about the brim so the cap still sits at the same height on the brow. */
 export const HAT_FIT: Readonly<Record<string, HatFit>> = {
-  'head.leafBonnet': { scale: 0.75, seatY: -66, hairCut: -91, drop: 5, sideX: 12, sideHairCut: -71 },
+  // The bonnet's profile brim dips low over the forehead (+x) but rises well clear of the head toward the
+  // back (-x); a flat cut tuned for the front left a bald gap under the rising back edge (user-reported,
+  // 2026-12-17). The curve follows the brim down at the front and eases back to the old flat value further
+  // back where the bonnet doesn't reach anyway and full hair should show.
+  'head.leafBonnet': {
+    scale: 0.75, seatY: -66, hairCut: -91, drop: 5, sideX: 12, sideHairCut: -71,
+    // Less negative cut = larger cutY = MORE hair cropped away (composite.ts's `cutY` grows with `cut`). The
+    // back (-x) needs LESS cropping than the old flat -71 so hair fills back in under the bonnet's rising
+    // back edge instead of leaving bald scalp; the front keeps the old value, which was already correct there.
+    sideHairCurve: [{ x: -60, cut: -98 }, { x: -20, cut: -85 }, { x: 10, cut: -71 }, { x: 60, cut: -71 }],
+  },
   'head.woolenCap': { scale: 0.78, seatY: -69, hairCut: -90, sideX: 12, sideHairCut: -70 },
-  'head.pointyHat': { scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -70 },
+  // The pointy hat's crown and brim both narrow sharply toward the back (-x); a flat cut tuned for the front
+  // left hair showing above/behind the hat's own shrinking silhouette there (user-reported, 2026-12-17). The
+  // back needs MORE cropping than the old flat -70; the front keeps the old value, which was already correct.
+  'head.pointyHat': {
+    scale: 0.75, seatY: -68, hairCut: -73, sideX: 12, sideHairCut: -70,
+    sideHairCurve: [{ x: -60, cut: -40 }, { x: -25, cut: -52 }, { x: 10, cut: -70 }, { x: 60, cut: -70 }],
+  },
   'head.helmet': { scale: 0.75, seatY: -69, hairCut: -89, drop: 5, sideX: 12, sideHairCut: -69 },
 };
