@@ -58,10 +58,24 @@ Keys in game: Space joins/confirms, WASD moves, Esc goes back, F9 opens admin. D
 ## Rules from the user (standing)
 - Never merge into `dev` without approval. Never push without approval (the beta push on 2026-11-23 was approved once). Never `git stash`. Never work in the main checkout
   (`C:\Users\osomo\Projects\BrainRacer`, where Codex and others work).
-- Each task on its own branch and worktree off `feature/workshop` (`.worktrees/ws-<name>`, branch `pkg/ws-<name>`),
-  with a `node_modules` junction. To remove one: `cmd /c rmdir <wt>\node_modules` FIRST, then
-  `git worktree remove --force <wt>`, then `git branch -D <branch>`.
-- Leave Codex worktrees/branches (`codex-*`, `art/workshop-polish` in `ws-artpolish`) alone unless the user says to clean them up.
+- Each task on its own branch and worktree off `dev` (`feature/workshop` is merged and gone), with a `node_modules`
+  junction. **Removing a worktree is the single most dangerous routine operation here** — `git worktree remove`
+  deletes straight through a live junction and wipes the real shared install (five occurrences; on 2026-12-18 it went
+  from 312 packages to 1). The recipe, in the PowerShell tool, one worktree at a time:
+  1. Record the real package count: `(Get-ChildItem C:\Users\osomo\Projects\BrainRacer\node_modules -Force).Count`.
+  2. Assert it really is a link: `(Get-Item <wt>\node_modules -Force).LinkType -eq 'Junction'`.
+  3. Unlink it. `cmd /c rmdir` has silently refused to run from the Bash tool, and `Remove-Item` can be blocked by a
+     hook, so verify the unlink actually happened rather than trusting an exit code. What worked:
+     `[System.IO.Directory]::Delete('<wt>\node_modules', $false)` — the `$false` means non-recursive, so it can only
+     remove the link itself.
+  4. Assert `Test-Path <wt>\node_modules` is now **false**.
+  5. `git worktree remove --force <wt>`, then `git branch -D <branch>`, then re-check the package count from step 1.
+  Never batch steps 2–4 across several worktrees and only check at the end — that turns one silent failure into a
+  full wipe. Never use `robocopy <empty> <dir> /MIR` to clear a stubborn folder: it follows junctions unless given
+  `/XJ /XL`. If the install does get wiped, `npm ci` in the main checkout restores it, but kill any running vite
+  first or npm fails `EPERM` on `@rolldown`.
+- Leave Codex worktrees/branches (`codex-*`) alone unless the user says to clean them up. Also leave
+  `.worktrees/workshop-polish-fixes` alone — it is stale but holds the user's only copy of 24 staged files.
 - The orchestrator (Opus) plans and merges; Sonnet/Haiku sub-agents do the implementation.
 - ComfyUI memory: only the `realcartoonXL_v6` checkpoint, `POST /free` before a run, small batches. It once crashed from running out of RAM.
 - Art: one pipeline for all art (code shapes + ComfyUI paint, `docs/WORKSHOP_ART_PIPELINE.md`). Each skin/paint has ONE

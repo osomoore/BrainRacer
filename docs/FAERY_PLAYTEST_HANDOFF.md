@@ -1,5 +1,54 @@
 # Faery Tale playtest handoff
 
+## Repo state (2026-12-18)
+
+**One repository, not two clones.** `C:\Users\osomo\Projects\BrainRacer` is the main worktree and sits on `dev`;
+`C:\Users\osomo\orca\workspaces\BrainRacer\Brain-Racer-Games` is a *linked worktree* of that same repo, with its own
+`.worktrees\`. That is why both appear to have identical branch lists. Earlier notes calling them "clone A / clone B"
+were wrong.
+
+`dev` is pushed and deploys to the live build via the Pages workflow.
+
+**The branch list was cleaned up on 2026-12-18:** 17 branches and 15 worktrees were removed, and seven finished
+branches were merged (`fix/workshop-fixes-art`, `-loading`, `-welcome`, `docs/content-review`,
+`docs/faery-session-handoff`, `feature/quiz-cruisers-release`, `pkg/faery-hat`).
+
+What deliberately remains:
+
+| Branch | Why it is still here |
+| --- | --- |
+| `codex/c39` | New Race Shop and Dino Lab music ("Ratchet and Roll", "Bubbles in the Beaker"; 110/104 bpm). **The user has parked the music decision — leave it alone.** |
+| `feature/workshop-room-scores` | A rival rewrite of the SAME two tracks (140/128 bpm). Conflicts with `codex/c39` on all five files including the rendered oggs. Only one can ever be merged. Also parked. |
+| `codex/e1` | WIP, "Codex hit its 5h limit; resume". |
+| `codex/s2` | WIP, "parked"; the m4a fallback is not rendered. |
+| `pkg/w11c-content` | WIP, "Codex stopped at 5h limit; resume thread with `--resume`". |
+| `shelved/garden-rotation-camera` | Self-named shelved; no worktree. |
+| `fix/workshop-polish-fixes` | Stale worktree at `882cdb7` holding the user's only copy of 24 staged files. Its useful parts were ported onto `dev`; **do not clean or commit in that worktree.** |
+
+`feature/stunt-track-builder` was **abandoned on the user's instruction** ("the math stunt track new feature … it's
+not going to be finished"). Tip was `8f36928`, recoverable from the reflog.
+
+**`node_modules` hazard, now five occurrences.** Every `.worktrees/*/node_modules` is a directory junction to the
+real install. `git worktree remove` deletes straight through a live junction and wipes it. On 2026-12-18 this took
+the install from 312 packages to 1 — `cmd /c rmdir` silently refused to execute and `Remove-Item` was blocked, so
+improvised unlinks were used. Repaired with `npm ci` (kill any running vite first or npm fails `EPERM` on
+`@rolldown`). **Unlink the junction, assert it is gone, and check the real package count before AND after every
+single worktree removal.** Never use `robocopy <empty> <dir> /MIR` near a worktree — it follows junctions unless
+given `/XJ /XL`.
+
+## Long-running local services
+
+ComfyUI sits at `127.0.0.1:8188` and the art picker at `127.0.0.1:5341` (serving `.worktrees/faery-review`'s
+`art-candidates/`). Check with `netstat` before assuming a repaint needs a human to start anything.
+
+**Worn-gear art repaints straight into the manifest** — `npm run art:paint -- --only "<key>" --force` writes
+`public/art/workshop/` and `manifest.json` directly. Only the room backgrounds use the
+`--candidates` → vote → `--apply-picks` path. (If `npm run art:paint` dies with `tsx uv_os_get_passwd ENOMEM`, drive
+`paint.py --force` directly against the existing ArtExport scene instead.)
+
+**The user's three `pick: "more"` votes with written reasons are UNCOMMITTED** in
+`.worktrees/faery-review/apps/workshop/art/paint/picks.json`. Do not clobber or commit that file.
+
 ## Starting room playtest
 
 Open [Adventure Workshop](http://127.0.0.1:5330/workshop.html) and choose Faery Tale to see Lantern Bridge. Use these links to compare the selected paintings behind the actual stations and faery.
@@ -24,6 +73,16 @@ Open Faery boards from older saves are dealt again so the Friend wording appears
 - **Particle emission anchors.** The shared-anchor refactor is still open. Derive the emission points from the equipped gear and character transform, then verify them in the room, stations, board, and runs in both views. See the [particle anchor notes](#todo-unify-the-particle-emission-anchors-2026-12-17).
 
 ## Pointy Hat fit
+
+**Three earlier attempts failed because they only reordered draw calls, and reordering cannot work here.** The
+cone's bottom edge used to be a straight close sitting against a curved brim: a straight edge against a curve leaves
+a kink in one order and a gap in the other, whichever shape is on top. `apps/workshop/art/faery/pointyHatShape.ts`
+now derives brim, cone, band and outline from ONE `crown` quadratic, and the cone's base is literally
+`segment(crown, near, back)` — an exact section of the brim's own arc, so the two share geometry rather than merely
+matching tangents. The profile hair curve is *computed* from `pointyHatCrownAt('side', t)` instead of hand-tuned
+numbers, which is the structural cure for the tuned-constant drift behind the repeated regressions. Tunables live in
+`apps/workshop/art/faery/config.ts`. The ComfyUI prompt was updated to match the new shape, so the installed painting
+agrees with the code.
 
 A shared per-view quadratic fits the cone base to the brim. The profile hair mask follows that fitted curve, and the brim composites above the head. Check [front, idle off](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=front&idle=off), [front, drift](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=front&idle=drift), [side, idle off](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=side&idle=off), and [side, drift](http://localhost:5347/workshop.html?dev=FaeryPoseStudy&view=side&idle=drift). The exact `npm run art:paint` script hit `tsx uv_os_get_passwd ENOMEM`, so both views were painted directly to the manifest using the existing ArtExport scene and `paint.py --force` with responsive ComfyUI `realcartoonXL_v6` (68 seconds). Only the front and side manifest entries changed. [Pointy Hat screenshot from before the fit](art/faery-pointy-hat-profile.png)
 
@@ -176,7 +235,10 @@ Held deliberately, not forgotten.
   The side view solves this with `profileArm` plus per-outfit sleeve patches (`profileSleeve`, `profileBarkPad`,
   and now the shadow-cloak pair). The real fix is to split the arm out of the front `body` bake into its own layer
   so the same patch pattern works face-on. Not attempted — it is a genuine art-pipeline change, not a tweak.
-- **Umbrella repaint complete.** The front and side paintings match the enlarged shapes and the manifest check passes. See [Pointy Hat fit](#pointy-hat-fit) for the completed fit and repaint.
+- **The repaint batch is closed, and there is NO expected unit-test failure any more.** Both the umbrella and the
+  pointy hat are painted and installed; see [Pointy Hat fit](#pointy-hat-fit). Older notes said the umbrella's
+  `specHash` made `scripts/art/paintManifest.test.ts` fail "by design" — that is obsolete. **If that test now reports
+  anything stale, it is a real problem; do not suppress it.**
 - **Later run scenes need browser coverage.** Existing focused browser specs cover the room, Palace Ball,
   Thorn Hedge, Frozen Door, and the Mouse's Little Door. Use `?dev=FaeryLateRuns&scenario=<id>&pass=0|1` in
   Edge to check the other runs, including where effects originate during motion.

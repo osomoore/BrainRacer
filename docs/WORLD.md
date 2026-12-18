@@ -2,7 +2,9 @@
 
 Third app next to Brain Racer and Adventure Workshop (`world.html`, code in `apps/world/`). Kids 5–9 drive their
 own Race Shop car or Dino Lab dino around an endless overhead world made of hexagon biomes, try optional
-activities, do simple reading quests, and earn stars. Branch `feature/world` (integration) in `.worktrees/world`.
+activities, do simple reading quests, and earn stars. `feature/world` is merged into `dev` and that branch and its
+worktree were removed on 2026-12-18 — work from `dev`. The unfinished W11c content is still on `pkg/w11c-content`
+in `.worktrees/w11c-content` ("Codex stopped at 5h limit; resume thread with `--resume`").
 
 ## Decisions (orchestrator, 2026-11-27; flag any the user changes)
 

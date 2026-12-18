@@ -8,9 +8,9 @@ Read `AGENTS.md`, `CLAUDE.md` (rules 10, 11, 14, 15) and `docs/WORKSHOP.md` ("De
 
 ## Branch and checkout
 
-- **Already set up for you:** worktree `.worktrees\ws-artpolish` on branch `art/workshop-polish`, branched from
-  `feature/workshop`, with `node_modules` linked and assets generated. Work ONLY there. Do not create another
-  worktree (`git worktree add` would fail on the existing branch). Check with `git worktree list`.
+- **Historical:** this work was done in `.worktrees\ws-artpolish` on branch `art/workshop-polish`. That branch is
+  merged into `dev` and both it and its worktree were removed on 2026-12-18. Start new work from `dev` in a fresh
+  worktree and branch of your own; check `git worktree list` first.
 - Never remove that worktree with the junction in place (`cmd /c rmdir .worktrees\ws-artpolish\node_modules` first).
 - Vite does not hot-reload inside `.worktrees` (`watch.ignored`): restart the dev server after edits.
   The server for this worktree runs on **port 5198** (`npx vite --port 5198 --strictPort`, from `.worktrees\ws-artpolish`).
