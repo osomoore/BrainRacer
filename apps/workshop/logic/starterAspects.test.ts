@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { challengeRulesVersion, WS_RULES, WS_START_ASPECTS } from '../config';
 import { CATALOGS } from '../content';
 import { READING_LEVELS, WORKSHOP_IDS, type RunResult } from '../core/types';
-import { isHiddenAspect, visibleAspectIds } from './aspects';
+import { aspectOrder, isHiddenAspect, visibleAspectIds } from './aspects';
 import { available, availableFor, sanitizeModel } from './available';
 import { hint, newProgress, refreshBoard } from './board';
 import { chooseFix } from './failHints';
@@ -15,11 +15,11 @@ import { flatChecks } from './util';
 
 describe.each(WORKSHOP_IDS)('%s aspect progression', id => {
   const cat = CATALOGS[id];
-  const order = id === 'race'
-    ? ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra']
-    : id === 'dino'
-      ? ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra']
-      : ['clothes', 'wings', 'wand', 'element', 'shoes', 'lantern', 'head', 'song', 'extra', 'friend'];
+  // Read the real order rather than restating it: these cases assert the progression MECHANICS (what is visible
+  // at each level, the ten-win cadence, migration), and the specific station sequence is incidental to all of
+  // them. A hardcoded copy here used to shadow the config, so retuning `WS_ASPECT_ORDER` broke eight cases that
+  // had no opinion about the order at all.
+  const order = aspectOrder(cat);
 
   it.each(READING_LEVELS)('level %i starts with its prefix and one free variant per station', level => {
     const p = newProgress(cat, undefined, level);

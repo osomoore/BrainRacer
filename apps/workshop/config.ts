@@ -24,7 +24,16 @@ export const WS_FAERY_PLAYTEST_FIRST_GRANT = 100;
 export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {
   race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra'],
   dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'],
-  faery: ['clothes', 'wings', 'wand', 'element', 'shoes', 'lantern', 'head', 'song', 'extra', 'friend'],
+  // Faery order is tuned for BIRTHDAY feasibility, not just shop variety. A New Reader opens the first four
+  // and one more per `WS_BUDDIES.winsPerUnlock` wins, and a birthday is only ever offered once the player OWNS
+  // a loadout that clears every stage of a story. Lantern (glow) and Song (the `song:*` tags) are what most
+  // stories need, so with them 8th and 6th no story at all was reachable before ~20 wins and only three before
+  // ~40 - a measured dead zone that a slow player sat in for days. Promoting them to 5th and 6th gives 2
+  // stories by ~10 wins, 6 by ~20 and all ten by ~30. See `logic/birthdayPacing.test.ts`, which pins that curve.
+  // `element` deliberately stays in the starting four: it is the signature particle effect and no New Reader
+  // should wait for it. Changing this list also reprices parts (`priceOf` charges `WS_PRICES.starting` only for
+  // aspects in `startingAspects`), so re-check the pacing test's costs after any edit.
+  faery: ['clothes', 'wings', 'wand', 'element', 'lantern', 'song', 'shoes', 'head', 'extra', 'friend'],
 };
 
 export const WS_PRICES = {

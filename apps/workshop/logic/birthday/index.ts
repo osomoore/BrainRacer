@@ -39,7 +39,11 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     id: 'cinderella', title: 'Cinderella: A Night at the Palace',
     intro: 'Cinderella is ready for the royal ball, but she needs help getting there before the magic ends.',
     stages: [
-      stage('coach', 'A Pumpkin Coach', 'Turn a pumpkin into a fine carriage.', 'The pumpkin grows wheels and turns into a golden coach!', tag('enlarge'), stat('magic', 4)),
+      // magic 2, not 4: this is the cheapest story a New Reader can reach, and at 4 the `enlarge` wand needed a
+      // second magic source on top, putting the whole story at 40 coins against the ~21 a player has earned by
+      // their tenth win. At 2 the wand carries this stage alone and the story costs 22. The `enlarge` tag is
+      // untouched - turning the pumpkin into a coach IS the scene. Measured in `birthdayPacing.test.ts`.
+      stage('coach', 'A Pumpkin Coach', 'Turn a pumpkin into a fine carriage.', 'The pumpkin grows wheels and turns into a golden coach!', tag('enlarge'), stat('magic', 2)),
       stage('journey', 'Race to the Palace', 'Help Cinderella reach the palace in time.', 'Cinderella arrives before the clock strikes midnight.', oneOf([stat('speed', 6)], [stat('fly', 4)])),
       stage('ball', 'Join the Ball', 'Help Cinderella feel ready to dance.', 'The ballroom doors open, and the prince takes Cinderella’s hand.', stat('style', 6)),
     ],
