@@ -296,6 +296,21 @@ not as an emergency.
 
 ## Verification and delegation
 
+At `5dac1ca`, typecheck and **274 test files / 2,423 unit tests** pass. That tip adds the pointy hat fit and
+repaint, the Adventure World art pipeline (`pkg/wa-art`, merged with the picker conflicts resolved as a union so
+both Garden and World modes survive), and two ported Workshop fixes: a Help button on the board screen explaining
+the card badges, and a parental gate that uses `clamp()`/`dvh` so it fits short viewports.
+
+**Not yet run at that tip:** Playwright. Two new e2e specs came in unexecuted —
+`tests/e2e/storeSmoke.spec.ts` ("store settings gate fits its last button in a short window") and
+`tests/e2e/workshopScreens.spec.ts` ("board Help explains the three part badges and Back dismisses it"). The second
+finds the button by matching `child.text === 'Help'` inside the pane's child list, which is brittle if `Button`'s
+internal structure changes. Run these before trusting them.
+
+**Worth a human eye:** that the board Help button does not collide with "Test it!" in the wide and tall/admin
+layouts (its x/y branches were ported from a commit ~100 behind `dev`), and that the parental gate keypad and
+Cancel button stay fully tappable at roughly 390 px of viewport height.
+
 At `c60e420`, typecheck, 2,415 unit tests, and all six focused Faery browser tests passed with the selected
 starting-room paintings. The blanket Playwright invocation still has a discovery error at
 `import.meta.env.MODE` in `apps/workshop/platform/target.ts`.
