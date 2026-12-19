@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedProfiles } from './profiles';
 
-async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' | 'restore') {
+async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' | 'restore' | 'tower') {
   await page.goto('/workshop.html?mobile=1');
   await page.waitForFunction(() => (window as any).__ws?.state().scene === 'title');
   await tapLabel(page, 'Tap to play', 'title');
@@ -13,13 +13,15 @@ async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' |
       const save = engine.newPlayerSave(2);
       const progress = engine.progressOf(save, 'faery');
       const model = { ...progress.model, wand: mode === 'admin' ? 'wand.enlarge' : 'wand.sparkle',
-        wings: 'wings.dragonfly', clothes: 'clothes.ballGown', lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
+        wings: 'wings.dragonfly', clothes: mode === 'tower' ? 'clothes.barkArmor' : 'clothes.ballGown',
+        lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
       const now = new Date();
       const dayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+      const story = mode === 'admin' || mode === 'blocked' ? 'snow-queen' : mode === 'tower' ? 'rapunzel' : 'cinderella';
       save.workshops.faery = { ...progress, model,
-        bought: ['wand.enlarge', 'wings.dragonfly', 'clothes.ballGown', 'lantern.starlight', 'shoes.ruby'],
-        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: mode === 'admin' || mode === 'blocked' ? 'snow-queen' : 'cinderella',
-          announcementPendingStoryId: mode === 'admin' ? null : mode === 'blocked' ? 'snow-queen' : 'cinderella',
+        bought: ['wand.enlarge', 'wings.dragonfly', model.clothes, 'lantern.starlight', 'shoes.ruby'],
+        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: story,
+          announcementPendingStoryId: mode === 'admin' || mode === 'tower' ? null : story,
           completedStoryIds: mode === 'admin' ? ['jack'] : [], lastCompletedDayKey: null },
       };
       store.setPlayer('p1', save);
@@ -34,7 +36,7 @@ async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' |
 
 const text = (page: Page, fragment: string) => page.evaluate((target) => {
   const scene = (window as any).__ws.contexts()[0].scene;
-  return scene.children.list.some((o: any) => typeof o.text === 'string' && o.text.includes(target));
+  return scene.children.list.some((o: any) => o.visible && typeof o.text === 'string' && o.text.includes(target));
 }, fragment);
 
 async function tap(page: Page, target: string, byName: boolean, sceneKey = 'pane0') {
@@ -93,11 +95,21 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   await expect.poll(() => text(page, 'A Pumpkin Coach')).toBe(true);
   await expect.poll(() => text(page, 'Race to the Palace')).toBe(true);
   await expect.poll(() => text(page, 'Join the Ball')).toBe(true);
-  expect(await text(page, 'Enlarge wand')).toBe(true);
+  expect(await text(page, 'Enlarge wand')).toBe(false);
   await tapNamed(page, 'birthday-start-story');
   // A failed first stage ends the attempt while leaving the same story available.
-  await expect.poll(() => text(page, 'Almost there!')).toBe(true);
   await expect.poll(() => text(page, 'Use the Enlarge wand')).toBe(true);
+  expect(await text(page, 'A Pumpkin Coach')).toBe(true);
+  expect(await text(page, 'Almost there!')).toBe(false);
+  expect(await text(page, 'Ball Gown or fancy wings')).toBe(false);
+  await expect.poll(() => page.evaluate(() => {
+    const { scene } = (window as any).__ws.contexts()[0];
+    return scene.children.getByName('birthday-stage-background')?.list[0]?.texture?.key ?? '';
+  })).toMatch(/cinderella-road-set\.webp$/);
+  expect(await page.evaluate(() => {
+    const { scene, size } = (window as any).__ws.contexts()[0];
+    return scene.children.getByName('birthday-narration').getBounds().top / size.h;
+  })).toBeGreaterThan(0.73);
   await finishStage(page, 'Back to room');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
 
@@ -142,6 +154,11 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   });
   expect(restored).toEqual({ completed: ['cinderella'], assignment: null, backdrop: 'cinderella',
     appearance: 'cinderella', parent: 'clothes.ballGown', oldSideButton: false });
+  await page.evaluate(() => (window as any).__ws.contexts()[0].go('station', { aspect: 'clothes' }));
+  await expect.poll(() => page.evaluate(() => {
+    const { scene } = (window as any).__ws.contexts()[0];
+    return scene.children.getByName('faery-birthday-room-painting')?.list[0]?.texture?.key ?? '';
+  })).toMatch(/cinderella-scene-[1-4]\.webp$/);
 });
 
 async function winCinderella(page: Page) {
@@ -150,10 +167,39 @@ async function winCinderella(page: Page) {
       const { scene } = (window as any).__ws.contexts()[0];
       return scene.children.list.filter((o: any) => o.visible && typeof o.text === 'string').map((o: any) => o.text);
     }), { timeout: 12_000 }).toContain('GOAL ' + i + ' OF 3  ·  COMPLETE!');
+    if (i === 3) {
+      await expect.poll(() => page.evaluate(() => {
+        const { scene } = (window as any).__ws.contexts()[0];
+        return scene.children.getByName('birthday-stage-background')?.list[0]?.texture?.key ?? '';
+      })).toMatch(/cinderella-scene-[1-4]\.webp$/);
+    }
     await pressPad(page, 0);
   }
   await expect.poll(() => text(page, 'You unlocked Royal Palace at Midnight and Midnight Ball Gown!')).toBe(true);
 }
+
+test('A failed Rapunzel climb stays below the window and reveals the next clue', async ({ page }) => {
+  await openFaeryPane(page, 'tower');
+  await tapNamed(page, 'birthday-test');
+  expect(await text(page, 'Climbing Boots')).toBe(false);
+  await tapNamed(page, 'birthday-start-story');
+  await expect.poll(() => text(page, 'GOAL 1 OF 3  ·  COMPLETE!')).toBe(true);
+  await page.evaluate(() => {
+    const { scene } = (window as any).__ws.contexts()[0];
+    const sample = { closest: Infinity };
+    (window as any).birthdayClimb = sample;
+    scene.events.on('postupdate', () => {
+      const faery = scene.children.getByName('faery-run-model');
+      const rapunzel = scene.children.getByName('birthday-cast-lead');
+      if (faery && rapunzel?.visible) sample.closest = Math.min(sample.closest, faery.y - rapunzel.y);
+    });
+  });
+  await pressPad(page, 0);
+  await expect.poll(() => text(page, 'Climbing Boots')).toBe(true);
+  expect(await page.evaluate(() => (window as any).birthdayClimb.closest)).toBeGreaterThan(100);
+  expect(await text(page, 'The High Window')).toBe(true);
+  expect(await text(page, 'bright lantern')).toBe(false);
+});
 
 test('An announced birthday shows how to prepare when no owned outfit can clear it', async ({ page }) => {
   await openFaeryPane(page, 'blocked');

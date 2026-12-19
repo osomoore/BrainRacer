@@ -39,12 +39,11 @@ const birthdayScreen: ScreenFactory = () => {
       const catalog = engine.catalog('faery');
       const { scene, size: { w, h } } = ctx;
       const url = birthdayArtUrl(story.id, 'scene');
-      // Reuse the authored task instruction verbatim in retry cards. It describes the goal in child-facing
-      // language without leaking stat labels or requirement algebra.
+      // A retry reveals only the clue for the stage the faery could not finish.
       const stageNeeds = Object.fromEntries(story.stages.map(({ id, text }) => [id, text]));
       const hasOwnedWholeStoryLoadout = isBirthdayStoryAchievable(story, catalog, available(catalog, progress));
       const gearDirection = !hasOwnedWholeStoryLoadout
-        ? `Look for new gear. ${story.gearHint}`
+        ? 'Look for new gear. You’ll need more choices to finish this story.'
         : 'Choose one outfit that can help with every goal.';
       for (const stage of story.stages) {
         const set = birthdayStageArtUrl(story.id, stage.id);
@@ -102,27 +101,26 @@ const birthdayScreen: ScreenFactory = () => {
         scene.add.image(0, 0, backdropTexture(scene, w, h)).setOrigin(0).setDepth(-1000),
         addBirthdayPicture(scene, url, cx, h / 2, w, h, -999),
         scene.add.rectangle(cx, h / 2, w, h, 0x181330, 0.47).setDepth(-998),
-        scene.add.image(cx, h / 2, roundedTexture(scene, panelWidth, 990, 0x23193c, { radius: 38 })).setAlpha(0.88),
+        scene.add.image(cx, h / 2, roundedTexture(scene, panelWidth, 830, 0x23193c, { radius: 38 })).setAlpha(0.88),
       );
       const addText = (y: number, text: string, size: number, maxHeight: number, color: number = COLORS.paper) => {
         const label = makeText(scene, cx, y, text, { size, color, wrap: panelWidth - 86 }).setOrigin(0.5, 0);
         label.setScale(Math.min(1, maxHeight / label.height, (panelWidth - 70) / label.width));
         objects.push(label);
       };
-      addText(74, 'Birthday', 44, 55, 0xf5c0e7);
-      addText(140, story.title, narrow ? 52 : 62, 107);
-      addText(261, story.intro, 42, 108);
-      addText(381, gearDirection, 36, 89, 0xffdf9a);
+      addText(154, 'Birthday', 44, 55, 0xf5c0e7);
+      addText(220, story.title, narrow ? 52 : 62, 107);
+      addText(338, story.intro, 42, 108);
+      addText(460, gearDirection, 36, 89, 0xffdf9a);
       story.stages.forEach((stage, i) => {
-        const y = 487 + i * 136;
+        const y = 565 + i * 75;
         addText(y, stage.title, 44, 49);
-        addText(y + 52, stage.text, 36, 78);
       });
       const gear = new Button(scene, {
-        x: cx - 194, y: 966, w: 344, h: 110, label: 'Change Gear', color: 0xe3ccff, onClick: room,
+        x: cx - 194, y: 865, w: 344, h: 110, label: 'Change Gear', color: 0xe3ccff, onClick: room,
       }).setName('birthday-change-gear');
       const go = new Button(scene, {
-        x: cx + 194, y: 966, w: 344, h: 110, label: 'Start Story', color: 0xffd986, onClick: start,
+        x: cx + 194, y: 865, w: 344, h: 110, label: 'Start Story', color: 0xffd986, onClick: start,
       }).setName('birthday-start-story');
       objects.push(gear, go);
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });

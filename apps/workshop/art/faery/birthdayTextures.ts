@@ -51,8 +51,10 @@ export function addBirthdayPicture(
     if (!scene.textures.exists(url)) scene.textures.addImage(url, source);
     const image = scene.add.image(0, 0, url);
     const scale = Math.max(w / source.naturalWidth, h / source.naturalHeight);
+    const cropW = Math.min(source.naturalWidth, w / scale);
+    const cropH = Math.min(source.naturalHeight, h / scale);
     image.setCrop(
-      (source.naturalWidth - w / scale) / 2, (source.naturalHeight - h / scale) / 2, w / scale, h / scale,
+      (source.naturalWidth - cropW) / 2, (source.naturalHeight - cropH) / 2, cropW, cropH,
     ).setScale(scale);
     layer.addAt(image, 0);
   });

@@ -23,7 +23,9 @@ function specFor(role: Role) {
 export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: string; scale: number } {
   const { key, w, h, look } = specFor(role);
   if (scene.textures.exists(key)) return { key, scale: look.scale ?? 1 };
-  bakeCanvas(scene, key, w, h, (g) => {
+  bakeCanvas(scene, key, w * 2, h * 2, (g) => {
+    g.save();
+    g.scale(2, 2);
     g.lineWidth = 5; g.strokeStyle = '#30283f'; g.lineJoin = 'round';
     if (role === 'goose') {
       g.fillStyle = '#fff5dc'; g.beginPath(); g.ellipse(81, 64, 48, 25, -0.08, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -32,6 +34,7 @@ export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: str
       g.fillStyle = '#e8a33d'; g.beginPath(); g.moveTo(135, 21); g.lineTo(158, 27); g.lineTo(136, 32); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#273148'; g.beginPath(); g.arc(127, 19, 2.8, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#c87f31'; g.lineWidth = 5; g.beginPath(); g.moveTo(62, 82); g.lineTo(58, 98); g.moveTo(96, 83); g.lineTo(99, 98); g.stroke();
+      g.restore();
       return;
     }
     // Hair, face, neck, and a costume silhouette make named story roles visually distinct at a glance.
@@ -40,12 +43,30 @@ export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: str
     g.fillStyle = '#263248'; g.beginPath(); g.arc(64, 40, 2.8, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#a45f5c'; g.lineWidth = 2; g.beginPath(); g.arc(64, 49, 5, 0.15, 1.55); g.stroke();
     g.fillStyle = look.skin ?? '#f1c99b'; g.fillRect(50, 62, 15, 17);
+    g.strokeStyle = '#30283f'; g.lineWidth = 4;
+    if (role !== 'mermaid') {
+      g.fillStyle = '#604333';
+      for (const x of [43, 69]) {
+        g.beginPath(); g.ellipse(x, 167, 9, 10, -0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
     g.fillStyle = look.coat; g.beginPath();
     if (role === 'mermaid') { g.moveTo(43, 74); g.lineTo(70, 74); g.lineTo(66, 123); g.lineTo(97, 155); g.lineTo(63, 149); g.lineTo(43, 176); g.lineTo(51, 143); g.lineTo(32, 123); }
-    else if (look.dress) { g.moveTo(43, 74); g.lineTo(70, 74); g.lineTo(98, 153); g.quadraticCurveTo(57, 173, 16, 153); }
+    else if (look.dress) {
+      g.moveTo(43, 74); g.quadraticCurveTo(55, 83, 70, 74);
+      g.lineTo(66, 103); g.quadraticCurveTo(70, 123, 97, 155);
+      g.quadraticCurveTo(64, 177, 20, 155); g.quadraticCurveTo(40, 128, 47, 103);
+    }
     else { g.moveTo(43, 74); g.lineTo(70, 74); g.lineTo(83, 151); g.lineTo(32, 151); }
     g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#604333'; g.fillRect(36, 148, 15, 28); g.fillRect(64, 148, 15, 28);
+    if (look.dress) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(47, 82); g.lineTo(54, 109); g.lineTo(72, 109);
+      g.lineWidth = 12; g.stroke();
+      g.strokeStyle = look.skin ?? '#f1c99b'; g.lineWidth = 8; g.stroke();
+      g.strokeStyle = '#30283f'; g.lineWidth = 3; g.fillStyle = look.coat;
+      g.beginPath(); g.ellipse(46, 82, 9, 11, -0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     g.fillStyle = look.hair; g.beginPath(); g.ellipse(49, 17, 23, 12, -0.1, Math.PI, Math.PI * 2); g.fill();
     if (look.crown) { g.fillStyle = '#e5bf55'; g.beginPath(); g.moveTo(36, 20); g.lineTo(37, 2); g.lineTo(49, 13); g.lineTo(57, 0); g.lineTo(67, 14); g.lineTo(78, 2); g.lineTo(78, 21); g.closePath(); g.fill(); g.stroke(); }
     if (role === 'witch') { g.fillStyle = '#38264f'; g.beginPath(); g.moveTo(26, 23); g.lineTo(57, -6); g.lineTo(86, 23); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#a34c75'; g.beginPath(); g.ellipse(57, 23, 37, 7, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
@@ -53,6 +74,7 @@ export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: str
       g.fillStyle = look.hair; g.beginPath(); g.moveTo(37, 25); g.lineTo(32, 3); g.lineTo(50, 20); g.moveTo(66, 20); g.lineTo(83, 2); g.lineTo(78, 28); g.fill(); g.stroke();
       g.fillStyle = '#faf1d9'; g.beginPath(); g.moveTo(52, 77); g.lineTo(57, 90); g.lineTo(62, 77); g.fill(); g.stroke();
     }
+    g.restore();
   });
   paintBirthdayCast(scene, key, role);
   return { key, scale: look.scale ?? 1 };
@@ -72,13 +94,13 @@ export function birthdayStageCast(story: string, stage: string): readonly [Role?
   switch (story) {
     case 'cinderella': return stage === 'ball' ? ['cinderella', 'prince'] : ['cinderella'];
     case 'rapunzel': return stage === 'brambles' ? [] : ['rapunzel'];
-    case 'snow-white': return stage === 'queen' ? ['snow-white', 'queen'] : ['snow-white', 'flower-folk'];
-    case 'sleeping-beauty': return stage === 'court' ? ['aurora', 'prince', 'flower-folk'] : ['aurora'];
+    case 'snow-white': return stage === 'queen' ? [undefined, 'queen'] : stage === 'spell' ? ['snow-white'] : [];
+    case 'sleeping-beauty': return stage === 'court' ? ['aurora'] : [];
     case 'jack': return stage === 'giant' ? ['jack', 'giant'] : stage === 'goose' ? ['jack', 'goose'] : ['jack'];
     case 'hansel-gretel': return stage === 'house' ? [] : stage === 'witch' ? ['hansel', 'gretel', 'witch'] : ['hansel', 'gretel'];
     case 'mermaid': return ['mermaid'];
-    case 'snow-queen': return stage === 'kai' ? ['gerda', 'kai'] : ['gerda'];
-    case 'beauty-beast': return stage === 'rose' ? ['belle', 'beast', 'prince'] : ['belle', 'beast'];
+    case 'snow-queen': return stage === 'kai' ? ['gerda', 'kai'] : stage === 'storm' ? ['gerda'] : [];
+    case 'beauty-beast': return stage === 'rose' ? ['belle', 'beast', 'prince'] : stage === 'beast' ? ['belle', 'beast'] : ['belle'];
     case 'thumbelina': return stage === 'celebration' ? ['thumbelina', 'flower-folk'] : ['thumbelina'];
     default: return defaultPair;
   }

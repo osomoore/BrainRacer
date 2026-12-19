@@ -19,6 +19,7 @@ import { promptLabel } from '../ui/input';
 import { cardColor } from '../ui/screenChrome';
 import { COLORS, fitText, makeText, roundedOriginY, roundedTexture } from '../ui/style';
 import { roomBackdrop } from './room/backdrop';
+import { addFaeryRoomPainting } from './room/faeryBackdrop';
 import { mountFriendOrbit, type FriendPreviewHandle } from './room/buddyDisplay';
 import { aspectIconTexture, starTexture } from './room/icons';
 import { roomLayout } from './room/layout';
@@ -138,10 +139,13 @@ const stationScreen: ScreenFactory = (): Screen => {
         }
       };
       const bg = roomBackdrop(scene, ws, ctx.layout, RL.floorY);
-      world.add(scene.add.image(0, 0, bg.key).setOrigin(0));
-      const shade = scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.28).setOrigin(0).setDepth(-400);
-      if (ws === 'faery') world.add(shade);
-      else objs.push(shade);
+      const backdrop = scene.add.image(0, 0, bg.key).setOrigin(0);
+      if (ws === 'faery') {
+        objs.push(backdrop.setDepth(-900), addFaeryRoomPainting(scene, L.size, progress.faeryBirthdayBackground));
+      } else {
+        world.add(backdrop);
+        objs.push(scene.add.rectangle(0, 0, L.size.w, L.size.h, 0xffffff, 0.28).setOrigin(0).setDepth(-400));
+      }
 
       const candidate = () => withVariant(progress.model, aspect, options[index]);
       const revealSprings = (modelRig: BuilderRig) => {

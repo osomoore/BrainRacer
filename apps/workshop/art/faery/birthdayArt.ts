@@ -39,24 +39,18 @@ export function birthdayArtUrl(
 const stageSets: Readonly<Record<string, string>> = {
   'cinderella:coach': 'cinderella-road',
   'cinderella:journey': 'cinderella-road',
-  'cinderella:ball': 'cinderella-ballroom',
-  'rapunzel:brambles': 'rapunzel-clearing',
   'rapunzel:window': 'rapunzel-clearing',
   'rapunzel:spell': 'rapunzel-clearing',
   'snow-white:spell': 'snow-white-bedroom',
   'sleeping-beauty:court': 'sleeping-beauty-court',
   'jack:clouds': 'jack-meadow',
   'jack:giant': 'jack-cloud-hall',
-  'jack:goose': 'jack-meadow',
-  'hansel-gretel:house': 'hansel-gretel-path',
   'hansel-gretel:witch': 'hansel-gretel-interior',
   'hansel-gretel:lock': 'hansel-gretel-interior',
-  'mermaid:grotto': 'mermaid-clearing',
   'mermaid:cavern': 'mermaid-cavern',
   'mermaid:shell': 'mermaid-cavern',
   'snow-queen:kai': 'snow-queen-interior',
   'thumbelina:lily': 'thumbelina-pond',
-  'thumbelina:safety': 'thumbelina-pond',
 };
 
 export function birthdayStageArtUrl(storyId: string, stageId: string): string | undefined {

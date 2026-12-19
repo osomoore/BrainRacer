@@ -67,7 +67,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     intro: 'The dwarfs have found Snow White asleep beneath a spell. Help them wake her safely.',
     stages: [
       stage('cottage', 'Find the Cottage', 'Bring a light for the dark woods. Try Moon Beam, or Fire and Glow Moss.', 'The faery’s light shines on the cottage door.', stat('glow', 3)),
-      stage('queen', 'Past the Queen', 'Blend in with a Leaf Bonnet or try Feathery Wings and quiet footsteps.', 'The faery slips past the queen.', oneOf([stat('quiet', 6)], [tag(partTag('head.leafBonnet'))])),
+      stage('queen', 'Sneak Past the Queen', 'Blend in with a Leaf Bonnet or try Feathery Wings and quiet footsteps.', 'The faery slips past the queen.', oneOf([stat('quiet', 6)], [tag(partTag('head.leafBonnet'))])),
       stage('spell', 'Wake Snow White', 'Use the Disenchant wand to lift Snow White’s sleeping spell.', 'The spell lifts, and Snow White opens her eyes.', tag('disenchant')),
     ],
     ending: 'Snow White wakes up, and the dwarfs cheer together!', gearHint: 'Bring a light, a way to hide or move quietly, and a wand that can break spells.',

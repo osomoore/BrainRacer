@@ -759,6 +759,7 @@ export const WS_FAERY_FX = {
     beatMs: 3000,
     travelDistance: 0.17,
     climbHeight: 0.19,
+    failedClimbFraction: 0.28,
     bobHeight: 0.025,
     actionAt: 0.58,
     reactionAt: 0.78,
