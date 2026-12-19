@@ -151,6 +151,7 @@ export const WS_ADMIN = {
   font: 40,
   rowH: 84,
   visibleRows: 9,
+  editControls: { width: 280, height: WS_UI.tapMin, gap: 24, bottom: 22 },
   /** Admin gear icon: faint visible size and the larger invisible pointer hit area (px). */
   gearSize: 56,
   gearHit: 150,

@@ -242,7 +242,9 @@ export class AdminScene extends Phaser.Scene {
   }
 
   private get visibleRows(): number {
-    return Math.min(WS_ADMIN.visibleRows, Math.floor((STAGE.h - LIST_Y - 65) / this.rowHeight));
+    const { height, bottom } = WS_ADMIN.editControls;
+    const footer = this.ls.editing ? height + bottom + 10 : 65;
+    return Math.min(WS_ADMIN.visibleRows, Math.floor((STAGE.h - LIST_Y - footer) / this.rowHeight));
   }
 
   private render(): void {
@@ -252,7 +254,9 @@ export class AdminScene extends Phaser.Scene {
     const rowH = this.rowHeight, vis = this.visibleRows, f = WS_ADMIN.font;
     this.top = scrollTop(this.ls.focus, this.top, vis, this.rows.length);
     add(makeText(this, STAGE.w / 2, 70, this.title(this.view), { size: 56, color: COLORS.yellow, small: true }));
-    add(new Button(this, { x: 150, y: 70, w: 220, h: 100, label: this.stack.length ? 'Back' : 'Close', fontSize: 44, color: COLORS.yellow, small: true, onClick: () => this.keyInput('back', true) }));
+    if (!this.ls.editing) {
+      add(new Button(this, { x: 150, y: 70, w: 220, h: 100, label: this.stack.length ? 'Back' : 'Close', fontSize: 44, color: COLORS.yellow, small: true, onClick: () => this.keyInput('back') }));
+    }
 
     const slice = this.rows.slice(this.top, this.top + vis);
     slice.forEach((row, k) => {
@@ -276,21 +280,42 @@ export class AdminScene extends Phaser.Scene {
       } else {
         const editing = focused && this.ls.editing;
         const opt = editing ? row.options[this.ls.draft] : row.options.find((o) => o.id === row.value) ?? row.options[0];
-        const txt = editing ? `<   ${opt.label}   >` : opt.label;
         if (row.tag) add(makeText(this, LIST_X + 900, y, row.tag, { size: 36, color: focused ? 0x555577 : 0x9bd7ff, bold: false, origin: [0, 0.5], small: true }));
-        add(makeText(this, LIST_X + LIST_W - 30, y, txt, { size: f, color: editing ? 0x0a7a2a : ink, origin: [1, 0.5], small: true }));
+        add(makeText(this, LIST_X + LIST_W - 30, y, opt.label, { size: f, color: editing ? 0x0a7a2a : ink, origin: [1, 0.5], small: true }));
       }
-      const zone = add(this.add.zone(LIST_X + LIST_W / 2, y, LIST_W, h).setInteractive());
-      zone.on('pointerdown', (p: Phaser.Input.Pointer) => this.tapRow(i, p.x));
+      if (!this.ls.editing) {
+        const zone = add(this.add.zone(LIST_X + LIST_W / 2, y, LIST_W, h).setInteractive());
+        zone.on('pointerdown', () => {
+          if (this.confirm?.open) return;
+          this.ls = { ...this.ls, focus: i };
+          this.keyInput('confirm');
+        });
+      }
     });
 
-    // touch scroll arrows + hint
-    const needScroll = this.rows.length > vis;
-    if (needScroll) {
+    if (this.ls.editing) {
+      const { width, height, gap, bottom } = WS_ADMIN.editControls;
+      const controls = [
+        { label: 'Previous', key: 'left', color: COLORS.yellow },
+        { label: 'Next', key: 'right', color: COLORS.yellow },
+        { label: 'Cancel', key: 'back', color: COLORS.paper },
+        { label: 'Apply', key: 'confirm', color: COLORS.green },
+      ] as const;
+      controls.forEach(({ label, key, color }, i) => {
+        add(new Button(this, {
+          x: STAGE.w / 2 + (i - (controls.length - 1) / 2) * (width + gap),
+          y: STAGE.h - bottom - height / 2, w: width, h: height, label, fontSize: 42, color,
+          onClick: () => this.keyInput(key),
+        }));
+      });
+      return;
+    }
+    if (this.rows.length > vis) {
       add(new Button(this, { x: 1780, y: 300, w: 120, h: 120, label: '^', fontSize: 64, color: COLORS.yellow, small: true, onClick: () => this.scroll(-1) }));
       add(new Button(this, { x: 1780, y: 800, w: 120, h: 120, label: 'v', fontSize: 52, color: COLORS.yellow, small: true, onClick: () => this.scroll(1) }));
     }
-    add(makeText(this, STAGE.w / 2, STAGE.h - 40, this.ls.editing ? 'Left / Right: change   A: finish   B: cancel' : 'Up / Down: move   A: change or open   B: back   F9: close', { size: 34, color: 0x9bd7ff, bold: false, small: true }));
+    const hint = shell.mobile ? 'Tap a setting to edit it.' : 'Up / Down: move   A: change or open   B: back   F9: close';
+    add(makeText(this, STAGE.w / 2, STAGE.h - 40, hint, { size: 34, color: 0x9bd7ff, bold: false, small: true }));
   }
 
   private scroll(dir: 1 | -1): void {
@@ -305,21 +330,7 @@ export class AdminScene extends Phaser.Scene {
     this.render();
   }
 
-  private tapRow(i: number, px: number): void {
-    if (this.confirm?.open) return;
-    if (i === this.ls.focus && this.ls.editing) {
-      const x = px;
-      if (x > LIST_X + LIST_W - 520 && x < LIST_X + LIST_W - 270) this.keyInput('left');
-      else if (x >= LIST_X + LIST_W - 270) this.keyInput('right');
-      else this.keyInput('confirm');
-      return;
-    }
-    this.ls = { ...this.ls, focus: i, editing: false };
-    this.keyInput('confirm');
-  }
-
-  private keyInput(key: ListKey, fromButton = false): void {
-    void fromButton;
+  private keyInput(key: ListKey): void {
     const r = applyKey(this.rows, this.ls, key);
     this.ls = r.state;
     if (r.commit) {

@@ -206,7 +206,7 @@ test('desktop join gear opens grown-up settings through the multiplication gate'
     .some((child: any) => child.text === 'Grown-up settings'));
 });
 
-test('mobile: tap to play gives one pane; gear opens the grown-up gate', async ({ browser }, testInfo) => {
+test('mobile: touch opens grown-up settings and can cancel or apply Admin Mode', async ({ browser }, testInfo) => {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
   try {
     const page = await ctx.newPage();
@@ -218,7 +218,8 @@ test('mobile: tap to play gives one pane; gear opens the grown-up gate', async (
         if (!game?.scene.isActive(sceneKey)) return;
         const scene = game.scene.getScene(sceneKey);
         const target = scene.input._list.find((obj: any) => obj.input?.enabled && obj.visible
-          && (label ? obj.list?.some((child: any) => child.text === label) : obj === scene.zone));
+          && (label ? obj.list?.some((child: any) => child.text === label) : obj === scene.zone))
+          ?? (label === 'Admin Mode' ? scene.children.list.find((obj: any) => obj.visible && obj.text === label) : undefined);
         if (!target) return;
         const rect = game.canvas.getBoundingClientRect();
         return { x: rect.left + target.x * rect.width / game.scale.gameSize.width, y: rect.top + target.y * rect.height / game.scale.gameSize.height };
@@ -240,8 +241,30 @@ test('mobile: tap to play gives one pane; gear opens the grown-up gate', async (
     await screens(page).toBe('profile');
     await tap('overlay');
     await expect.poll(async () => (await ws(page)).adminOpen).toBe(true);
-    await page.waitForFunction(() => (window as any).__ws.game.scene.getScene('admin').children.list
-      .some((child: any) => child.text === 'Grown-ups only!'));
+    const answer = await page.waitForFunction(() => {
+      const admin = (window as any).__ws.game.scene.getScene('admin');
+      for (const child of admin.children.list) {
+        const factors = /^(\d+) x (\d+) = \?$/.exec(child.text ?? '');
+        if (factors) return Number(factors[1]) * Number(factors[2]);
+      }
+    });
+    for (const digit of String(await answer.jsonValue())) await tap('admin', digit);
+    await tap('admin', 'OK');
+
+    await tap('admin', 'Admin Mode');
+    await tap('admin', 'Next');
+    expect((await ws(page)).adminMode).toBe(false);
+    await tap('admin', 'Cancel');
+    expect((await ws(page)).adminMode).toBe(false);
+
+    await tap('admin', 'Admin Mode');
+    await tap('admin', 'Next');
+    await page.screenshot({ path: testInfo.outputPath('admin-touch-edit-844x390.png') });
+    await tap('admin', 'Apply');
+    await expect.poll(async () => (await ws(page)).adminMode).toBe(true);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('workshop.device.v1') ?? '{}').adminMode)).toBe(true);
+    await tap('admin', 'Close');
+    await expect.poll(async () => (await ws(page)).adminOpen).toBe(false);
   } finally {
     await ctx.close();
   }
