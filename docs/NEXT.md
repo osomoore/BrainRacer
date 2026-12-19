@@ -49,6 +49,12 @@ Open:
   - **race** kept the pre-music-pack score (77dff13); it "gets a little busy mid way; eventually update". Underwater and underground are also the old short 32-beat loops (about 15 s); consider lengthening them.
   - **Farm / brickworks timing**: measured, the renderer is sample-accurate (onsets 0 to 4 ms after the scored time). The odd feel is in the scores: farm melody (pluck layer 0) has 7 notes off its 8th-note grid on 16th positions, at beats 74.75, 75.25, 77.25, 93.25, 114.75, 115.25, 121.25 (74.75 to 75.25 is about 34 s in); brickworks lead (square layer 0) has a 32nd-position note every 8 bars at beats 0.375, 8.375, 16.375, 80.375, 88.375, 96.375 (a 3/32 beat after a 0.2-beat note). Fix by re-scoring those notes onto the grid if the user still dislikes them.
 
+### Faery content follow-ups (2026-12-18 playtest, not started)
+Ideas only — nobody has decided how to solve these yet.
+
+- **#68** Early scenarios repeat and blur together. The first hour kept drawing from the same small set, so a child saw thorn bush + frog and then thorn bush + mouse door, and went back and forth between ice door, dark and shrink. Rough ideas, pick later: add more scenarios that the starting four stations can actually answer, so the early pool is wider rather than just reshuffled; track recently seen scenarios per profile and weight them down; treat near-duplicates as a family (thorn bush variants, door variants) and avoid drawing twice from one family in a row; or let a scenario's setting vary so the same check doesn't look like the same scene.
+- **#69** Songs go unused. A child with the song station unlocked can play for a long time without ever meeting a check that wants one. The troll bridge gained a song-only variant on 2026-12-18, which is a nudge, not a fix. Ideas: scenarios where a song is the only answer (something that must be woken, soothed, called or coaxed); give existing scenarios a song branch alongside their current answer; or have song tags open shortcuts through checks a child could otherwise brute-force.
+
 ### Admin (hidden settings) menu rework (not started)
 - **#63** Too many items on screen; columns overwrite each other's screen space. Re-layout or paginate so nothing overlaps.
 - **#64** Up/down does not move in visual order, it jumps around. Make focus order follow the on-screen order within a column.
