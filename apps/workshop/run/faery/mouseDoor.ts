@@ -72,10 +72,12 @@ const mouseDoor: ScenarioPlayer = {
       return;
     }
 
+    // Cover the door baked into painted tree variants before the plug shrinks.
+    // The interior must already be in place as the plug reveals it.
+    doorway.setVisible(true);
     const scale = plug.scaleX;
     await along(ctx, T.shrinkMs, (t) => plug.setScale(scale * (1 - t), scale * (1 - t)), 'Back.easeIn');
     plug.setVisible(false);
-    doorway.setVisible(true);
     ctx.audio.sfx('sparkle', { volume: 0.58 });
     stage.fx.burst(stage.layers.front, 'sparkle', treeX, -118, 8);
     await along(ctx, T.enterMs, (t) => {

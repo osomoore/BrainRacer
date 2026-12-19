@@ -26,12 +26,6 @@ export function mouseTree() {
     ] as [number, number, number, number, string][]) {
       ol(g, color, ell(x, y, rx, ry), 7);
     }
-    g.beginPath();
-    g.moveTo(217, 816); g.lineTo(217, 742);
-    g.arc(305, 742, 88, Math.PI, 0);
-    g.lineTo(393, 816);
-    g.lineWidth = 15; g.strokeStyle = '#593c35'; g.stroke();
-    g.lineWidth = 7; g.strokeStyle = '#daa462'; g.stroke();
   }, 337, 864);
 }
 

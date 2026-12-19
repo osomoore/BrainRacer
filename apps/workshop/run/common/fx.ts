@@ -103,7 +103,7 @@ export class Fx {
   /** Continuous emitter (frequency ms), optionally following an object with an offset. */
   stream(parent: Phaser.GameObjects.Container, kind: FxKind, follow: { x: number; y: number } | null, ox = 0, oy = 0, frequency = 60, over: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig = {}): { stop(): void; setPos(x: number, y: number): void } {
     const p = this.preset(kind);
-    const em = this.sc.add.particles(ox, oy, p.tex, this.emitterConfig({ ...p.cfg, quantity: 1, frequency, ...over }));
+    const em = this.sc.add.particles(follow ? 0 : ox, follow ? 0 : oy, p.tex, this.emitterConfig({ ...p.cfg, quantity: 1, frequency, ...over }));
     parent.add(em);
     if (follow) em.startFollow(follow, ox, oy);
     return {

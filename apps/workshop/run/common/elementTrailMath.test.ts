@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scaledAnchor, streamFrequency, wandSparkleCount, wingAnchors, wingTrailFrequency } from './elementTrailMath';
+import { positionedAnchor, scaledAnchor, streamFrequency, wandSparkleCount, wingAnchors, wingTrailFrequency } from './elementTrailMath';
 
 describe('wingAnchors', () => {
   it('mirrors left/right around the centre, both raised above the ground anchor', () => {
@@ -77,5 +77,14 @@ describe('wandSparkleCount', () => {
   it('is never zero, even for a tiny trail count', () => {
     expect(wandSparkleCount(1)).toBeGreaterThanOrEqual(1);
     expect(wandSparkleCount(0)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+
+describe('positionedAnchor', () => {
+  it('tracks translation, nonuniform scale and rotation in parent coordinates', () => {
+    const p = positionedAnchor({ x: -40, y: -100 }, { x: 300, y: 50, scaleX: 0.5, scaleY: 0.8, rotation: Math.PI / 2 });
+    expect(p.x).toBeCloseTo(380);
+    expect(p.y).toBeCloseTo(30);
   });
 });

@@ -51,19 +51,30 @@ const pumpkinCoach: ScenarioPlayer = {
       return;
     }
 
-    // Grow beat: the right spell swells the pumpkin into a coach, dust and sparkle kicked up as it stretches.
+    // Grow beat: a warm golden spiral makes the pumpkin-to-coach change read as a clear magic transformation.
     const coach = stage.put('back', faeryMagicArt.coach, COACH_X, 0, 1).setName('faery-coach');
     const coachBaseX = coach.scaleX, coachBaseY = coach.scaleY;
     coach.setScale(coachBaseX * 0.05, coachBaseY * 0.05);
-    stage.fx.burst(stage.layers.back, 'dust', COACH_X, -10, 8);
+    const magic = stage.fx.stream(stage.layers.front, 'pixieDust', null, COACH_X, -24, 42, {
+      tint: [0xffd34e, 0xfff1a8, 0xffa8e8], scale: { start: 1.15, end: 0.15 },
+    });
+    stage.fx.burst(stage.layers.front, 'sparkle', COACH_X, -35, 12, {
+      speed: { min: 55, max: 145 }, angle: { min: 205, max: 335 }, lifespan: 1000,
+      scale: { start: 0.95, end: 0.1 }, tint: [0xffd34e, 0xfff1a8, 0xffa8e8], gravityY: -8,
+    });
     await along(ctx, 950, (t) => {
       const s = 0.05 + (COACH_SCALE - 0.05) * t;
       coach.setScale(coachBaseX * s, coachBaseY * s);
       pumpkin.setAlpha(1 - t);
+      coach.setY(-Math.sin(t * Math.PI) * 32);
     }, 'Back.easeOut');
-    coach.setScale(coachBaseX * COACH_SCALE, coachBaseY * COACH_SCALE);
+    magic.stop();
+    coach.setScale(coachBaseX * COACH_SCALE, coachBaseY * COACH_SCALE).setY(0);
     pumpkin.setVisible(false);
-    stage.fx.burst(stage.layers.front, 'sparkle', COACH_X, -90 * COACH_SCALE, 8);
+    stage.fx.burst(stage.layers.front, 'sparkle', COACH_X, -90 * COACH_SCALE, 16, {
+      speed: { min: 80, max: 230 }, angle: { min: 195, max: 345 }, lifespan: 1150,
+      scale: { start: 1.3, end: 0.12 }, tint: [0xffd34e, 0xfff1a8, 0xffa8e8], gravityY: -12,
+    });
     audio.sfx('sparkle', { volume: 0.55 });
 
     if (!passed) {

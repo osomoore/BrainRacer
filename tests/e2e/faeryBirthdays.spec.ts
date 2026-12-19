@@ -96,7 +96,7 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   // A failed first stage ends the attempt while leaving the same story available.
   await expect.poll(() => text(page, 'Almost there!')).toBe(true);
   await expect.poll(() => text(page, 'Enlarge + Magic')).toBe(true);
-  await finishStage(page, 'Try this birthday again');
+  await finishStage(page, 'Back to room');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
 
   await page.evaluate(() => {

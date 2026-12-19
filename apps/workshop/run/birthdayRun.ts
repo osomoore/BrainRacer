@@ -4,9 +4,12 @@
  */
 import Phaser from 'phaser';
 import type { ModelRig, PaneContext, RigAnim } from '../core/runtime';
+import { WS_FAERY_FX } from '../config';
+import { positionedAnchor } from './common/elementTrailMath';
 import { addBirthdayPicture } from '../art/faery/birthdayTextures';
 import { Button } from '../ui/Button';
 import { birthdayBeat } from './birthdayBeats';
+import { Fx } from './common/fx';
 import { FocusGroup } from '../ui/FocusGroup';
 import { COLORS, backdropTexture, makeText, roundedTexture } from '../ui/style';
 
@@ -73,6 +76,9 @@ export function mountBirthdayRun(
   const { scene } = ctx;
   const { w, h } = ctx.size;
   const made: Phaser.GameObjects.GameObject[] = [];
+  const fxLayer = scene.add.container(0, 0).setDepth(20);
+  made.push(fxLayer);
+  const fx = new Fx({ scene, layer: fxLayer });
   const buttons: Button[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
   const group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch, wrap: true });
@@ -100,8 +106,8 @@ export function mountBirthdayRun(
   const bgVeil = add(scene.add.rectangle(w / 2, h / 2, w, h, 0x171635).setAlpha(0.38), -990);
 
   // A soft lower scrim keeps the story text legible over bright illustration art.
-  add(scene.add.rectangle(w / 2, h * 0.77, w, h * 0.46, 0x211738, 0.54), 2);
-  add(makeText(scene, w / 2, 62, `BIRTHDAY TEST  ·  ${story.title}`, {
+  const scrim = add(scene.add.rectangle(w / 2, h * 0.77, w, h * 0.46, 0x211738, 0.54), 2);
+  const banner = add(makeText(scene, w / 2, 62, `BIRTHDAY TEST  ·  ${story.title}`, {
     size: ctx.layout === 'wide' ? 54 : 44, color: COLORS.paper, stroke: COLORS.ink,
     wrap: w - 90,
   }), 8);
@@ -167,64 +173,111 @@ export function mountBirthdayRun(
     bodyText.setText(text);
   }
 
+  function narrationVisible(visible: boolean): void {
+    scrim.setVisible(visible);
+    banner.setVisible(visible);
+    progress.setVisible(visible);
+    card.setVisible(visible);
+    titleText.setVisible(visible);
+    bodyText.setVisible(visible);
+    continueButton.setVisible(visible);
+    backButton?.setVisible(visible);
+  }
+
   function animateBeat(index: number, passed: boolean, token: number): void {
     animating = true;
+    narrationVisible(false);
     const stage = story.stages[index];
     const { before, after, motion } = birthdayBeat(scene, story.id, stage.id);
-    const baseX = w * 0.72, baseY = h * 0.43;
-    motif.setTexture(before).setPosition(baseX, baseY).setScale(0.72).setAlpha(0.78).setAngle(0);
+    const cfg = WS_FAERY_FX.birthday;
+    const startX = w * cfg.startX, targetX = w * cfg.approachX;
+    const groundY = h * cfg.groundY;
+    const climbing = motion === 'climb';
+    const travelling = motion === 'dash' || motion === 'carry';
+    const magic = motion === 'grow' || motion === 'dispel' || motion === 'melt' || motion === 'shrink' || motion === 'bloom' || motion === 'light';
+    const initialAnim: RigAnim = travelling ? 'run' : climbing ? 'flap' : 'walk';
+    anchor.setPosition(startX, groundY).setAngle(0);
+    motif.setTexture(before).setPosition(w * cfg.motifX, h * cfg.motifY).setScale(cfg.motifScale).setAlpha(1).setAngle(0);
     continueButton.setEnabled(false);
-    const motifTween = scene.tweens.add({
-      targets: motif,
-      scale: { from: 0.72, to: passed ? (motion === 'shrink' ? 0.64 : 1.04) : 0.86 },
-      angle: motion === 'dance' ? { from: -14, to: 14 } : motion === 'wobble' ? { from: -8, to: 8 } : 0,
-      x: motion === 'dash' && passed ? baseX + 58 : baseX,
-      y: motion === 'climb' && passed ? baseY - 60 : baseY,
-      alpha: { from: 0.78, to: passed ? 1 : 0.75 },
-      duration: 850, yoyo: motion === 'dance' || !passed,
-      ease: motion === 'grow' ? 'Back.easeOut' : motion === 'melt' || motion === 'shrink' ? 'Sine.easeIn' : 'Sine.easeInOut',
+    setAnim(initialAnim);
+    const state = { t: 0 };
+    let actionStarted = false;
+    let reactionStarted = false;
+    const action = (): void => {
+      if (actionStarted) return;
+      actionStarted = true;
+      setAnim(motion === 'dance' ? 'happy' : motion === 'sing' ? 'happy' : climbing ? 'flap' : travelling ? 'run' : 'idle');
+      const tip = positionedAnchor(options.faery.anchor('wandTip'), anchor);
+      const resolveAction = (): void => {
+        if (destroyed || token !== changeToken || !passed) return;
+        motif.setTexture(after);
+        fx.burst(fxLayer, motion === 'sing' ? 'notes' : 'sparkle', motif.x, motif.y, cfg.effectCount);
+      };
+      if (magic) {
+        fx.burst(fxLayer, 'sparkle', tip.x, tip.y, cfg.effectCount, { speed: { min: cfg.effectSpeedMin, max: cfg.effectSpeedMax } });
+        const orb = scene.add.circle(tip.x, tip.y, cfg.effectOrbRadius, 0xffed9c).setDepth(21);
+        made.push(orb);
+        tweens.push(scene.tweens.add({
+          targets: orb, x: motif.x, y: motif.y, duration: cfg.effectTravelMs, ease: 'Sine.easeInOut',
+          onComplete: () => { if (orb.scene) orb.destroy(); resolveAction(); },
+        }));
+        ctx.audio.sfx('sparkle', { volume: 0.45 });
+      } else {
+        if (motion === 'sing') fx.burst(fxLayer, 'notes', tip.x, tip.y, cfg.effectCount);
+        else if (travelling || motion === 'sneak' || motion === 'wobble') {
+          fx.burst(fxLayer, motion === 'dash' ? 'dust' : 'sparkle', anchor.x, groundY, cfg.effectCount);
+        } else fx.burst(fxLayer, 'sparkle', motif.x, motif.y, cfg.effectCount);
+        resolveAction();
+      }
+    };
+    const beat = scene.tweens.add({
+      targets: state, t: 1, duration: cfg.beatMs, ease: 'Linear',
+      onUpdate: () => {
+        if (destroyed || token !== changeToken) return;
+        const t = state.t;
+        const approach = Math.min(1, t / cfg.actionAt);
+        const progress = Phaser.Math.Easing.Sine.InOut(approach);
+        anchor.x = startX + (targetX - startX) * progress;
+        anchor.y = groundY - (climbing ? h * cfg.climbHeight * progress : Math.abs(Math.sin(approach * Math.PI * 4)) * h * cfg.bobHeight);
+        if (t >= cfg.actionAt) {
+          action();
+          const phase = (t - cfg.actionAt) / (1 - cfg.actionAt);
+          if (travelling && passed) {
+            anchor.x = targetX + w * (cfg.travelX - cfg.approachX) * phase;
+            motif.x = w * (cfg.motifX + cfg.motifTravel * phase);
+          } else if (!passed) {
+            anchor.x = targetX - w * cfg.failRetreat * Math.sin(Math.min(1, phase) * Math.PI / 2);
+            anchor.y += h * cfg.bobHeight * Math.sin(phase * Math.PI * 3);
+            anchor.angle = -cfg.swayDegrees * Math.sin(phase * Math.PI);
+          } else if (motion === 'dance' || motion === 'sing') {
+            anchor.y = groundY - Math.abs(Math.sin(phase * Math.PI * 3)) * h * cfg.bobHeight;
+            anchor.angle = cfg.swayDegrees * Math.sin(phase * Math.PI * 3);
+          }
+          motif.angle = (motion === 'wobble' || motion === 'dance') ? cfg.swayDegrees * Math.sin(phase * Math.PI * 4) : 0;
+          motif.setScale(cfg.motifScale + (passed ? cfg.motifPulse : -cfg.motifFailPulse) * Math.sin(phase * Math.PI));
+        }
+        if (t >= cfg.reactionAt && !reactionStarted) {
+          reactionStarted = true;
+          setAnim(passed ? 'celebrate' : 'idle');
+        }
+      },
       onComplete: () => {
         if (destroyed || token !== changeToken) return;
+        anchor.setAngle(0);
         animating = false;
+        narrationVisible(true);
         if (passed) {
-          ctx.audio.sfx('sparkle', { volume: 0.45 });
-          setAnim('happy');
-          if (motion === 'light') {
-            tweens.push(scene.tweens.add({ targets: bgVeil, alpha: 0.12, duration: 520, yoyo: true, hold: 700 }));
-          }
-          if (motion === 'sing') ctx.audio.sfx('cheer', { volume: 0.3 });
-          motif.setTexture(after);
-          const change = scene.tweens.add({ targets: motif, scale: 1.1, duration: 240, yoyo: true, ease: 'Sine.easeOut' });
-          tweens.push(change);
-          progress.setText(`GOAL ${index + 1} OF ${story.stages.length}  ·  COMPLETE!`);
+          progress.setText(`GOAL ${index + 1} OF ${story.stages.length}  ?  COMPLETE!`);
           bodyText.setText(stage.success ?? stage.text);
           continueButton.setEnabled(true);
+          if (motion === 'light') tweens.push(scene.tweens.add({ targets: bgVeil, alpha: 0.12, duration: 520, yoyo: true, hold: 700 }));
         } else {
           ctx.audio.sfx('wobble', { volume: 0.4 });
-          setAnim('idle');
-          const wiggle = scene.tweens.add({
-            targets: anchor, x: anchor.x + 12, duration: 90, yoyo: true, repeat: 3,
-            onComplete: () => {
-              if (destroyed || token !== changeToken) return;
-              showRetryEnding(story.stages[index]);
-            },
-          });
-          tweens.push(wiggle);
+          showRetryEnding(stage);
         }
       },
     });
-    tweens.push(motifTween);
-    const locomotion: RigAnim = motion === 'climb' ? 'flap'
-      : motion === 'sneak' || motion === 'carry' || !passed ? 'walk'
-      : motion === 'dash' ? 'run' : 'idle';
-    setAnim(locomotion);
-    const fromX = anchor.x;
-    const toX = w * (passed ? (locomotion === 'idle' ? 0.26 : 0.33) : 0.22);
-    const walkTween = scene.tweens.add({
-      targets: anchor, x: toX, duration: 620, ease: passed ? 'Sine.easeOut' : 'Sine.easeInOut',
-      onComplete: () => { if (passed) anchor.setX(w * 0.25); else anchor.setX(fromX); },
-    });
-    tweens.push(walkTween);
+    tweens.push(beat);
   }
 
   function showStage(index: number): void {
@@ -267,7 +320,7 @@ export function mountBirthdayRun(
     } else {
       progress.setText('THE STORY CAN BE TRIED AGAIN');
       setNarration('Almost there!', 'A few parts of the story need more faery magic. You can change your outfit and try this same birthday story again!');
-      continueButton.setLabel('Try again later');
+      continueButton.setLabel('Back to room');
       ctx.audio.sting('fail');
       setAnim('happy');
     }
@@ -292,7 +345,7 @@ export function mountBirthdayRun(
       ? `To try “${stage.title}” again, prepare the faery with ${needs}. You can change the outfit and retry this birthday story.`
       : `“${stage.title}” needs another try. You can change the faery outfit and try this same birthday story again.`;
     setNarration('Almost there!', note);
-    continueButton.setLabel('Try this birthday again');
+    continueButton.setLabel('Back to room');
     continueButton.setEnabled(true);
     motif.setAngle(0).setScale(0.92).setAlpha(0.9);
     options.faery.play('happy');

@@ -18,7 +18,7 @@ import { type Ctx2D, PAL, bakeKey, bakeTemp, circ, darken, fl, hashKey, ol, prop
 import { P } from './props';
 import { WS_ELEMENT_FX, WS_RUN } from '../../config';
 import { elementFx } from '../../art/faery/elementArt';
-import { scaledAnchor, streamFrequency, wandSparkleCount, wingTrailFrequency } from './elementTrailMath';
+import { positionedAnchor, streamFrequency, wandSparkleCount, wingTrailFrequency } from './elementTrailMath';
 
 export interface HillLayer { color: string; h: number; f: number; waves?: number; seed?: number; dy?: number }
 export interface SideOpts {
@@ -140,12 +140,16 @@ export class SideStage {
     // `car.setScale(...)` to fit her to the stage BEFORE `place()` (hence `startElementTrail`) runs, so the
     // rig's own anchors — unscaled design-unit points — have to be scaled down the same way her art is, or
     // they overshoot by 1/scale: exactly "really high up and away" (playtest). See `scaledAnchor`'s doc.
-    const { scaleX, scaleY } = this.car;
-    // Real per-variant wingtip anchors (art/faery/fit.ts via runRig.ts's anchor()), not the old fixed fraction
-    // of FAERY_BUILDER_BOUNDS — the run never got the per-variant wingtip fix the room/station/board screens
-    // already have (playtest).
-    const left = scaledAnchor(this.ctx.rig.anchor('wingTipL'), scaleX, scaleY);
-    const right = scaledAnchor(this.ctx.rig.anchor('wingTipR'), scaleX, scaleY);
+    // Follow positions are in the emitters' parent coordinates. Refresh them as the rig
+    // moves, scales, or tilts; Phaser does not transform a follow offset itself.
+    const points = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 }, wand: { x: 0, y: 0 } };
+    const updatePoints = (): void => {
+      for (const [key, name] of [['left', 'wingTipL'], ['right', 'wingTipR'], ['wand', 'wandTip']] as const) {
+        Object.assign(points[key], positionedAnchor(this.ctx.rig.anchor(name), this.car));
+      }
+    };
+    updatePoints();
+    this.scene.events.on('update', updatePoints);
     const wingFreq = wingTrailFrequency(runTrailCount, trailLifespanMs);
     const wingBase = { ...over, lifespan: trailLifespanMs, scale: runTrailSize, gravityY: arcGravityY };
     // "Behind her" has to be child ORDER, not depth: a Phaser Container paints its children in list order and
@@ -154,19 +158,19 @@ export class SideStage {
     // the car is what actually puts the wake behind her.
     const behind = this.scene.add.container(0, 0);
     this.layers.mid.addAt(behind, Math.max(0, this.layers.mid.list.indexOf(this.car)));
-    const leftWing = this.fx.stream(behind, spec.kind, this.car, left.x, left.y, wingFreq, { ...wingBase, angle: arcLeft, speed: arcSpeed });
-    const rightWing = this.fx.stream(behind, spec.kind, this.car, right.x, right.y, wingFreq, { ...wingBase, angle: arcRight, speed: arcSpeed });
+    const leftWing = this.fx.stream(behind, spec.kind, points.left, 0, 0, wingFreq, { ...wingBase, angle: arcLeft, speed: arcSpeed });
+    const rightWing = this.fx.stream(behind, spec.kind, points.right, 0, 0, wingFreq, { ...wingBase, angle: arcRight, speed: arcSpeed });
 
     // The wand-tip accent uses the same "fitted wand tip" anchor castWand() already relies on (kit/wandStage.ts),
     // and keeps each element's own authored look (only lifespan/scale/frequency overridden) the same way the
     // room/station/board ambient previews do (screens/room/elementFx.ts) — it's an accent, not a directional arc.
     // Scaled the same way as the wing anchors above, for the same reason (this anchor is unscaled too).
-    const wandAnchor = scaledAnchor(this.ctx.rig.anchor('wandTip'), scaleX, scaleY);
     const wandFreq = streamFrequency(wandSparkleCount(runTrailCount), trailLifespanMs);
-    const wand = this.fx.stream(this.layers.front, spec.kind, this.car, wandAnchor.x, wandAnchor.y, wandFreq, { ...over, lifespan: trailLifespanMs, scale: runTrailSize });
+    const wand = this.fx.stream(this.layers.front, spec.kind, points.wand, 0, 0, wandFreq, { ...over, lifespan: trailLifespanMs, scale: runTrailSize });
 
     this.trail = {
       stop: () => {
+        this.scene.events.off('update', updatePoints);
         leftWing.stop(); rightWing.stop(); wand.stop();
         // The emitters self-destroy on a delay, so the host container outlives them briefly; clear it after.
         this.scene.time.delayedCall(2600, () => { if (behind.scene) behind.destroy(); });
@@ -266,7 +270,10 @@ export class SideStage {
   spray(kind: 'mud' | 'drops' | 'splash' | 'snow' | 'smoke' | 'dust' | 'bubbles' | 'sparkle', anchor = 'wheelRear', over: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig = {}, freq = 60, layer: Layer = 'front'): { stop(): void } {
     const a = this.ctx.rig.anchor(anchor);
     const em = this.fx.stream(this.layers[layer], kind, null, 0, 0, freq, over);
-    const upd = (): void => em.setPos(this.car.x + a.x, this.car.y + a.y);
+    const upd = (): void => {
+      const p = positionedAnchor(a, this.car);
+      em.setPos(p.x, p.y);
+    };
     this.scene.events.on('update', upd);
     this.ctx.layer.once('destroy', () => this.scene.events.off('update', upd));
     upd();
