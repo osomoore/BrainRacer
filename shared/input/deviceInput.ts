@@ -6,7 +6,8 @@
  * Layouts:
  *  - KB1: WASD move, Space confirm, Q / Escape back, Tab menu, 1 top face, 2 left face.
  *  - KB2: arrows move, Enter confirm, Backspace back, Right Shift menu, 0 top face, 9 left face.
- *  - Pad: d-pad / left stick move, A confirm, B back, Start menu, Y top face, X left face.
+ *  - Pad: d-pad / left stick move, A confirm, B back, Start menu, Y top face, X left face (Xbox letters; a Switch
+ *    pad prints them swapped, which is why prompts go through `faceLetter`, not these names).
  * Admin chord: a pad holding LT + RT while pressing Start, or F9 on the keyboard.
  * Typing: letters (not the layout's own move keys, unless Shift is held) become `text` events; Enter also yields
  * text "\n" (submit) next to its confirm action so a text screen can treat it as "done".
@@ -112,12 +113,15 @@ export interface DeviceInput {
   poll(): DeviceEvent[];
   /** Connected pad indexes seen on the last poll. */
   pads(): number[];
+  /** `Gamepad.id` of a pad seen on the last poll ('' when that index is not connected). Used for button prompts. */
+  padId(index: number): string;
   dispose(): void;
 }
 
 export function createDeviceInput(target: Window = window, { keyboard = true }: { keyboard?: boolean } = {}): DeviceInput {
   const queued: DeviceEvent[] = [];
   const prev = new Map<number, MenuPadSnapshot>();
+  const ids = new Map<number, string>();
   let live: number[] = [];
 
   const onKey = (e: KeyboardEvent) => {
@@ -158,12 +162,15 @@ export function createDeviceInput(target: Window = window, { keyboard = true }: 
         for (const action of r.actions) out.push({ type: 'action', device, action });
         if (r.admin) out.push({ type: 'admin' });
         prev.set(g.index, snap);
+        ids.set(g.index, g.id);
       }
       for (const i of [...prev.keys()]) if (!seen.has(i)) prev.delete(i);
+      for (const i of [...ids.keys()]) if (!seen.has(i)) ids.delete(i);
       live = [...seen];
       return out;
     },
     pads: () => live,
+    padId: (index) => ids.get(index) ?? '',
     dispose() { target.removeEventListener('keydown', onKey); },
   };
 }

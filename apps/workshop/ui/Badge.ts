@@ -2,19 +2,29 @@
  * Button-prompt badge: a small round (letter) or pill (key name) marker such as "A", "B", "Space".
  *
  *   makeBadge(scene, 'A', x, y)                         -> GameObject centered at x,y
+ *   makeBadge(scene, { label: 'B', tone: 'go' }, x, y)  -> green badge even though the letter is B (Switch pad)
  *   promptBadge(scene, ctx.input, 'confirm', x, y)      -> badge for the pane's input, or null on touch (hidden)
+ *
+ * A bare string colours itself from the letter (Xbox convention: A green, B red). Pass a PromptChip wherever the
+ * letter comes from the pad's family, so the colour follows the ACTION instead.
  */
 import Phaser from 'phaser';
 import type { PaneAction, PaneInput } from '../core/runtime';
 import { COLORS, circleTexture, makeText, roundedOriginY, roundedTexture } from './style';
-import { promptLabel } from './input';
+import { promptChip, type PromptChip } from './input';
 
 const D = 52;
 
-export function makeBadge(scene: Phaser.Scene, label: string, x: number, y: number): Phaser.GameObjects.Container {
+const TONE_FILL: Record<PromptChip['tone'], number> = { go: COLORS.green, stop: COLORS.red, plain: COLORS.yellow };
+
+export function makeBadge(scene: Phaser.Scene, badge: string | PromptChip, x: number, y: number): Phaser.GameObjects.Container {
+  const label = typeof badge === 'string' ? badge : badge.label;
+  const tone: PromptChip['tone'] | null = typeof badge === 'string'
+    ? (label === 'A' ? 'go' : label === 'B' ? 'stop' : null)
+    : badge.tone;
   const c = scene.add.container(x, y);
-  const fill = label === 'A' ? COLORS.green : label === 'B' ? COLORS.red : COLORS.yellow;
-  const txtColor = label === 'A' || label === 'B' ? COLORS.paper : COLORS.ink;
+  const fill = tone === null ? COLORS.yellow : TONE_FILL[tone];
+  const txtColor = tone === 'go' || tone === 'stop' ? COLORS.paper : COLORS.ink;
   const t = makeText(scene, 0, 0, label, { size: 28, color: txtColor, small: true });
   if (label.length <= 1) {
     c.add(scene.add.image(0, 0, circleTexture(scene, D, fill)));
@@ -27,6 +37,6 @@ export function makeBadge(scene: Phaser.Scene, label: string, x: number, y: numb
 }
 
 export function promptBadge(scene: Phaser.Scene, input: PaneInput, action: PaneAction, x: number, y: number): Phaser.GameObjects.Container | null {
-  const label = promptLabel(input, action);
-  return label ? makeBadge(scene, label, x, y) : null;
+  const chip = promptChip(input, action);
+  return chip ? makeBadge(scene, chip, x, y) : null;
 }

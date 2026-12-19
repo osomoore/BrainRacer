@@ -193,7 +193,8 @@ const resultsScreen: ScreenFactory = (): Screen => {
       const bw = wide ? 460 : 270;
       const gapX = wide ? 500 : 300;
       const fs = wide ? 56 : 44;
-      const roomLabel = ws === 'race' ? STARTER_RESULTS.shop : ws === 'faery' ? 'Back to Faery Tale' : STARTER_RESULTS.lab;
+      // "Back to Faery Tale" does not fit a split-screen button (270 px wide), so Faery just says "Return".
+      const roomLabel = ws === 'race' ? STARTER_RESULTS.shop : ws === 'faery' ? STARTER_RESULTS.faery : STARTER_RESULTS.lab;
       const labels = starter
         ? (result.passed ? [STARTER_RESULTS.board, roomLabel] : [STARTER_RESULTS.retry, STARTER_RESULTS.board, roomLabel])
         : result.passed ? ['New Tests', 'Workshop'] : ['Run again', 'Pick a Test', 'Workshop'];

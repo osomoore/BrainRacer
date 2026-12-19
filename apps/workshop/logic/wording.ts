@@ -31,4 +31,5 @@ export const STARTER_RESULTS = {
   board: 'Pick a Test',
   shop: 'Back to Shop',
   lab: 'Back to Lab',
+  faery: 'Return',
 } as const;

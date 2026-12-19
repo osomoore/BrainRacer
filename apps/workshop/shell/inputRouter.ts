@@ -6,6 +6,7 @@
  * device each player joined with.
  */
 import { createDeviceInput, deviceKey, sameDevice, type DeviceEvent, type DeviceId, type DeviceInput } from '../../../shared/input/deviceInput';
+import { identifyController, type ControllerFamily } from '../../../shared/ui/menu/promptMapping';
 import type { PaneAction } from '../core/runtime';
 import type { ShellPaneInput } from '../ui/input';
 
@@ -63,7 +64,22 @@ export class InputRouter {
         return d && d.kind === 'pad' ? ('pad' as const) : ('keys' as const);
       },
       get device() { return touch ? null : (router.devices[index] ?? null); },
+      get padFamily() {
+        const d = router.devices[index];
+        return d && d.kind === 'pad' ? router.padFamily(d.index) : 'other';
+      },
     };
+  }
+
+  /** Which letters a pad prints on its face buttons. Read live: a pad may be plugged in after joining. */
+  padFamily(padIndex: number): ControllerFamily {
+    return identifyController(this.hub.padId(padIndex));
+  }
+
+  /** The family of the first connected pad (title screen, where nobody has joined yet). */
+  firstPadFamily(): ControllerFamily {
+    const first = this.hub.pads()[0];
+    return first === undefined ? 'other' : this.padFamily(first);
   }
 
   deviceName(d: DeviceId): string {

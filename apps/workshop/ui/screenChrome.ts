@@ -11,7 +11,7 @@ import type { PaneContext } from '../core/runtime';
 import { WS_UI } from '../config';
 import { Button } from './Button';
 import { COLORS, backdropTexture, makeText } from './style';
-import { promptLabel } from './input';
+import { promptChip } from './input';
 
 export function addBackdrop(ctx: PaneContext): Phaser.GameObjects.Image {
   return ctx.scene.add.image(0, 0, backdropTexture(ctx.scene, ctx.size.w, ctx.size.h)).setOrigin(0).setDepth(-1000);
@@ -23,7 +23,7 @@ export function addHeader(ctx: PaneContext, text: string, y = 100, size?: number
 }
 
 export function addBackButton(ctx: PaneContext, onClick: () => void, x = 175, y = ctx.size.h - 90, label = 'Back'): Button {
-  return new Button(ctx.scene, { x, y, w: 220, h: WS_UI.tapMin, label, fontSize: 48, color: 0xffb3b3, badge: promptLabel(ctx.input, 'back'), onClick });
+  return new Button(ctx.scene, { x, y, w: 220, h: WS_UI.tapMin, label, fontSize: 48, color: 0xffb3b3, badge: promptChip(ctx.input, 'back'), onClick });
 }
 
 /** Shared touch-only corner control for leaving the active shop/board. */

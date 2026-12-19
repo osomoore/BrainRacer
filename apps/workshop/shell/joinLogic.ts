@@ -1,5 +1,6 @@
 /** Pure join rules for the title screen (tested). Slot 0 = Player 1 = left pane. */
 import { deviceKey, type DeviceAction, type DeviceId } from '../../../shared/input/deviceInput';
+import { faceLetter, type ControllerFamily } from '../../../shared/ui/menu/promptMapping';
 
 export interface JoinState { slots: readonly DeviceId[] }
 
@@ -34,8 +35,12 @@ export function reduceJoin(state: JoinState, device: DeviceId, action: DeviceAct
   return { state, result: 'none' };
 }
 
-/** The button that starts for this device, as shown to the player ("A", "Space", "Enter"). */
-export function goButtonLabel(device: DeviceId | undefined): string {
-  if (!device) return 'A';
-  return device.kind === 'pad' ? 'A' : device.kind === 'kb' ? (device.layout === 1 ? 'Space' : 'Enter') : 'Tap';
+/**
+ * The button that starts for this device, as shown to the player ("A", "Space", "Enter").
+ * `family` names the pad's letters: a Switch pad prints B on the button an Xbox pad calls A.
+ */
+export function goButtonLabel(device: DeviceId | undefined, family: ControllerFamily = 'other'): string {
+  const padLetter = faceLetter(family, 'bottom');
+  if (!device) return padLetter;
+  return device.kind === 'pad' ? padLetter : device.kind === 'kb' ? (device.layout === 1 ? 'Space' : 'Enter') : 'Tap';
 }

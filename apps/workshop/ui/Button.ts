@@ -7,13 +7,14 @@
  *   b.setFocused(true); b.setEnabled(false); b.setLabel('Go'); b.activate(); b.rect() // FocusRect
  *
  * opts: label, sub (smaller second line), fontSize (default 56), color (fill), textColor, icon (GameObject added
- * centered-left), badge (text for a prompt badge at the top-left corner, e.g. promptLabel(input,'confirm')), onClick.
+ * centered-left), badge (text for a prompt badge at the top-left corner, e.g. promptChip(input,'confirm')), onClick.
  */
 import Phaser from 'phaser';
 import { WS_UI } from '../config';
 import { COLORS, fitText, makeText, ringTexture, roundedOriginY, roundedTexture, SHADOW_H, type TextOpts } from './style';
 import type { FocusRect } from './focusNav';
 import { makeBadge } from './Badge';
+import type { PromptChip } from './input';
 
 export interface ButtonOpts {
   x: number; y: number; w: number; h: number;
@@ -23,7 +24,7 @@ export interface ButtonOpts {
   color?: number;
   textColor?: number;
   icon?: Phaser.GameObjects.GameObject;
-  badge?: string | null;
+  badge?: string | PromptChip | null;
   onClick?: () => void;
   /** Grown-up screens: allow text below 40 px. */
   small?: boolean;

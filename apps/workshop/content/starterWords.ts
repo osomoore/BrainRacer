@@ -37,6 +37,11 @@ const SOUND_OUT_FAERY_MORE = `
   blow both buzz card cloak days dry falls flew grand hands hops like mice more note plug ride ring send shuts
   softly spark spin strong things tip turn way
 `;
+/**
+ * Added 2026-12-19 at the user's request: "Back to Faery Tale" does not fit the split-screen results button, so
+ * Faery's room button says "Return" -- "re" in front of the already-taught "turn".
+ */
+const SOUND_OUT_BUTTONS = 'return';
 const SIGHT_WORDS = 'a the is to you it of and I go no do put on are they there your have from many water';
 /** Words a Starter line may need even though a beginner can't sound them out (they name the thing in the scene). */
 const NEEDED_WORDS = 'dino tractor parade river purple size paint'
@@ -65,7 +70,7 @@ export const STARTER_DENYLIST = new Set([
   'efficiency', 'acceleration', 'traction', 'slippery', 'vehicle', 'insulation', 'maneuver',
 ]);
 
-const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SOUND_OUT_FAERY} ${SOUND_OUT_FAERY_MORE} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
+const allowed = new Set(`${SOUND_OUT} ${SOUND_OUT_MORE} ${SOUND_OUT_FAERY} ${SOUND_OUT_FAERY_MORE} ${SOUND_OUT_BUTTONS} ${SIGHT_WORDS.toLowerCase()} ${NEEDED_WORDS} ${REVIEWED_WORDS}`.trim().split(/\s+/));
 const escape = (s: string) => s.replace(/[.*+?${}()|[\]\\]/g, '\$&');
 const masks = new WeakMap<WorkshopCatalog, RegExp>();
 

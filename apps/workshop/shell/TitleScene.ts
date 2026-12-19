@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { workshopName } from '../../../shared/brand';
 import { goToGame, goToHub } from '../../../shared/hub';
 import type { DeviceId } from '../../../shared/input/deviceInput';
-import { ConfirmPrompt, FaceButtonBadge } from '../../../shared/ui/menu/FaceButtonBadge';
+import { ConfirmPrompt, FaceButtonBadge, type ControllerFamily } from '../../../shared/ui/menu/FaceButtonBadge';
 import { JoinCard } from '../../../shared/ui/menu/JoinCard';
 import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
 import { buildLabel } from '../../../src/buildInfo';
@@ -23,6 +23,9 @@ export class TitleScene extends Phaser.Scene {
   private join: JoinState = emptyJoin;
   private cards: JoinCard[] = [];
   private play?: ProfileMenuButton;
+  private backBadge?: FaceButtonBadge;
+  /** Letters printed on the connected pad: a Switch pad calls the bottom button B, not A. */
+  private padFamily: ControllerFamily = 'other';
   private leaving = false;
   private readonly fromWorld = !isStore && new URLSearchParams(location.search).get('from') === 'world';
 
@@ -114,7 +117,8 @@ export class TitleScene extends Phaser.Scene {
       }));
     }
     this.play = new ProfileMenuButton(this, center, 752, 660, 112, '', COLORS.green, 60, () => this.begin(this.join.slots));
-    new FaceButtonBadge(this, 67, STAGE.h - 63, 58, 'right', 'xbox', 'B');
+    this.backBadge = new FaceButtonBadge(this, 67, STAGE.h - 63, 58, 'right', this.padFamily);
+    this.backBadge.setFamilyLetter(this.padFamily);
     bigText(this, 111, STAGE.h - 63, this.fromWorld ? 'Back to World' : isStore ? 'Leave' : 'Back to games', 44, MENU.white, { origin: [0, 0.5] });
     if (this.fromWorld || isStore) {
       this.add.zone(270, STAGE.h - 63, 470, 110).setInteractive({ useHandCursor: true })
@@ -129,9 +133,11 @@ export class TitleScene extends Phaser.Scene {
       const device = this.join.slots[i];
       card.setX(solo ? STAGE.w / 2 : STAGE.w / 2 + (i === 0 ? -425 : 425));
       card.setVisible(!solo || i === 0);
-      card.setJoined(device ? shell.router.deviceName(device) : null);
+      const family = device && device.kind === 'pad' ? shell.router.padFamily(device.index) : this.padFamily;
+      card.setJoined(device ? shell.router.deviceName(device) : null, family);
     });
-    this.play?.setLabel(`Press ${goButtonLabel(this.join.slots[0])} to go`);
+    this.backBadge?.setFamilyLetter(this.padFamily);
+    this.play?.setLabel(`Press ${goButtonLabel(this.join.slots[0], this.padFamily)} to go`);
     this.play?.setVisible(!solo).setEnabled(!solo);
   }
 
@@ -143,6 +149,9 @@ export class TitleScene extends Phaser.Scene {
 
   override update(): void {
     shell.router.step(this.game.getFrame());
+    // A pad may be plugged in (or swapped) while the title is up; its letters decide every prompt here.
+    const family = shell.router.firstPadFamily();
+    if (family !== this.padFamily) { this.padFamily = family; this.refresh(); }
     // The events of the frame the title was opened in belong to the pane that just closed.
     if (shell.mobile || this.leaving || shell.adminOpen || shell.adminGatePending || this.game.getFrame() === shell.titleFrame) return;
     for (const ev of shell.router.raw) {

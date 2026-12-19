@@ -15,7 +15,7 @@ import { visibleAspectIds } from '../logic/aspects';
 import { showBanner } from '../ui/Banner';
 import { Button } from '../ui/Button';
 import { Confirm } from '../ui/Confirm';
-import { promptLabel } from '../ui/input';
+import { promptChip } from '../ui/input';
 import { cardColor } from '../ui/screenChrome';
 import { COLORS, fitText, makeText, roundedOriginY, roundedTexture } from '../ui/style';
 import { roomBackdrop } from './room/backdrop';
@@ -366,8 +366,8 @@ const stationScreen: ScreenFactory = (): Screen => {
       const left = arrow(L.strip.arrowL, '<', -1);
       const right = arrow(L.strip.arrowR, '>', 1);
 
-      const use = new Button(scene, { x: L.use.x, y: L.use.y, w: L.use.w, h: L.use.h, label: 'Use it!', fontSize: 64, color: COLORS.green, textColor: COLORS.paper, badge: promptLabel(ctx.input, 'confirm'), onClick: () => apply('equip', ctx.input.touch) });
-      const back = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: 'Back', fontSize: 52, color: 0xffb3b3, badge: promptLabel(ctx.input, 'back'), onClick: () => leave() });
+      const use = new Button(scene, { x: L.use.x, y: L.use.y, w: L.use.w, h: L.use.h, label: 'Use it!', fontSize: 64, color: COLORS.green, textColor: COLORS.paper, badge: promptChip(ctx.input, 'confirm'), onClick: () => apply('equip', ctx.input.touch) });
+      const back = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: 'Back', fontSize: 52, color: 0xffb3b3, badge: promptChip(ctx.input, 'back'), onClick: () => leave() });
       use.setDepth(16); back.setDepth(16);
       objs.push(use, back);
 

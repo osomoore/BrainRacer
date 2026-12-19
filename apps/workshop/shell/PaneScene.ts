@@ -12,7 +12,7 @@ import { engine } from '../logic';
 import { currencyBadge } from '../ui/CurrencyBadge';
 import { Confirm } from '../ui/Confirm';
 import { backdropTexture } from '../ui/style';
-import { promptLabel, type ShellPaneInput } from '../ui/input';
+import { promptChip, type ShellPaneInput } from '../ui/input';
 import type { ShellPaneContext } from './paneContext';
 import { waitingScreen } from './placeholderScreen';
 import { sandboxSave } from './sandboxes';
@@ -87,7 +87,7 @@ export class PaneScene extends Phaser.Scene {
     const confirm = new Confirm(this, {
       cx: size.w / 2, cy: size.h / 2, w: Math.min(size.w - 80, 900),
       text, audio, touch: input.touch, depth: 11_000,
-      direct: { yesBadge: promptLabel(input, 'confirm'), noBadge: promptLabel(input, 'back') },
+      direct: { yesBadge: promptChip(input, 'confirm'), noBadge: promptChip(input, 'back') },
       onYes: () => finish(true),
       onNo: () => finish(false),
     });

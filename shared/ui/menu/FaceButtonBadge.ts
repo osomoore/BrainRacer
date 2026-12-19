@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bigText, hexNum } from './style';
-import { ANSWER_POSITIONS, faceButton, type ControllerFamily, type FacePosition } from './promptMapping';
+import { ANSWER_POSITIONS, faceButton, faceLetter, type ControllerFamily, type FacePosition } from './promptMapping';
 export type { ControllerFamily, FacePosition } from './promptMapping';
 const DOT_OFFSETS = [[-1, 0], [0, -1], [1, 0], [0, 1]] as const;
 
@@ -10,7 +10,7 @@ export class FaceButtonBadge extends Phaser.GameObjects.Container {
   private readonly label: Phaser.GameObjects.Text;
   private readonly diamond: Phaser.GameObjects.Container;
   private family?: ControllerFamily;
-  constructor(scene: Phaser.Scene, x: number, y: number, size: number, private readonly facePosition: FacePosition, family: ControllerFamily = 'other', private readonly keyLabel?: string) {
+  constructor(scene: Phaser.Scene, x: number, y: number, size: number, private readonly facePosition: FacePosition, family: ControllerFamily = 'other', private keyLabel?: string) {
     super(scene, x, y);
     this.cap = scene.add.circle(0, 0, size / 2).setStrokeStyle(4, 0xffffff);
     this.label = bigText(scene, 0, 0, '', size * 0.7, '#ffffff', { stroke: 5, shadow: false });
@@ -23,6 +23,16 @@ export class FaceButtonBadge extends Phaser.GameObjects.Container {
     const { label, color } = faceButton(family, this.facePosition), shown = this.keyLabel ?? label;
     this.cap.setFillStyle(hexNum(color)); this.label.setText(shown).setVisible(!!shown);
     this.diamond.setVisible(!shown && family === 'other');
+  }
+
+  /**
+   * Always print the letter this family has on that button (Switch swaps A/B against Xbox), instead of the
+   * colour-only cap. For young readers, who are told "press B", not "press the red one".
+   */
+  setFamilyLetter(family: ControllerFamily): void {
+    this.keyLabel = faceLetter(family, this.facePosition);
+    this.family = undefined;
+    this.setFamily(family);
   }
 }
 

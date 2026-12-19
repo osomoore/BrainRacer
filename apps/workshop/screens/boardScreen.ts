@@ -15,7 +15,7 @@ import { Confirm } from '../ui/Confirm';
 import { FocusGroup } from '../ui/FocusGroup';
 import { Pager } from '../ui/Pager';
 import { pageCount, pageItems } from '../ui/paging';
-import { promptLabel } from '../ui/input';
+import { promptChip } from '../ui/input';
 import { addTouchBackButton, cardColor } from '../ui/screenChrome';
 import { COLORS, circleTexture, fitText, makeText, ringTexture, roundedOriginY, roundedTexture } from '../ui/style';
 import { roomBackdrop } from './room/backdrop';
@@ -248,7 +248,7 @@ const boardScreen: ScreenFactory = (): Screen => {
 
     const test = new Button(scene, {
       x: L.testBtn.x, y: L.testBtn.y, w: L.testBtn.w, h: L.testBtn.h, label: 'Test it!', fontSize: 64, color: COLORS.green, textColor: COLORS.paper,
-      badge: promptLabel(ctx.input, 'confirm'), onClick: () => startRun(c.id, 'test'),
+      badge: promptChip(ctx.input, 'confirm'), onClick: () => startRun(c.id, 'test'),
     });
     detailObjs.push(test);
     testBtn = test;
@@ -429,7 +429,7 @@ const boardScreen: ScreenFactory = (): Screen => {
         ambientFx = (wing || wand) ? { stop: () => { wing?.stop(); wand?.stop(); } } : undefined;
       }
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
-      backBtn = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: ctx.input.touch ? 'Room' : 'Back', fontSize: 52, color: 0xffb3b3, badge: promptLabel(ctx.input, 'back'), onClick: handleBack });
+      backBtn = new Button(scene, { x: L.back.x, y: L.back.y, w: L.back.w, h: L.back.h, label: ctx.input.touch ? 'Room' : 'Back', fontSize: 52, color: 0xffb3b3, badge: promptChip(ctx.input, 'back'), onClick: handleBack });
       helpBtn = new Button(scene, {
         x: wide() ? L.testBtn.x - L.testBtn.w / 2 - 120 : L.size.w - 130,
         y: !wide() && ctx.adminMode ? 72 : L.back.y,

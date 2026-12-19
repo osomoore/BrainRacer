@@ -13,6 +13,7 @@ import type { PaneAction, WorkshopAudio } from '../core/runtime';
 import { WS_UI } from '../config';
 import { Button } from './Button';
 import { FocusGroup } from './FocusGroup';
+import type { PromptChip } from './input';
 import { COLORS, makeText, roundedOriginY, roundedTexture } from './style';
 
 export interface ConfirmOpts {
@@ -20,7 +21,7 @@ export interface ConfirmOpts {
   text: string; yes?: string; no?: string;
   defaultYes?: boolean;
   /** Confirm always chooses Yes, Back always chooses No, and direction presses are ignored. */
-  direct?: { yesBadge: string | null; noBadge: string | null };
+  direct?: { yesBadge: string | PromptChip | null; noBadge: string | PromptChip | null };
   /** One centred button (label = `yes`, default 'OK'); confirm and back both close it, calling onYes. */
   single?: boolean;
   onYes: () => void; onNo?: () => void;

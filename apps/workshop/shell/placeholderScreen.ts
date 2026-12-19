@@ -4,7 +4,7 @@ import type { PaneContext, Screen } from '../core/runtime';
 import type { ShellPaneContext } from './paneContext';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
-import { promptLabel } from '../ui/input';
+import { promptChip } from '../ui/input';
 import { COLORS, makeText, backdropTexture } from '../ui/style';
 
 function simpleScreen(text: (ctx: ShellPaneContext) => string, buttonLabel: string, action: (ctx: ShellPaneContext) => void, withBackKey: boolean): Screen {
@@ -18,7 +18,7 @@ function simpleScreen(text: (ctx: ShellPaneContext) => string, buttonLabel: stri
       const s = ctx.scene;
       objs.push(s.add.image(0, 0, backdropTexture(s, w, h)).setOrigin(0).setDepth(-1000));
       objs.push(makeText(s, w / 2, h * 0.36, text(ctx), { size: 72, color: COLORS.paper, stroke: COLORS.ink, wrap: w - 100 }));
-      const b = new Button(s, { x: w / 2, y: h * 0.62, w: 520, h: 150, label: buttonLabel, color: COLORS.yellow, fontSize: 64, badge: promptLabel(ctx.input, 'confirm'), onClick: () => action(ctx) });
+      const b = new Button(s, { x: w / 2, y: h * 0.62, w: 520, h: 150, label: buttonLabel, color: COLORS.yellow, fontSize: 64, badge: promptChip(ctx.input, 'confirm'), onClick: () => action(ctx) });
       objs.push(b);
       group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch });
       group.set([b]);
