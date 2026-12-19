@@ -335,7 +335,7 @@ const stationScreen: ScreenFactory = (): Screen => {
           b.add(detailSwatch);
         } else {
           const size = offer ? swatchSize - 36 : swatchSize;
-          b.add(scene.add.image(0, offer ? -20 : 0, swatchTexture(ctx, ws, progress.model, aspect, v, size)));
+          b.add(scene.add.image(0, offer ? -20 : 0, swatchTexture(ctx, ws, progress.model, aspect, v, size, progress.faeryBirthdayLooks)));
         }
         if (offer) {
           const y = L.strip.swatch / 2 - 30;

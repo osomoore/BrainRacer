@@ -61,6 +61,15 @@ const birthdayScreen: ScreenFactory = () => {
       const narrow = ctx.layout === 'tall';
       const panelWidth = Math.min(w - 64, 1310);
       const room = () => ctx.go('room', { from: 'center' });
+      // A won birthday repaints one part. Finishing goes straight to that part's picker with its new look on
+      // offer, rather than dropping the child in the room to hunt for what they just earned.
+      let won = false;
+      const finish = () => {
+        const variant = won ? story.reward?.parentVariantId : undefined;
+        const aspect = variant ? catalog.variants.find(({ id }) => id === variant)?.aspect : undefined;
+        if (variant && aspect) ctx.go('birthdayRewards', { aspect, variant });
+        else room();
+      };
       const start = () => {
         if (run) return;
         if (ctx.adminMode !== admin) { room(); return; }
@@ -74,6 +83,7 @@ const birthdayScreen: ScreenFactory = () => {
         run = mountBirthdayRun(ctx, story, {
           backgroundUrl: url, faery: rig, passedStages, stageNeeds, startAt: 'first-stage',
           onSuccess: () => {
+            won = true;
             if (ctx.adminMode !== admin) return;
             const save = ctx.save();
             const current = save.workshops.faery;
@@ -84,7 +94,7 @@ const birthdayScreen: ScreenFactory = () => {
               ctx.commit({ ...save, workshops: { ...save.workshops, faery: { ...current, birthday } } });
             }
           },
-          onFinish: room,
+          onFinish: finish,
           onBack: room,
         });
       };
@@ -100,7 +110,7 @@ const birthdayScreen: ScreenFactory = () => {
         objects.push(label);
         return label;
       };
-      addText(108, 'Birthday Test', 45, 0xf5c0e7);
+      addText(108, 'Birthday', 45, 0xf5c0e7);
       addText(193, story.title, narrow ? 52 : 62);
       addText(312, story.intro, 42);
       addText(411, 'Get ready with one outfit for all the goals.', 41, 0xffdf9a);
