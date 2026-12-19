@@ -3,8 +3,10 @@ import { FAERY_CATALOG as catalog } from '../content/faery/catalog';
 import { newProgress, purchase, recordFail, recordWin } from './board';
 import { makeFunRunChallenge } from './practice';
 import { normalizeProgress } from './save';
+import { earnedBirthdayAppearances } from './birthdayRewards';
+import { createBirthdayState } from './birthday';
 
-it('records only ordinary wins and assigns the birthday as soon as the needed part is bought', () => {
+it('records ordinary wins and assigns a birthday after the third even before gear is ready', () => {
   let progress = {
     ...newProgress(catalog),
     wallet: 500,
@@ -19,14 +21,14 @@ it('records only ordinary wins and assigns the birthday as soon as the needed pa
     const win = recordWin(catalog, failed, id, progress.model, Date.now());
     expect(win.firstWin).toBe(true);
     progress = win.progress;
-    expect(progress.birthday).toMatchObject({ ordinaryWinsToday: i, assignedStoryId: null });
+    expect(progress.birthday).toMatchObject({ ordinaryWinsToday: i, assignedStoryId: i < 3 ? null : expect.any(String) });
   }
   const legacy = normalizeProgress(catalog, { ...progress, birthday: undefined });
   expect(legacy?.birthday).toMatchObject({ ordinaryWinsToday: 3, assignedStoryId: null });
   const bought = purchase(catalog, progress, 'wand', 'wand.enlarge');
   expect(bought.status).toBe('bought');
   expect(bought.progress.birthday).toMatchObject({
-    ordinaryWinsToday: 3, assignedStoryId: 'cinderella', announcementPendingStoryId: 'cinderella',
+    ordinaryWinsToday: 3, assignedStoryId: progress.birthday?.assignedStoryId,
   });
 });
 
@@ -48,4 +50,18 @@ it('keeps a chosen room background across a save round trip', () => {
   // A room the profile has NOT earned is still refused, as is a background that is neither room nor story.
   expect(keep('snow-lanterns').faeryBirthdayBackground).toBeUndefined();
   expect(keep('not-a-place').faeryBirthdayBackground).toBeUndefined();
+});
+
+it('keeps an earned retired appearance while offering the new reward appearance', () => {
+  const progress = newProgress(catalog);
+  const { legacyAppearanceStoryIds: _legacy, ...oldBirthday } = createBirthdayState();
+  const restored = normalizeProgress(catalog, {
+    ...progress, birthday: { ...oldBirthday, completedStoryIds: ['beauty-beast'] },
+    faeryBirthdayLooks: { 'clothes.ballGown': 'beauty-beast' },
+  })!;
+  expect(restored.faeryBirthdayLooks).toEqual({ 'clothes.ballGown': 'beauty-beast:legacy' });
+  expect(earnedBirthdayAppearances(restored.birthday)).toEqual([
+    { id: 'beauty-beast', parent: 'wings.dragonfly', label: 'Gilded Rose Dragonfly Wings' },
+    { id: 'beauty-beast:legacy', parent: 'clothes.ballGown', label: 'Golden Rose Gown' },
+  ]);
 });

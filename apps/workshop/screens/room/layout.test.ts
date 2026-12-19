@@ -172,6 +172,29 @@ describe('roomLayout', () => {
     });
   });
 
+  describe('Faery birthday shortcuts', () => {
+    for (const kind of kinds) for (const admin of [false, true]) {
+      it(`${kind}${admin ? '/admin' : ''}: compact birthday and home controls stay clear of room controls`, () => {
+        const ids = CATALOGS.faery.aspects.map((a) => a.id);
+        const L = roomLayout(kind, ids, false, admin);
+        const controls = [L.birthdayButton, L.homeButton];
+        expect(controls.every(({ w }) => w <= 220)).toBe(true);
+        expect(Math.min(...controls.map(({ w, h }) => Math.min(w, h)))).toBeGreaterThanOrEqual(WS_UI.tapMin);
+        for (const control of controls) {
+          expect(control.x - control.w / 2).toBeGreaterThanOrEqual(0);
+          expect(control.x + control.w / 2).toBeLessThanOrEqual(L.size.w);
+          expect(control.y - control.h / 2).toBeGreaterThanOrEqual(0);
+          expect(control.y + control.h / 2).toBeLessThanOrEqual(L.size.h);
+        }
+        const roomControls = [...L.stations, L.board, L.roomBar, L.worldButton, WS_UI.roomBack];
+        for (const shortcut of controls) for (const other of roomControls) {
+          expect(rectsOverlap(shortcut, other)).toBe(false);
+        }
+        expect(rectsOverlap(controls[0], controls[1])).toBe(false);
+      });
+    }
+  });
+
   it('walking: duration and stepping reach the target', () => {
     expect(walkSeconds({ x: 0, y: 0 }, { x: 520, y: 0 }, 520)).toBeCloseTo(1);
     let p = { x: 0, y: 0 };

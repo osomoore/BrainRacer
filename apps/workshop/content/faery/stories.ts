@@ -14,8 +14,8 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
   ], ['Get {parts} to push past the thorns.', 'Try {parts} to protect you from thorns.', 'Try {parts} to keep the branches from snagging as you push through.']),
   'frozenDoor.melt': story([
     ['The door is shut. Melt the ice.', 'Ice seals the door. Melt it with a warm spell.', 'Ice seals the wooden door. Cast a warm spell to melt it away.'],
-    ['Thick ice shuts the door. Try heat and strong magic.', 'A thick layer of ice seals the door. Cast stronger magic.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
-    ['The ice is very thick. Try heat and more magic.', 'A solid slab of ice seals the door. Bring powerful magic.', 'A slab of ice seals the door from top to bottom. Cast strong magic.'],
+    ['Thick ice shuts the door. Try a hot spell.', 'A thick layer of ice seals the door. Make your spell hotter.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
+    ['The ice is very thick. Try a hot spell.', 'A solid slab of ice seals the door. It needs more heat.', 'Ice seals the door from top to bottom. A hot spell will melt it.'],
   ], ['Get {parts} to melt the thick ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
   'palaceBall.style': story([
     ['Go to the ball. Dress up!', 'The palace ball is tonight. Dress up for a dance.', 'The palace opens its doors for a dance tonight. Put together a festive outfit.'],
@@ -77,7 +77,7 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['Grow a cart from a pumpkin. It must carry a pal.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
   ], ['Get {parts} to grow the cart big.', 'Try {parts} to grow and load the cart.', 'Try {parts} to make a coach that can carry its load.']),
   'strawToGold.spin': story([
-    ['The king has straw. Turn it to gold.', 'A pile of straw waits by the wheel. Spin it into gold.', 'Straw lies beside the spinning wheel. Cast strong magic to turn it to gold.'],
+    ['The king has straw. Turn it to gold.', 'A pile of straw waits by the wheel. Spin it into gold.', 'Cast a spell to turn the straw at the wheel into gold.'],
   ], ['Get {parts} to spin the straw.', 'Try {parts} to spin straw into gold.', 'Try {parts} to power the spell that turns straw into gold.']),
 };
 

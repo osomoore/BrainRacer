@@ -12,7 +12,8 @@
   "snow-white": {
     "name": "Snow White",
     "scene": 1,
-    "wearable": 1
+    "wearable": 1,
+    "wearableEdition": 2
   },
   "sleeping-beauty": {
     "name": "Sleeping Beauty",
@@ -42,11 +43,17 @@
   "beauty-beast": {
     "name": "Beauty and the Beast",
     "scene": 3,
-    "wearable": 3
+    "wearable": 1,
+    "wearableEdition": 2,
+    "wearableCandidates": 2,
+    "legacyWearable": 3
   },
   "thumbelina": {
     "name": "Thumbelina",
     "scene": 3,
-    "wearable": 4
+    "wearable": 2,
+    "wearableEdition": 2,
+    "wearableCandidates": 2,
+    "legacyWearable": 4
   }
 }

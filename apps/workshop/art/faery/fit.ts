@@ -44,8 +44,8 @@ export const PROFILE_WAND_GRIP = {
  */
 export const FX_ANCHORS = {
   mouth: {
-    front: { x: 0, y: -300 },
-    side: { x: 16, y: -300 },
+    front: { x: 1, y: -284 },
+    side: { x: 39, y: -286 },
   } satisfies Record<FaeryView, { x: number; y: number }>,
   wingTip: { fracX: 0.34, fracY: 0.66 },
 };

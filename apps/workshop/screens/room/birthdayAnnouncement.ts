@@ -1,5 +1,5 @@
 import type { PaneContext } from '../../core/runtime';
-import { consumeBirthdayAnnouncement } from '../../logic/birthday';
+import { consumeBirthdayAnnouncement, getBirthdayStory } from '../../logic/birthday';
 import { Confirm } from '../../ui/Confirm';
 
 export function openBirthdayAnnouncement(ctx: PaneContext, onClose: () => void): Confirm | undefined {
@@ -14,9 +14,11 @@ export function openBirthdayAnnouncement(ctx: PaneContext, onClose: () => void):
   ctx.audio.sfx('cheer');
   const { w, h } = ctx.size;
   const next = ctx.adminMode && state.completedStoryIds.length > 0;
+  const heading = next ? 'Next Birthday Test' : 'Happy Birthday!';
+  const story = getBirthdayStory(storyId)?.title.split(':')[0] ?? 'A new birthday story';
   return new Confirm(ctx.scene, {
     cx: w / 2, cy: h / 2, w: Math.min(940, w - 70),
-    text: next ? 'Next Birthday Test\nYour next story is ready in your room.' : 'Happy Birthday!\nA Birthday Test is ready in your room.',
+    text: `${heading}\n${story}\nOpen Birthday to see the story.`,
     yes: next ? 'OK' : 'Hooray!', single: true, audio: ctx.audio, touch: ctx.input.touch, depth: 800, onYes: onClose,
   });
 }

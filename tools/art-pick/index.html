@@ -169,7 +169,8 @@ async function render() {
   const cards = j.seeds.map((s, i) => {
     if (birthday) {
       const active = (st === 'seed' ? p.pick : j.defaultPick) === s;
-      const pictures = (j.kind === 'scene' ? [['scene', 'Scene']] : [['wearable-front', 'Front'], ['wearable-side', 'Side']])
+      const wearable = j.edition ? 'wearable-v' + j.edition : 'wearable';
+      const pictures = (j.kind === 'scene' ? [['scene', 'Scene']] : [[wearable + '-front', 'Front'], [wearable + '-side', 'Side']])
         .map(([kind, label]) => {
           const url = imgUrl(j, j.file + '-' + kind + '-' + s + '.webp');
           return '<div class="pic ' + bg + '"><a href="' + url + '" target="_blank" rel="noopener">' +

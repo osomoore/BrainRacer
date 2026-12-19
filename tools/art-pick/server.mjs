@@ -55,7 +55,9 @@ function birthdayCatalog() {
       const key = id + ':' + kind;
       jobs[key] = {
         file: id, workshop: 'Faery Tale', aspect: kind === 'scene' ? 'Room scene' : 'Wearable',
-        part: story.name, kind, seeds: [1, 2, 3, 4], defaultPick: story[kind],
+        part: story.name, kind,
+        seeds: Array.from({ length: kind === 'wearable' ? story.wearableCandidates ?? 4 : 4 }, (_, i) => i + 1),
+        edition: kind === 'wearable' ? story.wearableEdition : undefined, defaultPick: story[kind],
       };
     }
   }
@@ -113,7 +115,7 @@ const server = createServer((req, res) => {
   }
   if (req.method === 'GET' && path.startsWith('/cand/')) {
     const file = normalize(join(candidates, path.slice(6)));
-    if (birthday && !/^[a-z0-9-]+-(?:scene|wearable-(?:front|side))-[1-4]\.webp$/.test(path.slice(6))) {
+    if (birthday && !/^[a-z0-9-]+-(?:scene|wearable-(?:v[0-9]+-)?(?:front|side))-[1-4]\.webp$/.test(path.slice(6))) {
       return send(res, 404, 'not found', 'text/plain');
     }
     const extension = birthday ? '.webp' : '.png';

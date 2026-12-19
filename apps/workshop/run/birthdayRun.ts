@@ -4,6 +4,12 @@
  */
 import Phaser from 'phaser';
 import type { ModelRig, PaneContext, RigAnim } from '../core/runtime';
+import type { Model } from '../core/types';
+import { playSongCue } from '../audio/songCues';
+import { partImage } from '../art/bake';
+import { faeryBuddyArt } from '../art/faery/buddyArt';
+import { faeryNewStructures } from '../art/faery/newStructuresArt';
+import { faeryTravelArt } from '../art/faery/lateTravelArt';
 import { WS_FAERY_FX } from '../config';
 import { positionedAnchor } from './common/elementTrailMath';
 import { addBirthdayPicture } from '../art/faery/birthdayTextures';
@@ -12,6 +18,9 @@ import { birthdayBeat } from './birthdayBeats';
 import { Fx } from './common/fx';
 import { FocusGroup } from '../ui/FocusGroup';
 import { COLORS, backdropTexture, makeText, roundedTexture } from '../ui/style';
+import { birthdayStageGeometry, fitBirthdayProp } from './birthday/stageGeometry';
+import { birthdayCastTexture, birthdayStageCast } from './birthday/cast';
+import { birthdayChoreography } from './birthday/choreography';
 
 export interface BirthdayStageView {
   readonly id: string;
@@ -37,8 +46,12 @@ export type BirthdayRunResult = 'success' | 'retry';
 
 export interface BirthdayRunOptions {
   readonly backgroundUrl: string;
+  /** Optional per-beat story art. Existing ending art remains the fallback. */
+  readonly birthdayBackdropUrl?: (storyId: string, stageId: string) => string | undefined;
   /** The story's prepared faery rig. This same rig/loadout is animated through every stage. */
   readonly faery: ModelRig;
+  /** Frozen story loadout, used to play the equipped song in song beats. */
+  readonly model?: Model;
   /** Stage-id keyed results evaluated once from the prepared loadout. */
   readonly passedStages: Readonly<Record<string, boolean>>;
   /** Optional plain-language preparation notes for a retry, keyed by stage id. */
@@ -75,6 +88,7 @@ export function mountBirthdayRun(
 ): BirthdayRunHandle {
   const { scene } = ctx;
   const { w, h } = ctx.size;
+  const stageLayout = birthdayStageGeometry(w, h);
   const made: Phaser.GameObjects.GameObject[] = [];
   const fxLayer = scene.add.container(0, 0).setDepth(20);
   made.push(fxLayer);
@@ -102,32 +116,61 @@ export function mountBirthdayRun(
 
   const backdropKey = backdropTexture(scene, w, h);
   add(scene.add.image(0, 0, backdropKey).setOrigin(0), -1000);
-  add(addBirthdayPicture(scene, options.backgroundUrl, w / 2, h / 2, w, h, -995), -995);
+  let backdrop = add(addBirthdayPicture(scene, options.backgroundUrl, w / 2, h / 2, w, h, -995), -995);
   const bgVeil = add(scene.add.rectangle(w / 2, h / 2, w, h, 0x171635).setAlpha(0.38), -990);
 
   // A soft lower scrim keeps the story text legible over bright illustration art.
   const scrim = add(scene.add.rectangle(w / 2, h * 0.77, w, h * 0.46, 0x211738, 0.54), 2);
-  const banner = add(makeText(scene, w / 2, 62, `BIRTHDAY TEST  ·  ${story.title}`, {
-    size: ctx.layout === 'wide' ? 54 : 44, color: COLORS.paper, stroke: COLORS.ink,
-    wrap: w - 90,
+  const backSpace = ctx.input.touch ? 212 : 0;
+  const banner = add(makeText(scene, (w + backSpace) / 2, 58, `BIRTHDAY TEST  ·  ${story.title}`, {
+    size: ctx.layout === 'wide' ? 49 : 36, color: COLORS.paper, stroke: COLORS.ink,
+    wrap: w - 70 - backSpace,
   }), 8);
   const progress = add(makeText(scene, w / 2, 132, '', {
     size: 44, color: 0xffe58a, stroke: COLORS.ink, wrap: w - 100,
   }), 8);
 
-  const motif = add(scene.add.image(w * 0.72, h * 0.43, birthdayBeat(scene, story.id, story.stages[0]?.id).before), 12);
-  motif.setDisplaySize(Math.min(w * 0.31, 390), Math.min(h * 0.42, 420));
+  const motif = add(scene.add.image(w * 0.72, stageLayout.floorY, birthdayBeat(scene, story.id, story.stages[0]?.id).before).setOrigin(0.5, 1), 12);
+  fitBirthdayProp(scene, motif, stageLayout.propMaxW, stageLayout.propMaxH);
+  const [roleA, roleB, roleC] = birthdayStageCast(story.id, story.stages[0]?.id ?? '');
+  const leadCast = birthdayCastTexture(scene, roleA ?? 'cinderella');
+  const castA = add(scene.add.image(w * 0.48, stageLayout.floorY, leadCast.key).setOrigin(0.5, 1).setScale(leadCast.scale), 14);
+  const castImages = [castA,
+    add(scene.add.image(w * 0.76, stageLayout.floorY, birthdayCastTexture(scene, roleB ?? 'prince').key).setOrigin(0.5, 1).setVisible(false), 14),
+    add(scene.add.image(w * 0.85, stageLayout.floorY, birthdayCastTexture(scene, roleC ?? 'witch').key).setOrigin(0.5, 1).setVisible(false), 14),
+  ];
+  const shadowTint = story.id === 'mermaid' ? 0x17394d : 0x302344;
+  const castShadows = castImages.map((actor) => add(scene.add.ellipse(actor.x, stageLayout.floorY - 2, 110, 17, shadowTint, 0.18), 11));
+  const propShadow = add(scene.add.ellipse(stageLayout.propX, stageLayout.floorY - 2, 200, 25, shadowTint, 0.20), 11);
+  const faeryShadow = add(scene.add.ellipse(0, stageLayout.floorY - 2, 112, 19, shadowTint, 0.25), 11);
+  let companion: Phaser.GameObjects.Image | undefined;
+  let currentBackdropUrl = options.backgroundUrl;
+
+  // Small contact shadows anchor actors and props to one stable floor without drawing a UI-like horizon.
+  let arrival: Phaser.GameObjects.Image | undefined;
 
   // The faery occupies an open lane above the narration card. The dedicated story illustration stays visible behind.
   anchor.setPosition(w * 0.25, h * 0.56).setDepth(18).setRotation(0);
-  if (ctx.layout === 'tall') anchor.setScale(savedRig.scaleX * 0.8, savedRig.scaleY * 0.8);
+  const faeryScale = ctx.layout === 'tall' ? 0.57 : 0.72;
+  anchor.setScale(savedRig.scaleX * faeryScale, savedRig.scaleY * faeryScale);
 
   const cardW = w - 72;
   const cardH = Math.min(350, h * 0.34);
   const cardY = h - cardH * 0.56 - 166;
-  const card = add(scene.add.image(w / 2, cardY, roundedTexture(scene, cardW, cardH, 0xfff2d1, {
+  const cardTexture = roundedTexture(scene, cardW, cardH, 0xfff2d1, {
     stroke: 0x4f3968, strokeW: 7, radius: 36, shadow: 16, gloss: true,
-  })), 20);
+  });
+  const stripH = 164;
+  const stripY = h - 204;
+  const stripTexture = roundedTexture(scene, cardW, stripH, 0xfff2d1, {
+    stroke: 0x4f3968, strokeW: 6, radius: 26, shadow: 9,
+  });
+  const rewardH = 216;
+  const rewardY = h - 198;
+  const rewardTexture = roundedTexture(scene, cardW, rewardH, 0xfff2d1, {
+    stroke: 0x4f3968, strokeW: 6, radius: 26, shadow: 9,
+  });
+  const card = add(scene.add.image(w / 2, cardY, cardTexture), 20);
   card.setOrigin(0.5, 0.5).setDisplaySize(cardW, cardH);
   const titleText = add(makeText(scene, w / 2, cardY - cardH * 0.25, '', {
     size: ctx.layout === 'wide' ? 60 : 48, color: 0x40274f, wrap: cardW - 70,
@@ -141,7 +184,7 @@ export function mountBirthdayRun(
   }), 22).setVisible(false);
 
   const continueButton = new Button(scene, {
-    x: w / 2, y: h - 82, w: Math.min(500, w - 64), h: 118,
+    x: w / 2, y: h - 61, w: Math.min(450, w - 64), h: 94,
     label: 'Continue', fontSize: 48, color: 0xa9e795,
     onClick: () => advance(),
   }).setDepth(32);
@@ -154,23 +197,16 @@ export function mountBirthdayRun(
   group.set(buttons);
   group.focus(continueButton);
 
-  // A one-time sprinkle of floating stars makes the illustrated scene feel alive without covering its characters.
-  for (let i = 0; i < 8; i++) {
-    const star = add(scene.add.star(
-      w * (0.12 + ((i * 37) % 76) / 100),
-      h * (0.18 + ((i * 23) % 46) / 100),
-      5, 7, 17, STAR_COLORS[i % STAR_COLORS.length],
-    ).setAlpha(0.45), 10) as Phaser.GameObjects.Star;
-    const tw = scene.tweens.add({
-      targets: star, alpha: { from: 0.12, to: 0.84 }, scale: { from: 0.74, to: 1.2 },
-      angle: 45, duration: 1300 + i * 137, delay: i * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
-    });
-    tweens.push(tw);
-  }
-
   function setNarration(title: string, text: string): void {
     titleText.setText(title);
     bodyText.setText(text);
+  }
+
+  function useNarrationCard(compact: boolean): void {
+    card.setTexture(compact ? stripTexture : cardTexture).setY(compact ? stripY : cardY)
+      .setDisplaySize(cardW, compact ? stripH : cardH);
+    titleText.setY(compact ? stripY - 38 : cardY - cardH * 0.25).setFontSize(compact ? 42 : ctx.layout === 'wide' ? 60 : 48);
+    bodyText.setY(compact ? stripY + 29 : cardY + 26).setFontSize(compact ? 38 : ctx.layout === 'tall' ? 40 : 44);
   }
 
   function narrationVisible(visible: boolean): void {
@@ -188,78 +224,282 @@ export function mountBirthdayRun(
     animating = true;
     narrationVisible(false);
     const stage = story.stages[index];
+    arrival?.destroy();
+    arrival = undefined;
+    companion?.destroy();
+    companion = undefined;
     const { before, after, motion } = birthdayBeat(scene, story.id, stage.id);
+    const choreography = birthdayChoreography(story.id, stage.id);
+    const castRoles = birthdayStageCast(story.id, stage.id);
+    const castLooks = castRoles.map((role) => role ? birthdayCastTexture(scene, role) : undefined);
+    const newBackdropUrl = options.birthdayBackdropUrl?.(story.id, stage.id) ?? options.backgroundUrl;
+    if (newBackdropUrl !== currentBackdropUrl) {
+      const nextBackdrop = add(addBirthdayPicture(scene, newBackdropUrl, w / 2, h / 2, w, h, -994), -994);
+      nextBackdrop.setAlpha(0);
+      tweens.push(scene.tweens.add({ targets: nextBackdrop, alpha: 1, duration: 420, onComplete: () => {
+        if (destroyed || token !== changeToken) { nextBackdrop.destroy(); return; }
+        backdrop.destroy();
+        backdrop = nextBackdrop;
+        currentBackdropUrl = newBackdropUrl;
+      } }));
+    }
     const cfg = WS_FAERY_FX.birthday;
-    const startX = w * cfg.startX, targetX = w * cfg.approachX;
-    const groundY = h * cfg.groundY;
-    const climbing = motion === 'climb';
-    const travelling = motion === 'dash' || motion === 'carry';
-    const magic = motion === 'grow' || motion === 'dispel' || motion === 'melt' || motion === 'shrink' || motion === 'bloom' || motion === 'light';
-    const initialAnim: RigAnim = travelling ? 'run' : climbing ? 'flap' : 'walk';
+    const startX = stageLayout.actorStartX;
+    const towerAct = story.id === 'rapunzel' && (stage.id === 'window' || stage.id === 'spell');
+    const downLadder = towerAct && stage.id === 'spell';
+    const upStalk = story.id === 'jack' && stage.id === 'clouds';
+    const targetX = towerAct || upStalk ? stageLayout.propX - w * 0.11 : stageLayout.actorActionX;
+    const groundY = stageLayout.floorY;
+    const duet = story.id === 'mermaid' && stage.id === 'shell';
+    const goose = story.id === 'jack' && stage.id === 'goose';
+    const storm = story.id === 'snow-queen' && stage.id === 'storm';
+    const bedtime = story.id === 'snow-white' && stage.id === 'spell';
+    const sleepingCourt = story.id === 'sleeping-beauty' && stage.id === 'court';
+    const sleepingGiant = story.id === 'jack' && stage.id === 'giant';
+    const crossing = stage.id === 'brambles' || stage.id === 'hedge';
+    const climbing = motion === 'climb' || choreography.action === 'climb';
+    const underwater = story.id === 'mermaid';
+    const swimming = underwater || (choreography.action === 'swim' &&
+      (options.model?.element === 'element.water' || options.model?.shoes === 'shoes.flippers' || options.model?.friend === 'friend.seahorse'));
+    const travelling = motion === 'dash' || motion === 'carry' || choreography.action === 'swim' || choreography.action === 'roll';
+    const singBeat = !duet && (motion === 'sing' || choreography.action === 'sing' || choreography.action === 'lull' ||
+      (story.id === 'thumbelina' && stage.id === 'celebration' && options.model?.song === 'song.morning'));
+    const storyAction = choreography.action;
+    const magic = motion === 'grow' || motion === 'dispel' || motion === 'melt' || motion === 'shrink' || motion === 'bloom';
+    const initialAnim: RigAnim = climbing || swimming ? 'flap' : travelling ? 'run' : 'walk';
+    const bigSet = motion === 'grow' || storyAction === 'roll' || upStalk || towerAct ||
+      (story.id === 'hansel-gretel' && stage.id === 'house');
+    const accent = stage.id === 'ball' || goose || (underwater && stage.id !== 'grotto');
+    const maxW = stageLayout.propMaxW * (bigSet ? 1.2 : accent ? 0.45 : 0.72);
+    const maxH = towerAct ? h * 0.59 : stageLayout.propMaxH * (bigSet ? 1.2 : accent ? 0.46 : 0.68);
+    const propX = stage.id === 'ball' ? w * 0.88 : stageLayout.propX;
+    const actorScale = (ctx.layout === 'tall' ? 1.12 : 1.25) * (towerAct ? 0.63 : 1);
+    propShadow.setPosition(propX, groundY - 2).setVisible(!storm && !goose);
+    motif.setTexture(before).setOrigin(0.5, 1).setPosition(propX, groundY)
+      .setVisible(!storm).setAlpha(goose || sleepingCourt ? 0 : 1).setAngle(0);
+    fitBirthdayProp(scene, motif, motion === 'grow' ? w * 0.17 : maxW, motion === 'grow' ? h * 0.16 : maxH);
+    const windowY = groundY - motif.displayHeight * 0.46;
     anchor.setPosition(startX, groundY).setAngle(0);
-    motif.setTexture(before).setPosition(w * cfg.motifX, h * cfg.motifY).setScale(cfg.motifScale).setAlpha(1).setAngle(0);
+    faeryShadow.setPosition(startX, groundY - 2).setVisible(!underwater);
+    bgVeil.setAlpha(motion === 'light' ? 0.54 : 0.13);
+    if (underwater && options.model?.friend === 'friend.seahorse') {
+      companion = add(partImage(scene, faeryBuddyArt.seahorse, startX, groundY), 17).setScale(0.85);
+    } else if (motion === 'light' && options.model?.friend === 'friend.firefly') {
+      companion = add(partImage(scene, faeryBuddyArt.firefly, startX + 78, groundY - 130), 17).setScale(0.43);
+    }
+    if (upStalk) {
+      arrival = add(partImage(scene, faeryTravelArt.cloudPlatform, w * 0.75, h * 0.39), 10);
+      fitBirthdayProp(scene, arrival, w * 0.32, h * 0.13);
+    }
+    const castY = (actorIndex: number) => {
+      if (towerAct && actorIndex === 0) return windowY + 16;
+      const y = actorIndex === 0 ? choreography.actorY : actorIndex === 1 ? choreography.actor2Y : undefined;
+      return y === undefined ? groundY : h * y;
+    };
+    castImages.forEach((actor, actorIndex) => {
+      const look = castLooks[actorIndex];
+      const revealBeforeAction = choreography.action === 'reveal' && actorIndex === 2;
+      actor.setVisible(!!look && !revealBeforeAction);
+      if (!look) return;
+      actor.setTexture(look.key).setScale(look.scale * actorScale).setAlpha(1).setAngle(0);
+      const x = actorIndex === 0 ? (towerAct ? propX / w : choreography.castX[0])
+        : actorIndex === 1 ? (choreography.actor2X ?? choreography.castX[1]) : Math.min(0.90, choreography.castX[1] + 0.08);
+      const y = castY(actorIndex);
+      actor.setPosition(w * x, y);
+      castShadows[actorIndex].setVisible(actor.visible && !underwater && y === groundY).setPosition(actor.x, groundY - 2);
+      if (bedtime && actorIndex === 0) actor.setPosition(stageLayout.propX + 32, groundY - 58).setAngle(-73);
+      if (sleepingCourt || (sleepingGiant && actorIndex === 1)) actor.setAngle(-70).setY(y - 18);
+      const name = story.id === 'snow-queen' && (stage.id === 'storm' && actorIndex === 0 || stage.id === 'kai' && actorIndex === 1)
+        ? actorIndex === 0 ? 'Gerda' : 'Kai' : undefined;
+      if (name) {
+        const caption = add(makeText(scene, actor.x, actor.y - actor.displayHeight - 18, name, {
+          size: 37, color: 0xffefd1, stroke: 0x242033,
+        }), 19);
+        tweens.push(scene.tweens.add({ targets: caption, alpha: 0, delay: 1100, duration: 350,
+          onComplete: () => caption.destroy(),
+        }));
+      }
+    });
+    let propScale = motif.scale;
     continueButton.setEnabled(false);
     setAnim(initialAnim);
     const state = { t: 0 };
     let actionStarted = false;
     let reactionStarted = false;
+    let openedShell = false;
+    const sing = () => {
+      setAnim('sing');
+      if (options.model) playSongCue(ctx.audio, options.model.song);
+      const mouth = positionedAnchor(options.faery.anchor('mouth'), anchor);
+      const fxStyle = WS_FAERY_FX.success;
+      fx.burst(fxLayer, 'notes', mouth.x, mouth.y, fxStyle.birthdayCount, { scale: fxStyle.scale, speed: fxStyle.speed });
+    };
     const action = (): void => {
       if (actionStarted) return;
       actionStarted = true;
-      setAnim(motion === 'dance' ? 'happy' : motion === 'sing' ? 'happy' : climbing ? 'flap' : travelling ? 'run' : 'idle');
-      const tip = positionedAnchor(options.faery.anchor(motion === 'sing' ? 'mouth' : 'wandTip'), anchor);
+      if (singBeat) sing();
+      else setAnim(choreography.action === 'dance' ? 'happy' : climbing || swimming ? 'flap' : travelling ? 'run' : 'idle');
+      const tip = positionedAnchor(options.faery.anchor('wandTip'), anchor);
       const successFx = WS_FAERY_FX.success;
       const resolveAction = (): void => {
         if (destroyed || token !== changeToken || !passed) return;
-        motif.setTexture(after);
-        fx.burst(fxLayer, motion === 'sing' ? 'notes' : 'sparkle', motif.x, motif.y, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
+        if (choreography.action !== 'roll') {
+          motif.setTexture(after);
+          fitBirthdayProp(scene, motif, maxW, maxH);
+          propScale = motif.scale;
+        }
+        else {
+          arrival = add(scene.add.image(w * 0.84, stageLayout.floorY - 25, after).setOrigin(0.5, 1).setAlpha(0), 11);
+          fitBirthdayProp(scene, arrival, w * 0.26, h * 0.48);
+          tweens.push(scene.tweens.add({ targets: arrival, alpha: 1, duration: 600, ease: 'Sine.easeOut' }));
+        }
+        if (choreography.action === 'grow') {
+          const grownScale = motif.scale;
+          motif.setScale(grownScale * 0.24);
+          tweens.push(scene.tweens.add({ targets: motif, scale: grownScale, duration: 720, ease: 'Back.easeOut' }));
+        }
+        if (duet) {
+          openedShell = true;
+          sing();
+          const mermaid = castImages[0];
+          fx.burst(fxLayer, 'notes', mermaid.x + 12, mermaid.y - mermaid.displayHeight * 0.78, 8);
+        }
+        if (downLadder) {
+          arrival = add(partImage(scene, faeryNewStructures.escapeLadder, propX - 18, groundY).setOrigin(0.5, 1), 13);
+          fitBirthdayProp(scene, arrival, w * 0.22, groundY - windowY + 8);
+        }
+        if (choreography.action === 'reveal' && castImages[2]) {
+          castImages[2].setVisible(true).setAlpha(0).setPosition(castImages[1].x, groundY);
+          tweens.push(scene.tweens.add({ targets: castImages[2], alpha: 1, duration: 640, ease: 'Sine.easeOut' }));
+          if (castImages[1].visible) tweens.push(scene.tweens.add({ targets: castImages[1], alpha: 0, duration: 500, onComplete: () => castImages[1].setVisible(false) }));
+        }
+        if (!singBeat && !travelling && motion !== 'light' && !storm) {
+          fx.burst(fxLayer, 'sparkle', motif.x, motif.y - 24, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
+        }
       };
-      if (magic) {
+      if (motion === 'light') {
+        const lantern = options.model?.lantern;
+        const source = companion
+          ? { x: companion.x, y: companion.y }
+          : lantern && lantern !== 'lantern.none' ? positionedAnchor(options.faery.anchor('lanternBottom'), anchor)
+          : options.model?.wand === 'wand.dazzle' ? tip : { x: anchor.x + 5, y: anchor.y - anchor.scaleY * 230 };
+        const glow = scene.add.circle(source.x, source.y, cfg.effectOrbRadius * 1.5, 0xffee9a).setAlpha(0.42).setDepth(21);
+        made.push(glow);
+        tweens.push(scene.tweens.add({ targets: glow, x: motif.x, y: motif.y - 30, scale: 7.5, alpha: 0.08, duration: 900, ease: 'Sine.easeOut',
+          onComplete: () => { if (glow.scene) glow.destroy(); resolveAction(); },
+        }));
+        if (passed) tweens.push(scene.tweens.add({ targets: bgVeil, alpha: 0.08, duration: 850, ease: 'Sine.easeInOut' }));
+        ctx.audio.sfx('sparkle', { volume: 0.42 });
+      } else if (magic && !singBeat) {
         fx.burst(fxLayer, 'sparkle', tip.x, tip.y, successFx.birthdayCount, { speed: successFx.speed, scale: successFx.scale });
-        const orb = scene.add.circle(tip.x, tip.y, cfg.effectOrbRadius, 0xffed9c).setDepth(21);
+        const orb = scene.add.circle(tip.x, tip.y, cfg.effectOrbRadius, motion === 'melt' ? 0xff8a42 : 0xffed9c).setDepth(21);
         made.push(orb);
         tweens.push(scene.tweens.add({
-          targets: orb, x: motif.x, y: motif.y, duration: cfg.effectTravelMs, ease: 'Sine.easeInOut',
+          targets: orb, x: motif.x, y: downLadder ? windowY - 12 : motif.y - motif.displayHeight * 0.4,
+          duration: cfg.effectTravelMs, ease: 'Sine.easeInOut',
           onComplete: () => { if (orb.scene) orb.destroy(); resolveAction(); },
         }));
         ctx.audio.sfx('sparkle', { volume: 0.45 });
+      } else if (storm) {
+        fx.burst(fxLayer, 'snow', w * 0.46, h * 0.40, 26, { speed: 1.15, scale: 1.2 });
+        resolveAction();
       } else {
-        if (motion === 'sing') fx.burst(fxLayer, 'notes', tip.x, tip.y, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
-        else if (travelling || motion === 'sneak' || motion === 'wobble') {
-          fx.burst(fxLayer, motion === 'dash' ? 'dust' : 'sparkle', anchor.x, groundY, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
+        if (!singBeat && (travelling || motion === 'sneak' || motion === 'wobble')) {
+          fx.burst(fxLayer, swimming ? 'bubbles' : stage.id === 'storm' ? 'snow' : 'dust',
+            anchor.x, swimming ? anchor.y - 65 : groundY, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
         }
         resolveAction();
       }
     };
     const beat = scene.tweens.add({
-      targets: state, t: 1, duration: cfg.beatMs, ease: 'Linear',
+      targets: state, t: 1, duration: cfg.beatMs + (duet ? 850 : 0), ease: 'Linear',
       onUpdate: () => {
         if (destroyed || token !== changeToken) return;
         const t = state.t;
         const approach = Math.min(1, t / cfg.actionAt);
         const progress = Phaser.Math.Easing.Sine.InOut(approach);
         anchor.x = startX + (targetX - startX) * progress;
-        anchor.y = groundY - (climbing ? h * cfg.climbHeight * progress : Math.abs(Math.sin(approach * Math.PI * 4)) * h * cfg.bobHeight);
+        const rise = towerAct ? groundY - windowY - 110 : h * (upStalk ? 0.36 : cfg.climbHeight);
+        anchor.y = groundY - (climbing ? rise * progress : swimming ? 65 + h * 0.045 * Math.sin(approach * Math.PI * 3) : Math.abs(Math.sin(approach * Math.PI * 4)) * h * cfg.bobHeight);
         if (t >= cfg.actionAt) {
           action();
           const phase = (t - cfg.actionAt) / (1 - cfg.actionAt);
+          const castBob = storyAction === 'dance' || singBeat || openedShell ? Math.abs(Math.sin(phase * Math.PI * 3)) * h * 0.018 : 0;
+          castImages.forEach((actor, actorIndex) => {
+            if (!actor.visible) return;
+            actor.y = castY(actorIndex) - castBob;
+            actor.angle = storyAction === 'sneak' ? Math.sin(phase * Math.PI * 4) * 4 : storyAction === 'dance' || storyAction === 'sing' ? Math.sin(phase * Math.PI * 3) * 9 : 0;
+            if (storyAction === 'swim' && passed && actorIndex === 0) actor.x = w * choreography.castX[0] + w * 0.08 * phase;
+            if (storyAction === 'roll' && passed && actorIndex === 0) {
+              actor.x = motif.x - motif.displayWidth * 0.34;
+              actor.setAlpha(Math.max(0, 1 - phase * 5, (phase - 0.79) * 4.75));
+            }
+            if (bedtime && actorIndex === 0) {
+              const rise = passed ? Math.max(0, Math.min(1, (phase - 0.26) * 2.2)) : 0;
+              actor.setPosition(stageLayout.propX + 32 - w * 0.085 * rise, groundY - 58 + 58 * rise).setAngle(-73 * (1 - rise));
+            }
+            if (story.id === 'rapunzel' && stage.id === 'spell' && passed && actorIndex === 0) {
+              const descent = Math.max(0, Math.min(1, (phase - 0.23) * 1.45));
+              actor.y += (groundY - actor.y) * descent;
+            }
+            if (stage.id === 'witch' && actorIndex === 2 && passed) {
+              actor.setAngle(-64 * phase).setY(groundY - 28 * phase);
+            }
+            if (sleepingCourt || (sleepingGiant && actorIndex === 1)) {
+              const wakes = sleepingCourt ? passed : !passed;
+              const rise = wakes ? Phaser.Math.Easing.Sine.Out(Math.min(1, phase * 1.35)) : 0;
+              actor.setAngle(-70 * (1 - rise)).setY(groundY - 18 * (1 - rise));
+            }
+            if (storm && actorIndex === 0 && passed) actor.x = w * (choreography.castX[0] + 0.16 * phase);
+          });
           if (travelling && passed) {
-            anchor.x = targetX + w * (cfg.travelX - cfg.approachX) * phase;
-            motif.x = w * (cfg.motifX + cfg.motifTravel * phase);
+            anchor.x = targetX + w * cfg.travelDistance * phase;
+            if (storyAction === 'roll') {
+              const halfWidth = motif.displayWidth * 0.5;
+              motif.x = Phaser.Math.Clamp(w * (0.38 + 0.24 * phase), stageLayout.laneMinX + halfWidth, stageLayout.laneMaxX - halfWidth);
+              motif.angle = Math.sin(phase * Math.PI * 5) * 1.6;
+            }
+            if (crossing) {
+              anchor.x = Math.min(w * 0.89, targetX + w * 0.44 * phase);
+              if (options.model?.clothes !== 'clothes.barkArmor' && options.model?.head !== 'head.helmet') {
+                anchor.y = groundY - h * 0.35 * Math.sin(Math.PI * phase);
+              }
+            }
+            if (motion === 'carry') {
+              const held = castImages[goose ? 1 : 0];
+              const carryX = targetX + w * 0.28 * phase;
+              anchor.x = carryX;
+              if (goose) anchor.y -= h * 0.13 * Math.sin(phase * Math.PI);
+              held.setPosition(carryX + anchor.scaleX * 85, anchor.y - Math.sin(phase * Math.PI) * 64);
+              if (goose) motif.setAlpha(Math.max(0, (phase - 0.72) * 3.6)).setPosition(carryX + 24, groundY - 6);
+            }
           } else if (!passed) {
             anchor.x = targetX - w * cfg.failRetreat * Math.sin(Math.min(1, phase) * Math.PI / 2);
             anchor.y += h * cfg.bobHeight * Math.sin(phase * Math.PI * 3);
             anchor.angle = -cfg.swayDegrees * Math.sin(phase * Math.PI);
-          } else if (motion === 'dance' || motion === 'sing') {
+          } else if (choreography.action === 'dance' || singBeat) {
             anchor.y = groundY - Math.abs(Math.sin(phase * Math.PI * 3)) * h * cfg.bobHeight;
             anchor.angle = cfg.swayDegrees * Math.sin(phase * Math.PI * 3);
           }
-          motif.angle = (motion === 'wobble' || motion === 'dance') ? cfg.swayDegrees * Math.sin(phase * Math.PI * 4) : 0;
-          motif.setScale(cfg.motifScale + (passed ? cfg.motifPulse : -cfg.motifFailPulse) * Math.sin(phase * Math.PI));
+          propShadow.x = motif.x;
+          castShadows.forEach((shadow, actorIndex) => { if (castImages[actorIndex].visible) shadow.x = castImages[actorIndex].x; });
+          if (storyAction !== 'roll') motif.angle = (motion === 'wobble' || choreography.action === 'dance') ? cfg.swayDegrees * Math.sin(phase * Math.PI * 4) : 0;
+          if (motion !== 'grow') motif.setScale(propScale * (1 + (passed ? cfg.motifPulse * 0.28 : -cfg.motifFailPulse) * Math.sin(phase * Math.PI)));
+          if (sleepingCourt && passed) motif.setAlpha(phase).setScale(propScale * (0.4 + 0.6 * phase));
+        }
+        faeryShadow.setPosition(anchor.x, groundY - 2)
+          .setAlpha(Math.max(0.05, 0.25 - (groundY - anchor.y) / 1800));
+        if (companion) {
+          if (underwater) companion.setPosition(anchor.x - 26, anchor.y + 29);
+          else companion.setPosition(anchor.x + 76, anchor.y - 155 + Math.sin(state.t * 24) * 12);
         }
         if (t >= cfg.reactionAt && !reactionStarted) {
           reactionStarted = true;
-          setAnim(passed ? 'celebrate' : 'idle');
+          if (passed && (storyAction === 'wake' || storyAction === 'free' || storyAction === 'reveal' || storyAction === 'bloom')) {
+            tweens.push(scene.tweens.add({ targets: castA, scale: castA.scale * 1.08, duration: 420, yoyo: true, ease: 'Sine.easeOut' }));
+            if (castImages[1].visible) tweens.push(scene.tweens.add({ targets: castImages[1], angle: { from: -5, to: 5 }, duration: 520, yoyo: true, repeat: 1 }));
+          }
+          setAnim(passed ? (singBeat || openedShell ? 'singCelebrate' : 'happy') : 'idle');
         }
       },
       onComplete: () => {
@@ -268,10 +508,10 @@ export function mountBirthdayRun(
         animating = false;
         narrationVisible(true);
         if (passed) {
-          progress.setText(`GOAL ${index + 1} OF ${story.stages.length}  ?  COMPLETE!`);
+          useNarrationCard(true);
+          progress.setText(`GOAL ${index + 1} OF ${story.stages.length}  ·  COMPLETE!`);
           bodyText.setText(stage.success ?? stage.text);
           continueButton.setEnabled(true);
-          if (motion === 'light') tweens.push(scene.tweens.add({ targets: bgVeil, alpha: 0.12, duration: 520, yoyo: true, hold: 700 }));
         } else {
           ctx.audio.sfx('wobble', { volume: 0.4 });
           showRetryEnding(stage);
@@ -297,6 +537,7 @@ export function mountBirthdayRun(
 
   function showEnding(): void {
     ending = true;
+    useNarrationCard(false);
     const token = ++changeToken;
     if (isSuccess) {
       progress.setText('A VERY HAPPY ENDING!');
@@ -306,9 +547,14 @@ export function mountBirthdayRun(
       };
       setNarration('You did it!', story.ending);
       if (rewards.background && rewards.appearance) {
-        titleText.setY(cardY - 121);
-        bodyText.setY(cardY - 18);
-        rewardText.setText([rewards.background, rewards.appearance]).setVisible(true);
+        const top = rewardY - rewardH / 2;
+        card.setTexture(rewardTexture).setY(rewardY).setDisplaySize(cardW, rewardH);
+        titleText.setOrigin(0.5, 0).setY(top + 12).setFontSize(43);
+        bodyText.setOrigin(0.5, 0).setY(top + 61).setFontSize(36)
+          .setScale(Math.min(1, 70 / bodyText.height));
+        rewardText.setOrigin(0.5, 0).setY(top + 134).setFontSize(37)
+          .setText(`You unlocked ${rewards.background} and ${rewards.appearance}!`).setVisible(true);
+        rewardText.setScale(Math.min(1, 68 / rewardText.height));
       }
       continueButton.setLabel('Celebrate!');
       if (!successAwarded) {
@@ -316,39 +562,29 @@ export function mountBirthdayRun(
         options.onSuccess?.();
       }
       ctx.audio.sting('success');
-      setAnim('celebrate');
+      setAnim('happy');
       burstConfetti(token);
     } else {
       progress.setText('THE STORY CAN BE TRIED AGAIN');
-      setNarration('Almost there!', 'A few parts of the story need more faery magic. You can change your outfit and try this same birthday story again!');
+      setNarration('Almost there!', 'Revisit the story goals and try a different outfit from the room.');
       continueButton.setLabel('Back to room');
       ctx.audio.sting('fail');
       setAnim('happy');
     }
-    const endingArt = birthdayBeat(scene, story.id, undefined, true);
-    motif.setTexture(endingArt.before).setAngle(0).setScale(0.92);
-    if (endingArt.partner) {
-      const partner = add(scene.add.image(w * 0.59, motif.y, endingArt.partner).setScale(0.83), 12);
-      tweens.push(scene.tweens.add({
-        targets: partner, angle: { from: 6, to: -6 }, y: partner.y - 16, duration: 850,
-        yoyo: true, repeat: 2, ease: 'Sine.easeInOut',
-      }));
-    }
-    const finishTw = scene.tweens.add({ targets: motif, scale: { from: 0.92, to: 1.14 }, angle: { from: -5, to: 5 }, duration: 1000, yoyo: true, repeat: isSuccess ? 1 : 0, ease: 'Sine.easeInOut' });
-    tweens.push(finishTw);
   }
 
   function showRetryEnding(stage: BirthdayStageView): void {
     ending = true;
+    useNarrationCard(false);
     progress.setText('GET READY TO TRY AGAIN');
     const needs = options.stageNeeds?.[stage.id];
     const note = needs
-      ? `To try “${stage.title}” again, prepare the faery with ${needs}. You can change the outfit and retry this birthday story.`
-      : `“${stage.title}” needs another try. You can change the faery outfit and try this same birthday story again.`;
+      ? needs
+      : `“${stage.title}” needs another try. Prepare your faery and try this same birthday story again.`;
     setNarration('Almost there!', note);
     continueButton.setLabel('Back to room');
     continueButton.setEnabled(true);
-    motif.setAngle(0).setScale(0.92).setAlpha(0.9);
+    motif.setAngle(0).setAlpha(0.9);
     options.faery.play('happy');
   }
 

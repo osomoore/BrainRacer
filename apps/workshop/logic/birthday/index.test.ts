@@ -14,7 +14,6 @@ import {
 
 const day = (date: string) => new Date(`${date}T12:00:00`);
 const allUnlocked = new Set(FAERY_CATALOG.variants.map(({ id }) => id));
-const pickFirst = () => 0;
 
 describe('birthday stories and one-loadout feasibility', () => {
   it('contains the ten requested story ids with multiple sequential stages and two rewards each', () => {
@@ -23,7 +22,8 @@ describe('birthday stories and one-loadout feasibility', () => {
       'hansel-gretel', 'mermaid', 'snow-queen', 'beauty-beast', 'thumbelina',
     ]);
     for (const story of BIRTHDAY_STORIES) {
-      expect(story.stages.length).toBeGreaterThan(1);
+      expect(story.stages).toHaveLength(3);
+      expect(story.gearHint.trim(), story.id).toBeTruthy();
       expect(story.reward.backgroundId).toBeTruthy();
       expect(story.reward.appearanceId).toBeTruthy();
       expect(FAERY_CATALOG.variants.some(({ id }) => id === story.reward.parentVariantId)).toBe(true);
@@ -53,7 +53,7 @@ describe('birthday stories and one-loadout feasibility', () => {
 
   it('requires the same build to pass every stage instead of combining incompatible gear', () => {
     const incompatible = {
-      id: 'future', title: 'Impossible', intro: '', ending: '',
+      id: 'future', title: 'Impossible', intro: '', ending: '', gearHint: 'A wand that grows things.',
       stages: [
         { id: 'one', title: '', text: '', success: '', checks: [{ kind: 'tag', tag: 'variant:wand.enlarge' }] as const },
         { id: 'two', title: '', text: '', success: '', checks: [{ kind: 'tag', tag: 'variant:wand.disenchant' }] as const },
@@ -69,10 +69,10 @@ describe('birthday daily state', () => {
     const today = day('2026-12-18');
     const cat = FAERY_CATALOG;
     let state = createBirthdayState(today);
-    state = recordOrdinaryWin(state, cat, allUnlocked, today, pickFirst);
-    state = recordOrdinaryWin(state, cat, allUnlocked, today, pickFirst);
+    state = recordOrdinaryWin(state, cat, allUnlocked, today);
+    state = recordOrdinaryWin(state, cat, allUnlocked, today);
     expect(state.assignedStoryId).toBeNull();
-    state = recordOrdinaryWin(state, cat, allUnlocked, today, pickFirst);
+    state = recordOrdinaryWin(state, cat, allUnlocked, today);
     expect(state.assignedStoryId).toBe('cinderella');
     expect(state.announcementPendingStoryId).toBe('cinderella');
     const announcement = consumeBirthdayAnnouncement(state);
@@ -80,21 +80,35 @@ describe('birthday daily state', () => {
     expect(consumeBirthdayAnnouncement(announcement.state).storyId).toBeNull();
   });
 
-  it('retains eligibility when no story is feasible and rechecks after equipment unlocks', () => {
+  it('assigns the best remaining story after three wins even when no current gear can solve it', () => {
     const today = day('2026-12-18');
-    const none = new Set<string>();
+    const catalog = FAERY_CATALOG;
+    const startingGear = available(catalog, newProgress(catalog, undefined, 1));
     let state = createBirthdayState(today);
-    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, none, today, pickFirst);
+    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, catalog, startingGear, today);
     expect(state.ordinaryWinsToday).toBe(3);
-    expect(state.assignedStoryId).toBeNull();
-    state = reevaluateBirthday(state, FAERY_CATALOG, allUnlocked, today, pickFirst);
     expect(state.assignedStoryId).toBe('cinderella');
+    expect(state.announcementPendingStoryId).toBe('cinderella');
+    state = reevaluateBirthday(state, FAERY_CATALOG, allUnlocked, today);
+    expect(state.assignedStoryId).toBe('cinderella');
+  });
+
+  it('announces the remaining story even when its song station has not opened', () => {
+    const today = day('2026-12-18');
+    const catalog = FAERY_CATALOG;
+    const progress = newProgress(catalog, undefined, 1);
+    const gear = available(catalog, progress);
+    const completedStoryIds = BIRTHDAY_STORIES.map(({ id }) => id).filter((id) => id !== 'snow-queen');
+    const state = { ...createBirthdayState(today), ordinaryWinsToday: 2, completedStoryIds };
+    const next = recordOrdinaryWin(state, catalog, gear, today, progress.startingAspects, progress.startingAspects);
+    expect(next).toMatchObject({ assignedStoryId: 'snow-queen', announcementPendingStoryId: 'snow-queen' });
+    expect(isBirthdayStoryAchievable(getBirthdayStory('snow-queen')!, catalog, gear)).toBe(false);
   });
 
   it('keeps an assignment over midnight, blocks another birthday on completion day, then allows a new one next day', () => {
     const today = day('2026-12-18');
     let state = createBirthdayState(today);
-    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, allUnlocked, today, pickFirst);
+    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, allUnlocked, today);
     const nextDay = day('2026-12-19');
     state = normalizeBirthdayState(state, nextDay);
     expect(state.dayKey).toBe(birthdayDayKey(nextDay));
@@ -103,10 +117,12 @@ describe('birthday daily state', () => {
     const result = completeBirthday(state, 'cinderella', nextDay);
     expect(result.rewardIds).toEqual(['birthday.cinderella.palace', 'birthday.cinderella.gown']);
     expect(result.state.assignedStoryId).toBeNull();
-    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(result.state, FAERY_CATALOG, allUnlocked, nextDay, pickFirst);
+    state = result.state;
+    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, allUnlocked, nextDay);
     expect(state.assignedStoryId).toBeNull();
     const followingDay = day('2026-12-20');
-    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, allUnlocked, followingDay, pickFirst);
+    state = normalizeBirthdayState(state, followingDay);
+    for (let i = 0; i < 3; i++) state = recordOrdinaryWin(state, FAERY_CATALOG, allUnlocked, followingDay);
     expect(state.assignedStoryId).toBe('rapunzel');
   });
 
@@ -119,8 +135,10 @@ describe('birthday daily state', () => {
     }, day('2026-12-18'));
     expect(migrated).toEqual({
       dayKey: '2026-12-18', ordinaryWinsToday: 0, assignedStoryId: null,
-      announcementPendingStoryId: null, lastCompletedDayKey: null, completedStoryIds: ['cinderella'],
+      announcementPendingStoryId: null, lastCompletedDayKey: null, completedStoryIds: ['cinderella'], legacyAppearanceStoryIds: [],
     });
+    const earnedLegacy = normalizeBirthdayState({ completedStoryIds: ['beauty-beast', 'thumbelina'] }, day('2026-12-18'));
+    expect(earnedLegacy.legacyAppearanceStoryIds).toEqual(['beauty-beast', 'thumbelina']);
   });
 
   it('merges permanent rewards when a second copy of the profile still has an older assignment', () => {
@@ -131,6 +149,13 @@ describe('birthday daily state', () => {
       assignedStoryId: null, announcementPendingStoryId: null,
       completedStoryIds: ['cinderella'], lastCompletedDayKey: '2026-12-18',
     });
+  });
+
+  it('unions retained legacy appearance unlocks during sync', () => {
+    const today = day('2026-12-18');
+    const a = { ...createBirthdayState(today), completedStoryIds: ['beauty-beast'], legacyAppearanceStoryIds: ['beauty-beast'] };
+    const b = { ...createBirthdayState(today), completedStoryIds: ['thumbelina'], legacyAppearanceStoryIds: ['thumbelina'] };
+    expect(mergeBirthdayStates(a, b).legacyAppearanceStoryIds).toEqual(['thumbelina', 'beauty-beast']);
   });
 
   it('preserves available assignments and exposes reward data for later cosmetic selection', () => {

@@ -4,7 +4,7 @@ import { loadBirthdayImage } from '../art/faery/birthdayTextures';
 import { FaeryBuilderRig } from '../art/faery/builderRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
-import { earnedBirthdayStories } from '../logic/birthdayRewards';
+import { earnedBirthdayAppearances, earnedBirthdayStories } from '../logic/birthdayRewards';
 import { availableRoomScenes, hasUnseenBackgrounds, markBackgroundsSeen, roomSceneName } from '../logic/roomScenes';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
@@ -23,7 +23,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
   const objects: Phaser.GameObjects.GameObject[] = [];
 
   return {
-    create(context, { aspect, variant }) {
+    create(context, { aspect, variant, from }) {
       ctx = context;
       close = () => aspect ? ctx.go('station', { aspect }) : ctx.go('room');
       const admin = ctx.adminMode;
@@ -34,17 +34,18 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         close();
         return;
       }
-      const earned = earnedBirthdayStories(progress.birthday).filter(({ reward }) => !variant || reward.parentVariantId === variant);
+      const earned = earnedBirthdayStories(progress.birthday);
+      const appearances = variant ? earnedBirthdayAppearances(progress.birthday).filter(({ parent }) => parent === variant) : [];
       // One list of choices, whatever earned them: the free starting view, the painted rooms won on the win bar,
       // then the birthday scenes. Room ids and story ids are disjoint, so a single saved id covers both.
       const rooms = variant ? [] : availableRoomScenes(progress.faeryRooms).slice(1);
       const options: { id?: string; label: string }[] = [
         { label: 'Original' },
         ...rooms.map((id) => ({ id, label: roomSceneName(id) })),
-        ...earned.map((story) => ({ id: story.id, label: variant ? story.reward.appearanceName : story.reward.backgroundName })),
+        ...(variant ? appearances : earned.map(({ id, reward }) => ({ id, label: reward.backgroundName }))),
       ];
       const saved = variant ? progress.faeryBirthdayLooks?.[variant] : progress.faeryBirthdayBackground;
-      let index = Math.max(0, options.findIndex((option) => option.id === saved));
+      let index = Math.max(0, options.findIndex((option) => option.id === (from ?? saved)));
       const { scene, size } = ctx;
       const { w, h } = size;
       const cx = w / 2;
@@ -131,7 +132,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
       }
       if (variant) {
         // Warm the available variants' art so cycling gets an immediate preview.
-        earned.forEach(({ id }) => { void loadBirthdayImage(birthdayArtUrl(id, 'wearable')); });
+        appearances.forEach(({ id }) => { void loadBirthdayImage(birthdayArtUrl(id, 'wearable')); });
       }
     },
     update(dt) {

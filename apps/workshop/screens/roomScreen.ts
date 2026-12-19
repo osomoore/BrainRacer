@@ -115,14 +115,15 @@ const roomScreen: ScreenFactory = (): Screen => {
       let progress = currentProgress(ctx, ws);
       const cat = engine.catalog(ws);
       if (ws === 'faery' && progress.birthday && !ctx.adminMode) {
-        const birthday = reevaluateBirthday(progress.birthday, cat, engine.available(ws, progress));
+        const birthday = reevaluateBirthday(progress.birthday, cat, engine.available(ws, progress), new Date(),
+          visibleAspectIds(cat, progress), progress.startingAspects);
         if (birthday.assignedStoryId !== progress.birthday.assignedStoryId) {
           progress = { ...progress, birthday };
           const save = ctx.save();
           ctx.commit({ ...save, workshops: { ...save.workshops, faery: progress } });
         }
       }
-      const L = roomLayout(ctx.layout, visibleAspectIds(cat, progress), buddiesOn);
+      const L = roomLayout(ctx.layout, visibleAspectIds(cat, progress), buddiesOn, ctx.adminMode);
       bakeBuddyTextures(scene);
 
       const bg = roomBackdrop(scene, ws, ctx.layout, L.floorY);
@@ -373,10 +374,9 @@ const roomScreen: ScreenFactory = (): Screen => {
       }
       const birthdayButtons: Button[] = [];
       if (ws === 'faery') {
-        const tall = ctx.layout === 'tall';
-        const add = (name: string, label: string, color: number, x: number, y: number,
+        const add = (name: string, label: string, color: number, slot: { x: number; y: number; w: number; h: number },
           target: 'birthday' | 'birthdayRewards' | (() => void)): Button => {
-          const button = new Button(scene, { x, y, w: tall ? 315 : 370, h: 105, label, fontSize: 45, color,
+          const button = new Button(scene, { ...slot, label, fontSize: 38, color,
             onClick: () => {
               if (busy || popup || inputShield) return;
               ctx.audio.sfx('select');
@@ -389,13 +389,13 @@ const roomScreen: ScreenFactory = (): Screen => {
         };
         const story = progress.birthday?.assignedStoryId;
         if (story && getBirthdayStory(story)) {
-          add('birthday-test', 'Birthday', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
+          add('birthday-test', 'Birthday', 0xf4b8e8, L.birthdayButton, 'birthday');
         } else if (progress.birthday) {
           // The button stays put with nothing to play, and says why. Without it the feature simply vanishes
           // between birthdays and a child has no way to tell "not yet" from "broken". Dimmed so it does not
           // read as the same invitation as a real birthday waiting to be played.
           const waiting = progress.birthday;
-          add('birthday-waiting', 'Birthday', 0xd9c6d6, tall ? 480 : 1475, tall ? 170 : 980, () => {
+          add('birthday-waiting', 'Birthday', 0xd9c6d6, L.birthdayButton, () => {
             popup = new Confirm(scene, {
               cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
               text: birthdayWaitMessage(waiting, ctx.reading()), yes: 'OK', single: true,
@@ -408,12 +408,9 @@ const roomScreen: ScreenFactory = (): Screen => {
         // and one who has not needs to learn the button exists and what fills it.
         const earnedBackgrounds = earnedBirthdayStories(progress.birthday).length;
         const earnedRooms = availableRoomScenes(progress.faeryRooms).length - 1;
-        const wideAdmin = ctx.adminMode && !tall;
-        const homeX = tall ? 480 : wideAdmin ? L.size.w / 2 : 445;
-        const homeY = tall ? 300 : wideAdmin ? 226 : 980;
         const home = earnedBackgrounds + earnedRooms > 0
-          ? add('birthday-backgrounds', 'Home', 0xc5e1ff, homeX, homeY, 'birthdayRewards')
-          : add('birthday-backgrounds', 'Home', 0xc5e1ff, homeX, homeY, () => {
+          ? add('birthday-backgrounds', 'Home', 0xc5e1ff, L.homeButton, 'birthdayRewards')
+          : add('birthday-backgrounds', 'Home', 0xc5e1ff, L.homeButton, () => {
             popup = new Confirm(scene, {
               cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
               text: ROOM_EMPTY_TEXT[ctx.reading()], yes: 'OK', single: true,

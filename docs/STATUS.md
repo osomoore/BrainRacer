@@ -6,9 +6,9 @@ Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [
 
 ## Faery Tale Birthday Tests
 
-Win three ordinary Faery Tale challenges on the same local day. A Birthday Test appears as soon as one of the remaining stories can be completed with equipment your faery can already wear. Buying or claiming a needed part can unlock the test after the third win. An assigned story stays in the room until you finish it, even if the date changes or you close the game.
+Win three ordinary Faery Tale challenges on the same local day. The room announces the closest of the remaining Birthday Tests, even if you still need to open a station or get some gear. The same story stays in the room until you finish it, including after a date change or reload. Once you finish, a new Birthday Test can be announced after three ordinary wins on a later day.
 
-Open **Birthday Test** to see the story goals. If a stage fails, the retry card shows what gear or abilities would help with that stage. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and one appearance for an existing item. Choose **Backgrounds** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
+Open **Birthday** to see the three story goals and the gear to look for if you need something new. If a stage fails, the retry card gives a clue for that stage. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and an appearance for an existing item. Choose **Home** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
 
 In **Admin Mode**, the Faery room immediately offers the first story. Each successful test makes the next story available in order, with no daily wait. You can also try the earned cosmetics. Leaving Admin Mode ends the preview and restores the player's saved progress.
 

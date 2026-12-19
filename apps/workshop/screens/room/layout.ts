@@ -20,6 +20,9 @@ export interface RoomLayout {
    */
   roomBar: Rect;
   worldButton: Rect;
+  /** Compact Faery Tale shortcuts, placed outside the station and challenge-board areas. */
+  birthdayButton: Rect;
+  homeButton: Rect;
   buddy: Point & { size: number };
   board: Rect & { stand: Point };
   characterHome: Point;
@@ -39,7 +42,7 @@ export function paneSize(kind: LayoutKind): { w: number; h: number } {
  * two regions aren't reserved and the furniture that used to share the top wall with the buddy sign re-centres
  * to use the freed space instead of leaving a gap.
  */
-export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddiesOn: boolean = true): RoomLayout {
+export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddiesOn: boolean = true, adminMode = false): RoomLayout {
   const size = paneSize(kind);
   const { signX, signY, buddyX, buddySize } = WS_BUDDIES.room[kind];
   const buddyStation = buddiesOn
@@ -61,6 +64,12 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
     x: size.w - WS_UI.worldButton.inset - WS_UI.tapMin / 2,
     y: WS_UI.worldButton.y, w: WS_UI.tapMin, h: WS_UI.tapMin,
   };
+  const birthdayButton = kind === 'wide'
+    ? { x: 1580, y: 990, w: 210, h: 120 }
+    : { x: size.w / 2, y: 170, w: 210, h: 120 };
+  const homeButton = kind === 'wide'
+    ? adminMode ? { x: size.w / 2, y: 265, w: 210, h: 120 } : { x: 340, y: 990, w: 210, h: 120 }
+    : { x: size.w / 2, y: 310, w: 210, h: 120 };
   const sign = WS_ROOM.signSize[kind];
   // One slot order for every station count, so unlocking a station ADDS a sign instead of rearranging the room.
   // The old layout had a separate "few stations" arrangement and switched to the full one past six stations,
@@ -95,7 +104,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
     const board = { x: size.w / 2, y: 950, w: 620, h: 190 };
     const stand = { x: board.x - board.w / 2 - 70, y: 905 };
     return {
-      size, stations, buddyStation, buddyBar, roomBar, worldButton, characterHome: stand,
+      size, stations, buddyStation, buddyBar, roomBar, worldButton, birthdayButton, homeButton, characterHome: stand,
       // With the buddy station/bar gone, the roaming creature's home point and the model box both get a
       // little more of the freed width (the creature shifts right, the model widens, both stay centred/clear).
       buddy: { x: buddiesOn ? buddyX : buddyX + 70, y: 820, size: buddySize },
@@ -106,7 +115,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
   }
   const { board, characterHome, model } = WS_ROOM.tallRoom;
   return {
-    size, stations, buddyStation, buddyBar, roomBar, worldButton, characterHome,
+    size, stations, buddyStation, buddyBar, roomBar, worldButton, birthdayButton, homeButton, characterHome,
     buddy: { x: buddyX, y: 770, size: buddySize },
     board: { ...board, stand: { x: board.x + board.w / 2 + 34, y: board.y } },
     model,

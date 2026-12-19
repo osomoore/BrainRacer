@@ -23,6 +23,7 @@ export class FaeryRunRig implements ModelRig {
   private readonly poses = new Map<FaeryProfilePose, Pose>();
   private active?: Pose;
   private motion?: Phaser.Tweens.Tween;
+  private singingMouth?: Phaser.GameObjects.Ellipse;
   private lanternX = 0;
   private lanternY = 0;
   private lanternVX = 0;
@@ -80,7 +81,12 @@ export class FaeryRunRig implements ModelRig {
   play(anim: RigAnim): void {
     this.motion?.remove();
     this.motion = undefined;
+    this.singingMouth?.setVisible(false);
     this.show(anim === 'flap' ? 'hover' : 'stand');
+    if (anim === 'sing' || anim === 'singCelebrate') {
+      this.sing(anim === 'singCelebrate');
+      return;
+    }
     const walking = anim === 'walk' || anim === 'run' || anim === 'drive';
     const flying = anim === 'flap';
     const happy = anim === 'happy' || anim === 'celebrate';
@@ -107,6 +113,34 @@ export class FaeryRunRig implements ModelRig {
         pose.hemPivot?.setAngle(flying ? 5 + wave * 3 : wave * (walking ? 4 : 2));
       },
       onComplete: () => { this.motion = undefined; this.show('stand'); },
+    });
+  }
+
+  private sing(celebrate: boolean): void {
+    const pose = this.show('stand');
+    const point = this.anchor('mouth');
+    if (!this.singingMouth) {
+      this.singingMouth = this.scene.add.ellipse(point.x - 1, point.y, 12, 9, 0x733b4c)
+        .setStrokeStyle(2, 0xc67d71);
+      this.root.add(this.singingMouth);
+    }
+    const mouth = this.singingMouth;
+    mouth.setVisible(true).setScale(0.75, 0.65);
+    this.root.bringToTop(mouth);
+    const phase = { t: 0 };
+    this.motion = this.scene.tweens.add({
+      targets: phase, t: 1, duration: 560, repeat: celebrate ? 1 : -1,
+      onUpdate: () => {
+        const note = Math.sin(phase.t * Math.PI * 2);
+        mouth.setScale(0.9 + note * 0.12, 0.82 + note * 0.32);
+        pose.wingPivot?.setAngle(note * 3);
+        pose.hemPivot?.setAngle(note * 2);
+      },
+      onComplete: () => {
+        mouth.setVisible(false);
+        this.motion = undefined;
+        this.idleFlutter();
+      },
     });
   }
 
@@ -144,6 +178,7 @@ export class FaeryRunRig implements ModelRig {
     this.motion?.remove();
     this.motion = undefined;
     this.root.removeAll(true);
+    this.singingMouth = undefined;
     this.poses.clear();
     this.active = undefined;
     this.model = model;

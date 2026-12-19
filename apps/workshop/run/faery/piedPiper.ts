@@ -1,4 +1,5 @@
 import { successAnchor } from './kit/successFx';
+import { playSongCue } from '../../audio/songCues';
 import { cottageInterior, faeryPiperArt } from '../../art/faery/piperArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -52,10 +53,10 @@ const piedPiper: ScenarioPlayer = {
     await walkFaery(stage, PLAY_X, 1300);
 
     // She plays, whichever flavour of tune she brought: a little chime of notes from her mouth either way.
-    rig.play('idle');
+    rig.play('sing');
     const mouth = rig.anchor('mouth');
     stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
-    audio.sfx('sparkle', { volume: 0.42 });
+    playSongCue(audio, ctx.model.song ?? '');
     await ctx.wait(420);
 
     if (!ctx.result.passed) {
@@ -95,9 +96,8 @@ const piedPiper: ScenarioPlayer = {
       })),
     ]);
 
-    rig.play('celebrate');
-    successAnchor(stage, rig, 'mouth');
-    audio.sfx('sparkle', { volume: 0.55 });
+    rig.play('singCelebrate');
+    successAnchor(stage, rig, 'mouth', 'notes');
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');
   },

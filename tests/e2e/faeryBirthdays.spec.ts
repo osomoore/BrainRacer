@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedProfiles } from './profiles';
 
-async function openFaeryPane(page: Page, prepare: 'admin' | 'fail' | 'restore') {
+async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' | 'restore') {
   await page.goto('/workshop.html?mobile=1');
   await page.waitForFunction(() => (window as any).__ws?.state().scene === 'title');
   await tapLabel(page, 'Tap to play', 'title');
@@ -13,13 +13,13 @@ async function openFaeryPane(page: Page, prepare: 'admin' | 'fail' | 'restore') 
       const save = engine.newPlayerSave(2);
       const progress = engine.progressOf(save, 'faery');
       const model = { ...progress.model, wand: mode === 'admin' ? 'wand.enlarge' : 'wand.sparkle',
-        wings: 'wings.butterfly', clothes: 'clothes.ballGown', lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
+        wings: 'wings.dragonfly', clothes: 'clothes.ballGown', lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
       const now = new Date();
       const dayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
       save.workshops.faery = { ...progress, model,
-        bought: ['wand.enlarge', 'wings.butterfly', 'clothes.ballGown', 'lantern.starlight', 'shoes.ruby'],
-        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: mode === 'admin' ? 'snow-queen' : 'cinderella',
-          announcementPendingStoryId: mode === 'admin' ? null : 'cinderella',
+        bought: ['wand.enlarge', 'wings.dragonfly', 'clothes.ballGown', 'lantern.starlight', 'shoes.ruby'],
+        birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: mode === 'admin' || mode === 'blocked' ? 'snow-queen' : 'cinderella',
+          announcementPendingStoryId: mode === 'admin' ? null : mode === 'blocked' ? 'snow-queen' : 'cinderella',
           completedStoryIds: mode === 'admin' ? ['jack'] : [], lastCompletedDayKey: null },
       };
       store.setPlayer('p1', save);
@@ -91,11 +91,13 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   await expect.poll(() => text(page, 'Happy Birthday!')).toBe(false);
   await tapNamed(page, 'birthday-test');
   await expect.poll(() => text(page, 'A Pumpkin Coach')).toBe(true);
-  expect(await text(page, 'Enlarge')).toBe(false);
+  await expect.poll(() => text(page, 'Race to the Palace')).toBe(true);
+  await expect.poll(() => text(page, 'Join the Ball')).toBe(true);
+  expect(await text(page, 'Enlarge wand')).toBe(true);
   await tapNamed(page, 'birthday-start-story');
   // A failed first stage ends the attempt while leaving the same story available.
   await expect.poll(() => text(page, 'Almost there!')).toBe(true);
-  await expect.poll(() => text(page, 'Enlarge + Magic')).toBe(true);
+  await expect.poll(() => text(page, 'Use the Enlarge wand')).toBe(true);
   await finishStage(page, 'Back to room');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
 
@@ -109,17 +111,15 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   await tapNamed(page, 'birthday-start-story');
   await winCinderella(page);
   await finishStage(page, 'Celebrate!');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['birthdayRewards']);
+  await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
+  await tapNamed(page, 'birthday-use-reward');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['station']);
+  await tapLabel(page, 'Back');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
   await tapNamed(page, 'birthday-backgrounds');
   await tapNamed(page, 'birthday-next-reward');
   await expect.poll(() => text(page, 'Royal Palace at Midnight')).toBe(true);
-  await tapNamed(page, 'birthday-use-reward');
-
-  await page.evaluate(() => (window as any).__ws.contexts()[0].go('station', { aspect: 'clothes' }));
-  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['station']);
-  await tapNamed(page, 'birthday-appearance');
-  await tapNamed(page, 'birthday-next-reward');
-  await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
   await tapNamed(page, 'birthday-use-reward');
 
   await openFaeryPane(page, 'restore');
@@ -146,11 +146,27 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
 
 async function winCinderella(page: Page) {
   for (let i = 1; i <= 3; i++) {
-    await expect.poll(() => text(page, 'GOAL ' + i + ' OF 3  ·  COMPLETE!')).toBe(true);
+    await expect.poll(() => page.evaluate(() => {
+      const { scene } = (window as any).__ws.contexts()[0];
+      return scene.children.list.filter((o: any) => o.visible && typeof o.text === 'string').map((o: any) => o.text);
+    }), { timeout: 12_000 }).toContain('GOAL ' + i + ' OF 3  ·  COMPLETE!');
     await pressPad(page, 0);
   }
-  await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
+  await expect.poll(() => text(page, 'You unlocked Royal Palace at Midnight and Midnight Ball Gown!')).toBe(true);
 }
+
+test('An announced birthday shows how to prepare when no owned outfit can clear it', async ({ page }) => {
+  await openFaeryPane(page, 'blocked');
+  await expect.poll(() => text(page, 'The Snow Queen')).toBe(true);
+  await page.waitForTimeout(400);
+  await tapLabel(page, 'Hooray!');
+  await tapNamed(page, 'birthday-test');
+  await expect.poll(() => text(page, 'Look for new gear.')).toBe(true);
+  await expect.poll(() => text(page, 'Remember Home')).toBe(true);
+  await tapNamed(page, 'birthday-change-gear');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.contexts()[0].save().workshops.faery.birthday.assignedStoryId))
+    .toBe('snow-queen');
+});
 
 test('Faery birthday Admin Mode offers the next story immediately and keeps the real save', async ({ page }) => {
   await openFaeryPane(page, 'admin');
@@ -168,6 +184,10 @@ test('Faery birthday Admin Mode offers the next story immediately and keeps the 
   await winCinderella(page);
   expect(await sandboxBirthday()).toMatchObject({ assignedStoryId: 'rapunzel', completedStoryIds: ['cinderella'] });
   await finishStage(page, 'Celebrate!');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['birthdayRewards']);
+  await tapLabel(page, 'Back');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['station']);
+  await tapLabel(page, 'Back');
   await expect.poll(() => text(page, 'Next Birthday Test')).toBe(true);
   await page.waitForTimeout(400);
   await tapLabel(page, 'OK');

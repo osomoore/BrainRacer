@@ -1,8 +1,8 @@
 /**
  * Birthday PACING: when does a New Reader first get offered a birthday, and does the supply of stories keep up?
  *
- * A birthday is only ever assigned once the player OWNS a loadout clearing every stage of a story, so these
- * numbers are the real gate on the feature - not challenge difficulty, and not the wallet. Two things drive them:
+ * Birthdays are announced after three wins. These tests track when a New Reader can first build a valid
+ * outfit for the announced story and how quickly more stories become feasible. Two things drive that:
  * which stations are open (`WS_ASPECT_ORDER`, one more per `WS_BUDDIES.winsPerUnlock` wins) and what the parts
  * cost (`priceOf` charges the cheap `WS_PRICES.starting` tier ONLY for aspects in `startingAspects`, so for a
  * New Reader every station past the first four is permanently on the dearer `laterFirst` tier).
@@ -84,9 +84,7 @@ describe('birthday pacing for a New Reader', () => {
     expect(cheapest.sol.cost).toBeLessThanOrEqual(22);
   });
 
-  it('never offers a story the player cannot build from parts already owned', () => {
-    // The severe failure mode: an assignment blocks every later birthday until it is completed, so a story that
-    // is assignable but unbuildable locks a child out of the feature permanently.
+  it('agrees on feasibility between the pricing and readiness solvers', () => {
     for (let n = WS_START_ASPECTS[1]; n <= cat.aspects.length; n++) {
       const pool = ownableAt(n);
       for (const row of feasibleAt(n)) {

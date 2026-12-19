@@ -1,31 +1,15 @@
 import type Phaser from 'phaser';
-import { birthdayArtUrl } from '../art/faery/birthdayArt';
-import { addBirthdayPicture } from '../art/faery/birthdayTextures';
+import { birthdayArtUrl, birthdayStageArtUrl } from '../art/faery/birthdayArt';
+import { addBirthdayPicture, loadBirthdayImage } from '../art/faery/birthdayTextures';
 import { FaeryRunRig } from '../art/faery/runRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
-import type { Check, WorkshopCatalog } from '../core/types';
 import { engine } from '../logic';
-import { completeBirthday, getBirthdayStory, queueAdminBirthday, storyPassesStage } from '../logic/birthday';
+import { available } from '../logic/available';
+import { completeBirthday, getBirthdayStory, isBirthdayStoryAchievable, queueAdminBirthday, storyPassesStage } from '../logic/birthday';
 import { mountBirthdayRun, type BirthdayRunHandle } from '../run/birthdayRun';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
-import { COLORS, backdropTexture, fitText, makeText, roundedTexture } from '../ui/style';
-
-function preparation(check: Check, catalog: WorkshopCatalog): string {
-  switch (check.kind) {
-    case 'anyOf':
-      return check.options.map((option) => option.map((item) => preparation(item, catalog)).join(' + ')).join(' or ');
-    case 'statMin':
-      return catalog.stats.find(({ id }) => id === check.stat)?.label ?? check.stat;
-    case 'statMax':
-      return 'Low ' + (catalog.stats.find(({ id }) => id === check.stat)?.label ?? check.stat);
-    case 'tag':
-    case 'noTag': {
-      const name = catalog.variants.find((variant) => variant.tags.includes(check.tag))?.name ?? check.tag;
-      return check.kind === 'noTag' ? 'Without ' + name : name;
-    }
-  }
-}
+import { COLORS, backdropTexture, makeText, roundedTexture } from '../ui/style';
 
 const birthdayScreen: ScreenFactory = () => {
   let ctx: PaneContext;
@@ -55,8 +39,17 @@ const birthdayScreen: ScreenFactory = () => {
       const catalog = engine.catalog('faery');
       const { scene, size: { w, h } } = ctx;
       const url = birthdayArtUrl(story.id, 'scene');
-      const stageNeeds = Object.fromEntries(story.stages.map(({ id, checks }) =>
-        [id, checks.map((check) => preparation(check, catalog)).join(' + ')]));
+      // Reuse the authored task instruction verbatim in retry cards. It describes the goal in child-facing
+      // language without leaking stat labels or requirement algebra.
+      const stageNeeds = Object.fromEntries(story.stages.map(({ id, text }) => [id, text]));
+      const hasOwnedWholeStoryLoadout = isBirthdayStoryAchievable(story, catalog, available(catalog, progress));
+      const gearDirection = !hasOwnedWholeStoryLoadout
+        ? `Look for new gear. ${story.gearHint}`
+        : 'Choose one outfit that can help with every goal.';
+      for (const stage of story.stages) {
+        const set = birthdayStageArtUrl(story.id, stage.id);
+        if (set) void loadBirthdayImage(set);
+      }
       const cx = w / 2;
       const narrow = ctx.layout === 'tall';
       const panelWidth = Math.min(w - 64, 1310);
@@ -67,7 +60,10 @@ const birthdayScreen: ScreenFactory = () => {
       const finish = () => {
         const variant = won ? story.reward?.parentVariantId : undefined;
         const aspect = variant ? catalog.variants.find(({ id }) => id === variant)?.aspect : undefined;
-        if (variant && aspect) ctx.go('birthdayRewards', { aspect, variant });
+        const current = ctx.save().workshops.faery;
+        if (variant && aspect && current && engine.availableFor('faery', current, aspect).includes(variant)) {
+          ctx.go('birthdayRewards', { aspect, variant, from: story.id });
+        }
         else room();
       };
       const start = () => {
@@ -81,7 +77,10 @@ const birthdayScreen: ScreenFactory = () => {
         clearBriefing();
         rig = new FaeryRunRig(scene, model, 'side', latest.faeryBirthdayLooks);
         run = mountBirthdayRun(ctx, story, {
-          backgroundUrl: url, faery: rig, passedStages, stageNeeds, startAt: 'first-stage',
+          // This is the same snapshot used by the stage checks and FaeryRunRig. Pass it along for the renderer
+          // to retain as the run's frozen loadout, including if profile state changes mid-story.
+          model,
+          backgroundUrl: url, birthdayBackdropUrl: birthdayStageArtUrl, faery: rig, passedStages, stageNeeds, startAt: 'first-stage',
           onSuccess: () => {
             won = true;
             if (ctx.adminMode !== admin) return;
@@ -105,20 +104,19 @@ const birthdayScreen: ScreenFactory = () => {
         scene.add.rectangle(cx, h / 2, w, h, 0x181330, 0.47).setDepth(-998),
         scene.add.image(cx, h / 2, roundedTexture(scene, panelWidth, 990, 0x23193c, { radius: 38 })).setAlpha(0.88),
       );
-      const addText = (y: number, text: string, size: number, color: number = COLORS.paper, wrap = panelWidth - 70) => {
-        const label = makeText(scene, cx, y, text, { size, color, wrap });
+      const addText = (y: number, text: string, size: number, maxHeight: number, color: number = COLORS.paper) => {
+        const label = makeText(scene, cx, y, text, { size, color, wrap: panelWidth - 86 }).setOrigin(0.5, 0);
+        label.setScale(Math.min(1, maxHeight / label.height, (panelWidth - 70) / label.width));
         objects.push(label);
-        return label;
       };
-      addText(108, 'Birthday', 45, 0xf5c0e7);
-      addText(193, story.title, narrow ? 52 : 62);
-      addText(312, story.intro, 42);
-      addText(411, 'Get ready with one outfit for all the goals.', 41, 0xffdf9a);
-      const step = story.stages.length > 3 ? 91 : 110;
+      addText(74, 'Birthday', 44, 55, 0xf5c0e7);
+      addText(140, story.title, narrow ? 52 : 62, 107);
+      addText(261, story.intro, 42, 108);
+      addText(381, gearDirection, 36, 89, 0xffdf9a);
       story.stages.forEach((stage, i) => {
-        const y = 535 + i * step;
-        const line = addText(y, stage.title, 47);
-        fitText(line, panelWidth - 70);
+        const y = 487 + i * 136;
+        addText(y, stage.title, 44, 49);
+        addText(y + 52, stage.text, 36, 78);
       });
       const gear = new Button(scene, {
         x: cx - 194, y: 966, w: 344, h: 110, label: 'Change Gear', color: 0xe3ccff, onClick: room,

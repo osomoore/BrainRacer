@@ -2,7 +2,7 @@
  * station: the configuration menu for ONE aspect (data.aspect). The camera zooms on that part of the model; a strip
  * of swatches shows owned parts and the next shop offers. The model previews the highlighted part live.
  */
-import { earnedBirthdayStories } from '../logic/birthdayRewards';
+import { earnedBirthdayAppearances } from '../logic/birthdayRewards';
 import Phaser from 'phaser';
 import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
@@ -86,7 +86,7 @@ const stationScreen: ScreenFactory = (): Screen => {
       const ws = ctx.workshop ?? 'race';
       const cat = engine.catalog(ws);
       let progress = currentProgress(ctx, ws);
-      const rewardParents = new Set(earnedBirthdayStories(progress.birthday).map(({ reward }) => reward.parentVariantId));
+      const rewardParents = new Set(earnedBirthdayAppearances(progress.birthday).map(({ parent }) => parent));
       const shown = visibleAspectIds(cat, progress);
       const aspect = data.aspect && shown.includes(data.aspect) ? data.aspect : shown[0];
       const springsCloseup = ws === 'race' && aspect === 'springs';

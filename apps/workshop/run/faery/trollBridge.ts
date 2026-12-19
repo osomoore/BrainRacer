@@ -1,4 +1,5 @@
-import { successFx } from './kit/successFx';
+import { successAnchor, successFx } from './kit/successFx';
+import { playSongCue } from '../../audio/songCues';
 import { faeryTravelArt, trollAside } from '../../art/faery/lateTravelArt';
 import { stepTrollAside } from '../../art/faery/trollMotion';
 import { WS_RUN } from '../../config';
@@ -35,17 +36,18 @@ const trollBridge: ScenarioPlayer = {
 
     const song = ctx.computed.stats.song ?? 0;
     // She plays whichever skill she actually brought: a working song wins out over quiet feet
-    // when she happens to have both on hand. (Quiet feet already decided pass/fail; this only
-    // picks which flavor of the scene we show.)
-    const singRoute = ctx.computed.tags.has('song:working') && song >= 5;
+    // when she happens to have both on hand.
+    const broughtSong = ctx.computed.tags.has('song:working');
+    const singRoute = broughtSong && song >= 5;
 
     if (!ctx.result.passed) {
       // Either way the troll wakes: a snapped twig under careless feet, or a song that is more
       // racket than tune. He is grumpy, never menacing - a shoo, not a lunge.
-      rig.play(singRoute ? 'idle' : 'walk');
-      if (singRoute) {
+      rig.play(broughtSong ? 'sing' : 'walk');
+      if (broughtSong) {
         const mouth = rig.anchor('mouth');
         stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
+        playSongCue(audio, ctx.model.song ?? '');
       } else {
         audio.sfx('step', { volume: 0.4 });
         stage.fx.burst(stage.layers.front, 'dust', faery.x + 20, -70, 6);
@@ -67,10 +69,10 @@ const trollBridge: ScenarioPlayer = {
 
     if (singRoute) {
       // A working song wins him over: he listens, charmed, instead of catching her tiptoeing by.
-      rig.play('idle');
+      rig.play('sing');
       const mouth = rig.anchor('mouth');
       stage.fx.burst(stage.layers.front, 'notes', faery.x + mouth.x * faery.scaleX, faery.y + mouth.y * faery.scaleY, 5);
-      audio.sfx('sparkle', { volume: 0.5 });
+      playSongCue(audio, ctx.model.song ?? '');
       await ctx.wait(500);
     } else {
       // Quiet feet: she creeps the last stretch while he dozes on, none the wiser.
@@ -90,9 +92,12 @@ const trollBridge: ScenarioPlayer = {
     await ctx.wait(500);
 
     await walkFaery(stage, BRIDGE_X + 300, 1400);
-    rig.play('celebrate');
-    successFx(stage, { x: TROLL_X, y: -110 });
-    audio.sfx('sparkle', { volume: 0.55 });
+    rig.play(singRoute ? 'singCelebrate' : 'celebrate');
+    if (singRoute) successAnchor(stage, rig, 'mouth', 'notes');
+    else {
+      successFx(stage, { x: TROLL_X, y: -110 });
+      audio.sfx('sparkle', { volume: 0.55 });
+    }
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');
   },

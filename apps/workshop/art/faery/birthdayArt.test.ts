@@ -21,4 +21,10 @@ describe('Birthday art candidates', () => {
   it('supports future story IDs using candidate one until a manifest entry is added', () => {
     expect(birthdayArtUrl('future-story', 'scene')).toContain('future-story-scene-1.webp');
   });
+
+  it('keeps retired appearances on their original art and ignores votes from the earlier edition', () => {
+    expect(birthdayArtUrl('beauty-beast:legacy', 'wearable', undefined, 'side')).toContain('beauty-beast-wearable-side-3.webp');
+    expect(birthdayArtUrl('beauty-beast', 'wearable', 2, 'side')).toContain('beauty-beast-wearable-v2-side-2.webp');
+    expect(birthdayArtCandidate('beauty-beast', 'wearable', { 'beauty-beast:wearable': { pick: 4 } })).toBe(manifest['beauty-beast'].wearable);
+  });
 });

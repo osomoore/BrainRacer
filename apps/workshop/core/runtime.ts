@@ -55,7 +55,7 @@ export interface WorkshopAudio {
  */
 export type RigAnim =
   | 'idle' | 'drive' | 'spinWheels' | 'walk' | 'run' | 'jump' | 'tumble' | 'happy' | 'dizzy' | 'celebrate'
-  | 'chomp' | 'crouch' | 'stand' | 'flap' | 'wag';
+  | 'chomp' | 'crouch' | 'stand' | 'flap' | 'wag' | 'sing' | 'singCelebrate';
 
 export interface ModelRig {
   /** Root container; origin = ground contact point under the model's middle (side) / its center (top). Faces +x. */
