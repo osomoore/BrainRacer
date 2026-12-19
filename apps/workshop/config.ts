@@ -747,3 +747,12 @@ export const WS_FOG = {
   /** Dull car alpha in the fog fail (fades but stays findable). */
   dullCarAlpha: 0.42,
 } as const;
+
+// ---------------------------------------------------------------- faery-fx
+export const WS_FAERY_FX = {
+  windPushMs: 900,
+  windPushDistance: 120,
+  lanternSpring: 45,
+  lanternDamping: 12,
+  lanternMaxLag: 70,
+} as const;

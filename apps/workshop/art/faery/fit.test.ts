@@ -36,11 +36,9 @@ describe('wand/lantern clearance', () => {
     expect(boxClearance(lantern, wand)).toBeGreaterThan(0);
   });
 
-  it('profile keeps the lantern further ahead of her than front needed, per the "showing the way" intent', () => {
-    // Profile's clearance has much more headroom than front's tight fit against the builder envelope.
-    const frontClearance = boxClearance(lanternFloatBox('front'), wandReachBox('front'));
-    const sideClearance = boxClearance(lanternFloatBox('side'), wandReachBox('side'));
-    expect(sideClearance).toBeGreaterThan(frontClearance);
+  it('places the lantern to her left in both views', () => {
+    expect(lanternFloatBox('front').maxX).toBeLessThan(0);
+    expect(lanternFloatBox('side').maxX).toBeLessThan(0);
   });
 
   it('stays within the static builder envelope half-width (±195) with some margin for the idle sway', () => {

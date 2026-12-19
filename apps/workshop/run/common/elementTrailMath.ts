@@ -46,3 +46,10 @@ export function wandSparkleCount(totalCount: number): number {
 export function scaledAnchor(anchor: TrailAnchor, scaleX: number, scaleY: number): TrailAnchor {
   return { x: anchor.x * scaleX, y: anchor.y * scaleY };
 }
+
+/** Transform a ground-relative rig anchor into its parent layer. */
+export function positionedAnchor(anchor: TrailAnchor, target: TrailAnchor & { scaleX: number; scaleY: number; rotation: number }): TrailAnchor {
+  const p = scaledAnchor(anchor, target.scaleX, target.scaleY);
+  const c = Math.cos(target.rotation), s = Math.sin(target.rotation);
+  return { x: target.x + p.x * c - p.y * s, y: target.y + p.x * s + p.y * c };
+}

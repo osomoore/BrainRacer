@@ -105,22 +105,10 @@ export const LANTERN_BODY = {
   side: { x: 30, y: 106 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
 
-/**
- * The lantern floats beside the faery instead of hanging from her hand, which leaves the off hand to the Extra.
- * In profile the light drifts ahead of her so it reads as showing the way.
- *
- * x was moved out from its original {118, -14} / {116, -40} after it was found to sit on top of the wand's star
- * (see `wandReachBox` / `lanternFloatBox` below, and their test: the old front box overlapped the wand's by
- * about 35 design units in x and 51 in y; profile overlapped by about 5 in x and 51 in y). The new x
- * clears the wand's worst-case reach across all six wand looks (the sparkle look's small accent spark is the
- * widest) with margin: front by 2 design units, profile by 17. Front has little slack left before
- * `FAERY_BUILDER_BOUNDS.width` (390, i.e. ±195 from center) — see that constant's doc for why bounds don't
- * auto-grow with this one — profile has plenty (used to push it further ahead, per the "showing the way" intent
- * above, rather than just enough to clear). y is unchanged in both views.
- */
+/** The lantern floats to her left, clear of the wand. */
 export const LANTERN_FLOAT = {
-  front: { x: 170, y: -14 },
-  side: { x: 138, y: -40 },
+  front: { x: -170, y: -14 },
+  side: { x: -138, y: -40 },
 } satisfies Record<FaeryView, { x: number; y: number }>;
 
 /**

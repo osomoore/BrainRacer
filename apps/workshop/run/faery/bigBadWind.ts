@@ -1,5 +1,5 @@
 import { faeryWindArt } from '../../art/faery/lateWindArt';
-import { WS_RUN } from '../../config';
+import { WS_FAERY_FX, WS_RUN } from '../../config';
 import { along } from '../common/fx';
 import { P } from '../common/props';
 import { SideStage } from '../common/side';
@@ -52,17 +52,16 @@ const bigBadWind: ScenarioPlayer = {
         // No wind magic at all: the spell never lands and the gale just keeps on blowing.
         await castWand(stage, { x: cloud.x + 60, y: -300 }, 0xd6dde4);
         await ctx.tween({ targets: cloud, angle: -5, duration: 220, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
-      } else {
-        // She has the magic but not the footing: the gust rolls her back down the path.
-        rig.play('tumble');
-        const fromX = faery.x;
-        await along(ctx, 620, (t) => {
-          faery.setPosition(fromX - 250 * t, -Math.abs(Math.sin(t * Math.PI * 2)) * 26 * (1 - t));
-          faery.setAngle(-26 * t);
-        }, 'Sine.easeOut');
-        faery.setAngle(0).setY(0);
-        rig.play('idle');
       }
+      // Every failed gust pushes her gently backward, regardless of equipped magic.
+      rig.play('run');
+      const fromX = faery.x;
+      await along(ctx, WS_FAERY_FX.windPushMs, (t) => {
+        faery.setPosition(fromX - WS_FAERY_FX.windPushDistance * t, -Math.abs(Math.sin(t * Math.PI * 2)) * 8 * (1 - t));
+        faery.setAngle(-8 * t);
+      }, 'Sine.easeOut');
+      faery.setAngle(0).setY(0);
+      rig.play('idle');
       stage.fx.burst(stage.layers.front, 'leaves', faery.x + 60, -90, 7);
       audio.sfx('sad');
       await ctx.wait(WS_RUN.failHoldMs);

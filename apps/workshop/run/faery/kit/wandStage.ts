@@ -1,6 +1,7 @@
 import { WS_RUN } from '../../../config';
 import { bakeKey, fl, poly } from '../../common/draw';
 import { along } from '../../common/fx';
+import { positionedAnchor } from '../../common/elementTrailMath';
 import type { SideStage } from '../../common/side';
 
 const T = WS_RUN.faeryWand;
@@ -16,11 +17,7 @@ export async function walkFaery(stage: SideStage, x: number, ms: number): Promis
 /** A bead of light charges at the fitted wand tip, curves toward the prop, and leaves a soft halo. */
 export async function castWand(stage: SideStage, target: { x: number; y: number }, color: number): Promise<void> {
   const { ctx } = stage;
-  const anchor = ctx.rig.anchor('wandTip');
-  const start = {
-    x: stage.car.x + anchor.x * stage.car.scaleX,
-    y: stage.car.y + anchor.y * stage.car.scaleY,
-  };
+  const start = positionedAnchor(ctx.rig.anchor('wandTip'), stage.car);
   const key = bakeKey(ctx.scene, 'faery:wandLight', 72, 72, (g) => {
     const light = g.createRadialGradient(36, 36, 2, 36, 36, 35);
     light.addColorStop(0, '#ffffff');

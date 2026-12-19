@@ -1,5 +1,3 @@
-import { faeryBuddyArt } from '../../art/faery/buddyArt';
-import { animateWren } from '../../art/faery/buddyMotion';
 import { faeryTravelArt } from '../../art/faery/lateTravelArt';
 import { faeryNewStructures } from '../../art/faery/newStructuresArt';
 import { WS_RUN } from '../../config';
@@ -12,7 +10,7 @@ import { walkFaery } from './kit/wandStage';
 
 const TOWER_X = 1280;
 /** Window height above the ground line, in world units. */
-const LEDGE_Y = -600;
+const LEDGE_Y = -210;
 
 const tallTower: ScenarioPlayer = {
   workshop: 'faery',
@@ -32,9 +30,9 @@ const tallTower: ScenarioPlayer = {
 
     stage.put('back', faeryTravelArt.tower, TOWER_X, -8, 1).setName('faery-tower');
     stage.put('back', faeryNewStructures.towerLedge, TOWER_X + 6, LEDGE_Y, 0.9).setName('faery-tower-ledge');
-    // A friend waits at the window, which is the whole reason for going up.
-    const friend = stage.put('front', faeryBuddyArt.wren, TOWER_X + 48, LEDGE_Y - 26, 0.6);
-    animateWren(ctx.scene, friend, 0.6);
+    // A little person waits in the window, standing on the shelf attached
+    // beneath it. The earlier bird read as scenery instead of the promised pal.
+    const friend = stage.put('front', P.person('#8e6db5', null, 'wave'), TOWER_X + 6, LEDGE_Y - 32, 0.43);
 
     // Climbing and flying are both valid answers, so play whichever one she actually brought.
     const stats = ctx.computed.stats;
@@ -68,7 +66,7 @@ const tallTower: ScenarioPlayer = {
     }
 
     rig.play('celebrate');
-    await ctx.tween({ targets: friend, y: friend.y - 14, duration: 200, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
+    await ctx.tween({ targets: friend, y: friend.y - 12, duration: 200, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
     stage.fx.burst(stage.layers.front, 'sparkle', faery.x, faery.y - 40, 9);
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);

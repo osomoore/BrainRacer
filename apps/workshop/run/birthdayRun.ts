@@ -7,6 +7,7 @@ import type { ModelRig, PaneContext, RigAnim } from '../core/runtime';
 import { addBirthdayPicture } from '../art/faery/birthdayTextures';
 import { Button } from '../ui/Button';
 import { birthdayBeat } from './birthdayBeats';
+import { Fx } from './common/fx';
 import { FocusGroup } from '../ui/FocusGroup';
 import { COLORS, backdropTexture, makeText, roundedTexture } from '../ui/style';
 
@@ -73,6 +74,9 @@ export function mountBirthdayRun(
   const { scene } = ctx;
   const { w, h } = ctx.size;
   const made: Phaser.GameObjects.GameObject[] = [];
+  const fxLayer = scene.add.container(0, 0).setDepth(20);
+  made.push(fxLayer);
+  const fx = new Fx({ scene, layer: fxLayer });
   const buttons: Button[] = [];
   const tweens: Phaser.Tweens.Tween[] = [];
   const group = new FocusGroup({ audio: ctx.audio, touch: ctx.input.touch, wrap: true });
@@ -172,16 +176,17 @@ export function mountBirthdayRun(
     const stage = story.stages[index];
     const { before, after, motion } = birthdayBeat(scene, story.id, stage.id);
     const baseX = w * 0.72, baseY = h * 0.43;
+    const palaceDash = story.id === 'cinderella' && stage.id === 'journey' && passed;
     motif.setTexture(before).setPosition(baseX, baseY).setScale(0.72).setAlpha(0.78).setAngle(0);
     continueButton.setEnabled(false);
     const motifTween = scene.tweens.add({
       targets: motif,
       scale: { from: 0.72, to: passed ? (motion === 'shrink' ? 0.64 : 1.04) : 0.86 },
       angle: motion === 'dance' ? { from: -14, to: 14 } : motion === 'wobble' ? { from: -8, to: 8 } : 0,
-      x: motion === 'dash' && passed ? baseX + 58 : baseX,
-      y: motion === 'climb' && passed ? baseY - 60 : baseY,
+      x: motion === 'dash' && passed ? baseX + (palaceDash ? w * 0.15 : 58) : baseX,
+      y: motion === 'climb' && passed ? baseY - 60 : palaceDash ? baseY - 22 : baseY,
       alpha: { from: 0.78, to: passed ? 1 : 0.75 },
-      duration: 850, yoyo: motion === 'dance' || !passed,
+      duration: palaceDash ? 1500 : 850, yoyo: motion === 'dance' || !passed,
       ease: motion === 'grow' ? 'Back.easeOut' : motion === 'melt' || motion === 'shrink' ? 'Sine.easeIn' : 'Sine.easeInOut',
       onComplete: () => {
         if (destroyed || token !== changeToken) return;
@@ -193,6 +198,18 @@ export function mountBirthdayRun(
             tweens.push(scene.tweens.add({ targets: bgVeil, alpha: 0.12, duration: 520, yoyo: true, hold: 700 }));
           }
           if (motion === 'sing') ctx.audio.sfx('cheer', { volume: 0.3 });
+          if (story.id === 'cinderella' && stage.id === 'coach') {
+            // The puff lands on the exact frame the pumpkin art becomes the coach.
+            fx.burst(fxLayer, 'dust', motif.x, motif.y, 8, {
+              speed: { min: 28, max: 92 }, lifespan: 720,
+              scale: { start: 1.05, end: 2.3 }, alpha: { start: 0.82, end: 0 },
+              tint: [0xffd98a, 0xffefbd, 0xf5b9ed], gravityY: -24,
+            });
+            fx.burst(fxLayer, 'sparkle', motif.x, motif.y, 9, {
+              speed: { min: 55, max: 150 }, lifespan: 780,
+              scale: { start: 0.8, end: 0.05 }, tint: [0xffd34e, 0xfff1a8, 0xffa8e8],
+            });
+          }
           motif.setTexture(after);
           const change = scene.tweens.add({ targets: motif, scale: 1.1, duration: 240, yoyo: true, ease: 'Sine.easeOut' });
           tweens.push(change);
@@ -214,14 +231,14 @@ export function mountBirthdayRun(
       },
     });
     tweens.push(motifTween);
-    const locomotion: RigAnim = motion === 'climb' ? 'flap'
+    const locomotion: RigAnim = palaceDash ? 'run' : motion === 'climb' ? 'flap'
       : motion === 'sneak' || motion === 'carry' || !passed ? 'walk'
       : motion === 'dash' ? 'run' : 'idle';
     setAnim(locomotion);
     const fromX = anchor.x;
-    const toX = w * (passed ? (locomotion === 'idle' ? 0.26 : 0.33) : 0.22);
+    const toX = w * (passed ? (palaceDash ? 0.48 : locomotion === 'idle' ? 0.26 : 0.33) : 0.22);
     const walkTween = scene.tweens.add({
-      targets: anchor, x: toX, duration: 620, ease: passed ? 'Sine.easeOut' : 'Sine.easeInOut',
+      targets: anchor, x: toX, duration: palaceDash ? 1500 : 620, ease: passed ? 'Sine.easeOut' : 'Sine.easeInOut',
       onComplete: () => { if (passed) anchor.setX(w * 0.25); else anchor.setX(fromX); },
     });
     tweens.push(walkTween);

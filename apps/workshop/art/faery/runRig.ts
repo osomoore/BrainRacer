@@ -2,10 +2,11 @@ import type { BirthdayLooks } from '../../logic/birthdayRewards';
 import type Phaser from 'phaser';
 import type { ModelRig, RigAnim } from '../../core/runtime';
 import type { Model, View } from '../../core/types';
-import { WS_ELEMENT_FX } from '../../config';
+import { WS_ELEMENT_FX, WS_FAERY_FX } from '../../config';
 import { Fx } from '../../run/common/fx';
 import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
 import { createFaeryComposite } from './composite';
+import { LANTERN_FLOAT } from './fit';
 import { elementFx } from './elementArt';
 import { faeryFxAnchorsLocal, type FaeryFxAnchorName } from './fxAnchors';
 import type { FaeryProfilePose } from './lineupParts';
@@ -22,12 +23,41 @@ export class FaeryRunRig implements ModelRig {
   private readonly poses = new Map<FaeryProfilePose, Pose>();
   private active?: Pose;
   private motion?: Phaser.Tweens.Tween;
+  private lanternX = 0;
+  private lanternY = 0;
+  private lanternVX = 0;
+  private lanternVY = 0;
+  private lastRoot?: { x: number; y: number };
+  private readonly updateLantern: (time: number, delta: number) => void;
   /** For the win-burst celebration puff of her equipped element; parented to `root` so it tears down with it. */
   private readonly fx: Fx;
 
   constructor(private readonly scene: Phaser.Scene, private model: Model, readonly view: View, private readonly looks?: BirthdayLooks) {
     this.root = scene.add.container(0, 0).setName('faery-run-model');
-    this.root.once('destroy', () => this.motion?.remove());
+    this.updateLantern = (_time, delta) => {
+      const dt = Math.min(delta / 1000, 0.05);
+      const previous = this.lastRoot;
+      this.lastRoot = { x: this.root.x, y: this.root.y };
+      if (!previous || !dt) return;
+      // Carry the lantern in world space when the faery moves, then spring it home.
+      this.lanternX -= (this.root.x - previous.x) / (this.root.scaleX || 1);
+      this.lanternY -= (this.root.y - previous.y) / (this.root.scaleY || 1);
+      const { lanternSpring: k, lanternDamping: damping, lanternMaxLag: max } = WS_FAERY_FX;
+      this.lanternX = Math.max(-max, Math.min(max, this.lanternX));
+      this.lanternY = Math.max(-max, Math.min(max, this.lanternY));
+      this.lanternVX += (-k * this.lanternX - damping * this.lanternVX) * dt;
+      this.lanternVY += (-k * this.lanternY - damping * this.lanternVY) * dt;
+      this.lanternX += this.lanternVX * dt;
+      this.lanternY += this.lanternVY * dt;
+      for (const pose of this.poses.values()) {
+        if (pose.lanternPivot) {
+          const base = LANTERN_FLOAT.side;
+          pose.lanternPivot.setPosition(base.x + this.lanternX, base.y + this.lanternY);
+        }
+      }
+    };
+    scene.events.on('update', this.updateLantern);
+    this.root.once('destroy', () => { this.motion?.remove(); scene.events.off('update', this.updateLantern); });
     this.fx = new Fx({ scene, layer: this.root });
     this.show('stand');
   }
