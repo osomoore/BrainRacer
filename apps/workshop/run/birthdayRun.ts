@@ -311,8 +311,9 @@ export function mountBirthdayRun(
       if (!look) return;
       actor.setTexture(look.key);
       const height = faeryHeight * look.scale * (goose && actorIndex === 1 ? 0.66 : 1);
+      const role = castRoles[actorIndex];
       actor.setScale(height / actor.height).setAlpha(1).setAngle(0)
-        .setFlipX(castRoles[actorIndex] === 'prince');
+        .setFlipX(role === 'prince' || role === 'queen' || role === 'beast');
       const x = actorIndex === 0 ? (towerAct ? propX / w : choreography.castX[0])
         : actorIndex === 1 ? (choreography.actor2X ?? choreography.castX[1]) : Math.min(0.90, choreography.castX[1] + 0.08);
       const y = castY(actorIndex);

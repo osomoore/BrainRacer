@@ -17,7 +17,8 @@ const LOOKS: Record<Role, Look> = {
 
 function specFor(role: Role) {
   const look = LOOKS[role];
-  return { key: `birthday:cast:${role}`, w: role === 'goose' ? 160 : 112, h: role === 'goose' ? 104 : 184, look };
+  const w = role === 'goose' ? 160 : role === 'beast' || role === 'giant' ? 150 : 112;
+  return { key: `birthday:cast:${role}`, w, h: role === 'goose' ? 104 : 184, look };
 }
 
 export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: string; scale: number } {
@@ -37,6 +38,7 @@ export function birthdayCastTexture(scene: Phaser.Scene, role: Role): { key: str
       g.restore();
       return;
     }
+    g.translate((w - 112) / 2, 0);
     // Hair, face, neck, and a costume silhouette make named story roles visually distinct at a glance.
     g.fillStyle = look.hair; g.beginPath(); g.ellipse(56, 37, 26, 30, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = look.skin ?? '#f1c99b'; g.beginPath(); g.ellipse(57, 43, 19, 23, 0, 0, Math.PI * 2); g.fill(); g.stroke();

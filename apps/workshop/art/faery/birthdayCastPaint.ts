@@ -1,16 +1,14 @@
 import type Phaser from 'phaser';
 import { loadBirthdayImage } from './birthdayTextures';
 
-const painted = new Set([
-  'beast', 'gerda', 'gretel', 'hansel', 'kai', 'witch',
-]);
+export function birthdayCastArtUrl(role: string): string {
+  return import.meta.env.BASE_URL + 'art/workshop/' +
+    (role === 'prince' ? 'faery_supplied_prince.png' : `birthdays/${role}-cast.webp`);
+}
 
 /** Install the painted cast over its baked stand-in, keeping the actor's floor origin. */
 export function paintBirthdayCast(scene: Phaser.Scene, key: string, role: string): void {
-  if (role !== 'prince' && !painted.has(role)) return;
-  const url = import.meta.env.BASE_URL + 'art/workshop/' +
-    (role === 'prince' ? 'faery_supplied_prince.png' : `birthdays/${role}-cast.webp`);
-  void loadBirthdayImage(url).then((image) => {
+  void loadBirthdayImage(birthdayCastArtUrl(role)).then((image) => {
     if (!image || !scene.textures?.exists(key)) return;
     const texture = scene.textures.get(key);
     const canvas = texture.getSourceImage() as HTMLCanvasElement;

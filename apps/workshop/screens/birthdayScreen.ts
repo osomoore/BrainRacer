@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { birthdayArtUrl, birthdayStageArtUrl } from '../art/faery/birthdayArt';
+import { birthdayCastArtUrl } from '../art/faery/birthdayCastPaint';
 import { addBirthdayPicture, loadBirthdayImage } from '../art/faery/birthdayTextures';
 import { FaeryRunRig } from '../art/faery/runRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
@@ -7,6 +8,7 @@ import { engine } from '../logic';
 import { available } from '../logic/available';
 import { completeBirthday, getBirthdayStory, isBirthdayStoryAchievable, queueAdminBirthday, storyPassesStage } from '../logic/birthday';
 import { mountBirthdayRun, type BirthdayRunHandle } from '../run/birthdayRun';
+import { birthdayStageCast } from '../run/birthday/cast';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
 import { COLORS, backdropTexture, makeText, roundedTexture } from '../ui/style';
@@ -48,6 +50,9 @@ const birthdayScreen: ScreenFactory = () => {
       for (const stage of story.stages) {
         const set = birthdayStageArtUrl(story.id, stage.id);
         if (set) void loadBirthdayImage(set);
+        for (const role of birthdayStageCast(story.id, stage.id)) {
+          if (role) void loadBirthdayImage(birthdayCastArtUrl(role));
+        }
       }
       const cx = w / 2;
       const narrow = ctx.layout === 'tall';
