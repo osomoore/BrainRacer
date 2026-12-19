@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryTravelArt, trollAside } from '../../art/faery/lateTravelArt';
 import { stepTrollAside } from '../../art/faery/trollMotion';
 import { WS_RUN } from '../../config';
@@ -90,7 +91,7 @@ const trollBridge: ScenarioPlayer = {
 
     await walkFaery(stage, BRIDGE_X + 300, 1400);
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, -120, 7);
+    successFx(stage, { x: TROLL_X, y: -110 });
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

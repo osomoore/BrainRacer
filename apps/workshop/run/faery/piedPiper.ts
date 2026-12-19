@@ -1,3 +1,4 @@
+import { successAnchor } from './kit/successFx';
 import { cottageInterior, faeryPiperArt } from '../../art/faery/piperArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -95,7 +96,7 @@ const piedPiper: ScenarioPlayer = {
     ]);
 
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, -110, 7);
+    successAnchor(stage, rig, 'mouth');
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

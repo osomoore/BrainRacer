@@ -1,3 +1,4 @@
+import { successAnchor } from './kit/successFx';
 import Phaser from 'phaser';
 import { faeryDarkWoodArt } from '../../art/faery/darkWoodArt';
 import { WS_RUN } from '../../config';
@@ -124,7 +125,7 @@ const darkWood: ScenarioPlayer = {
     });
     for (const c of crumbs) c.img.setAlpha(1);
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, faery.y - 60, 8, { tint: 0xffe9b0 });
+    successAnchor(stage, rig, 'lanternBottom');
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

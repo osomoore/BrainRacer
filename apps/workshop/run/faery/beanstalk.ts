@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryTravelArt } from '../../art/faery/lateTravelArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -96,7 +97,7 @@ const beanstalk: ScenarioPlayer = {
     }
 
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, faery.y - 20, 9);
+    successFx(stage, { x: BEAN_X, y: cloudY });
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

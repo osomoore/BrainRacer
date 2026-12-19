@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryTravelArt } from '../../art/faery/lateTravelArt';
 import { faeryNewStructures } from '../../art/faery/newStructuresArt';
 import { WS_RUN } from '../../config';
@@ -67,7 +68,7 @@ const tallTower: ScenarioPlayer = {
 
     rig.play('celebrate');
     await ctx.tween({ targets: friend, y: friend.y - 12, duration: 200, yoyo: true, repeat: 1, ease: 'Sine.inOut' });
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, faery.y - 40, 9);
+    successFx(stage, { x: friend.x, y: friend.y });
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

@@ -1,3 +1,4 @@
+import { successAnchor } from './kit/successFx';
 import { WS_RUN } from '../../config';
 import type { ScenarioPlayer } from '../types';
 import { along } from '../common/fx';
@@ -102,7 +103,7 @@ const thornHedge: ScenarioPlayer = {
           stage.fx.burst(stage.layers.front, 'leaves', edge, -contactRise, 4, { lifespan: 400 });
         } else {
           await move(far + 115, -lift, T.crossMs, 'Linear');
-          stage.fx.burst(stage.layers.mid, 'sparkle', faery.x - 36, faery.y - 100, 8);
+          successAnchor(stage, rig, 'wingTipL');
           audio.sfx('sparkle');
           await move(far + 270, 0, T.landMs);
         }
@@ -143,7 +144,7 @@ const thornHedge: ScenarioPlayer = {
     }
     await walk(faery.x + 220, T.finishMs);
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, -200, 10);
+    successAnchor(stage, rig, 'wingTipL');
     audio.sfx('sparkle');
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

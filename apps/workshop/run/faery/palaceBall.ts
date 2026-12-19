@@ -1,3 +1,4 @@
+import { successAnchor, successFx } from './kit/successFx';
 import { WS_RUN } from '../../config';
 import type { Check } from '../../core/types';
 import { checkOptions } from '../../logic/namedFixes';
@@ -47,12 +48,12 @@ async function arrive(stage: SideStage, fail: boolean): Promise<void> {
     ctx.audio.sfx('thud', { volume: 0.35, rate: 0.8 });
     await ctx.wait(T.lateHoldMs);
   } else {
-    stage.fx.burst(stage.layers.mid, 'sparkle', end, -100, 7);
+    successAnchor(stage, ctx.rig, 'wingTipL');
     ctx.audio.sfx('sparkle', { volume: 0.5 });
   }
 }
 
-async function dance(stage: SideStage, level: number, fail: boolean): Promise<void> {
+async function dance(stage: SideStage, fail: boolean): Promise<void> {
   const { ctx, car, scene } = stage;
   stage.put('back', danceRug(), DANCE_X, 0);
   const light = stage.put('back', danceLight(), DANCE_X, 0).setName('faery-palace-spotlight').setVisible(false);
@@ -82,7 +83,7 @@ async function dance(stage: SideStage, level: number, fail: boolean): Promise<vo
   light.setVisible(true).setAlpha(0);
   await ctx.tween({ targets: light, alpha: 0.92, duration: T.lightMs, ease: 'Sine.easeOut' });
   ctx.audio.sfx('cheer', { volume: 0.56 });
-  stage.fx.burst(stage.layers.front, 'sparkle', DANCE_X, -162, 6 + 3 * level);
+  successFx(stage, { x: DANCE_X, y: 0 });
   await along(ctx, T.danceMs, (t) => {
     const turn = t * Math.PI * 4;
     const facing = Math.cos(turn);
@@ -114,8 +115,7 @@ async function fitSlipper(stage: SideStage, fail: boolean): Promise<void> {
     return;
   }
   ctx.audio.sfx('sparkle', { volume: 0.7 });
-  stage.fx.burst(stage.layers.front, 'sparkle', car.x + 25, -21, 10);
-  stage.fx.burst(stage.layers.front, 'sparkle', display.x, -150, 7);
+  successFx(stage, { x: display.x, y: -150 });
   ctx.rig.play('celebrate');
 }
 
@@ -137,9 +137,9 @@ const palaceBall: ScenarioPlayer = {
     stage.car.setScale(stage.k < 1 ? 0.94 : 0.79);
     stage.place(cues[0]?.facet === ARRIVE ? 305 : cues[0]?.facet === SLIPPER ? 1270 : 880);
 
-    for (const { facet, level, gag } of cues) {
+    for (const { facet, gag } of cues) {
       if (facet === ARRIVE) await arrive(stage, gag);
-      if (facet === STYLE) await dance(stage, level, gag);
+      if (facet === STYLE) await dance(stage, gag);
       if (facet === SLIPPER) await fitSlipper(stage, gag);
       if (gag) {
         ctx.audio.sfx('sad', { volume: 0.42 });

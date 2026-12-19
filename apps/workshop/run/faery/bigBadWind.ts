@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryWindArt } from '../../art/faery/lateWindArt';
 import { WS_FAERY_FX, WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -75,7 +76,7 @@ const bigBadWind: ScenarioPlayer = {
     gust.remove();
     await ctx.tween({ targets: cloud, x: cloud.x - 320, alpha: 0.15, duration: 760, ease: 'Sine.easeIn' });
     await ctx.tween({ targets: [...grass, ribbon], angle: 0, duration: 420, ease: 'Sine.easeOut' });
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x + 40, -120, 8);
+    successFx(stage, { x: ribbon.x, y: ribbon.y });
     audio.sfx('sparkle', { volume: 0.5 });
     rig.play('celebrate');
     await ctx.wait(WS_RUN.winHoldMs);

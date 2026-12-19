@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryBuddyArt } from '../../art/faery/buddyArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -89,7 +90,7 @@ const sunnyMeadow: ScenarioPlayer = {
 
     await walkFaery(stage, TREE_X - 110, 1500);
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'leaves', faery.x - 30, -220, 6);
+    successFx(stage, { x: TREE_X, y: -220 }, 'leaves');
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');

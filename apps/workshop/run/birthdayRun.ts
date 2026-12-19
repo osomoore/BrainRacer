@@ -207,14 +207,15 @@ export function mountBirthdayRun(
       if (actionStarted) return;
       actionStarted = true;
       setAnim(motion === 'dance' ? 'happy' : motion === 'sing' ? 'happy' : climbing ? 'flap' : travelling ? 'run' : 'idle');
-      const tip = positionedAnchor(options.faery.anchor('wandTip'), anchor);
+      const tip = positionedAnchor(options.faery.anchor(motion === 'sing' ? 'mouth' : 'wandTip'), anchor);
+      const successFx = WS_FAERY_FX.success;
       const resolveAction = (): void => {
         if (destroyed || token !== changeToken || !passed) return;
         motif.setTexture(after);
-        fx.burst(fxLayer, motion === 'sing' ? 'notes' : 'sparkle', motif.x, motif.y, cfg.effectCount);
+        fx.burst(fxLayer, motion === 'sing' ? 'notes' : 'sparkle', motif.x, motif.y, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
       };
       if (magic) {
-        fx.burst(fxLayer, 'sparkle', tip.x, tip.y, cfg.effectCount, { speed: { min: cfg.effectSpeedMin, max: cfg.effectSpeedMax } });
+        fx.burst(fxLayer, 'sparkle', tip.x, tip.y, successFx.birthdayCount, { speed: successFx.speed, scale: successFx.scale });
         const orb = scene.add.circle(tip.x, tip.y, cfg.effectOrbRadius, 0xffed9c).setDepth(21);
         made.push(orb);
         tweens.push(scene.tweens.add({
@@ -223,10 +224,10 @@ export function mountBirthdayRun(
         }));
         ctx.audio.sfx('sparkle', { volume: 0.45 });
       } else {
-        if (motion === 'sing') fx.burst(fxLayer, 'notes', tip.x, tip.y, cfg.effectCount);
+        if (motion === 'sing') fx.burst(fxLayer, 'notes', tip.x, tip.y, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
         else if (travelling || motion === 'sneak' || motion === 'wobble') {
-          fx.burst(fxLayer, motion === 'dash' ? 'dust' : 'sparkle', anchor.x, groundY, cfg.effectCount);
-        } else fx.burst(fxLayer, 'sparkle', motif.x, motif.y, cfg.effectCount);
+          fx.burst(fxLayer, motion === 'dash' ? 'dust' : 'sparkle', anchor.x, groundY, successFx.birthdayCount, { scale: successFx.scale, speed: successFx.speed });
+        }
         resolveAction();
       }
     };
@@ -351,6 +352,10 @@ export function mountBirthdayRun(
     options.faery.play('happy');
   }
 
+  /**
+   * The finale for finishing a whole story, deliberately big: the per-stage success effects were cut back to
+   * small puffs at the wand/prop, but winning the birthday itself is the payoff and should fill the screen.
+   */
   function burstConfetti(token: number): void {
     for (let i = 0; i < 24; i++) {
       const x = w * (0.24 + (i % 6) * 0.105);

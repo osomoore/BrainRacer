@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { WS_RUN } from '../../config';
 import type { ScenarioPlayer } from '../types';
 import { along } from '../common/fx';
@@ -79,7 +80,7 @@ const mouseDoor: ScenarioPlayer = {
     await along(ctx, T.shrinkMs, (t) => plug.setScale(scale * (1 - t), scale * (1 - t)), 'Back.easeIn');
     plug.setVisible(false);
     ctx.audio.sfx('sparkle', { volume: 0.58 });
-    stage.fx.burst(stage.layers.front, 'sparkle', treeX, -118, 8);
+    successFx(stage, { x: treeX, y: -118 });
     await along(ctx, T.enterMs, (t) => {
       mouse.setPosition(treeX - 186 + 170 * t, -Math.abs(Math.sin(t * 4 * Math.PI)) * 10);
     });
@@ -89,7 +90,7 @@ const mouseDoor: ScenarioPlayer = {
     await ctx.tween({ targets: wave, x: treeX + 12, alpha: 0, duration: 320, ease: 'Sine.easeIn' });
     wave.setVisible(false);
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x + 90, -130, 7);
+    successFx(stage, { x: treeX, y: -118 });
     await ctx.wait(WS_RUN.winHoldMs);
     rig.play('idle');
   },
