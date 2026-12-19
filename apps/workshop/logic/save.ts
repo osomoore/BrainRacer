@@ -109,10 +109,12 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     ? [...new Set((raw.bought as unknown[]).filter((v): v is VariantId => typeof v === 'string' && ix.variantById.has(v) && !freeStarters.has(v)))]
     : [];
   out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
-  if (cat.id === 'faery') out.faeryRooms = normalizeFaeryRooms(raw.faeryRooms);
-  if (cat.id === 'faery' && raw.birthday !== undefined) {
-    out.birthday = normalizeBirthdayState(raw.birthday);
-    Object.assign(out, normalizeBirthdayRewards(out.birthday, raw.faeryBirthdayLooks, raw.faeryBirthdayBackground));
+  if (cat.id === 'faery') {
+    out.faeryRooms = normalizeFaeryRooms(raw.faeryRooms);
+    if (raw.birthday !== undefined) out.birthday = normalizeBirthdayState(raw.birthday);
+    // Outside the birthday guard on purpose: rooms are earned by ordinary wins, so a profile that has never had
+    // a birthday can still have picked one, and nesting this dropped that choice on every load.
+    Object.assign(out, normalizeBirthdayRewards(out.birthday, raw.faeryBirthdayLooks, raw.faeryBirthdayBackground, out.faeryRooms));
   }
   if (isObj(raw.overrides)) {
     for (const [k, v] of Object.entries(raw.overrides)) {
