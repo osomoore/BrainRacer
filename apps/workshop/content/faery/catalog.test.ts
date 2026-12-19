@@ -52,6 +52,23 @@ describe('Faery Tale balance', () => {
   it('every facet level is solvable', () => {
     for (const f of facets) for (const level of f.levels) expect(solve(cat, f.check(level), all), `${f.id}@${level}`).not.toBeNull();
   });
+  it('gives leaf gear a hiding niche and asks for a work song', () => {
+    const troll = facets.find((f) => f.id === 'trollBridge.past')!;
+    const plain = defaultModel(cat);
+    const exposed = { ...plain, clothes: 'clothes.furCoat', wings: 'wings.dragonfly' };
+    expect(passes(cat, plain, troll.check(1))).toBe(true);
+    expect(passes(cat, { ...exposed, clothes: 'clothes.leafDress' }, troll.check(1))).toBe(true);
+    expect(passes(cat, { ...exposed, wings: 'wings.leaf' }, troll.check(1))).toBe(true);
+    expect(passes(cat, exposed, troll.check(1))).toBe(false);
+    expect(passes(cat, plain, troll.check(2))).toBe(false);
+    expect(passes(cat, { ...plain, song: 'song.working', extra: 'extra.bell' }, troll.check(2))).toBe(true);
+  });
+  it('requires a spell-breaking wand to help the frog', () => {
+    const frog = facets.find((f) => f.id === 'frogPond.spell')!;
+    const swimmer = { ...defaultModel(cat), element: 'element.water', shoes: 'shoes.flippers', friend: 'friend.seahorse' };
+    expect(passes(cat, swimmer, frog.check(1))).toBe(false);
+    expect(passes(cat, { ...swimmer, wand: 'wand.disenchant' }, frog.check(1))).toBe(true);
+  });
   it('a fully decked faery wins several late challenges', () => {
     const model = { clothes: 'clothes.ballGown', wings: 'wings.dragonfly', wand: 'wand.enchant', element: 'element.fire', shoes: 'shoes.ruby', lantern: 'lantern.starlight', head: 'head.pointyHat', song: 'song.wish', extra: 'extra.pixieDust', friend: 'friend.firefly' };
     for (const [id, level] of [['thornHedge.over', 2], ['palaceBall.style', 3], ['darkWood.light', 3], ['strawToGold.spin', 1]] as const) {
@@ -100,6 +117,6 @@ describe('Faery Tale New Reader wording', () => {
     expect(requirement.text[1]).toBe('Pick long wings that flap fast.');
     expect(requirement.text[2]).toBe('Long, narrow wings help you fly fast.');
     expect(failLines(cat, practice, [{ req: requirement.id, parts: [wings.id] }], 1))
-      .toEqual(['Look at the card. Pick a match.']);
+      .toEqual(['Pick a match to help.']);
   });
 });

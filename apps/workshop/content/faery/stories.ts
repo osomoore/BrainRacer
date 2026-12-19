@@ -54,15 +54,16 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['No moon. No stars. Light the path.', 'Even the moon is hidden. Bring your strongest light.', 'Clouds hide the moon and stars. Bring a glow that lights the path.'],
   ], ['Get {parts} to light the path.', 'Try {parts} to light the path.', 'Try {parts} to brighten the trees and see where the path leads.']),
   'frogPond.spell': story([
-    ['Help the frog get in the pond. Swim or stop the spell.', 'A frog waits by the pond. Break the spell or swim over.', 'A frog waits on a lily pad. Break the spell or swim to it.'],
-  ], ['Get {parts} to help the frog.', 'Try {parts} to help the frog.', 'Try {parts} to reach the frog or break the spell from shore.']),
+    ['A spell stops the frog. Stop the spell.', 'A spell keeps the frog from hopping. Break it.', 'A spell holds the frog on a lily pad. Break it to free him.'],
+  ], ['Get {parts} to help the frog.', 'Try {parts} to help the frog.', 'Try {parts} to break the spell on the frog.']),
   'tallTower.up': story([
     ['A pal is up high. Climb or fly.', 'A friend waits at the top. Climb the tower or fly.', 'A friend waves from the tower window. Climb up the wall or fly there.'],
     ['A pal is up very high. Climb or fly.', 'The tower is taller here. Climb or fly to the window.', 'The tower window is higher still. Bring more climbing help or lift.'],
   ], ['Get {parts} to go up the tower.', 'Try {parts} to reach the window.', 'Try {parts} to climb or fly to the tower window.']),
   'trollBridge.past': story([
-    ['A troll blocks you. Sneak past or sing a work song.', 'A troll guards the bridge. Tiptoe past or sing a work song.', 'The toll is a work song. Sing for the troll or tiptoe across quietly.'],
-  ], ['Get {parts} to get past the troll.', 'Try {parts} to get past the troll.', 'Try {parts} to tiptoe or play a work song.']),
+    ['A troll blocks the path. Hide in leaves or sing.', 'A troll guards the bridge. Hide in leaves or sing for him.', 'Blend into leaves or sing a work song the troll can hear.'],
+    ['The troll has a job. Sing a work song.', 'The troll needs a loud work song. Sing for him.', 'The troll wants a work song he can hear across the bridge.'],
+  ], ['Get {parts} to get past the troll.', 'Try {parts} to get past the troll.', 'Try {parts} to blend into leaves or play a work song.']),
   'beanstalk.grow': story([
     ['A bean is in the dirt. Help it grow.', 'A bean lies in the soil. Grow it into a stalk.', 'A bean lies in the soil. Can earth magic coax it into a stalk?'],
     ['Grow a tall stalk. Climb it.', 'Grow the beanstalk tall enough to climb. Get ready to go up.', 'Grow a tall beanstalk and bring what you need to climb its twisting stem.'],
@@ -158,7 +159,7 @@ const practiceClues: Readonly<Record<string, readonly [string, string, string]>>
     'Something cold could cool your faery on this walk.',
     'A touch of cold can take the heat out of a sunny walk.',
   ],
-  'element.water': ['Pick one that can help you swim.',
+  'element.water': ['Pick magic to swim in the pond.',
     'Water magic makes it easier to swim.',
     'Magic from the pond can help carry you on a swim across it.',
   ],
@@ -258,11 +259,11 @@ const practiceClues: Readonly<Record<string, readonly [string, string, string]>>
     'You can walk with your hands free.',
     'A short walk can be easier when you leave extra things behind.',
   ],
-  'extra.umbrella': ['Pick one that can keep the rain off.',
+  'extra.umbrella': ['Pick one to keep rain off.',
     'A cover over your head could keep rain off.',
     'A cover you can carry overhead can keep the rain from soaking you.',
   ],
-  'extra.bell': ['Pick one that can ring.',
+  'extra.bell': ['Pick a bell that can ring.',
     'A small ring can make the tune louder.',
     'A clear ringing sound can carry your tune farther down the path.',
   ],
@@ -270,7 +271,7 @@ const practiceClues: Readonly<Record<string, readonly [string, string, string]>>
     'A written message could cheer up a friend.',
     'A message tucked in your hand could make a friend feel special.',
   ],
-  'extra.pixieDust': ['Pick one that glows and helps you fly.',
+  'extra.pixieDust': ['Pick a glow to help you fly.',
     'A dusting of magic can give you extra lift.',
     'A sprinkle of sparkling dust can help you fly and brighten the trail.',
   ],
@@ -309,7 +310,7 @@ export const FAERY_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = 
 );
 
 export const FAERY_PRACTICE_FAIL = storyRow(
-  'Look at the card. Pick a match.',
+  'Pick a match to help.',
   'Try again with {parts}.',
   'Take another run with {parts} and see what changes.',
 );

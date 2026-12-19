@@ -26,9 +26,9 @@ export const PRACTICE_TITLES: Readonly<Record<WorkshopId, Readonly<Record<string
     extra: 'One More Trick',
   },
   faery: {
-    clothes: 'Box Trip', wings: 'Up the Hill', wand: 'One More Trick', element: 'Color Show',
-    shoes: 'Foot Path', lantern: 'Look and Listen', head: 'Hat Fun', song: 'Move Day',
-    extra: 'Push and Roll', friend: 'A Friend Can Help',
+    clothes: 'Woodland Wear', wings: 'High Flight', wand: 'Wishes Come True', element: 'Nature Magic',
+    shoes: 'Faery Footsteps', lantern: 'Light the Way', head: 'Adventure Awaits', song: 'A Merry Tune',
+    extra: 'Helpful Treasures', friend: 'Forest Companions',
   },
 };
 
@@ -58,8 +58,8 @@ export const STARTER_PRACTICE_TITLES: typeof PRACTICE_TITLES = {
     extra: 'Fun Bit',
   },
   faery: {
-    clothes: 'Box Trip', wings: 'Hill Run', wand: 'Fit In', element: 'Tint Fun',
-    shoes: 'Step Up', lantern: 'Hide Spot', head: 'Hat Fun', song: 'Big Kick',
-    extra: 'Fun Bit', friend: 'Grip Run',
+    clothes: 'Leaf Dress', wings: 'Wings and Wind', wand: 'Wand Wish', element: 'Element Magic',
+    shoes: 'Faery Steps', lantern: 'Lantern Glow', head: 'Faery Hat', song: 'Sing a Song',
+    extra: 'Magic Things', friend: 'Faery Pal',
   },
 };

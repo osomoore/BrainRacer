@@ -82,7 +82,7 @@ export const FAERY_SCENARIOS: readonly ScenarioDef[] = [
   ]),
   scenario('frogPond', 'The Frog by the Pond', 1, [
     facet('frogPond.spell', [
-      [anyOf([tag('disenchant')], [atLeast('swim', 6)])],
+      [tag('disenchant')],
     ], 'wand', 1),
   ]),
   scenario('tallTower', 'The Tall Tower', 2, [
@@ -93,7 +93,8 @@ export const FAERY_SCENARIOS: readonly ScenarioDef[] = [
   ]),
   scenario('trollBridge', "The Troll's Bridge", 2, [
     facet('trollBridge.past', [
-      [anyOf([atLeast('quiet', 7)], [tag('song:working'), atLeast('song', 5)])],
+      [anyOf([tag('camo:leaf'), tag('natural')], [tag('song:working'), atLeast('song', 5)])],
+      [tag('song:working'), atLeast('song', 5)],
     ], 'shoes', 2),
   ]),
   scenario('beanstalk', 'The Beanstalk', 2, [

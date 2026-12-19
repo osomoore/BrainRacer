@@ -43,7 +43,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
       // second magic source on top, putting the whole story at 40 coins against the ~21 a player has earned by
       // their tenth win. At 2 the wand carries this stage alone and the story costs 22. The `enlarge` tag is
       // untouched - turning the pumpkin into a coach IS the scene. Measured in `birthdayPacing.test.ts`.
-      stage('coach', 'A Pumpkin Coach', 'Turn a pumpkin into a fine carriage.', 'The pumpkin grows wheels and turns into a golden coach!', tag('enlarge'), stat('magic', 2)),
+      stage('coach', 'A Pumpkin Coach', 'Use a wand that makes things bigger to turn the pumpkin into a carriage.', 'The pumpkin grows wheels and turns into a golden coach!', tag('enlarge'), stat('magic', 2)),
       stage('journey', 'Race to the Palace', 'Help Cinderella reach the palace in time.', 'Cinderella arrives before the clock strikes midnight.', oneOf([stat('speed', 6)], [stat('fly', 4)])),
       stage('ball', 'Join the Ball', 'Help Cinderella feel ready to dance.', 'The ballroom doors open, and the prince takes Cinderella’s hand.', stat('style', 6)),
     ],
@@ -66,7 +66,7 @@ export const BIRTHDAY_STORIES: readonly BirthdayStory[] = [
     intro: 'The dwarfs have found Snow White asleep beneath a spell. Help them wake her safely.',
     stages: [
       stage('cottage', 'Find the Cottage', 'Light the way through the dark woods.', 'The faery’s light shines on the cottage door.', stat('glow', 3)),
-      stage('queen', 'Past the Queen', 'Move quietly so the queen does not hear.', 'The faery tiptoes past without a sound.', stat('quiet', 6)),
+      stage('queen', 'Past the Queen', 'Hide among the leaves or move quietly past the queen.', 'The faery slips past the queen.', oneOf([stat('quiet', 6)], [tag('camo:leaf'), tag('natural')])),
       stage('spell', 'Wake Snow White', 'Break the sleeping enchantment.', 'The spell lifts, and Snow White opens her eyes.', tag('disenchant'), stat('magic', 4)),
     ],
     ending: 'Snow White wakes up, and the dwarfs cheer together!',
@@ -279,9 +279,9 @@ export function birthdayWaitReason(state: BirthdayState, now = new Date()): Birt
  */
 export const BIRTHDAY_WAIT_TEXT: Readonly<Record<BirthdayWaitReason, Readonly<Record<ReadingLevel, string>>>> = {
   soon: {
-    1: 'Your birthday is coming!\nPass more tests.',
-    2: 'Your birthday is coming.\nKeep passing more tests!',
-    3: 'Your birthday is coming.\nKeep passing more tests to get there!',
+    1: 'Your birthday is coming!\nPass tests. Buy station things.',
+    2: 'Pass more tests and buy more\nthings at the stations.',
+    3: 'Pass more tests and buy things at the stations.\nA birthday opens when your gear can finish a story.',
   },
   doneToday: {
     1: 'You had your birthday today.\nCome back tomorrow!',
