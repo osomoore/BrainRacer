@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { rainShelter } from '../../art/faery/rainShelter';
 import { WS_RUN } from '../../config';
 import { P } from '../common/props';
@@ -71,7 +72,7 @@ const rainyWalk: ScenarioPlayer = {
     rain.stop();
     const sheltered = ctx.computed.tags.has('umbrella');
     rig.play(sheltered ? 'happy' : 'celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', stage.car.x, stage.car.y - 60, 6);
+    successFx(stage, { x: shelterX, y: -120 });
     ctx.audio.sfx('sparkle');
     ctx.audio.sfx('cheer', { volume: 0.6 });
     await ctx.wait(WS_RUN.winHoldMs);

@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryMagicArt } from '../../art/faery/lateMagicArt';
 import { WS_RUN } from '../../config';
 import { along } from '../common/fx';
@@ -59,7 +60,7 @@ const strawToGold: ScenarioPlayer = {
 
     // Enchant beat: the right spell catches — a few strands glint gold right on top of the straw.
     const glint = stage.put('front', faeryMagicArt.gold, STRAW_X, -4, STRAW_SCALE).setName('faery-glint').setAlpha(0);
-    stage.fx.burst(stage.layers.front, 'sparkle', STRAW_X, -20, 10);
+    successFx(stage, { x: STRAW_X, y: -20 });
     audio.sfx('sparkle', { volume: 0.55 });
     await along(ctx, 420, (t) => glint.setAlpha(Math.min(0.85, t * 1.3)), 'Sine.easeOut');
 
@@ -76,7 +77,7 @@ const strawToGold: ScenarioPlayer = {
     // Pass: full power behind the spell — the whole pile turns to gold.
     straw.setVisible(false);
     await along(ctx, 380, (t) => glint.setAlpha(0.85 + 0.15 * t), 'Sine.easeOut');
-    stage.fx.burst(stage.layers.front, 'sparkle', STRAW_X, -40, 14);
+    successFx(stage, { x: STRAW_X, y: -40 });
     audio.sfx('sparkle', { volume: 0.7 });
     rig.play('celebrate');
     await ctx.wait(WS_RUN.winHoldMs);

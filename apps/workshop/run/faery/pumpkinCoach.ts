@@ -1,3 +1,4 @@
+import { successFx } from './kit/successFx';
 import { faeryMagicArt } from '../../art/faery/lateMagicArt';
 import { faeryNewCast } from '../../art/faery/newCastArt';
 import { WS_RUN } from '../../config';
@@ -58,10 +59,7 @@ const pumpkinCoach: ScenarioPlayer = {
     const magic = stage.fx.stream(stage.layers.front, 'pixieDust', null, COACH_X, -24, 42, {
       tint: [0xffd34e, 0xfff1a8, 0xffa8e8], scale: { start: 1.15, end: 0.15 },
     });
-    stage.fx.burst(stage.layers.front, 'sparkle', COACH_X, -35, 12, {
-      speed: { min: 55, max: 145 }, angle: { min: 205, max: 335 }, lifespan: 1000,
-      scale: { start: 0.95, end: 0.1 }, tint: [0xffd34e, 0xfff1a8, 0xffa8e8], gravityY: -8,
-    });
+    successFx(stage, { x: COACH_X, y: -35 });
     await along(ctx, 950, (t) => {
       const s = 0.05 + (COACH_SCALE - 0.05) * t;
       coach.setScale(coachBaseX * s, coachBaseY * s);
@@ -71,10 +69,7 @@ const pumpkinCoach: ScenarioPlayer = {
     magic.stop();
     coach.setScale(coachBaseX * COACH_SCALE, coachBaseY * COACH_SCALE).setY(0);
     pumpkin.setVisible(false);
-    stage.fx.burst(stage.layers.front, 'sparkle', COACH_X, -90 * COACH_SCALE, 16, {
-      speed: { min: 80, max: 230 }, angle: { min: 195, max: 345 }, lifespan: 1150,
-      scale: { start: 1.3, end: 0.12 }, tint: [0xffd34e, 0xfff1a8, 0xffa8e8], gravityY: -12,
-    });
+    successFx(stage, { x: COACH_X, y: -90 * COACH_SCALE });
     audio.sfx('sparkle', { volume: 0.55 });
 
     if (!passed) {
@@ -106,7 +101,7 @@ const pumpkinCoach: ScenarioPlayer = {
     const pony = stage.put('back', faeryNewCast.pony, ponyX, 0, 0.82).setName('faery-pony');
     const hitch = stage.put('back', faeryNewCast.hitch, COACH_X + 145, -78, 0.88).setName('faery-hitch');
     rig.play('celebrate');
-    stage.fx.burst(stage.layers.front, 'sparkle', faery.x, faery.y - 20, 9);
+    successFx(stage, { x: hitch.x, y: hitch.y });
     audio.sfx('sparkle', { volume: 0.55 });
     await ctx.wait(500);
 

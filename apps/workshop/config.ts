@@ -754,6 +754,7 @@ export const WS_FOG = {
 
 // ---------------------------------------------------------------- faery-fx
 export const WS_FAERY_FX = {
+  success: { count: 4, scale: { start: 0.45, end: 0 }, speed: { min: 35, max: 85 }, elementCount: 4, elementScale: 0.45, birthdayCount: 4 },
   birthday: {
     beatMs: 3000,
     startX: 0.20,

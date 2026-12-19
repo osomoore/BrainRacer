@@ -2,7 +2,7 @@ import type { BirthdayLooks } from '../../logic/birthdayRewards';
 import type Phaser from 'phaser';
 import type { ModelRig, RigAnim } from '../../core/runtime';
 import type { Model, View } from '../../core/types';
-import { WS_ELEMENT_FX, WS_FAERY_FX } from '../../config';
+import { WS_FAERY_FX } from '../../config';
 import { Fx } from '../../run/common/fx';
 import { FAERY_BUILDER_BOUNDS, FAERY_GROUND } from './builderRig';
 import { createFaeryComposite } from './composite';
@@ -132,12 +132,12 @@ export class FaeryRunRig implements ModelRig {
     });
   }
 
-  /** One-off celebration puff of her equipped element, centred near her head. Null (no-op) when nothing is equipped. */
+  /** One-off celebration puff of her equipped element, at her wand tip. Null (no-op) when nothing is equipped. */
   private winBurst(): void {
     const spec = elementFx(this.model.element ?? '');
     if (!spec) return;
-    const roof = this.anchor('roof');
-    this.fx.burst(this.root, spec.kind, roof.x, roof.y - 20, WS_ELEMENT_FX.winBurstCount, { ...(spec.over ?? {}), scale: WS_ELEMENT_FX.winBurstSize });
+    const tip = this.anchor('wandTip');
+    this.fx.burst(this.root, spec.kind, tip.x, tip.y, WS_FAERY_FX.success.elementCount, { ...(spec.over ?? {}), speed: WS_FAERY_FX.success.speed, scale: WS_FAERY_FX.success.elementScale });
   }
 
   setModel(model: Model): void {
