@@ -122,6 +122,7 @@ test('Faery birthday retries, unlocks both cosmetics, and remembers the selected
   await tapNamed(page, 'birthday-test');
   await tapNamed(page, 'birthday-start-story');
   await winCinderella(page);
+  expect(await text(page, 'Once you own')).toBe(false);
   await finishStage(page, 'Celebrate!');
   await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['birthdayRewards']);
   await expect.poll(() => text(page, 'Midnight Ball Gown')).toBe(true);
@@ -199,6 +200,33 @@ test('A failed Rapunzel climb stays below the window and reveals the next clue',
   expect(await page.evaluate(() => (window as any).birthdayClimb.closest)).toBeGreaterThan(100);
   expect(await text(page, 'The High Window')).toBe(true);
   expect(await text(page, 'bright lantern')).toBe(false);
+});
+
+test('Rapunzel names the required base item when the appearance cannot be previewed', async ({ page }) => {
+  await openFaeryPane(page, 'tower');
+  await page.evaluate(() => {
+    const { contexts, engine } = (window as any).__ws;
+    const [ctx] = contexts();
+    const save = ctx.save();
+    const progress = save.workshops.faery;
+    const gear = { wand: 'wand.disenchant', shoes: 'shoes.climbing', lantern: 'lantern.moonBeam' };
+    Object.assign(progress.model, gear);
+    progress.bought.push(...Object.values(gear));
+    progress.unlockedAspects = engine.catalog('faery').aspects.length;
+    ctx.commit(save);
+  });
+  await tapNamed(page, 'birthday-test');
+  await tapNamed(page, 'birthday-start-story');
+  for (let i = 1; i <= 3; i++) {
+    await expect.poll(() => text(page, `GOAL ${i} OF 3  ·  COMPLETE!`), { timeout: 12_000 }).toBe(true);
+    await pressPad(page, 0);
+  }
+  await expect.poll(() => text(page, 'You earned Rosevine Tower and Rosevine Wings!')).toBe(true);
+  expect(await text(page, 'Once you own Butterfly Wings, choose Appearance at the Wings station.')).toBe(true);
+  await tapLabel(page, 'Celebrate!');
+  await expect.poll(() => page.evaluate(() => (window as any).__ws.screens())).toEqual(['room']);
+  await expect.poll(() => page.evaluate(() =>
+    (window as any).__ws.contexts()[0].save().workshops.faery.birthday.completedStoryIds)).toContain('rapunzel');
 });
 
 test('An announced birthday shows how to prepare when no owned outfit can clear it', async ({ page }) => {

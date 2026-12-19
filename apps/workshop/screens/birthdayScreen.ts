@@ -58,17 +58,17 @@ const birthdayScreen: ScreenFactory = () => {
       const narrow = ctx.layout === 'tall';
       const panelWidth = Math.min(w - 64, 1310);
       const room = () => ctx.go('room', { from: 'center' });
-      // A won birthday repaints one part. Finishing goes straight to that part's picker with its new look on
-      // offer, rather than dropping the child in the room to hunt for what they just earned.
+      const baseItem = catalog.variants.find(({ id }) => id === story.reward.parentVariantId);
+      const station = catalog.aspects.find(({ id }) => id === baseItem?.aspect);
+      const canPreviewAppearance = () => {
+        const current = ctx.save().workshops.faery;
+        return !!(baseItem && current && engine.availableFor('faery', current, baseItem.aspect).includes(baseItem.id));
+      };
       let won = false;
       const finish = () => {
-        const variant = won ? story.reward?.parentVariantId : undefined;
-        const aspect = variant ? catalog.variants.find(({ id }) => id === variant)?.aspect : undefined;
-        const current = ctx.save().workshops.faery;
-        if (variant && aspect && current && engine.availableFor('faery', current, aspect).includes(variant)) {
-          ctx.go('birthdayRewards', { aspect, variant, from: story.id });
-        }
-        else room();
+        if (won && baseItem && canPreviewAppearance()) {
+          ctx.go('birthdayRewards', { aspect: baseItem.aspect, variant: baseItem.id, from: story.id });
+        } else room();
       };
       const start = () => {
         if (run) return;
@@ -85,6 +85,9 @@ const birthdayScreen: ScreenFactory = () => {
           // to retain as the run's frozen loadout, including if profile state changes mid-story.
           model,
           backgroundUrl: url, birthdayBackdropUrl: birthdayStageArtUrl, faery: rig, passedStages, stageNeeds, startAt: 'first-stage',
+          appearanceUnlockNote: () => baseItem && station && !canPreviewAppearance()
+            ? `Once you own ${baseItem.name}, choose Appearance at the ${station.label} station.`
+            : undefined,
           onSuccess: () => {
             won = true;
             if (ctx.adminMode !== admin) return;

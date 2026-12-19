@@ -60,6 +60,8 @@ export interface BirthdayRunOptions {
   readonly startAt?: 'intro' | 'first-stage';
   /** Override the human-facing reward names carried by the story content. */
   readonly rewardNames?: { readonly background: string; readonly appearance: string };
+  /** Where to equip an earned appearance when its base item cannot be previewed yet. */
+  readonly appearanceUnlockNote?: () => string | undefined;
   /** Persist the two rewards once the successful happy ending is shown. */
   readonly onSuccess?: () => void;
   /** Called after the child confirms the ending/retry card. */
@@ -161,9 +163,6 @@ export function mountBirthdayRun(
   });
   const rewardH = 216;
   const rewardY = h - 198;
-  const rewardTexture = roundedTexture(scene, cardW, rewardH, 0xfff2d1, {
-    stroke: 0x4f3968, strokeW: 6, radius: 26, shadow: 9,
-  });
   const card = add(scene.add.image(w / 2, cardY, cardTexture).setName('birthday-narration'), 20);
   card.setOrigin(0.5, 0.5).setDisplaySize(cardW, cardH);
   const titleText = add(makeText(scene, w / 2, cardY - cardH * 0.25, '', {
@@ -563,14 +562,26 @@ export function mountBirthdayRun(
       };
       setNarration('You did it!', story.ending);
       if (rewards.background && rewards.appearance) {
-        const top = rewardY - rewardH / 2;
-        card.setTexture(rewardTexture).setY(rewardY).setDisplaySize(cardW, rewardH);
+        const note = options.appearanceUnlockNote?.();
+        const height = note ? rewardH + 80 : rewardH;
+        const y = rewardY - (height - rewardH) / 2;
+        const top = y - height / 2;
+        const texture = roundedTexture(scene, cardW, height, 0xfff2d1, {
+          stroke: 0x4f3968, strokeW: 6, radius: 26, shadow: 9,
+        });
+        card.setTexture(texture).setY(y).setDisplaySize(cardW, height);
         titleText.setOrigin(0.5, 0).setY(top + 12).setFontSize(43);
         bodyText.setOrigin(0.5, 0).setY(top + 61).setFontSize(36)
           .setScale(Math.min(1, 70 / bodyText.height));
         rewardText.setOrigin(0.5, 0).setY(top + 134).setFontSize(37)
-          .setText(`You unlocked ${rewards.background} and ${rewards.appearance}!`).setVisible(true);
+          .setText(`You ${note ? 'earned' : 'unlocked'} ${rewards.background} and ${rewards.appearance}!`).setVisible(true);
         rewardText.setScale(Math.min(1, 68 / rewardText.height));
+        if (note) {
+          const unlockText = add(makeText(scene, w / 2, top + 202, note, {
+            size: 38, color: 0x30223b, bold: false, wrap: cardW - 62, origin: [0.5, 0],
+          }), 22);
+          unlockText.setScale(Math.min(1, 70 / unlockText.height));
+        }
       }
       continueButton.setLabel('Celebrate!');
       if (!successAwarded) {
