@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { WS_BUDDIES } from '../config';
 import { DEFAULT_FAERY_ROOM_SCENE, FAERY_ROOM_SCENES } from '../art/faery/roomScenes';
 import {
-  allRoomsUnlocked, availableRoomScenes, createFaeryRooms, normalizeFaeryRooms,
-  recordRoomWin, roomSceneName, winsToNextRoom, type FaeryRooms,
+  allRoomsUnlocked, availableRoomScenes, createFaeryRooms, hasUnseenBackgrounds, markBackgroundsSeen,
+  normalizeFaeryRooms, recordRoomWin, roomSceneName, winsToNextRoom, type FaeryRooms,
 } from './roomScenes';
 
 const STEP = WS_BUDDIES.winsPerUnlock;
@@ -23,7 +23,7 @@ function play(wins: number, seed = 7): { rooms: FaeryRooms; earned: string[] } {
 describe('earning room backgrounds through ordinary wins', () => {
   it('starts with only the default room and an empty bar', () => {
     const rooms = createFaeryRooms();
-    expect(rooms).toEqual({ unlocked: [], progress: 0 });
+    expect(rooms).toEqual({ unlocked: [], progress: 0, seen: 0 });
     expect(availableRoomScenes(rooms)).toEqual([DEFAULT_FAERY_ROOM_SCENE]);
     expect(winsToNextRoom(rooms)).toBe(STEP);
   });
@@ -66,13 +66,34 @@ describe('earning room backgrounds through ordinary wins', () => {
   });
 
   it('repairs malformed saves', () => {
-    expect(normalizeFaeryRooms(null)).toEqual({ unlocked: [], progress: 0 });
+    expect(normalizeFaeryRooms(null)).toEqual({ unlocked: [], progress: 0, seen: 0 });
     expect(normalizeFaeryRooms({ unlocked: ['nope', 'misty-falls', 'misty-falls'], progress: 999 }))
-      .toEqual({ unlocked: ['misty-falls'], progress: STEP - 1 });
-    expect(normalizeFaeryRooms({ unlocked: [], progress: -4 })).toEqual({ unlocked: [], progress: 0 });
+      .toEqual({ unlocked: ['misty-falls'], progress: STEP - 1, seen: 0 });
+    expect(normalizeFaeryRooms({ unlocked: [], progress: -4, seen: -9 })).toEqual({ unlocked: [], progress: 0, seen: 0 });
     // A complete collection shows a full bar, not a part-filled one with nothing left to earn.
     const all = normalizeFaeryRooms({ unlocked: FAERY_ROOM_SCENES.map(({ id }) => id), progress: 3 });
     expect(all.progress).toBe(STEP);
+  });
+
+  it('flags a background the child has not looked at yet, from either source', () => {
+    const fresh = createFaeryRooms();
+    expect(hasUnseenBackgrounds(fresh, 0)).toBe(false);
+
+    // A room won on the bar counts...
+    const won = play(STEP).rooms;
+    expect(hasUnseenBackgrounds(won, 0)).toBe(true);
+    const looked = markBackgroundsSeen(won, 0);
+    expect(hasUnseenBackgrounds(looked, 0)).toBe(false);
+
+    // ...and so does a background a birthday awarded, with nothing for the birthday code to set.
+    expect(hasUnseenBackgrounds(looked, 1)).toBe(true);
+    expect(hasUnseenBackgrounds(markBackgroundsSeen(looked, 1), 1)).toBe(false);
+
+    // Winning the next room after looking puts the badge back.
+    expect(hasUnseenBackgrounds(play(STEP * 2).rooms, 0)).toBe(true);
+    // A profile with nothing earned but a birthday background waiting still gets the badge.
+    expect(hasUnseenBackgrounds(undefined, 1)).toBe(true);
+    expect(hasUnseenBackgrounds(undefined, 0)).toBe(false);
   });
 
   it('names every room for the picker', () => {

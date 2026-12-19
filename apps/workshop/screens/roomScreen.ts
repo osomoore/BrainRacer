@@ -5,6 +5,7 @@
  */
 import { birthdayWaitMessage, getBirthdayStory, reevaluateBirthday } from '../logic/birthday';
 import { earnedBirthdayStories } from '../logic/birthdayRewards';
+import { allRoomsUnlocked, availableRoomScenes, hasUnseenBackgrounds, ROOM_EMPTY_TEXT } from '../logic/roomScenes';
 import { openBirthdayAnnouncement } from './room/birthdayAnnouncement';
 import type Phaser from 'phaser';
 import { animateBuddyIdle, bakeBuddyTextures } from '../../../shared/buddies';
@@ -13,7 +14,7 @@ import { playWorkshopSfx } from '../audio';
 import { partImage } from '../art/bake';
 import type { BuilderRig } from '../art/faery/builderRig';
 import { faeryFriendArt } from '../art/faery/buddyArt';
-import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
+import { WS_BUDDIES, WS_BUDDIES_ENABLED, WS_ELEMENT_FX, WS_FAERY_HOME, WS_FRIEND, WS_ROOM, WS_ROOM_FX, WS_UI } from '../config';
 import type { PaneContext, Screen, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { visibleAspectIds } from '../logic/aspects';
@@ -24,7 +25,7 @@ import { addTouchBackButton, cardColor } from '../ui/screenChrome';
 import { COLORS, makeText, roundedTexture } from '../ui/style';
 import { roomBackdrop } from './room/backdrop';
 import { addFaeryRoomPainting } from './room/faeryBackdrop';
-import { buddyBar, buddyCelebration, buddyImage, flyBuddy } from './room/buddyDisplay';
+import { buddyBar, buddyCelebration, buddyImage, flyBuddy, winBar } from './room/buddyDisplay';
 import { friendDepth, perchFor } from './room/buddyFlight';
 import { Character } from './room/Character';
 import { aspectIconTexture, bubbleTexture, globeTexture, starTexture } from './room/icons';
@@ -227,6 +228,15 @@ const roomScreen: ScreenFactory = (): Screen => {
         const buddyDepth = ctx.layout === 'tall' ? 99 : 110;
         objs.push(buddy.setDepth(ws === 'faery' ? WS_FRIEND.depth.front : buddyDepth).setName('workshop-buddy'));
         if (buddiesOn) objs.push(buddyBar(scene, L.buddyBar, progress.buddies));
+      }
+      // Faery earns room backgrounds on the same ten-win cadence buddies use, so it shows the same meter in the
+      // same place. Drawn outside the `buddy` branch above: the Friend is an equipped part and may be absent,
+      // but the bar reflects wins and must be on the wall either way.
+      if (ws === 'faery' && progress.faeryRooms) {
+        const rooms = progress.faeryRooms;
+        objs.push(winBar(scene, L.roomBar, rooms.progress, !allRoomsUnlocked(rooms), 'faery-room-progress'));
+      }
+      if (buddy) {
         animateBuddyIdle(scene, buddy, buddyPose);
         // Keep the wing animation, but leave position, heading, turn-skew and (faery only) depth to the path
         // while the buddy moves - animateBuddyIdle's own 'update' listener runs before 'postupdate' and would
@@ -365,7 +375,7 @@ const roomScreen: ScreenFactory = (): Screen => {
       if (ws === 'faery') {
         const tall = ctx.layout === 'tall';
         const add = (name: string, label: string, color: number, x: number, y: number,
-          target: 'birthday' | 'birthdayRewards' | (() => void)) => {
+          target: 'birthday' | 'birthdayRewards' | (() => void)): Button => {
           const button = new Button(scene, { x, y, w: tall ? 315 : 370, h: 105, label, fontSize: 45, color,
             onClick: () => {
               if (busy || popup || inputShield) return;
@@ -375,16 +385,17 @@ const roomScreen: ScreenFactory = (): Screen => {
           }).setDepth(130).setName(name);
           birthdayButtons.push(button);
           objs.push(button);
+          return button;
         };
         const story = progress.birthday?.assignedStoryId;
         if (story && getBirthdayStory(story)) {
-          add('birthday-test', 'Birthday Test', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
+          add('birthday-test', 'Birthday', 0xf4b8e8, tall ? 480 : 1475, tall ? 170 : 980, 'birthday');
         } else if (progress.birthday) {
           // The button stays put with nothing to play, and says why. Without it the feature simply vanishes
           // between birthdays and a child has no way to tell "not yet" from "broken". Dimmed so it does not
-          // read as the same invitation as a real Birthday Test waiting to be played.
+          // read as the same invitation as a real birthday waiting to be played.
           const waiting = progress.birthday;
-          add('birthday-waiting', 'Birthday Test', 0xd9c6d6, tall ? 480 : 1475, tall ? 170 : 980, () => {
+          add('birthday-waiting', 'Birthday', 0xd9c6d6, tall ? 480 : 1475, tall ? 170 : 980, () => {
             popup = new Confirm(scene, {
               cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
               text: birthdayWaitMessage(waiting, ctx.reading()), yes: 'OK', single: true,
@@ -393,10 +404,29 @@ const roomScreen: ScreenFactory = (): Screen => {
             });
           });
         }
-        if (earnedBirthdayStories(progress.birthday).length) {
-          const wideAdmin = ctx.adminMode && !tall;
-          add('birthday-backgrounds', 'Backgrounds', 0xc5e1ff,
-            tall ? 480 : wideAdmin ? L.size.w / 2 : 445, tall ? 300 : wideAdmin ? 226 : 980, 'birthdayRewards');
+        // Home is always reachable. A child who has earned a background needs to find it without being told,
+        // and one who has not needs to learn the button exists and what fills it.
+        const earnedBackgrounds = earnedBirthdayStories(progress.birthday).length;
+        const earnedRooms = availableRoomScenes(progress.faeryRooms).length - 1;
+        const wideAdmin = ctx.adminMode && !tall;
+        const homeX = tall ? 480 : wideAdmin ? L.size.w / 2 : 445;
+        const homeY = tall ? 300 : wideAdmin ? 226 : 980;
+        const home = earnedBackgrounds + earnedRooms > 0
+          ? add('birthday-backgrounds', 'Home', 0xc5e1ff, homeX, homeY, 'birthdayRewards')
+          : add('birthday-backgrounds', 'Home', 0xc5e1ff, homeX, homeY, () => {
+            popup = new Confirm(scene, {
+              cx: ctx.size.w / 2, cy: ctx.size.h / 2, w: Math.min(ctx.size.w - 80, 900),
+              text: ROOM_EMPTY_TEXT[ctx.reading()], yes: 'OK', single: true,
+              audio: ctx.audio, touch: ctx.input.touch, depth: 800,
+              onYes: () => { popup = undefined; },
+            });
+          });
+        // Something new is waiting behind the button: pulse until the picker has actually been opened.
+        if (hasUnseenBackgrounds(progress.faeryRooms, earnedBackgrounds)) {
+          tweens.push(scene.tweens.add({
+            targets: home, scaleX: WS_FAERY_HOME.pulseScale, scaleY: WS_FAERY_HOME.pulseScale,
+            duration: WS_FAERY_HOME.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+          }));
         }
       }
       group.set([...signs, ...(buddies ? [buddies] : []), ...birthdayButtons, board]);

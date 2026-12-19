@@ -80,7 +80,8 @@ export function roomReferenceFit(
   const buttons: Rect[] = [
     ...layout.stations, layout.board, layout.worldButton, ...overlays,
     // The buddy station tile and progress bar aren't drawn where buddies are off, so they must not shape the fit.
-    ...(WS_BUDDIES_ENABLED[workshop] ? [layout.buddyStation, layout.buddyBar] : []),
+    // Those workshops show their own win meter in the same slot instead, which does have to be cleared.
+    ...(WS_BUDDIES_ENABLED[workshop] ? [layout.buddyStation, layout.buddyBar] : [layout.roomBar]),
   ];
   if (touch) buttons.push(WS_UI.roomBack);
   const width = layout.model.maxW;

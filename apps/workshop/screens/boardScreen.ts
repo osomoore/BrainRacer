@@ -23,7 +23,7 @@ import { buildBlocks, planDetail, type Measure } from './board/cardText';
 import { boardLayout, detailFonts, type BoardLayout } from './board/layout';
 import { chooseBoardFocus, restoreChallengeIndex, type BoardFocusKey } from './board/focusChoice';
 import { challengeReward, rewardLabel, rewardTextWidth, stageTextWidth } from './board/reward';
-import { CARD_STATUS_BADGE, cardStatuses } from './board/cardStatus';
+import { CARD_STATUS_BADGE, cardStatuses, type CardStatus } from './board/cardStatus';
 import { isBackGuarded } from './backGuard';
 import { currentProgress } from './room/progress';
 import { challengeTitle } from '../logic/wording';
@@ -51,6 +51,16 @@ const measure: Measure = (text, size) => {
 /** Corner badge diameter (px) and how far it pokes out past the card corner. */
 const BADGE_D = 56;
 const BADGE_OUT = 14;
+
+/** The status badge (coloured disc + glyph) exactly as a card shows it, at any diameter: used on the card corner
+ * and reused verbatim in the Help popup so the two visuals can never drift apart. */
+function drawStatusBadge(scene: Phaser.Scene, x: number, y: number, status: CardStatus, d: number): Phaser.GameObjects.GameObject[] {
+  const badge = CARD_STATUS_BADGE[status];
+  return [
+    scene.add.image(x, y, circleTexture(scene, d, COLORS[badge.color])),
+    makeText(scene, x, y + 2, badge.glyph, { size: Math.round(d * 40 / 56), color: badge.color === 'yellow' ? COLORS.ink : COLORS.paper }),
+  ];
+}
 /** Ambient element fx depth: behind the cards/panel (both default/explicit depths above this) but above the
  * backdrop (-900/-850), so it reads as background atmosphere and never covers the challenge UI. */
 const AMBIENT_FX_DEPTH = -700;
@@ -135,10 +145,8 @@ const boardScreen: ScreenFactory = (): Screen => {
         addFooter(b, footerY, wide() ? stages : 1, reward);
       }
       { // top-right badge: check = you own everything, $ = you can buy what is missing, X = not yet
-        const badge = CARD_STATUS_BADGE[statuses.of(c)];
         const d = BADGE_D, bx = slot.w / 2 - d / 2 + BADGE_OUT, by = -slot.h / 2 + d / 2 - BADGE_OUT;
-        b.add([scene.add.image(bx, by, circleTexture(scene, d, COLORS[badge.color])),
-          makeText(scene, bx, by + 2, badge.glyph, { size: 40, color: badge.color === 'yellow' ? COLORS.ink : COLORS.paper })]);
+        b.add(drawStatusBadge(scene, bx, by, statuses.of(c), d));
       }
       if (hintsOf(c).length) { // a yellow "!" (top-left) says this card remembers a hint (shown in the detail)
         const d = BADGE_D, hx = -slot.w / 2 + d / 2 - BADGE_OUT, hy = -slot.h / 2 + d / 2 - BADGE_OUT;
@@ -321,16 +329,38 @@ const boardScreen: ScreenFactory = (): Screen => {
     ctx.selectBoardChallenge(challenge()?.id);
   }
 
+  /** Explanation rows for the Help popup, in the same order as the card corner badges. */
+  const HELP_ROWS: { status: CardStatus; label: string }[] = [
+    { status: 'owned', label: 'You own all the parts.' },
+    { status: 'buyable', label: 'You can buy the parts.' },
+    { status: 'locked', label: 'Parts you can’t get yet.' },
+  ];
+
   const openHelp = () => {
     if (busy || help?.open) return;
     ctx.audio.sfx('select');
-    help = new Confirm(ctx.scene, {
-      cx: L.size.w / 2, cy: L.size.h / 2, w: Math.min(900, L.size.w - 60),
-      text: [
-        `${CARD_STATUS_BADGE.owned.glyph}  You own all the parts.`,
-        `${CARD_STATUS_BADGE.buyable.glyph}  You can buy the parts.`,
-        `Red ${CARD_STATUS_BADGE.locked.glyph}  Parts you can’t get yet.`,
-      ].join('\n'),
+    const scene = ctx.scene;
+    const cx = L.size.w / 2, cy = L.size.h / 2;
+    const w = Math.min(900, L.size.w - 60);
+    const d = 64, pad = 40, iconGap = 28, rowGap = 76;
+    const iconX = cx - w / 2 + pad + d / 2;
+    const textX = iconX + d / 2 + iconGap;
+    const startY = cy - 100 - rowGap; // same vertical centre the old 3-line text block used
+    help = new Confirm(scene, {
+      cx, cy, w,
+      // Each row's icon is drawn by `decorate` below (the same badge the card shows); this text carries only the
+      // wording, so there is nothing left for the glyph-and-colour-word approximation to drift out of sync with.
+      text: '',
+      decorate: (depth) => {
+        const objs: Phaser.GameObjects.GameObject[] = [];
+        HELP_ROWS.forEach((row, i) => {
+          const y = startY + i * rowGap;
+          objs.push(...drawStatusBadge(scene, iconX, y, row.status, d));
+          objs.push(makeText(scene, textX, y, row.label, { size: 44, align: 'left', origin: [0, 0.5] }));
+        });
+        objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(depth));
+        return objs;
+      },
       single: true, touch: ctx.input.touch, audio: ctx.audio,
       onYes: () => { help = undefined; },
     });

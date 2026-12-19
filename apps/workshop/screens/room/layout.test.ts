@@ -60,6 +60,20 @@ describe('roomLayout', () => {
     });
   }
 
+  // A child learns where their stations are. Earning the next one must add a sign, not rearrange the room:
+  // the playtest hit this at the seventh station ("when boots unlocked, the outfit cards all changed positions").
+  for (const kind of kinds) {
+    it(`${kind}: unlocking a station leaves the earlier signs exactly where they were`, () => {
+      const ids = CATALOGS.faery.aspects.map((a) => a.id);
+      for (let count = 1; count < ids.length; count++) {
+        const before = roomLayout(kind, ids.slice(0, count), false).stations;
+        const after = roomLayout(kind, ids.slice(0, count + 1), false).stations;
+        expect(after).toHaveLength(count + 1);
+        expect(after.slice(0, count)).toEqual(before);
+      }
+    });
+  }
+
   it('standOf: station stand point, else the board', () => {
     const L = roomLayout('wide', CATALOGS.race.aspects.map((a) => a.id));
     expect(standOf(L, 'wheels')).toEqual(L.stations[0].stand);
@@ -90,19 +104,24 @@ describe('roomLayout', () => {
 
   describe('buddiesOn = false (Faery Tale)', () => {
     for (const kind of kinds) {
-      it(`${kind}: omits the buddy station and bar from the reserved area (zero footprint)`, () => {
+      it(`${kind}: omits the buddy station and bar, and puts its own win meter in the bar's slot`, () => {
         const ids = CATALOGS.faery.aspects.map((a) => a.id);
         const L = roomLayout(kind, ids, false);
+        const on = roomLayout(kind, ids, true);
         expect(L.buddyStation.w).toBe(0);
         expect(L.buddyStation.h).toBe(0);
         expect(L.buddyBar.w).toBe(0);
         expect(L.buddyBar.h).toBe(0);
+        // The rooms meter stands in exactly where the buddy bar would have been; only one is ever on screen.
+        expect(L.roomBar).toEqual(on.buddyBar);
+        expect(on.roomBar.w).toBe(0);
+        expect(on.roomBar.h).toBe(0);
       });
 
-      it(`${kind}: no two station rects overlap, and nothing overlaps the board or world button`, () => {
+      it(`${kind}: no two station rects overlap, and nothing overlaps the board, meter or world button`, () => {
         const ids = CATALOGS.faery.aspects.map((a) => a.id);
         const L = roomLayout(kind, ids, false);
-        const rects = [...L.stations, L.board, L.worldButton];
+        const rects = [...L.stations, L.board, L.roomBar, L.worldButton];
         for (let i = 0; i < rects.length; i++) {
           for (let j = i + 1; j < rects.length; j++) expect(rectsOverlap(rects[i], rects[j])).toBe(false);
         }
@@ -125,18 +144,22 @@ describe('roomLayout', () => {
 
     it('wide: re-centres the top-wall stations across the width freed by the buddy sign', () => {
       const ids = CATALOGS.faery.aspects.map((a) => a.id);
-      expect(ids.length).toBeGreaterThan(6);
+      expect(ids).toHaveLength(10);
       const onL = roomLayout('wide', ids, true);
       const offL = roomLayout('wide', ids, false);
+      // The top wall fills last, so the pair is the ninth and tenth stations a child earns.
+      const pair = (L: ReturnType<typeof roomLayout>) => [L.stations[8], L.stations[9]];
+      const [onLeft, onRight] = pair(onL);
+      const [offLeft, offRight] = pair(offL);
       // The on-case pair huddles left of centre (760/1160) to leave room for the buddy sign further right.
-      expect(onL.stations[0].x).toBe(760);
-      expect(onL.stations[1].x).toBe(1160);
+      expect(onLeft.x).toBe(760);
+      expect(onRight.x).toBe(1160);
       // With that sign gone, the pair spreads out to use the freed width instead of leaving it empty.
-      expect(offL.stations[0].x).toBe(640);
-      expect(offL.stations[1].x).toBe(1280);
-      expect(offL.stations[1].x - offL.stations[0].x).toBeGreaterThan(onL.stations[1].x - onL.stations[0].x);
+      expect(offLeft.x).toBe(640);
+      expect(offRight.x).toBe(1280);
+      expect(offRight.x - offLeft.x).toBeGreaterThan(onRight.x - onLeft.x);
       // Still symmetric about the pane's centre.
-      expect(offL.stations[0].x + offL.stations[1].x).toBe(offL.size.w);
+      expect(offLeft.x + offRight.x).toBe(offL.size.w);
     });
 
     it('wide: widens the model box into the space the buddy bar/station used to reserve', () => {

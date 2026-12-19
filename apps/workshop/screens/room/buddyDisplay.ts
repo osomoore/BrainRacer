@@ -17,6 +17,17 @@ export function buddyImage(scene: Phaser.Scene, kind: BuddyKind, x: number, y: n
 }
 
 export function buddyBar(scene: Phaser.Scene, at: Rect, buddies: WorkshopBuddies): Phaser.GameObjects.Container {
+  return winBar(scene, at, buddies.progress, buddies.unlocked.length < BUDDY_KINDS.length, 'buddy-progress');
+}
+
+/**
+ * The shared "wins until the next thing" meter: `WS_BUDDIES.winsPerUnlock` segments that fill one per win, plus a
+ * "?" for the prize still to come. Buddies (race/dino) and Faery's room backgrounds both run on the same cadence
+ * and must read identically to a child, so they draw from this one function rather than two lookalikes.
+ */
+export function winBar(
+  scene: Phaser.Scene, at: Rect, progress: number, more: boolean, name: string,
+): Phaser.GameObjects.Container {
   const children: Phaser.GameObjects.GameObject[] = [];
   const { w, h } = at;
   const bg = roundedTexture(scene, w, h, 0x232a66, { shadow: 0, gloss: false });
@@ -32,23 +43,23 @@ export function buddyBar(scene: Phaser.Scene, at: Rect, buddies: WorkshopBuddies
     const filled = roundedTexture(scene, stepW, stepHeight, COLORS.yellow, segmentStyle);
     for (let i = 0; i < steps; i++) {
       const x = -w / 2 + inset + stepW / 2 + i * (stepW + gap);
-      children.push(scene.add.image(x, 0, i < buddies.progress ? filled : empty));
+      children.push(scene.add.image(x, 0, i < progress ? filled : empty));
     }
-    if (buddies.unlocked.length < BUDDY_KINDS.length) {
+    if (more) {
       children.push(makeText(scene, w / 2 - inset - iconW / 2, 0, '?', { size: 46, color: COLORS.paper }));
     }
-    return scene.add.container(at.x, at.y, children).setName('buddy-progress');
+    return scene.add.container(at.x, at.y, children).setName(name);
   }
   const empty = roundedTexture(scene, w - 22, stepHeight, 0x586091, segmentStyle);
   const filled = roundedTexture(scene, w - 22, stepHeight, COLORS.yellow, segmentStyle);
   for (let i = 0; i < steps; i++) {
     const y = h / 2 - 13 - stepHeight / 2 - i * (stepHeight + gap);
-    children.push(scene.add.image(0, y, i < buddies.progress ? filled : empty));
+    children.push(scene.add.image(0, y, i < progress ? filled : empty));
   }
-  if (buddies.unlocked.length < BUDDY_KINDS.length) {
+  if (more) {
     children.push(makeText(scene, 0, -h / 2 + 42, '?', { size: 58, color: COLORS.paper }));
   }
-  return scene.add.container(at.x, at.y, children).setName('buddy-progress');
+  return scene.add.container(at.x, at.y, children).setName(name);
 }
 
 export function buddyCelebration(scene: Phaser.Scene, x: number, y: number, kind: BuddyKind): Phaser.GameObjects.Container {
