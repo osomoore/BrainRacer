@@ -15,6 +15,7 @@ import { sanitizeModel } from './available';
 import { affordability } from './affordability';
 import { copyProgress, newProgress, refreshBoard, sortBoard } from './board';
 import { normalizeBuddies } from './buddies';
+import { normalizeFaeryRooms } from './roomScenes';
 import { capRecentTries, validLearningEntry, validLearningId, validLearningTry } from './learning';
 
 type Obj = Record<string, unknown>;
@@ -108,6 +109,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
     ? [...new Set((raw.bought as unknown[]).filter((v): v is VariantId => typeof v === 'string' && ix.variantById.has(v) && !freeStarters.has(v)))]
     : [];
   out.wallet = isNum(raw.wallet) ? Math.max(0, Math.floor(raw.wallet)) : base.wallet;
+  if (cat.id === 'faery') out.faeryRooms = normalizeFaeryRooms(raw.faeryRooms);
   if (cat.id === 'faery' && raw.birthday !== undefined) {
     out.birthday = normalizeBirthdayState(raw.birthday);
     Object.assign(out, normalizeBirthdayRewards(out.birthday, raw.faeryBirthdayLooks, raw.faeryBirthdayBackground));

@@ -6,6 +6,7 @@
  */
 
 import type { BirthdayState } from '../logic/birthday';
+import type { FaeryRooms } from '../logic/roomScenes';
 import type { BuddyKind } from '../../../shared/buddies/catalog';
 
 export type WorkshopId = 'race' | 'dino' | 'faery';
@@ -343,6 +344,11 @@ export interface WorkshopProgress {
    */
   resetVersion?: number;
   birthday?: BirthdayState;
+  /**
+   * Faery only: room backgrounds ("Homes") earned by ordinary wins, and the bar toward the next one. Faery has
+   * no win-based buddy unlocks (`WS_BUDDIES_ENABLED.faery` is false), so this carries that same cadence.
+   */
+  faeryRooms?: FaeryRooms;
   faeryBirthdayLooks?: Partial<Record<VariantId, string>>;
   faeryBirthdayBackground?: string;
   buddies: WorkshopBuddies;

@@ -10,6 +10,7 @@ import type {
   AspectId, Challenge, ChallengeId, ComputedModel, Model, PlayerSave, ReadingLevel, RunResult, VariantId,
   VariantOverride, WorkshopCatalog, WorkshopId, WorkshopProgress,
 } from './types';
+import type { FaeryRoomSceneId } from '../logic/roomScenes';
 
 export interface WinOutcome {
   progress: WorkshopProgress;
@@ -19,6 +20,8 @@ export interface WinOutcome {
   /** Challenges that newly appeared on the board. */
   newChallenges: ChallengeId[];
   unlockedBuddy?: BuddyKind;
+  /** Faery: the room background just earned, on every tenth win. Faery grants these instead of buddies. */
+  unlockedRoom?: FaeryRoomSceneId;
 }
 
 export interface ShopOffer {

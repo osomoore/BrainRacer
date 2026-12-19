@@ -13,6 +13,12 @@ export interface RoomLayout {
   stations: StationSlot[];
   buddyStation: Rect & { stand: Point };
   buddyBar: Rect;
+  /**
+   * Where a workshop without buddies shows its own win meter (Faery Tale: the bar that earns room backgrounds).
+   * It takes over the slot `buddyBar` would have used, since the two can never both be on screen. Zero-sized
+   * whenever buddies are on.
+   */
+  roomBar: Rect;
   worldButton: Rect;
   buddy: Point & { size: number };
   board: Rect & { stand: Point };
@@ -45,41 +51,40 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
       }
     : { x: signX, y: signY, w: 0, h: 0, stand: { x: signX, y: signY } };
   const { barX, barW } = WS_BUDDIES.room.wide;
-  const buddyBar = !buddiesOn
-    ? { x: WS_BUDDIES.roomStrip.x, y: WS_BUDDIES.roomStrip.y, w: 0, h: 0 }
-    : kind === 'wide'
-      ? { x: barX, y: WS_BUDDIES.barY, w: barW, h: WS_BUDDIES.barH }
-      : WS_BUDDIES.roomStrip;
+  const barSlot = kind === 'wide'
+    ? { x: barX, y: WS_BUDDIES.barY, w: barW, h: WS_BUDDIES.barH }
+    : { ...WS_BUDDIES.roomStrip };
+  const empty = { x: barSlot.x, y: barSlot.y, w: 0, h: 0 };
+  const buddyBar = buddiesOn ? barSlot : empty;
+  const roomBar = buddiesOn ? empty : barSlot;
   const worldButton = {
     x: size.w - WS_UI.worldButton.inset - WS_UI.tapMin / 2,
     y: WS_UI.worldButton.y, w: WS_UI.tapMin, h: WS_UI.tapMin,
   };
   const sign = WS_ROOM.signSize[kind];
-  const slots: Point[] = [];
+  // One slot order for every station count, so unlocking a station ADDS a sign instead of rearranging the room.
+  // The old layout had a separate "few stations" arrangement and switched to the full one past six stations,
+  // which moved every sign a child had already learned the position of the moment they earned the next one
+  // (playtest: "when boots unlocked, the outfit cards all changed positions"). Slots fill down the right wall
+  // and up the left, so the set of occupied positions at a full ten is the same as it has always been.
+  const slots: (Point & { fromTop?: boolean })[] = [];
   if (kind === 'wide') {
-    const top = 110, ys = [225, 430, 635, 840];
     const lx = 190, rx = size.w - 190;
-    if (aspects.length <= WS_ROOM.fewStations) {
-      // Level 1: three rows on each side leave a wide, clear channel for the model.
-      for (const y of [225, 420, 615]) slots.push({ x: rx, y }, { x: lx, y });
-    } else {
-    // clockwise from the top: two on the top wall, four down the right side, four up the left side
-    // With the buddy sign off, there's no third sign crowding the right half of the top wall, so the pair
-    // spreads out to roughly a third/two-thirds of the width instead of huddling left-of-centre.
+    // The first three rows stay above `floorY`, so a room of six or fewer keeps every sign on the wall; the
+    // fourth row is the only one that reaches down onto the floor band.
+    for (const y of [225, 420, 615, 840]) slots.push({ x: rx, y }, { x: lx, y });
+    // The top wall fills last: those two are the only slots whose stand point is below the sign rather than
+    // beside it, and leaving them until the end keeps the channel above the model clear while stations are few.
+    // With the buddy sign off there's no third sign crowding the right half, so the pair spreads wider.
     const [topL, topR] = buddiesOn ? [760, 1160] : [640, 1280];
-    slots.push({ x: topL, y: top }, { x: topR, y: top });
-    for (const y of ys) slots.push({ x: rx, y });
-    for (const y of [...ys].reverse()) slots.push({ x: lx, y });
-    }
+    slots.push({ x: topL, y: 110, fromTop: true }, { x: topR, y: 110, fromTop: true });
   } else {
     const lx = WS_ROOM.tallRoom.stationInset, rx = size.w - lx;
-    // Level 1: three rows on each side leave the central model, buddy, and Test clear.
-    const rows = aspects.length <= WS_ROOM.fewStations ? WS_ROOM.tallRoom.starterRows : WS_ROOM.tallRoom.fullRows;
-    for (const y of rows) slots.push({ x: lx, y }, { x: rx, y });
+    for (const y of WS_ROOM.tallRoom.fullRows) slots.push({ x: lx, y }, { x: rx, y });
   }
   const stations: StationSlot[] = aspects.map((aspect, i) => {
     const p = slots[i] ?? { x: size.w / 2, y: size.h / 2 };
-    const fromTop = kind === 'wide' && aspects.length > WS_ROOM.fewStations && i < 2;
+    const fromTop = p.fromTop === true;
     const toCenter = p.x < size.w / 2 ? 1 : -1;
     const stand = fromTop
       ? { x: p.x, y: p.y + sign.h / 2 + 90 }
@@ -90,7 +95,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
     const board = { x: size.w / 2, y: 950, w: 620, h: 190 };
     const stand = { x: board.x - board.w / 2 - 70, y: 905 };
     return {
-      size, stations, buddyStation, buddyBar, worldButton, characterHome: stand,
+      size, stations, buddyStation, buddyBar, roomBar, worldButton, characterHome: stand,
       // With the buddy station/bar gone, the roaming creature's home point and the model box both get a
       // little more of the freed width (the creature shifts right, the model widens, both stay centred/clear).
       buddy: { x: buddiesOn ? buddyX : buddyX + 70, y: 820, size: buddySize },
@@ -101,7 +106,7 @@ export function roomLayout(kind: LayoutKind, aspects: readonly string[], buddies
   }
   const { board, characterHome, model } = WS_ROOM.tallRoom;
   return {
-    size, stations, buddyStation, buddyBar, worldButton, characterHome,
+    size, stations, buddyStation, buddyBar, roomBar, worldButton, characterHome,
     buddy: { x: buddyX, y: 770, size: buddySize },
     board: { ...board, stand: { x: board.x + board.w / 2 + 34, y: board.y } },
     model,

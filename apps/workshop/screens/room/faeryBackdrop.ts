@@ -73,19 +73,27 @@ function startAtmosphere(layer: Phaser.GameObjects.Container, { w, h }: Size, ef
 }
 
 /** Overlay a painted, proportionally cropped scene on the meadow fallback. */
-export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, birthday?: string): Phaser.GameObjects.Container {
-  if (birthday) {
-    const layer = addBirthdayPicture(scene, birthdayArtUrl(birthday, 'scene'), size.w / 2, size.h / 2, size.w, size.h, -890);
+/**
+ * Draws whatever the profile picked as the room's background. `background` is one saved field holding either a
+ * painted room scene earned on the win bar or a birthday story's scene; the two id sets are disjoint, so which
+ * kind it is can be read off the id and the picker can offer both in one list.
+ */
+export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, background?: string): Phaser.GameObjects.Container {
+  const room = FAERY_ROOM_SCENES.find(({ id }) => id === background);
+  if (background && !room) {
+    const layer = addBirthdayPicture(scene, birthdayArtUrl(background, 'scene'), size.w / 2, size.h / 2, size.w, size.h, -890);
     layer.setName('faery-birthday-room-painting');
     const ambient = scene.add.container(-size.w / 2, -size.h / 2);
     layer.add(ambient);
-    startAtmosphere(ambient, size, birthday === 'snow-queen' ? 'snow' : 'motes');
+    startAtmosphere(ambient, size, background === 'snow-queen' ? 'snow' : 'motes');
     return layer;
   }
   const layer = scene.add.container(0, 0).setDepth(-890).setName('faery-room-painting');
   if (!paintedEnabled()) return layer;
-  const requested = new URLSearchParams(location.search).get('faeryScene') ?? DEFAULT_FAERY_ROOM_SCENE;
+  // `?faeryScene=` stays as a dev override for looking at a scene without earning it.
+  const requested = new URLSearchParams(location.search).get('faeryScene') ?? background ?? DEFAULT_FAERY_ROOM_SCENE;
   const choice = FAERY_ROOM_SCENES.find(({ id }) => id === requested)
+    ?? room
     ?? FAERY_ROOM_SCENES.find(({ id }) => id === DEFAULT_FAERY_ROOM_SCENE)!;
   const key = faeryRoomSceneKey(choice.id);
   void loadPaintedImage(key).then((source) => {

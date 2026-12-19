@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import type { PaneContext } from '../../core/runtime';
 import type { Model, WorkshopId } from '../../core/types';
+import type { BirthdayLooks } from '../../logic/birthdayRewards';
 import { engine } from '../../logic';
 import { friendSwatchTexture } from '../../art/faery/buddyArt';
 import { elementSwatchTexture } from '../../art/faery/elementArt';
@@ -10,10 +11,16 @@ import { buildBuilderModel, faeryBuilderView } from '../builderModel';
 import { modelKey, withVariant } from './layout';
 
 /** Returns the texture key of the swatch (rendered once, then cached by workshop, aspect, variant and the rest of the model). */
-export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, aspect: string, variant: string, size: number): string {
+export function swatchTexture(
+  ctx: PaneContext, ws: WorkshopId, model: Model, aspect: string, variant: string, size: number,
+  looks?: BirthdayLooks,
+): string {
   const scene = ctx.scene;
   const viewKey = ws === 'faery' ? `:${faeryBuilderView(scene)}` : '';
-  const key = `ws:sw:${ws}${viewKey}:${aspect}:${variant}:${size}:${modelKey(model, aspect)}`;
+  // A part a birthday has repainted must show its earned appearance here too, not the plain one: the child
+  // picked that look and expects to recognise it in the strip. It is part of the cache key for the same reason.
+  const look = looks?.[variant];
+  const key = `ws:sw:${ws}${viewKey}:${aspect}:${variant}:${size}:${look ?? ''}:${modelKey(model, aspect)}`;
   if (scene.textures.exists(key)) return key;
   if (ws === 'race' && aspect === 'extra' && variant === 'extra.none') {
     const icon = scene.add.graphics();
@@ -33,7 +40,7 @@ export function swatchTexture(ctx: PaneContext, ws: WorkshopId, model: Model, as
       : null;
     if (drawn) return drawn;
   }
-  const rig = buildBuilderModel(ctx, ws, withVariant(model, aspect, variant));
+  const rig = buildBuilderModel(ctx, ws, withVariant(model, aspect, variant), look ? { [variant]: look } : undefined);
   const f = rig.focus(aspect);
   // Size swatches share one scale (fit to the biggest size), so Small, Medium and Large really look different.
   const region = aspect === 'size' ? sharedRegion(ctx, ws, model, aspect)

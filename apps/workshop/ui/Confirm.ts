@@ -26,6 +26,9 @@ export interface ConfirmOpts {
   onYes: () => void; onNo?: () => void;
   audio?: WorkshopAudio; touch?: boolean;
   depth?: number;
+  /** Extra game objects to show over the panel (e.g. icons next to explanatory text), already positioned by the
+   * caller; receives the depth to draw them at (same layer as the text/buttons). Confirm owns and destroys them. */
+  decorate?: (depth: number) => Phaser.GameObjects.GameObject[];
 }
 
 export class Confirm {
@@ -47,7 +50,8 @@ export class Confirm {
     const yes = new Button(scene, { x: o.single ? o.cx : o.cx - bw / 2 - 20, y: o.cy + 110, w: bw, h: WS_UI.tapMin + 20, label: o.yes ?? (o.single ? 'OK' : 'Yes'), badge: o.direct?.yesBadge, color: COLORS.green, onClick: () => this.close(o.onYes) });
     const no = o.single ? undefined : new Button(scene, { x: o.cx + bw / 2 + 20, y: o.cy + 110, w: bw, h: WS_UI.tapMin + 20, label: o.no ?? 'No', badge: o.direct?.noBadge, color: COLORS.red, textColor: COLORS.paper, onClick: () => this.close(o.onNo) });
     yes.setDepth(depth + 2); no?.setDepth(depth + 2);
-    this.objs.push(dim, panel, text, yes);
+    const decor = o.decorate?.(depth + 2) ?? [];
+    this.objs.push(dim, panel, text, ...decor, yes);
     if (no) this.objs.push(no);
     if (o.single) this.onNo = o.onYes;
     this.group = new FocusGroup({ audio: o.audio, touch: o.touch });

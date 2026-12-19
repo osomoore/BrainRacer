@@ -5,6 +5,7 @@ import { FaeryBuilderRig } from '../art/faery/builderRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
 import { earnedBirthdayStories } from '../logic/birthdayRewards';
+import { availableRoomScenes, hasUnseenBackgrounds, markBackgroundsSeen, roomSceneName } from '../logic/roomScenes';
 import { Button } from '../ui/Button';
 import { FocusGroup } from '../ui/FocusGroup';
 import { COLORS, backdropTexture, makeText } from '../ui/style';
@@ -34,13 +35,20 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         return;
       }
       const earned = earnedBirthdayStories(progress.birthday).filter(({ reward }) => !variant || reward.parentVariantId === variant);
-      const options = [undefined, ...earned];
+      // One list of choices, whatever earned them: the free starting view, the painted rooms won on the win bar,
+      // then the birthday scenes. Room ids and story ids are disjoint, so a single saved id covers both.
+      const rooms = variant ? [] : availableRoomScenes(progress.faeryRooms).slice(1);
+      const options: { id?: string; label: string }[] = [
+        { label: 'Original' },
+        ...rooms.map((id) => ({ id, label: roomSceneName(id) })),
+        ...earned.map((story) => ({ id: story.id, label: variant ? story.reward.appearanceName : story.reward.backgroundName })),
+      ];
       const saved = variant ? progress.faeryBirthdayLooks?.[variant] : progress.faeryBirthdayBackground;
-      let index = Math.max(0, options.findIndex((story) => story?.id === saved));
+      let index = Math.max(0, options.findIndex((option) => option.id === saved));
       const { scene, size } = ctx;
       const { w, h } = size;
       const cx = w / 2;
-      const title = makeText(scene, cx, 105, variant ? 'Appearance' : 'Room Backgrounds',
+      const title = makeText(scene, cx, 105, variant ? 'Look' : 'Home',
         { size: 66, color: COLORS.paper, stroke: COLORS.ink }).setDepth(10);
       const name = makeText(scene, cx, 808, '',
         { size: 50, color: COLORS.paper, stroke: COLORS.ink, wrap: w - 64 }).setDepth(10);
@@ -55,13 +63,13 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         title, name, info,
       );
       const render = () => {
-        const story = options[index];
-        name.setText(story ? (variant ? story.reward.appearanceName : story.reward.backgroundName) : 'Original');
-        info.setText(story?.id === saved ? 'Selected' : '');
+        const option = options[index];
+        name.setText(option.label);
+        info.setText(option.id === saved ? 'Selected' : '');
         const looks = { ...progress.faeryBirthdayLooks };
-        if (variant) looks[variant] = story?.id;
+        if (variant) looks[variant] = option.id;
         picture?.destroy();
-        picture = addFaeryRoomPainting(scene, size, variant ? progress.faeryBirthdayBackground : story?.id);
+        picture = addFaeryRoomPainting(scene, size, variant ? progress.faeryBirthdayBackground : option.id);
         rig?.destroy();
         const model = variant && aspect ? { ...progress.model, [aspect]: variant } : progress.model;
         rig = new FaeryBuilderRig(scene, model, 'front', looks);
@@ -73,14 +81,14 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         const latest = ctx.save();
         let next = latest.workshops.faery;
         if (!next) { close(); return; }
-        const story = options[index];
+        const option = options[index];
         if (variant && aspect) {
           const looks = { ...next.faeryBirthdayLooks };
-          if (story) looks[variant] = story.id;
+          if (option.id) looks[variant] = option.id;
           else delete looks[variant];
           next = { ...engine.setPart('faery', next, aspect, variant), faeryBirthdayLooks: looks };
         } else {
-          next = { ...next, faeryBirthdayBackground: story?.id };
+          next = { ...next, faeryBirthdayBackground: option.id };
         }
         ctx.commit({ ...latest, workshops: { ...latest.workshops, faery: next } });
         ctx.audio.sfx('select');
@@ -111,6 +119,16 @@ const birthdayRewardsScreen: ScreenFactory = () => {
       group.set(actions);
       group.focus(use);
       render();
+      // Opening the picker is what "visiting" means, so the Home button stops calling attention to itself from
+      // here on. Committed on open rather than on choose: a child who looks and keeps what they had has seen it.
+      if (!variant && progress.faeryRooms && hasUnseenBackgrounds(progress.faeryRooms, earned.length)) {
+        const latest = ctx.save();
+        const current = latest.workshops.faery;
+        if (current?.faeryRooms) {
+          ctx.commit({ ...latest, workshops: { ...latest.workshops,
+            faery: { ...current, faeryRooms: markBackgroundsSeen(current.faeryRooms, earned.length) } } });
+        }
+      }
       if (variant) {
         // Warm the available variants' art so cycling gets an immediate preview.
         earned.forEach(({ id }) => { void loadBirthdayImage(birthdayArtUrl(id, 'wearable')); });

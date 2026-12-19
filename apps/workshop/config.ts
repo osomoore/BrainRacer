@@ -29,6 +29,12 @@ export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
  * Without that, an already-fresh profile would be wiped again on every single load.
  */
 export const FAERY_RESET_VERSION = 1;
+
+/** Room "Home" button: how it draws attention while an earned background is still unseen. */
+export const WS_FAERY_HOME = {
+  pulseScale: 1.06,
+  pulseMs: 620,
+} as const;
 export const WS_ASPECT_ORDER: Readonly<Record<string, readonly string[]>> = {
   race: ['wheels', 'engine', 'paint', 'size', 'springs', 'body', 'gears', 'bumpers', 'shape', 'extra'],
   dino: ['color', 'teeth', 'body', 'size', 'claws', 'tail', 'head', 'legs', 'move', 'extra'],
@@ -204,8 +210,6 @@ export const WS_BUDDIES = {
 
 // ---------------------------------------------------------------- room / station / board (apps/workshop/screens)
 export const WS_ROOM = {
-  /** Use the three-row room layout up to this many visible stations. */
-  fewStations: 6,
   /** Character walk speed, px/s. */
   walkSpeed: 520,
   /** Seconds between footstep sounds while walking, and the walk bob height (px). */
@@ -216,7 +220,7 @@ export const WS_ROOM = {
   tallCharH: 108,
   tallRoom: {
     stationInset: 93,
-    starterRows: [216, 396, 576],
+    /** Station sign rows, filled top-down as stations unlock. */
     fullRows: [216, 376, 536, 696, 856],
     board: { x: 480, y: 975, w: 420, h: 164 },
     boardBuddy: { x: 783, y: 984 },
