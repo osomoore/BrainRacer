@@ -218,7 +218,7 @@ export function normalizeProgress(cat: WorkshopCatalog, raw: unknown, reading?: 
   const currentRulesVersion = challengeRulesVersion(cat.id);
   if (raw.rulesVersion !== currentRulesVersion) {
     // Old pending stations predate the free-part grant and must not gain it retroactively.
-    if (raw.rulesVersion !== CHALLENGE_RULES_VERSION) out.pendingAspects = [];
+    if (typeof raw.rulesVersion !== 'number' || raw.rulesVersion < CHALLENGE_RULES_VERSION) out.pendingAspects = [];
     return redeal(cat, out);
   }
   return out;

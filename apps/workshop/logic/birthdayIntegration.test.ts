@@ -5,6 +5,7 @@ import { makeFunRunChallenge } from './practice';
 import { normalizeProgress } from './save';
 import { earnedBirthdayAppearances } from './birthdayRewards';
 import { createBirthdayState } from './birthday';
+import { FAERY_CHALLENGE_RULES_VERSION } from '../config';
 
 it('records ordinary wins and assigns a birthday after the third even before gear is ready', () => {
   let progress = {
@@ -56,9 +57,11 @@ it('keeps an earned retired appearance while offering the new reward appearance'
   const progress = newProgress(catalog);
   const { legacyAppearanceStoryIds: _legacy, ...oldBirthday } = createBirthdayState();
   const restored = normalizeProgress(catalog, {
-    ...progress, birthday: { ...oldBirthday, completedStoryIds: ['beauty-beast'] },
+    ...progress, rulesVersion: FAERY_CHALLENGE_RULES_VERSION - 1,
+    birthday: { ...oldBirthday, completedStoryIds: ['beauty-beast'], assignedStoryId: 'cinderella' },
     faeryBirthdayLooks: { 'clothes.ballGown': 'beauty-beast' },
   })!;
+  expect(restored.birthday?.assignedStoryId).toBe('cinderella');
   expect(restored.faeryBirthdayLooks).toEqual({ 'clothes.ballGown': 'beauty-beast:legacy' });
   expect(earnedBirthdayAppearances(restored.birthday)).toEqual([
     { id: 'beauty-beast', parent: 'wings.dragonfly', label: 'Gilded Rose Dragonfly Wings' },
