@@ -64,6 +64,14 @@ complete the equation and bank points -> corral fills -> return to town to unloa
    Default 5 for an expedition feel; exposed in the admin screen so pacing can be retuned per
    kid without a rebuild. Stage 1 only has a debug overlay, so stage 2 adds the admin screen
    that hosts the slider.
+12. **All art is drawn top-down, except that every horse also gets a matching profile view.**
+   This is an overhead game, so terrain, rocks, cactus, cliffs, the rider, props and the
+   horses' world sprites are all viewed from above — never side-on or three-quarter. The one
+   exception: each horse design also needs a profile view of the *same* animal (same breed,
+   colour, markings, tack), used in the corral bar, the equation slots and town, where a
+   top-down horse is unreadable as a character. Art is generated **4 variants per image** with
+   a default favourite picked, reviewed by the user through a Number Ranch mode added to the
+   existing `tools/art-pick/` picker. Locked in by the user 2026-12-19.
 
 ## Lasso and the tug-of-war
 

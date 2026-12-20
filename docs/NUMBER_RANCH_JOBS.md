@@ -20,29 +20,61 @@ it touches the same `shell/` files.
 
 **Worktree:** `.worktrees/nr-art`, branch `art/number-ranch`, off `feature/number-ranch`.
 **Model:** `gpt-6.2-sol` (artwork and shape work is where Sol earns its keep).
-**Scope:** `art-src/numberranch/**`, `art-candidates/numberranch/**`, `apps/numberranch/art/**`, plus any new generation script under `tools/` or `scripts/art/`. Nothing else.
+**Scope:** `art-src/numberranch/**`, `art-candidates/numberranch/**`, `apps/numberranch/art/**`, `tools/art-pick/**`, plus any new generation script under `scripts/art/`. Nothing else.
 
-Read `docs/NUMBER_RANCH.md` first — the whole decision log, especially decisions 3 and 10.
+Read `docs/NUMBER_RANCH.md` first — the whole decision log, especially decisions 3, 10 and 12.
 
-Produce **bold flat cartoon** art: thick outlines, flat saturated colour, minimal texture,
-high contrast. It must read on a projector at distance and still be legible when a horse is
-small on screen. Two hard constraints from the design:
+Style: **bold flat cartoon** — thick outlines, flat saturated colour, minimal texture, high
+contrast. It must read on a projector at distance and still be legible when a horse is small
+on screen.
 
+### Hard constraints
+
+- **Everything is drawn top-down.** This is an overhead game (decision 12). Terrain, rocks,
+  cactus, cliffs, the rider, props and the horses' world sprites are all viewed from above —
+  not side-on, not three-quarter. Image generators default heavily to side and three-quarter
+  views, so this needs active prompting and a rejection pass; a beautiful side-view rock is a
+  failed asset.
+- **Each horse also needs a profile view that matches its top-down sprite.** Same breed,
+  colour, markings and tack, recognisably the same animal. The profile is what appears in the
+  corral bar, the equation slots and town, where a top-down horse is unreadable as a
+  character. The world sprite stays top-down; the profile is UI only.
 - **The number on a horse is gameplay-critical** and must stay legible down to ~48 px. Design
-  the horse so the number has a clear, high-contrast place to sit that is not broken up by
-  markings.
+  the horse so the number has a clear, high-contrast place to sit that markings do not break up.
 - **Bodies are circles** (decision 3) and **radius scales with the number** (decision 10), so
-  silhouettes must look right at a range of sizes, and a high-numbered horse should look
-  genuinely more magnificent — not merely scaled up.
+  silhouettes must work across a range of sizes, and a high-numbered horse must look genuinely
+  more magnificent — not merely scaled up.
 
-Deliver: horse variants across breed, colour and markings; the rider and the spinning lariat;
-grass, desert and rock terrain tiles; rocks, cactus and cliff faces; and incidental western
-props. Generate these as **art candidates for the user to vote on** — the user does all
-visual judgement, so do not self-select a single winner, and do not spend effort on
-screenshot verification. Follow the existing art-candidate conventions in this repo
-(`tools/art-pick/`, `art-candidates/`) rather than inventing a new review flow.
+### Volume
 
-Commit once on `art/number-ranch`. Do not push, merge or switch branches.
+Generate **4 variants of every image**, pick your own favourite as the default, and leave all
+four in the picker so the user can override. The user does all final visual judgement.
+
+Lots and lots of horses. Cover the number range 1-144 as **six magnificence tiers** — 1-9,
+10-19, 20-39, 40-69, 70-109, 110-144 — with **at least 4 distinct designs per tier** varying
+breed, colour and markings, so roughly 24+ horse designs. Each design needs a top-down world
+sprite and its matching profile, each at 4 variants (~192 horse images). Prefer breadth of
+recognisably different horses over polish on any one.
+
+Also deliver, all top-down and all at 4 variants: the rider and the spinning lariat; grass,
+desert and rock terrain tiles (tileable); rocks, cactus and cliff faces; and incidental
+western props.
+
+### Picker
+
+The repo already has one: `tools/art-pick/server.mjs` is a dependency-free local server with
+per-game modes (`--world`, `/garden/`, `/birthdays/`) that serves `art-candidates/` and
+reads/writes a `picks.json`. **Add a Number Ranch mode to it** rather than building a second
+tool — serving `art-candidates/numberranch/` and writing `apps/numberranch/art/picks.json`,
+with an `npm run art:pick` style entry point. Follow the existing structure and port
+conventions in that file.
+
+The picker must show, for each asset, all 4 variants with your favourite marked, and for
+horses it must show **the top-down and the profile side by side** so the user can confirm at a
+glance that they depict the same animal.
+
+Do not spend effort on screenshot verification of your own output — the user reviews via the
+picker. Commit once on `art/number-ranch`. Do not push, merge or switch branches.
 
 ---
 
