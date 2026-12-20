@@ -71,14 +71,19 @@ export const LASSO = {
   holdRangePx: 384,
   fillPerSec: [0.46, 0.33] as const,
   drainPerSec: [0.37, 0.60] as const,
-  /** Tapping the throw button again while roped hauls the horse in a little and knocks some speed
-   *  off it; a shared per-press cooldown caps how often a pull is accepted so pounding helps but
-   *  doesn't let mashing alone win the tug. NEEDS FEEL-TUNING. */
-  pullDistancePx: 16,
+  /** Tapping the throw button again while roped triggers a "jerk": the horse is hauled toward the
+   *  rider over a short animated drag (never an instant jump) and knocked down in speed once at
+   *  the start. Each jerk costs `jerkCost` of the tug bar directly, which is now what stops mashing
+   *  (user, 2026-12-20) — there is no throw/pull cooldown any more. NEEDS FEEL-TUNING. */
+  jerkDistancePx: 96,
+  jerkDurationSec: 0.28,
+  jerkCost: 0.2,
   pullSlowFactor: 0.85,
-  pullCooldownSec: 0.16,
-  /** An unroped throw that hits nothing costs this cooldown, so misses can't be spammed. */
-  missCooldownSec: 0.4,
+  /** View-only: how long a miss's rope takes to shoot out to `rangePx` and back (half each way),
+   *  so a throw that catches nothing reads as a miss instead of looking like the idle spin. A
+   *  press that interrupts a still-playing miss restarts this at 0 (an instant retract) rather
+   *  than waiting it out — see RanchWorld/ride's missId tracking. NEEDS FEEL-TUNING. */
+  missDurationSec: 0.3,
   returnSpawnOffset: 125,
 } as const;
 

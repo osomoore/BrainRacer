@@ -9,12 +9,13 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
 import { loadAdminSettings } from '../logic/adminSettings';
 import type { Horse } from '../logic/horse';
+import type { RopeThrow } from '../logic/lasso';
 import { GEAR, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
 import { loadTownProgress, updateTownProgress } from '../logic/progressionSave';
 import { Ranch, type RanchCommand } from '../logic/ranch';
@@ -30,6 +31,26 @@ import { RideInput } from './input';
 import { loadNextPasture } from './pastureSettings';
 
 interface Pose { phase: number; frame: number; lift: number }
+interface MissRopeState { missSeenId: number; missElapsed: number | null }
+type MissRope = { originX: number; originY: number; dirX: number; dirY: number; length: number };
+
+/**
+ * Drives the view-only miss animation (docs/NUMBER_RANCH.md, decision 21): a new `missId` (even
+ * one that interrupts an animation still playing) restarts `missElapsed` at 0, so the rope always
+ * snaps back to nothing and shoots out again rather than resuming a stale animation. Shoots out to
+ * `missThrow.range` over the first half of `LASSO.missDurationSec` and back over the second half.
+ */
+function missRope(state: MissRopeState, missId: number, missThrow: RopeThrow | null, dt: number): MissRope | null {
+  if (missId !== state.missSeenId) { state.missSeenId = missId; state.missElapsed = 0; }
+  if (state.missElapsed === null || !missThrow) return null;
+  state.missElapsed += dt;
+  if (state.missElapsed >= LASSO.missDurationSec) { state.missElapsed = null; return null; }
+  const half = LASSO.missDurationSec / 2;
+  const length = state.missElapsed <= half
+    ? missThrow.range * (state.missElapsed / half)
+    : missThrow.range * (1 - (state.missElapsed - half) / half);
+  return { originX: missThrow.originX, originY: missThrow.originY, dirX: missThrow.dirX, dirY: missThrow.dirY, length };
+}
 
 function advance(pose: Pose, speed: number, dt: number): void {
   const [walk, trot, gallop] = VIEW.gaitSpeed;
@@ -144,7 +165,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       close: () => closeTown(index),
     });
     return { hud, town, entry, townHost, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 },
-      distance: 0, look: riderHorseLooks[index] };
+      distance: 0, look: riderHorseLooks[index],
+      // Miss-throw rope animation: missSeenId tracks the last missId this rider has already
+      // started animating, so a fresh miss (or one that interrupts a still-playing animation)
+      // is detected by the id changing and restarts missElapsed at 0 (an instant retract).
+      missSeenId: ranch.riders[index].missId, missElapsed: null as number | null };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
@@ -322,12 +347,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     lariatAngle = (lariatAngle + RIDE.lariatSpinRad * dt) % (Math.PI * 2);
     let count = 0;
     const selected = ranch.riders.map(rider => ranch.horses.find(horse => horse.id === (rider.tug?.horseId ?? rider.targetId)));
-    ranch.riders.forEach(({ state, tug }, index) => {
+    ranch.riders.forEach(({ state, tug, missId, missThrow }, index) => {
       const pose = riders[index].pose;
       if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
       const look = riders[index].look;
       place(count++, state.x, state.y, state.angle, RIDE.radius, pose, look);
-      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, look.height, lariatAngle, pose.lift);
+      const miss = missRope(riders[index], missId, missThrow, dt);
+      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, look.height, lariatAngle, pose.lift, miss);
     });
     for (const horse of ranch.horses) {
       let pose = horsePoses.get(horse);

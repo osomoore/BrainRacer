@@ -7,8 +7,12 @@ export interface Tug {
   progress: number;
   /** Set by applyCommand on a throw-button press while already roped; consumed next advanceTug. */
   pullRequested: boolean;
-  /** Seconds left before another pull is accepted, so mashing can't out-pace the cadence cap. */
-  pullCooldown: number;
+  /** Seconds left in an in-progress jerk drag; 0 when no jerk is running. A new press is ignored
+   *  while this is still counting down, so jerks can't overlap. */
+  jerkTimeLeft: number;
+  /** Distance (px) still to haul this jerk, spent down over `jerkTimeLeft` so the horse is dragged
+   *  smoothly across frames rather than teleported. */
+  jerkRemainingPx: number;
 }
 
 /**
@@ -71,10 +75,10 @@ export function inThrowRange(rider: Vec2, horse: Circle, reach = 1): boolean {
 }
 
 /**
- * The tug bar is purely distance-driven: it fills under `fillRangePx`, holds in the dead band up
- * to `holdRangePx`, and drains beyond that, scaled by the horse's number so bigger numbers fill
- * slower and drain faster. Pulls (see `pullHorse`) deliberately do not touch this directly — they
- * only close distance, which this then turns into progress through riding.
+ * The tug bar is purely distance-driven from riding: it fills under `fillRangePx`, holds in the
+ * dead band up to `holdRangePx`, and drains beyond that, scaled by the horse's number so bigger
+ * numbers fill slower and drain faster. A jerk (see `Ranch.advanceTug`) subtracts a flat
+ * `LASSO.jerkCost` from this directly on top, as the cost of hauling the horse in fast.
  */
 export function stepTugBar(distance: number, horseNumber: number, progress: number, dt: number, grip = 1): number {
   const strength = horseNumber / MATH.maxHorseNumber;
@@ -86,16 +90,17 @@ export function stepTugBar(distance: number, horseNumber: number, progress: numb
 }
 
 /**
- * A tap on the throw button while roped hauls the horse in a little and takes some speed off it
- * (not a lot — it ramps back up under the horse's own acceleration). Mutates `horse` in place
- * since the caller already owns it.
+ * Haul `horse` `amount` px closer to `rider` along the line between them, clamped so it never
+ * passes the rider's own position. Called once per frame during a jerk's drag (see
+ * `Ranch.advanceTug`) with a small per-frame slice of the total jerk distance, so the horse's
+ * position moves smoothly across frames rather than teleporting. Mutates `horse` in place since
+ * the caller already owns it.
  */
-export function pullHorse(rider: Vec2, horse: { x: number; y: number; speed: number }): void {
+export function pullHorse(rider: Vec2, horse: { x: number; y: number }, amount: number): void {
   const dx = horse.x - rider.x;
   const dy = horse.y - rider.y;
   const distance = Math.hypot(dx, dy) || 1;
-  const pulled = Math.max(0, distance - LASSO.pullDistancePx);
+  const pulled = Math.max(0, distance - amount);
   horse.x = rider.x + (dx / distance) * pulled;
   horse.y = rider.y + (dy / distance) * pulled;
-  horse.speed *= LASSO.pullSlowFactor;
 }
