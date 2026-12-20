@@ -8,9 +8,11 @@ Next work is planned in **[docs/NEXT.md](NEXT.md)**. The original design is in [
 
 Win three ordinary Faery Tale challenges on the same local day. The room announces the closest of the remaining Birthday Tests, even if you still need to open a station or get some gear. The same story stays in the room until you finish it, including after a date change or reload. Once you finish, a new Birthday Test can be announced after three ordinary wins on a later day.
 
-Open **Birthday** to see the three story goals and the gear to look for if you need something new. If a stage fails, the retry card gives a clue for that stage. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win unlocks an illustrated room background and an appearance for an existing item. Choose **Home** in the room, or choose **Appearance** while previewing that item at its station. Both menus include the original look and save your selection to your profile.
+Open **Birthday** to see the three story goals. If a stage fails, the card at the bottom names the goal and gives its gear clue. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win earns an illustrated room background and an appearance for an existing item. The ending opens the appearance picker when you own the base item. Otherwise it tells you which item you need. Choose **Home** in the room for backgrounds or **Appearance** while previewing the base item at its station. Both menus include the original look and save your choice to your profile.
 
 In **Admin Mode**, the Faery room immediately offers the first story. Each successful test makes the next story available in order, with no daily wait. You can also try the earned cosmetics. Leaving Admin Mode ends the preview and restores the player's saved progress.
+
+On touch, open Workshop’s **Grown-up settings** with the gear on the title or profile picker and answer the multiplication question. Tap **Admin Mode**, use **Previous** or **Next** to choose a value, and tap **Apply**. Use **Cancel** to discard the edit or **Close** after applying to return to play.
 
 Run **npm run art:pick** and open **[Faery birthdays](http://127.0.0.1:5203/birthdays/)** in the existing art picker. Use its Zoom menu or open a render at full size in a new tab. Each wearable vote selects both views. Votes save to the project and apply when Workshop reloads or rebuilds.
 

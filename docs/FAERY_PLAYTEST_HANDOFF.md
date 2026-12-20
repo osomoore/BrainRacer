@@ -1,6 +1,21 @@
 # Faery Tale playtest handoff
 
-## Repo state (2026-12-18)
+## December 19 handoff
+
+- GitHub's `dev` is at `69a7f7f9` with the birthday rework, supplied cast, deferred appearance note, Nintendo button labels, and shorter **Return** label. The touch settings fix is on local `dev` in `7e956107` and is pending release.
+- On touch, tap the gear on the Workshop title or profile picker, answer the multiplication question, and tap **Admin Mode**. Use **Previous** or **Next** to change the draft, **Apply** to save it, and **Close** to return to play. **Cancel** discards the draft and stays in settings. The same controls work for other editable rows.
+- **Birthday** shows the goals up front. A failed goal gives its gear clue in the bottom panel. Failed climbs stop short. The original reward paintings appear in all ten stories, and gear selection uses the profile’s chosen home scene.
+- If the player owns the base gear, a birthday win opens its normal appearance picker. Otherwise the ending gives the name of the earned appearance and the base item needed to use it. **Rosevine Wings** are saved after Rapunzel’s birthday and appear under **Wings → Butterfly Wings → Appearance** once Butterfly Wings are owned.
+- The 18 supplied cutouts are in `public/art/workshop/birthdays/*-cast.webp`. The selected alternatives are burgundy Belle, green-coated Beast, pink Thumbelina, and the daisy flower person. The Prince uses `public/art/workshop/faery_supplied_prince.png`.
+
+At `7e956107`, typecheck, 2,528 unit tests, and five production browser tests passed. The focused browser run covered touch **Apply** and **Cancel** at 844 × 390, the desktop gate, keyboard persistence, and the Faery birthday flow. The earlier full Playwright run had 218 passes and 12 failures outside the Faery cases.
+
+```powershell
+$env:BRAINRACER_E2E_PORT = '4270'
+npm run e2e -- tests/e2e/workshop.spec.ts tests/e2e/faeryBirthdays.spec.ts --grep 'grown-up settings|Admin Mode|birthday retries' --workers=2
+```
+
+## Repo state (2026-12-18, historical)
 
 **One repository, not two clones.** `C:\Users\osomo\Projects\BrainRacer` is the main worktree and sits on `dev`;
 `C:\Users\osomo\orca\workspaces\BrainRacer\Brain-Racer-Games` is a *linked worktree* of that same repo, with its own
