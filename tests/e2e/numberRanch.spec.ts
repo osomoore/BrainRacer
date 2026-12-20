@@ -35,17 +35,19 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
     __numberranch?: { scene: { isActive: (key: string) => boolean } };
   }).__numberranch?.scene.isActive('Title'));
 
-  await tapPad(page, 0, 0);
-  await tapPad(page, 1, 0);
-  await tapPad(page, 0, 0);
-  await tapPad(page, 1, 0);
-  await tapPad(page, 0, 12);
-  await tapPad(page, 1, 12);
-  await tapPad(page, 0, 0);
-  await tapPad(page, 1, 0);
+  // Join flow (decision 18): confirm joins, confirm again locks ready, then the slot-0 leader's
+  // confirm starts the ride. Operation and difficulty live in Options now, so there are no longer
+  // setup rows to navigate past.
+  await tapPad(page, 0, 0); // player 0 joins
+  await tapPad(page, 1, 0); // player 1 joins
+  await tapPad(page, 0, 0); // player 0 ready
+  await tapPad(page, 1, 0); // player 1 ready
+  await tapPad(page, 0, 0); // leader starts
   await expect(page.locator('.nr-world')).toHaveCount(1);
   await expect(page.locator('.nr-hud')).toHaveCount(2);
-  await expect(page.locator('.nr-hud-title')).toHaveText([/Robin/, /Sam/]);
+  await expect(page.locator('.nr-hud-name')).toHaveText([/Robin/, /Sam/]);
+  // Pad players get no gear: Start already opens the menu (decision 20).
+  await expect(page.locator('.nr-hud-gear')).toHaveCount(0);
   await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
   await tapPad(page, 0, 9);
   await expect(page.getByRole('dialog', { name: 'Graphics' })).toBeVisible();
@@ -64,8 +66,8 @@ test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ 
     await page.touchscreen.tap(140, 140);
     await page.touchscreen.tap(140, 140);
     const sidebar = page.locator('.nr-sidebar');
-    await expect(sidebar.locator('.nr-equation')).toBeVisible();
-    await expect(sidebar.getByText('Corral 0/5')).toBeVisible();
+    // One minimal line now carries the whole status: `?+?=? <town> 0/5 <coin> 0` (decision 20).
+    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/\?\+\?=\?.*0\/5/);
     await page.getByRole('button', { name: 'Graphics' }).tap();
     await page.getByLabel('Wild horses').fill('25');
     await page.getByLabel('World seed').fill('7');
@@ -87,13 +89,12 @@ test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ 
     await lasso.tap();
     const pull = sidebar.getByRole('button', { name: 'Pull' });
     await expect(pull).toBeVisible();
-    for (let tap = 0; tap < 16 && await pull.isVisible(); tap++) {
-      await pull.tap({ timeout: 1500 }).catch(async error => {
-        if (await pull.isVisible()) throw error;
-      });
-      await page.waitForTimeout(130);
-    }
-    await expect(sidebar.locator('.nr-slot strong').first()).toHaveText(/^[0-9]+$/);
+    // A jerk now COSTS 20% of the bar (decision 21), so mashing Pull snaps the rope instead of
+    // winning the tug, which is what this loop used to do. The touch rider auto-follows the roped
+    // horse, so the bar fills on distance alone. The jerk's cost and 1-length drag are unit-tested
+    // in logic/lasso.test.ts and logic/ranch.test.ts; e2e only checks the wiring end to end.
+    // The caught horse's number lands in the first operand slot of the one status line.
+    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
   } finally {
     await context.close();
   }

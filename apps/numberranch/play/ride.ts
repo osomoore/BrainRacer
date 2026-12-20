@@ -9,11 +9,13 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
 import { loadAdminSettings } from '../logic/adminSettings';
 import type { Horse } from '../logic/horse';
+import type { RopeThrow } from '../logic/lasso';
 import { GEAR, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
 import { loadTownProgress, updateTownProgress } from '../logic/progressionSave';
 import { Ranch, type RanchCommand } from '../logic/ranch';
@@ -29,6 +31,26 @@ import { RideInput } from './input';
 import { loadNextPasture } from './pastureSettings';
 
 interface Pose { phase: number; frame: number; lift: number }
+interface MissRopeState { missSeenId: number; missElapsed: number | null }
+type MissRope = { originX: number; originY: number; dirX: number; dirY: number; length: number };
+
+/**
+ * Drives the view-only miss animation (docs/NUMBER_RANCH.md, decision 21): a new `missId` (even
+ * one that interrupts an animation still playing) restarts `missElapsed` at 0, so the rope always
+ * snaps back to nothing and shoots out again rather than resuming a stale animation. Shoots out to
+ * `missThrow.range` over the first half of `LASSO.missDurationSec` and back over the second half.
+ */
+function missRope(state: MissRopeState, missId: number, missThrow: RopeThrow | null, dt: number): MissRope | null {
+  if (missId !== state.missSeenId) { state.missSeenId = missId; state.missElapsed = 0; }
+  if (state.missElapsed === null || !missThrow) return null;
+  state.missElapsed += dt;
+  if (state.missElapsed >= LASSO.missDurationSec) { state.missElapsed = null; return null; }
+  const half = LASSO.missDurationSec / 2;
+  const length = state.missElapsed <= half
+    ? missThrow.range * (state.missElapsed / half)
+    : missThrow.range * (1 - (state.missElapsed - half) / half);
+  return { originX: missThrow.originX, originY: missThrow.originY, dirX: missThrow.dirX, dirY: missThrow.dirY, length };
+}
 
 function advance(pose: Pose, speed: number, dt: number): void {
   const [walk, trot, gallop] = VIEW.gaitSpeed;
@@ -79,7 +101,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     console.error('Number Ranch could not initialize WebGL', error);
     notice.textContent = 'This device could not start the 3D pasture.';
     const back = document.createElement('button');
-    back.className = 'nr-graphics-button';
+    back.className = 'nr-fallback-button';
     back.textContent = 'Return to title';
     back.onclick = () => { root.remove(); onReturn(); };
     field.append(back);
@@ -101,7 +123,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const world = generateWorld(new Rng(seed), WORLD);
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
-    ...player.setup, score: progress[index].score, autoTarget: player.device.kind !== 'touch',
+    ...player.setup, score: progress[index].score,
   })), loadAdminSettings().corralEquations, nextPasture.herdSize);
   // Per player: mount, current answer supply, and room for a retired horse on a rope.
   const capacity = nextPasture.herdSize + data.players.length * (3 + MATH.decoyOffsets.length);
@@ -114,13 +136,16 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const menuInput = createDeviceInput(window, { keyboard: false });
   const listeners = new AbortController();
   const listenerOptions = { signal: listeners.signal };
+  // The graphics menu is created after the riders (it needs their panes' field), but each
+  // player's HUD needs a way to open it immediately — indirect through a mutable callback.
+  let openGraphics = () => {};
   const riders = data.players.map((player, index) => {
     const pane = document.createElement('div');
     pane.className = 'nr-view';
     if (index !== touchIndex) panes.append(pane);
     const hud = index === touchIndex
-      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } })
-      : makePlayerHud(pane, player);
+      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } }, () => openGraphics())
+      : makePlayerHud(pane, player, undefined, () => openGraphics());
     const townHost = document.createElement('div');
     townHost.className = 'nr-town-host';
     if (index === 1) townHost.classList.add('nr-town-host-right');
@@ -140,7 +165,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       close: () => closeTown(index),
     });
     return { hud, town, entry, townHost, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 },
-      distance: 0, look: riderHorseLooks[index] };
+      distance: 0, look: riderHorseLooks[index],
+      // Miss-throw rope animation: missSeenId tracks the last missId this rider has already
+      // started animating, so a fresh miss (or one that interrupts a still-playing animation)
+      // is detected by the id changing and restarts missElapsed at 0 (an instant retract).
+      missSeenId: ranch.riders[index].missId, missElapsed: null as number | null };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
@@ -158,6 +187,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
 
   const menu = makeGraphicsMenu(field, graphics, applyGraphics, leave, nextPasture,
     () => closeRide({ ...data, seed: nextPasture.seed }));
+  openGraphics = () => menu.toggle();
   const meter = makeRenderMeter(menu.metrics.update);
   const resize = new ResizeObserver(() => { dirtySize = true; });
   resize.observe(field);
@@ -291,6 +321,9 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const height = Math.max(1, field.clientHeight);
     labelCanvas.width = width;
     labelCanvas.height = height;
+    // The HUD is DOM over the canvas, so its px are physical px; hold a constant fraction of
+    // screen height instead (docs/NUMBER_RANCH.md, HUD decision 20).
+    root.style.setProperty('--nr-scale', String(computeHudScale(height)));
     renderer.setSize(Math.max(1, Math.round(width * graphics.resolution)),
       Math.max(1, Math.round(height * graphics.resolution)), false);
     menu.size(canvas.width, canvas.height);
@@ -314,12 +347,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     lariatAngle = (lariatAngle + RIDE.lariatSpinRad * dt) % (Math.PI * 2);
     let count = 0;
     const selected = ranch.riders.map(rider => ranch.horses.find(horse => horse.id === (rider.tug?.horseId ?? rider.targetId)));
-    ranch.riders.forEach(({ state, tug }, index) => {
+    ranch.riders.forEach(({ state, tug, missId, missThrow }, index) => {
       const pose = riders[index].pose;
       if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
       const look = riders[index].look;
       place(count++, state.x, state.y, state.angle, RIDE.radius, pose, look);
-      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, look.height, lariatAngle, pose.lift);
+      const miss = missRope(riders[index], missId, missThrow, dt);
+      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, look.height, lariatAngle, pose.lift, miss);
     });
     for (const horse of ranch.horses) {
       let pose = horsePoses.get(horse);

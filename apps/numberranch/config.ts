@@ -44,30 +44,46 @@ export const HORSE = {
 } as const;
 
 export const TOUCH = {
-  pullIntervalSec: 0.16,
-  pullProgress: 0.14,
-  pullDecayPerSec: 0.025,
+  /** Tap-to-select hit padding (px) beyond a horse's own radius — touch only (decision 21). */
+  tapSlop: 12,
   arrivalRadius: 40,
   brakingDistance: 135,
 } as const;
 
-export const TARGET = {
-  candidates: 6,
-  searchDistance: 850,
-  flickEnter: 0.62,
-  flickReset: 0.24,
-  /** Right stick of a standard gamepad; the shared PadMap provides left stick and buttons. */
-  rightStickX: 2,
-  rightStickY: 3,
-  tapSlop: 12,
-} as const;
-
+/**
+ * Lasso: throw-ahead (docs/NUMBER_RANCH.md, decision 21, 2026-12-20). Targeting is gone for pads
+ * and keyboards — A throws the rope straight ahead along the rider's current heading, and the tug
+ * bar is driven purely by centre-to-centre distance, the same rule for every input.
+ */
 export const LASSO = {
-  throwGap: 325,
-  closeGap: [187, 105] as const,
-  initialProgress: 0.34,
+  /** Throw reach: 5 horse lengths (PASTURE_VIEW.units is 96px per length, so 480px). */
+  rangePx: 480,
+  /** Loop spread: about one horse width either side of the aim ray, widened by the target's own
+   *  radius — a cone of roughly +/-7.8 degrees for the smallest horse, +/-12 for the largest. */
+  loopRadius: 19,
+  /** Tug bar starts half full. */
+  initialProgress: 0.5,
+  /** Fills under 2 lengths (192px); the gap between here and `holdRangePx` is a dead band where
+   *  the bar holds; drains past `holdRangePx`. Measured centre to centre (not the gap/surface
+   *  distance `inThrowRange` and `canLasso` use), so the "lengths" language means what it says. */
+  fillRangePx: 192,
+  /** Drains past 4 lengths (384px). */
+  holdRangePx: 384,
   fillPerSec: [0.46, 0.33] as const,
   drainPerSec: [0.37, 0.60] as const,
+  /** Tapping the throw button again while roped triggers a "jerk": the horse is hauled toward the
+   *  rider over a short animated drag (never an instant jump) and knocked down in speed once at
+   *  the start. Each jerk costs `jerkCost` of the tug bar directly, which is now what stops mashing
+   *  (user, 2026-12-20) — there is no throw/pull cooldown any more. NEEDS FEEL-TUNING. */
+  jerkDistancePx: 96,
+  jerkDurationSec: 0.28,
+  jerkCost: 0.2,
+  pullSlowFactor: 0.85,
+  /** View-only: how long a miss's rope takes to shoot out to `rangePx` and back (half each way),
+   *  so a throw that catches nothing reads as a miss instead of looking like the idle spin. A
+   *  press that interrupts a still-playing miss restarts this at 0 (an instant retract) rather
+   *  than waiting it out — see RanchWorld/ride's missId tracking. NEEDS FEEL-TUNING. */
+  missDurationSec: 0.3,
   returnSpawnOffset: 125,
 } as const;
 
@@ -90,16 +106,27 @@ export const PASTURE_VIEW = {
   riderColors: [0xffd43b, 0x59c8ff] as const,
 } as const;
 
-/** Initial comparison settings until the models are measured on the TV box. */
+/**
+ * Measured on the ONN TV box (Mali-G310) 2026-12-20: KernelCAD horses at full render resolution
+ * and 30 Hz animation held 60 FPS (the panel maximum) with two players, so the top settings are
+ * the defaults. Lower models and rates stay selectable in the graphics menu as headroom.
+ */
 export const INITIAL_GRAPHICS = {
-  model: 'low',
+  model: 'kernelcad',
   angle: 55,
   zoom: 20,
   scenery: 0.65,
-  resolution: 0.75,
-  animationHz: 15,
+  resolution: 1,
+  animationHz: 30,
   shadows: true,
   labels: true,
+} as const;
+
+/** Phones are not the measured TV box: keep them on the cheap model and half the animation rate. */
+export const PHONE_GRAPHICS = {
+  model: 'low',
+  animationHz: 15,
+  zoom: 16,
 } as const;
 
 export const PASTURE_SETTINGS = {

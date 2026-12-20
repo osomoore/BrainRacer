@@ -30,6 +30,10 @@ export interface Horse extends MovingCircle {
   ty: number;
   targetable: boolean;
   ropeOwner: number | null;
+  /** True while a jerk drag (see `Ranch.advanceTug`) is actively hauling this horse in. Suppresses
+   *  the normal roped flee-away pull for those frames, so the jerk's own animated drag is the only
+   *  thing moving the horse and the ~1-length haul reads cleanly instead of fighting the flee. */
+  jerking: boolean;
   /** Authoritative commanded run speed, independent of collision-slid vx/vy. */
   speed: number;
   /** Position at the start of this simulation tick, before movement and collision. */
@@ -59,7 +63,7 @@ export function createHorse(rng: Rng, id: number, number: number, position: Vec2
     radius: radiusForHorse(number, cfg), mass: cfg.mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
     frameX: position.x, frameY: position.y,
     mode: 'graze', timer: rng.range(0, 2), tx: position.x, ty: position.y,
-    targetable: true, ropeOwner: null,
+    targetable: true, ropeOwner: null, jerking: false,
   };
   return h;
 }
@@ -100,7 +104,9 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
   if (h.ropeOwner !== null) h.mode = 'roped';
   if (h.mode === 'roped') {
     const owner = context.riders[h.ropeOwner ?? -1];
-    if (owner) {
+    // While a jerk is actively dragging this horse in, it goes slack instead of fleeing, so the
+    // drag alone decides the horse's motion for those frames (docs/NUMBER_RANCH.md, decision 21).
+    if (owner && !h.jerking) {
       h.angle = Math.atan2(h.y - owner.y, h.x - owner.x);
       h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult, cfg.accel * dt);
       h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
