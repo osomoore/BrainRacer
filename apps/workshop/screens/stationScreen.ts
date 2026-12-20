@@ -3,6 +3,7 @@
  * of swatches shows owned parts and the next shop offers. The model previews the highlighted part live.
  */
 import { earnedBirthdayAppearances } from '../logic/birthdayRewards';
+import { STARTER_BIRTHDAY_UI } from '../logic/birthday/wording';
 import Phaser from 'phaser';
 import { buildDetail } from '../art';
 import { FaeryBuilderRig, type BuilderRig } from '../art/faery/builderRig';
@@ -536,7 +537,8 @@ const stationScreen: ScreenFactory = (): Screen => {
       cleanSwatches = () => swatches.forEach((b) => b.destroy());
       if (ws === 'faery' && rewardParents.size) {
         appearanceButton = new Button(scene, {
-          x: 170, y: L.topBandH + 60, w: 305, h: 100, label: 'Appearance', fontSize: 42, color: 0xf4b8e8,
+          x: 170, y: L.topBandH + 60, w: 305, h: 100,
+          label: ctx.reading() === 1 ? STARTER_BIRTHDAY_UI.look : 'Appearance', fontSize: 42, color: 0xf4b8e8,
           onClick: () => {
             if (!busy && !popup) ctx.go('birthdayRewards', { aspect, variant: options[index] });
           },

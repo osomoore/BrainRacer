@@ -34,7 +34,7 @@ const SOUND_OUT_FAERY = `
 `;
 // Regular words used by the first Faery Tale wording pass.
 const SOUND_OUT_FAERY_MORE = `
-  blow both buzz card cloak days dry falls flew grand hands hops like mice more note plug ride ring send shuts
+  beat blow both buzz card cloak days dry falls flew grand hands hops like loud make mice more note plug ride ring send shuts
   softly spark spin strong things tip turn way
 `;
 /**

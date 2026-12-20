@@ -1,0 +1,17 @@
+export const STARTER_BIRTHDAY_UI = {
+  announcement: 'A birthday story!',
+  seeStory: 'See story',
+  later: 'Later',
+  pickGear: 'Pick gear for all 3 steps.',
+  help: 'Help me pick',
+  noPlan: 'Try again when you have more gear.',
+  ready: 'Your gear is ready!',
+  earnButterflies: 'Win tests to get more butterflies.',
+  keepGear: 'Pick these. Keep the rest on.',
+  retry: 'Go back and pick new gear.',
+  home: 'Open Home to see your new room.',
+  look: 'Look',
+  seeLook: 'See new look',
+  wear: 'Wear it',
+  useRoom: 'Use this room',
+} as const;

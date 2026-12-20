@@ -2,6 +2,8 @@
 
 Review page for every Workshop line a kid can see, at all three reading levels.
 
+The [Faery New Reader tables](FAERY_STARTER_WORDING.md) collect the ordinary challenges, ten birthday stories, practice prompts, and birthday menus.
+
 - Live page (private to the owner): https://claude.ai/artifact/BSVkqcz4tYCadc2pZMrWWV
 - `npm run content:review` regenerates `content.json` from the content banks (only lines the game shows).
   Republish `index.html` with `content.json` to the same artifact to update the page.

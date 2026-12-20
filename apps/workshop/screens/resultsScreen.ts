@@ -216,7 +216,14 @@ const resultsScreen: ScreenFactory = (): Screen => {
         group.set(actions);
       }
       group.focus(result.passed ? board : room);
-      if (result.passed) birthdayAnnouncement = openBirthdayAnnouncement(ctx, () => { birthdayAnnouncement = undefined; });
+      if (result.passed) {
+        birthdayAnnouncement = openBirthdayAnnouncement(ctx, () => {
+          birthdayAnnouncement = undefined;
+        }, () => {
+          birthdayAnnouncement = undefined;
+          ctx.go('birthday');
+        });
+      }
     },
     update(dt: number) {
       age += dt;

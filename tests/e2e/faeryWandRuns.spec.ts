@@ -81,7 +81,7 @@ async function paneText(page: Page, index: number): Promise<string[]> {
 }
 
 for (const { title, part, id, obstacle, retryClue } of [
-  { title: 'Frozen Door', part: 'element.fire', id: 'faery-start-fire', obstacle: 'faery-frozen-ice', retryClue: 'Get the Fire element to melt the thick ice.' },
+  { title: 'Frozen Door', part: 'element.fire', id: 'faery-start-fire', obstacle: 'faery-frozen-ice', retryClue: 'Get the Fire element to melt the ice.' },
   { title: "Mouse's Little Door", part: 'wand.shrink', id: 'faery-start-shrink', obstacle: 'faery-mouse-door', retryClue: 'Get the Shrink spell to open the mouse door.' },
 ]) {
   test(`${title}: the spell clears the obstacle for the equipped build and both panes save their result`, async ({ page }) => {

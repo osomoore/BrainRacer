@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import type { ModelRig, PaneContext, RigAnim } from '../core/runtime';
 import type { Model } from '../core/types';
+import { STARTER_BIRTHDAY_UI } from '../logic/birthday/wording';
 import { playSongCue } from '../audio/songCues';
 import { partImage } from '../art/bake';
 import { faeryBuddyArt } from '../art/faery/buddyArt';
@@ -90,6 +91,7 @@ export function mountBirthdayRun(
 ): BirthdayRunHandle {
   const { scene } = ctx;
   const { w, h } = ctx.size;
+  const starter = ctx.reading() === 1;
   const stageLayout = birthdayStageGeometry(w, h);
   const made: Phaser.GameObjects.GameObject[] = [];
   const fxLayer = scene.add.container(0, 0).setDepth(20);
@@ -123,7 +125,7 @@ export function mountBirthdayRun(
   const bgVeil = add(scene.add.rectangle(w / 2, h / 2, w, h, 0x171635).setAlpha(0.38), -990);
 
   const backSpace = ctx.input.touch ? 212 : 0;
-  const banner = add(makeText(scene, (w + backSpace) / 2, 58, `BIRTHDAY TEST  ·  ${story.title}`, {
+  const banner = add(makeText(scene, (w + backSpace) / 2, 58, starter ? story.title : `BIRTHDAY TEST  ·  ${story.title}`, {
     size: ctx.layout === 'wide' ? 49 : 36, color: COLORS.paper, stroke: COLORS.ink,
     wrap: w - 70 - backSpace,
   }), 8);
@@ -156,7 +158,7 @@ export function mountBirthdayRun(
   const cardTexture = roundedTexture(scene, cardW, cardH, 0xfff2d1, {
     stroke: 0x4f3968, strokeW: 7, radius: 36, shadow: 16, gloss: true,
   });
-  const stripH = 150;
+  const stripH = starter ? 172 : 150;
   const stripY = h - 193;
   const stripTexture = roundedTexture(scene, cardW, stripH, 0xfff2d1, {
     stroke: 0x4f3968, strokeW: 6, radius: 26, shadow: 9,
@@ -205,7 +207,7 @@ export function mountBirthdayRun(
   function showStageResult(title: string, text: string): void {
     useNarrationCard(true);
     setNarration(title, text);
-    bodyText.setScale(Math.min(1, 83 / bodyText.height));
+    bodyText.setScale(Math.min(1, (starter ? 93 : 83) / bodyText.height));
   }
 
   function narrationVisible(visible: boolean): void {
@@ -523,7 +525,7 @@ export function mountBirthdayRun(
         animating = false;
         narrationVisible(true);
         if (passed) {
-          progress.setText(`GOAL ${index + 1} OF ${story.stages.length}  ·  COMPLETE!`);
+          progress.setText(starter ? stepLabel(index) : `GOAL ${index + 1} OF ${story.stages.length}  ·  COMPLETE!`);
           showStageResult(stage.title, stage.success ?? stage.text);
           continueButton.setEnabled(true);
         } else {
@@ -535,6 +537,10 @@ export function mountBirthdayRun(
     tweens.push(beat);
   }
 
+  function stepLabel(index: number) {
+    return starter ? `Step ${index + 1} of ${story.stages.length}` : `GOAL ${index + 1} OF ${story.stages.length}`;
+  }
+
   function showStage(index: number): void {
     ending = false;
     started = true;
@@ -542,10 +548,10 @@ export function mountBirthdayRun(
     const stage = story.stages[index];
     const passed = options.passedStages[stage.id] === true;
     const token = ++changeToken;
-    progress.setText(`GOAL ${index + 1} OF ${story.stages.length}`);
+    progress.setText(stepLabel(index));
     titleText.setText(stage.title);
     bodyText.setText(stage.text);
-    continueButton.setLabel(index === story.stages.length - 1 ? 'See what happens' : 'Continue');
+    continueButton.setLabel(starter ? 'Next' : index === story.stages.length - 1 ? 'See what happens' : 'Continue');
     animateBeat(index, passed, token);
   }
 
@@ -555,15 +561,16 @@ export function mountBirthdayRun(
     bodyText.setScale(1);
     const token = ++changeToken;
     if (isSuccess) {
-      progress.setText('A VERY HAPPY ENDING!');
+      progress.setText(starter ? 'The end' : 'A VERY HAPPY ENDING!');
       const rewards = options.rewardNames ?? {
         background: story.reward?.backgroundName ?? '',
         appearance: story.reward?.appearanceName ?? '',
       };
       setNarration('You did it!', story.ending);
+      const note = options.appearanceUnlockNote?.();
       if (rewards.background && rewards.appearance) {
-        const note = options.appearanceUnlockNote?.();
-        const height = note ? rewardH + 80 : rewardH;
+        const rewardNote = starter ? [STARTER_BIRTHDAY_UI.home, note].filter(Boolean).join('\n') : note;
+        const height = starter ? rewardH + (note ? 130 : 94) : note ? rewardH + 80 : rewardH;
         const y = rewardY - (height - rewardH) / 2;
         const top = y - height / 2;
         const texture = roundedTexture(scene, cardW, height, 0xfff2d1, {
@@ -572,18 +579,19 @@ export function mountBirthdayRun(
         card.setTexture(texture).setY(y).setDisplaySize(cardW, height);
         titleText.setOrigin(0.5, 0).setY(top + 12).setFontSize(43);
         bodyText.setOrigin(0.5, 0).setY(top + 61).setFontSize(36)
-          .setScale(Math.min(1, 70 / bodyText.height));
-        rewardText.setOrigin(0.5, 0).setY(top + 134).setFontSize(37)
-          .setText(`You ${note ? 'earned' : 'unlocked'} ${rewards.background} and ${rewards.appearance}!`).setVisible(true);
-        rewardText.setScale(Math.min(1, 68 / rewardText.height));
-        if (note) {
-          const unlockText = add(makeText(scene, w / 2, top + 202, note, {
+          .setScale(Math.min(1, (starter ? 64 : 70) / bodyText.height));
+        rewardText.setOrigin(0.5, 0).setY(top + 134).setFontSize(starter ? 39 : 37)
+          .setText(starter ? `Home: ${rewards.background}\nNew look: ${rewards.appearance}`
+            : `You ${note ? 'earned' : 'unlocked'} ${rewards.background} and ${rewards.appearance}!`).setVisible(true);
+        rewardText.setScale(Math.min(1, (starter ? 92 : 68) / rewardText.height));
+        if (rewardNote) {
+          const unlockText = add(makeText(scene, w / 2, top + (starter ? 231 : 202), rewardNote, {
             size: 38, color: 0x30223b, bold: false, wrap: cardW - 62, origin: [0.5, 0],
           }), 22);
-          unlockText.setScale(Math.min(1, 70 / unlockText.height));
+          unlockText.setScale(Math.min(1, (starter ? height - 239 : 70) / unlockText.height));
         }
       }
-      continueButton.setLabel('Celebrate!');
+      continueButton.setLabel(starter ? note ? 'Back to room' : STARTER_BIRTHDAY_UI.seeLook : 'Celebrate!');
       if (!successAwarded) {
         successAwarded = true;
         options.onSuccess?.();
@@ -602,7 +610,7 @@ export function mountBirthdayRun(
 
   function showRetryEnding(stage: BirthdayStageView): void {
     ending = true;
-    progress.setText(`GOAL ${stageIndex + 1} OF ${story.stages.length}`);
+    progress.setText(stepLabel(stageIndex));
     showStageResult(stage.title, options.stageNeeds?.[stage.id] ?? stage.text);
     continueButton.setLabel('Back to room');
     continueButton.setEnabled(true);

@@ -19,6 +19,9 @@ import { fillParts } from '../apps/workshop/logic/failHints';
 import { namedReason } from '../apps/workshop/logic/successReasons';
 import { catalogFixes, levelIndex } from '../apps/workshop/logic/text';
 import { READING_LABEL } from '../apps/workshop/content/readingLevels';
+import { BIRTHDAY_STORIES, BIRTHDAY_WAIT_TEXT } from '../apps/workshop/logic/birthday';
+import { STARTER_BIRTHDAY_STORIES } from '../apps/workshop/logic/birthday/starter';
+import { STARTER_BIRTHDAY_UI } from '../apps/workshop/logic/birthday/wording';
 import {
   FAIL_WORD_LIMIT, PHRASE_WORD_LIMIT, STARTER_FAIL, STARTER_HINT, STARTER_PART, STARTER_RESULTS, STARTER_SHORT_FIX,
   STORY_WORD_LIMIT, wordCount,
@@ -30,7 +33,8 @@ interface Line {
   /** Section heading: a facet ("Muddy Road"), or "Practice", "Clever win", "Fixed lines". */
   section: string;
   sectionId: string;
-  kind: 'title' | 'story' | 'hint' | 'fail' | 'success-named' | 'success-quality' | 'scenario-title' | 'clever' | 'practice-title' | 'practice-story' | 'practice-fail' | 'fixed';
+  kind: 'title' | 'story' | 'hint' | 'fail' | 'success-named' | 'success-quality' | 'scenario-title' | 'clever' | 'practice-title' | 'practice-story' | 'practice-fail' | 'fixed'
+    | 'birthday-title' | 'birthday-story' | 'birthday-goal' | 'birthday-result' | 'birthday-retry' | 'birthday-ui';
   /** Row label inside the section: lines with the same row are shown side by side by reading level. */
   row: string;
   level: ReadingLevel;
@@ -122,7 +126,7 @@ for (const cat of Object.values(CATALOGS)) {
         level: r, text, limit: FAIL_WORD_LIMIT[r], example: fix ? fillParts(cat, text, fix, r) : undefined,
       }));
 
-      each(success?.named, (r, text, alt) => add({
+      each(success?.named, (r, text, alt) => r === 1 && w === 'faery' ? undefined : add({
         ...base, id: `${w}/${def.id}/named/a${alt + 1}/L${r}`, kind: 'success-named', row: `Win reason (names the parts) ${alt + 1}`,
         level: r, text, limit: PHRASE_WORD_LIMIT[r], example: fix ? namedReason(cat, fix, text, r) : undefined,
         note: 'Sentence ending: the part names go in front.',
@@ -154,11 +158,12 @@ for (const cat of Object.values(CATALOGS)) {
     }
     for (const v of ix.byAspect.get(a.id) ?? []) {
       each(cat.practiceStories?.[v.id], (r, text) => {
-        // Level 1 shares one instruction per station; list it once (under the station's first part).
-        if (r === 1 && v.id !== ix.byAspect.get(a.id)?.[0]?.id) return;
+        // Race and Dino share one New Reader instruction per station. Faery has one per item.
+        const first = v.id === ix.byAspect.get(a.id)?.[0]?.id;
+        if (r === 1 && !first && w !== 'faery') return;
         const filled = text.replace('{part}', cat.partPhrases?.[v.id] ?? v.name);
-        add({ ...pBase, id: r === 1 ? `${w}/practice/instruction/${a.id}/L1` : `${w}/practice/story/${v.id}/L${r}`,
-          kind: 'practice-story', row: r === 1 ? `${a.label} · Instruction (all parts)` : `${a.label} · ${v.name}`, level: r, text,
+        add({ ...pBase, id: r === 1 && first ? `${w}/practice/instruction/${a.id}/L1` : `${w}/practice/story/${v.id}/L${r}`,
+          kind: 'practice-story', row: r === 1 && w !== 'faery' ? `${a.label} · Instruction (all parts)` : `${a.label} · ${v.name}`, level: r, text,
           limit: STORY_WORD_LIMIT[r], example: text.includes('{part}') ? filled : undefined });
       });
     }
@@ -169,6 +174,39 @@ for (const cat of Object.values(CATALOGS)) {
   each(cat.cleverWinPhrases, (r, text, alt) => add({ workshop: w, section: 'Clever win', sectionId: `${w}/clever`,
     id: `${w}/clever/a${alt + 1}/L${r}`, kind: 'clever', row: `Clever win ${alt + 1}`, level: r, text,
     note: 'Shown after a win that used a different fix than the card names.' }));
+}
+
+for (const story of BIRTHDAY_STORIES) {
+  const prefix = `faery/birthday/${story.id}`;
+  const base = { workshop: 'faery', section: `Birthday · ${STARTER_BIRTHDAY_STORIES[story.id].title}`, sectionId: prefix };
+  for (const level of READING_LEVELS) {
+    const starter = level === 1 ? STARTER_BIRTHDAY_STORIES[story.id] : undefined;
+    const addBirthday = (key: string, row: string, kind: Line['kind'], text: string, limit?: number) =>
+      add({ ...base, id: `${prefix}/${key}/L${level}`, level, row, kind, text, limit });
+    addBirthday('title', 'Story title', 'birthday-title', starter?.title ?? story.title);
+    addBirthday('intro', 'Story setup', 'birthday-story', starter?.intro ?? story.intro, starter ? STORY_WORD_LIMIT[1] : undefined);
+    for (const [i, stage] of story.stages.entries()) {
+      const short = starter?.stages[stage.id];
+      const row = `Step ${i + 1}`;
+      addBirthday(`${stage.id}/goal`, `${row} · Goal`, 'birthday-goal', short?.title ?? stage.title);
+      addBirthday(`${stage.id}/win`, `${row} · Win`, 'birthday-result', short?.success ?? stage.success, starter ? STORY_WORD_LIMIT[1] : undefined);
+      addBirthday(`${stage.id}/retry`, `${row} · Retry`, 'birthday-retry', short?.retry ?? stage.text, starter ? STORY_WORD_LIMIT[1] : undefined);
+    }
+    addBirthday('ending', 'Ending', 'birthday-story', starter?.ending ?? story.ending, starter ? STORY_WORD_LIMIT[1] : undefined);
+    addBirthday('reward/home', 'Home reward', 'birthday-result', story.reward.backgroundName);
+    addBirthday('reward/look', 'Look reward', 'birthday-result', story.reward.appearanceName);
+  }
+}
+
+const birthdayUi = { workshop: 'faery', section: 'Birthday · Menus and messages', sectionId: 'faery/birthday/ui', kind: 'birthday-ui' } as const;
+for (const [row, text] of Object.entries(STARTER_BIRTHDAY_UI)) {
+  add({ ...birthdayUi, id: `faery/birthday/ui/${row}/L1`, row, text, level: 1 });
+}
+for (const [reason, wording] of Object.entries(BIRTHDAY_WAIT_TEXT)) {
+  for (const level of READING_LEVELS) {
+    add({ ...birthdayUi, id: `faery/birthday/ui/wait/${reason}/L${level}`, row: `Wait · ${reason}`, text: wording[level], level,
+      example: level === 1 && reason === 'soon' ? wording[level].replace('{count}', '2 more tests') : undefined });
+  }
 }
 
 // Fixed level-1 lines and fallbacks (shared by both workshops).

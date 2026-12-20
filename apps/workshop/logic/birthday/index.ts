@@ -320,24 +320,29 @@ export function birthdayWaitReason(state: BirthdayState, now = new Date()): Birt
  */
 export const BIRTHDAY_WAIT_TEXT: Readonly<Record<BirthdayWaitReason, Readonly<Record<ReadingLevel, string>>>> = {
   soon: {
-    1: 'Your birthday is coming!\nWin three tests today.',
+    1: 'Win {count} today.\nGet a birthday story!',
     2: 'Win three tests today to find your next birthday story.',
     3: 'Finish three ordinary tests today\nto find your next birthday story.',
   },
   doneToday: {
-    1: 'You had your birthday today.\nCome back tomorrow!',
+    1: 'You did a story today.\nCome back tomorrow!',
     2: 'Your birthday already happened today.\nCome back tomorrow!',
     3: 'Your birthday already happened today.\nCome back tomorrow for the next one!',
   },
   allDone: {
-    1: 'You did every birthday!\nGreat work.',
+    1: 'You did all the stories!\nWell done!',
     2: 'You finished every birthday story!',
     3: 'You have finished every birthday story. Well done!',
   },
 };
 
 export function birthdayWaitMessage(state: BirthdayState, reading: ReadingLevel = 2, now = new Date()): string {
-  return BIRTHDAY_WAIT_TEXT[birthdayWaitReason(state, now)][reading];
+  const reason = birthdayWaitReason(state, now);
+  const text = BIRTHDAY_WAIT_TEXT[reason][reading];
+  if (reading !== 1 || reason !== 'soon') return text;
+  const winsToday = state.dayKey === birthdayDayKey(now) ? state.ordinaryWinsToday : 0;
+  const remaining = Math.max(1, 3 - winsToday);
+  return text.replace('{count}', winsToday === 0 ? '3 tests' : `${remaining} more ${remaining === 1 ? 'test' : 'tests'}`);
 }
 
 export function consumeBirthdayAnnouncement(state: BirthdayState): { state: BirthdayState; storyId: string | null } {

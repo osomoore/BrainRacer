@@ -24,7 +24,7 @@ export const FAERY_SUCCESS_PHRASES: Readonly<Record<string, SuccessPhrases>> = {
     ['You pushed through the tangled hedge.', 'Your protection kept the thorns from catching.'],
   ),
   'frozenDoor.melt': success(
-    ['The ice did melt!', 'The door is open!'],
+    ['The ice melts!', 'The door is open!'],
     ['The spell melted the ice.', 'The ice slid off the door.'],
     ['Your spell melted the ice around the door.', 'The door swung open as the ice melted.'],
   ),
@@ -64,7 +64,7 @@ export const FAERY_SUCCESS_PHRASES: Readonly<Record<string, SuccessPhrases>> = {
     ['The gusts died down across the hill.', 'The flowers stood upright as the wind settled.'],
   ),
   'sunnyMeadow.cool': success(
-    ['You kept cool!', 'You did stay cool!'],
+    ['You kept cool!', 'You beat the heat!'],
     ['You stayed cool in the sun.', 'You made it across the field.'],
     ['You kept cool in the open meadow.', 'You crossed the sunny field without overheating.'],
   ),
@@ -74,7 +74,7 @@ export const FAERY_SUCCESS_PHRASES: Readonly<Record<string, SuccessPhrases>> = {
     ['Your light showed the trail beneath the trees.', 'You lit the path through the dark wood.'],
   ),
   'frogPond.spell': success(
-    ['The frog did hop!', 'The frog is in!'],
+    ['The frog can hop!', 'The frog got free!'],
     ['The frog hopped into the pond.', 'The frog made a splash.'],
     ['The frog hopped off the lily pad.', 'The frog splashed happily into the pond.'],
   ),
@@ -84,7 +84,7 @@ export const FAERY_SUCCESS_PHRASES: Readonly<Record<string, SuccessPhrases>> = {
     ['You reached the window high in the tower.', 'Your friend waved as you reached the window.'],
   ),
   'trollBridge.past': success(
-    ['You got past the troll!', 'You did cross!'],
+    ['You got past the troll!', 'You crossed the bridge!'],
     ['You crossed the troll’s bridge.', 'You reached the far bank.'],
     ['You made it across the troll’s wooden bridge.', 'You reached the far bank beyond the troll.'],
   ),

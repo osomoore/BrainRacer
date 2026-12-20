@@ -100,7 +100,12 @@ test('keyboard 1P: join, new profile, reading level, workshop, room placeholder,
     (window as any).__ws.panes[0].children.list.forEach(visit);
     return found;
   });
-  await expect.poll(welcomeText).toEqual(expect.arrayContaining(['Welcome, builder!', 'Read each test carefully.', 'Build a racer or dino, then test it!', 'Unlock new abilities every 10 missions you finish!']));
+  await expect.poll(welcomeText).toEqual(expect.arrayContaining([
+    'Welcome, builder!',
+    'Choose a workshop.',
+    'Build a racer, dino, or faery.',
+    'Pick a test. Win tests to get new parts.',
+  ]));
   await key(page, 'Space'); // Welcome is saved to this profile
   await screens(page).toBe('pickWorkshop');
 

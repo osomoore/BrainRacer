@@ -12,9 +12,20 @@ export const STAGE = { w: 1920, h: 1080 } as const;
 // `maxStages`), so a profile moved to New Reader re-deals its unfinished cards at the short length instead of
 // keeping the 3-stage ones it was dealt before.
 export const CHALLENGE_RULES_VERSION = 26;
-export const FAERY_CHALLENGE_RULES_VERSION = 29;
+export const FAERY_CHALLENGE_RULES_VERSION = 30;
 export const challengeRulesVersion = (workshop: WorkshopId): number =>
   workshop === 'faery' ? FAERY_CHALLENGE_RULES_VERSION : CHALLENGE_RULES_VERSION;
+
+export const WS_BIRTHDAY_HELP = {
+  panelHeight: 900,
+  firstGoalY: 545,
+  goalGap: 70,
+  helpButtonY: 803,
+  actionY: 928,
+  firstPickY: 305,
+  pickGap: 48,
+  noteY: 215,
+} as const;
 
 export const WS_START_ASPECTS = { 1: 4, 2: 5, 3: 6 } as const;
 

@@ -4,6 +4,7 @@ import { loadBirthdayImage } from '../art/faery/birthdayTextures';
 import { FaeryBuilderRig } from '../art/faery/builderRig';
 import type { PaneContext, ScreenFactory } from '../core/runtime';
 import { engine } from '../logic';
+import { STARTER_BIRTHDAY_UI } from '../logic/birthday/wording';
 import { earnedBirthdayAppearances, earnedBirthdayStories } from '../logic/birthdayRewards';
 import { availableRoomScenes, hasUnseenBackgrounds, markBackgroundsSeen, roomSceneName } from '../logic/roomScenes';
 import { Button } from '../ui/Button';
@@ -27,6 +28,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
       ctx = context;
       close = () => aspect ? ctx.go('station', { aspect }) : ctx.go('room');
       const admin = ctx.adminMode;
+      const starter = ctx.reading() === 1;
       const save = ctx.save();
       const progress = save.workshops.faery;
       if (!progress || ctx.workshop !== 'faery' ||
@@ -49,7 +51,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
       const { scene, size } = ctx;
       const { w, h } = size;
       const cx = w / 2;
-      const title = makeText(scene, cx, 105, variant ? 'Look' : 'Home',
+      const title = makeText(scene, cx, 105, variant ? starter ? STARTER_BIRTHDAY_UI.look : 'Appearance' : 'Home',
         { size: 66, color: COLORS.paper, stroke: COLORS.ink }).setDepth(10);
       const name = makeText(scene, cx, 808, '',
         { size: 50, color: COLORS.paper, stroke: COLORS.ink, wrap: w - 64 }).setDepth(10);
@@ -66,7 +68,7 @@ const birthdayRewardsScreen: ScreenFactory = () => {
       const render = () => {
         const option = options[index];
         name.setText(option.label);
-        info.setText(option.id === saved ? 'Selected' : '');
+        info.setText(option.id === saved ? starter ? 'In use' : 'Selected' : '');
         const looks = { ...progress.faeryBirthdayLooks };
         if (variant) looks[variant] = option.id;
         picture?.destroy();
@@ -106,7 +108,9 @@ const birthdayRewardsScreen: ScreenFactory = () => {
         x: cx - 300, y: 980, w: 220, h: 110, label: 'Back', fontSize: 48, color: 0xe3ccff, onClick: close,
       });
       const use = new Button(scene, {
-        x: cx + 260, y: 980, w: 280, h: 110, label: 'Use It', fontSize: 48, color: 0xffd986, onClick: choose,
+        x: cx + 260, y: 980, w: 280, h: 110,
+        label: starter ? variant ? STARTER_BIRTHDAY_UI.wear : STARTER_BIRTHDAY_UI.useRoom : 'Use It',
+        fontSize: 48, color: 0xffd986, onClick: choose,
       }).setName('birthday-use-reward');
       const previous = new Button(scene, {
         x: cx - 110, y: 980, w: 100, h: 100, label: '‹', color: 0xd9f6ff, onClick: () => move(-1),

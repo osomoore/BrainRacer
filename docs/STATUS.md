@@ -10,6 +10,8 @@ Win three ordinary Faery Tale challenges on the same local day. The room announc
 
 Open **Birthday** to see the three story goals. If a stage fails, the card at the bottom names the goal and gives its gear clue. Choose the wand, element, song, and outfit in the room before starting. Your faery keeps that build through the whole story. A win earns an illustrated room background and an appearance for an existing item. The ending opens the appearance picker when you own the base item. Otherwise it tells you which item you need. Choose **Home** in the room for backgrounds or **Appearance** while previewing the base item at its station. Both menus include the original look and save your choice to your profile.
 
+New Readers see shorter goals and can open **Help me pick** before a run. It shows changes for one build that clears the whole story, including the next purchase or how many tests are left before a station opens. A retry names the next gear change for the missed step. New Readers use **Look** at an item's station to preview its earned looks. See the [Faery New Reader wording tables](content-review/FAERY_STARTER_WORDING.md).
+
 In **Admin Mode**, the Faery room immediately offers the first story. Each successful test makes the next story available in order, with no daily wait. You can also try the earned cosmetics. Leaving Admin Mode ends the preview and restores the player's saved progress.
 
 On touch, open Workshop’s **Grown-up settings** with the gear on the title or profile picker and answer the multiplication question. Tap **Admin Mode**, use **Previous** or **Next** to choose a value, and tap **Apply**. Use **Cancel** to discard the edit or **Close** after applying to return to play.

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedProfiles } from './profiles';
 
-async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' | 'restore' | 'tower') {
+async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' | 'restore' | 'starter' | 'tower') {
   await page.goto('/workshop.html?mobile=1');
   await page.waitForFunction(() => (window as any).__ws?.state().scene === 'title');
   await tapLabel(page, 'Tap to play', 'title');
@@ -10,16 +10,16 @@ async function openFaeryPane(page: Page, prepare: 'admin' | 'blocked' | 'fail' |
     const { contexts, engine, store, shell } = (window as any).__ws;
     const [ctx] = contexts();
     if (mode !== 'restore') {
-      const save = engine.newPlayerSave(2);
+      const save = engine.newPlayerSave(mode === 'starter' ? 1 : 2);
       const progress = engine.progressOf(save, 'faery');
-      const model = { ...progress.model, wand: mode === 'admin' ? 'wand.enlarge' : 'wand.sparkle',
+      const model = mode === 'starter' ? progress.model : { ...progress.model, wand: mode === 'admin' ? 'wand.enlarge' : 'wand.sparkle',
         wings: 'wings.dragonfly', clothes: mode === 'tower' ? 'clothes.barkArmor' : 'clothes.ballGown',
         lantern: 'lantern.starlight', shoes: 'shoes.ruby' };
       const now = new Date();
       const dayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
       const story = mode === 'admin' || mode === 'blocked' ? 'snow-queen' : mode === 'tower' ? 'rapunzel' : 'cinderella';
       save.workshops.faery = { ...progress, model,
-        bought: ['wand.enlarge', 'wings.dragonfly', model.clothes, 'lantern.starlight', 'shoes.ruby'],
+        bought: ['wand.enlarge', 'wings.dragonfly', mode === 'starter' ? 'clothes.ballGown' : model.clothes, 'lantern.starlight', 'shoes.ruby'],
         birthday: { dayKey, ordinaryWinsToday: 3, assignedStoryId: story,
           announcementPendingStoryId: mode === 'admin' || mode === 'tower' ? null : story,
           completedStoryIds: mode === 'admin' ? ['jack'] : [], lastCompletedDayKey: null },
@@ -83,6 +83,48 @@ test.beforeEach(async ({ page }) => {
       buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: padState.birthdayPad === i })),
     }] });
   });
+});
+
+test('New Reader can open birthday help, act on a retry clue, and wear the reward', async ({ page }) => {
+  await openFaeryPane(page, 'starter');
+  await expect.poll(() => text(page, 'A birthday story!')).toBe(true);
+  await page.waitForTimeout(400);
+  await tapLabel(page, 'See story');
+  await expect.poll(() => text(page, 'Help Cinderella get to the dance.')).toBe(true);
+  await expect.poll(() => text(page, 'Grow the pumpkin')).toBe(true);
+  await page.waitForTimeout(400);
+  await pressPad(page, 12); // Move up from Start Story to Help me pick.
+  await pressPad(page, 0);
+  await expect.poll(() => text(page, 'Pick Enlarge at Wand.')).toBe(true);
+  expect(await text(page, 'Pick Dragonfly Wings at Wings.')).toBe(true);
+  expect(await text(page, 'Pick Ball Gown at Clothes.')).toBe(true);
+  await pressPad(page, 1);
+  await expect.poll(() => text(page, 'Dress for the dance')).toBe(true);
+  await tapNamed(page, 'birthday-start-story');
+  await expect.poll(() => text(page, 'The pumpkin is still small.')).toBe(true);
+  expect(await text(page, 'Pick Enlarge at Wand.')).toBe(true);
+  await tapLabel(page, 'Back to room');
+
+  await page.evaluate(() => {
+    const [ctx] = (window as any).__ws.contexts();
+    const save = ctx.save();
+    Object.assign(save.workshops.faery.model, { wand: 'wand.enlarge', wings: 'wings.dragonfly', clothes: 'clothes.ballGown' });
+    ctx.commit(save);
+  });
+  await tapNamed(page, 'birthday-test');
+  await tapNamed(page, 'birthday-start-story');
+  for (const success of ['The pumpkin is a gold cart.', 'Cinderella gets to the palace in time.', 'The door is open for the dance.']) {
+    await expect.poll(() => text(page, success), { timeout: 12_000 }).toBe(true);
+    await pressPad(page, 0);
+  }
+  await expect.poll(() => text(page, 'Home: Royal Palace at Midnight')).toBe(true);
+  expect(await text(page, 'New look: Midnight Ball Gown')).toBe(true);
+  expect(await text(page, 'Open Home to see your new room.')).toBe(true);
+  await tapLabel(page, 'See new look');
+  await tapLabel(page, 'Wear it');
+  await expect.poll(() => page.evaluate(() =>
+    (window as any).__ws.contexts()[0].save().workshops.faery.faeryBirthdayLooks['clothes.ballGown']))
+    .toBe('cinderella');
 });
 
 test('Faery birthday retries, unlocks both cosmetics, and remembers the selected rewards', async ({ page }) => {

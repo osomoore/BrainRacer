@@ -42,6 +42,7 @@ export const FAERY_CATALOG: WorkshopCatalog = {
   },
   partPhrases: partPhrases(FAERY_VARIANTS, {
     exact: {
+      'clothes.barkArmor': 'Bark Armor',
       'element.wind': 'the Wind element', 'element.fire': 'the Fire element', 'element.ice': 'the Ice element',
       'element.water': 'the Water element', 'element.earth': 'the Earth element',
       'wand.sparkle': 'Sparkle magic', 'wand.dazzle': 'Dazzle magic', 'wand.enlarge': 'the Enlarge spell',

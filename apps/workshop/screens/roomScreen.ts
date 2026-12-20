@@ -490,6 +490,9 @@ const roomScreen: ScreenFactory = (): Screen => {
       popup = openBirthdayAnnouncement(ctx, () => {
         popup = undefined;
         celebrateNext();
+      }, () => {
+        popup = undefined;
+        ctx.go('birthday');
       });
       if (popup) {
         rig.play('happy');

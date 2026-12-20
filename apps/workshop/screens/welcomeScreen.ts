@@ -27,13 +27,13 @@ const welcomeScreen: ScreenFactory = (): Screen => {
       const wide = ctx.layout === 'wide';
       const font = wide ? 54 : 46;
       objs.push(addHeader(ctx, 'Welcome, builder!', 130));
-      objs.push(makeText(ctx.scene, w / 2, h * 0.36, 'Read each test carefully.', {
+      objs.push(makeText(ctx.scene, w / 2, h * 0.34, 'Choose a workshop.', {
         size: font, color: COLORS.paper, stroke: COLORS.ink, wrap: w - 100,
       }));
-      objs.push(makeText(ctx.scene, w / 2, h * 0.49, 'Build a racer or dino, then test it!', {
+      objs.push(makeText(ctx.scene, w / 2, h * 0.46, 'Build a racer, dino, or faery.', {
         size: font, color: COLORS.paper, stroke: COLORS.ink, wrap: w - 100,
       }));
-      objs.push(makeText(ctx.scene, w / 2, h * 0.62, 'Unlock new abilities every 10 missions you finish!', {
+      objs.push(makeText(ctx.scene, w / 2, h * 0.58, 'Pick a test. Win tests to get new parts.', {
         size: font, color: COLORS.yellow, stroke: COLORS.ink, wrap: w - 100,
       }));
       const button = new Button(ctx.scene, {

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { READING_LEVELS } from '../../core/types';
 import { FAERY_CATALOG } from '../../content/faery/catalog';
+import { starterWordProblems } from '../../content/starterWords';
 import { available } from '../available';
 import { newProgress } from '../board';
 import { solve } from '../solver';
+import { STORY_WORD_LIMIT, wordCount } from '../wording';
+import { birthdayGearDirection, birthdayGearHelp, birthdayRetryPicks } from './gearHelp';
+import { STARTER_BIRTHDAY_STORIES } from './starter';
 import {
   achievableBirthdayStories, BIRTHDAY_STORIES, BIRTHDAY_WAIT_TEXT, birthdayDayKey, birthdayWaitMessage,
   birthdayWaitReason, completeBirthday,
@@ -14,6 +18,59 @@ import {
 
 const day = (date: string) => new Date(`${date}T12:00:00`);
 const allUnlocked = new Set(FAERY_CATALOG.variants.map(({ id }) => id));
+
+describe('New Reader birthday wording and gear help', () => {
+  it('covers every stage with short story copy and checks its vocabulary', () => {
+    // Keep the recognizable names and a small set of story words that the art shows in context.
+    const names = /\b(?:Cinderella|Rapunzel|Snow White|Sleeping Beauty|Jack|Hansel|Gretel|The Little Mermaid|The Snow Queen|Gerda|Kai|Beauty|Belle|Beast|Thumbelina)\b/g;
+    const birthdayWords = new Set(('bloom break by calm castle cheer egg eyes feel flowers friends gate giant give goose '
+      + 'he her home house hug join knows lays lily mermaid new opens pad prince reach rose roses save she upset voice window witch').split(' '));
+    expect(Object.keys(STARTER_BIRTHDAY_STORIES).sort()).toEqual(BIRTHDAY_STORIES.map(({ id }) => id).sort());
+    for (const story of BIRTHDAY_STORIES) {
+      const copy = STARTER_BIRTHDAY_STORIES[story.id];
+      expect(Object.keys(copy.stages)).toEqual(story.stages.map(({ id }) => id));
+      const lines = [copy.title, copy.intro, copy.ending, ...Object.values(copy.stages).flatMap(Object.values)];
+      for (const line of lines) {
+        expect(wordCount(line), line).toBeGreaterThan(0);
+        expect(wordCount(line), line).toBeLessThanOrEqual(STORY_WORD_LIMIT[1]);
+        expect(starterWordProblems(FAERY_CATALOG, line.replace(names, '#')).filter((word) => !birthdayWords.has(word)), line)
+          .toEqual([]);
+      }
+    }
+  });
+
+  it('offers an attainable single build for every story, including future stations', () => {
+    const progress = newProgress(FAERY_CATALOG, undefined, 1);
+    for (const story of BIRTHDAY_STORIES) {
+      const plan = birthdayGearHelp(story, FAERY_CATALOG, progress)!;
+      expect(plan, story.id).toBeTruthy();
+      for (const stage of story.stages) {
+        expect(storyPassesStage(story, stage.id, plan.build, FAERY_CATALOG), `${story.id}/${stage.id}`).toBe(true);
+        const retryModel = { ...progress.model };
+        for (const pick of birthdayRetryPicks(story, stage.id, FAERY_CATALOG, progress.model, plan)) {
+          retryModel[pick.aspect] = pick.variant;
+        }
+        expect(storyPassesStage(story, stage.id, retryModel, FAERY_CATALOG), `${story.id}/${stage.id} retry`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the first birthday in the starting rooms and shows what to buy first', () => {
+    const progress = newProgress(FAERY_CATALOG, undefined, 1);
+    const story = getBirthdayStory('cinderella')!;
+    const plan = birthdayGearHelp(story, FAERY_CATALOG, progress)!;
+    expect(plan.picks.every((pick) => pick.winsToOpen === 0)).toBe(true);
+    const wand = plan.picks.find(({ aspect }) => aspect === 'wand')!;
+    expect(wand.variant).toBe('wand.enlarge');
+    expect(birthdayGearDirection(wand)).toBe('At Wand, get Shrink first.');
+    const withWand = { ...progress, bought: [...progress.bought, 'wand.enlarge'] };
+    const ownedPlan = birthdayGearHelp(story, FAERY_CATALOG, withWand)!;
+    const retry = birthdayRetryPicks(story, 'coach', FAERY_CATALOG, withWand.model, ownedPlan);
+    expect(retry.map(birthdayGearDirection)).toEqual(['Pick Enlarge at Wand.']);
+    const future = birthdayGearHelp(getBirthdayStory('snow-queen')!, FAERY_CATALOG, { ...progress, firstWins: 3 })!;
+    expect(future.picks.map(birthdayGearDirection)).toContain('Win 17 more tests to open Song.');
+  });
+});
 
 describe('birthday stories and one-loadout feasibility', () => {
   it('contains the ten requested story ids with multiple sequential stages and two rewards each', () => {
@@ -185,10 +242,13 @@ it('queues all ten admin birthdays in order on one day without ordinary wins', (
 describe('the waiting message shown when no Birthday Test is ready', () => {
   const today = day('2026-12-18');
 
-  it('tells a player their birthday is still coming', () => {
+  it('tells a New Reader how many wins remain today', () => {
     const state = createBirthdayState(today);
     expect(birthdayWaitReason(state, today)).toBe('soon');
-    expect(birthdayWaitMessage(state, 1, today)).toContain('coming');
+    expect(birthdayWaitMessage(state, 1, today)).toContain('Win 3 tests today.');
+    const close = { ...state, ordinaryWinsToday: 2 };
+    expect(birthdayWaitMessage(close, 1, today)).toContain('Win 1 more test today.');
+    expect(birthdayWaitMessage(close, 1, day('2026-12-19'))).toContain('Win 3 tests today.');
   });
 
   it('tells a player who already had one today to come back tomorrow', () => {

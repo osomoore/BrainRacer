@@ -15,11 +15,11 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
   ], ['Get {parts} to push past the thorns.', 'Try {parts} to protect you from thorns.', 'Try {parts} to keep the branches from snagging as you push through.']),
   'frozenDoor.melt': story([
     ['The door is shut. Melt the ice.', 'Ice seals the door. Melt it with a warm spell.', 'Ice seals the wooden door. Cast a warm spell to melt it away.'],
-    ['Thick ice shuts the door. Try a hot spell.', 'A thick layer of ice seals the door. Make your spell hotter.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
-    ['The ice is very thick. Try a hot spell.', 'A solid slab of ice seals the door. It needs more heat.', 'Ice seals the door from top to bottom. A hot spell will melt it.'],
-  ], ['Get {parts} to melt the thick ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
+    ['Thick ice shuts the door. Heat and magic can help.', 'A thick layer of ice seals the door. Make your spell hotter.', 'A thick layer of ice seals the door. Give your melting spell more power.'],
+    ['The ice is very thick. Heat and magic can help.', 'A solid slab of ice seals the door. It needs more heat.', 'Ice seals the door from top to bottom. A hot spell will melt it.'],
+  ], ['Get {parts} to melt the ice.', 'Try {parts} to melt the ice.', 'Try {parts} to power a spell that melts the ice.']),
   'palaceBall.style': story([
-    ['Go to the ball. Dress up!', 'The palace ball is tonight. Dress up for a dance.', 'The palace opens its doors for a dance tonight. Put together a festive outfit.'],
+    ['Dress up for the dance.', 'The palace ball is tonight. Dress up for a dance.', 'The palace opens its doors for a dance tonight. Put together a festive outfit.'],
     ['The queen has a ball. Dress up!', 'The queen invites you to her ball. Can you dress to impress?', 'The queen invites you to her grand ball. Can you dress for the occasion?'],
     ['The king is at the ball. Dress up!', 'This is the grandest ball yet. Put together your finest outfit.', 'The ballroom glitters tonight. Can you dress for the grandest dance of the year?'],
   ], ['Get {parts} to dress up for the ball.', 'Try dressing up with {parts}.', 'Try adding {parts} to put together an outfit fit for the ballroom.']),
@@ -27,10 +27,10 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['Go to the ball. Run or fly fast.', 'The ball starts soon. Fly or hurry to the palace.', 'The clock is ticking. Run or fly to the palace before midnight.'],
   ], ['Get {parts} to get to the ball in time.', 'Try {parts} to reach the gate in time.', 'Try {parts} to dash or fly through the gate before midnight.']),
   'palaceBall.slipper': story([
-    ['A shoe is on a stand. Find a match.', 'A glass slipper is on display. Find shoes that match.', 'One glass slipper gleams on its stand. Can you find the matching pair?'],
+    ['A shoe is on a stand. Pick a shoe like it.', 'A glass slipper is on display. Find shoes that match.', 'One glass slipper gleams on its stand. Can you find the matching pair?'],
   ], ['Get {parts} to match the shoe.', 'Try {parts} to match the slipper.', 'Try {parts} to match the glass slipper on the palace stand.']),
   'mouseDoor.shrink': story([
-    ['A plug blocks the door. Get it small.', 'The mouse cannot get home. Shrink the plug in its doorway.', 'A plug blocks the mouse’s round doorway. Shrink it so the mouse can enter.'],
+    ['A plug blocks the door. Make the plug small.', 'The mouse cannot get home. Shrink the plug in its doorway.', 'A plug blocks the mouse’s round doorway. Shrink it so the mouse can enter.'],
     ['The plug is big. A strong spell can help.', 'A bigger plug blocks the mouse’s door. Shrink it.', 'A bigger plug fills the mouse’s doorway. Give your shrinking spell more power.'],
   ], ['Get {parts} to open the mouse door.', 'Try {parts} to shrink the plug.', 'Try {parts} to shrink the plug and open the mouse’s doorway.']),
   'rainyWalk.warm': story([
@@ -58,12 +58,12 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['A spell stops the frog. Stop the spell.', 'A spell keeps the frog from hopping. Break it.', 'A spell holds the frog on a lily pad. Break it to free him.'],
   ], ['Get {parts} to help the frog.', 'Try {parts} to help the frog.', 'Try {parts} to break the spell on the frog.']),
   'tallTower.up': story([
-    ['A pal is up high. Climb or fly.', 'A friend waits at the top. Climb the tower or fly.', 'A friend waves from the tower window. Climb up the wall or fly there.'],
-    ['A pal is up very high. Climb or fly.', 'The tower is taller here. Climb or fly to the window.', 'The tower window is higher still. Bring more climbing help or lift.'],
+    ['A friend is up high. Climb or fly.', 'A friend waits at the top. Climb the tower or fly.', 'A friend waves from the tower window. Climb up the wall or fly there.'],
+    ['A friend is up very high. Climb or fly.', 'The tower is taller here. Climb or fly to the window.', 'The tower window is higher still. Bring more climbing help or lift.'],
   ], ['Get {parts} to go up the tower.', 'Try {parts} to reach the window.', 'Try {parts} to climb or fly to the tower window.']),
   'trollBridge.past': story([
     ['A troll blocks the path. Hide in leaves or sing.', 'A troll guards the bridge. Hide in leaves or sing for him.', 'Blend into leaves or sing a work song the troll can hear.'],
-    ['The troll has a job. Sing a work song.', 'The troll needs a loud work song. Sing for him.', 'The troll wants a work song he can hear across the bridge.'],
+    ['The troll has a job. Sing a loud work song.', 'The troll needs a loud work song. Sing for him.', 'The troll wants a work song he can hear across the bridge.'],
   ], ['Get {parts} to get past the troll.', 'Try {parts} to get past the troll.', 'Try {parts} to blend into leaves or play a work song.']),
   'beanstalk.grow': story([
     ['A bean is in the dirt. Help it grow.', 'A bean lies in the soil. Grow it into a stalk.', 'A bean lies in the soil. Can earth magic coax it into a stalk?'],
@@ -75,7 +75,7 @@ export const FAERY_STORIES: Readonly<Record<string, FacetStory>> = {
     ['More mice are here. Sing so they run to you.', 'Mice are all down the lane. Play louder so they can follow.', 'Mice listen all along the lane. Play a tune that carries to every door.'],
   ], ['Get {parts} to help the mice hear.', 'Try {parts} to call the mice.', 'Try {parts} to play a tune the mice can hear and follow.']),
   'pumpkinCoach.grow': story([
-    ['Grow a cart from a pumpkin. It must carry a pal.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
+    ['Grow a cart from a pumpkin. Take a friend.', 'Grow the pumpkin into a cart that can carry a load.', 'A pumpkin waits by the road. Grow a coach that can carry a load.'],
   ], ['Get {parts} to grow the cart big.', 'Try {parts} to grow and load the cart.', 'Try {parts} to make a coach that can carry its load.']),
   'strawToGold.spin': story([
     ['The king has straw. Turn it to gold.', 'A pile of straw waits by the wheel. Spin it into gold.', 'Cast a spell to turn the straw at the wheel into gold.'],
@@ -136,7 +136,7 @@ const practiceClues: Readonly<Record<string, readonly [string, string, string]>>
     'A growing spell could make a flower taller.',
     'A flower could stretch toward the sky with a spell that makes things bigger.',
   ],
-  'wand.shrink': ['Pick a wand to get things small.',
+  'wand.shrink': ['Pick a wand to make things small.',
     'A spell could make a small stone even smaller.',
     'A wand that makes things smaller could shrink a stone down to a speck.',
   ],
@@ -300,7 +300,7 @@ const practiceClues: Readonly<Record<string, readonly [string, string, string]>>
     'A speedy friend can help you fly.',
     'A buzzing friend can dart ahead and help you fly over the flowers.',
   ],
-  'friend.seahorse': ['A pal can swim deep.',
+  'friend.seahorse': ['A friend can swim deep.',
     'A friend can help you explore deep water.',
     'A curled-tail friend can swim ahead and help you through deep water.',
   ],
