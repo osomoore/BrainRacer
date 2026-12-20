@@ -64,6 +64,13 @@ rider, the camera rig or the collision layer. Build on these existing seams:
   realized velocity. Reuse this model for horse movement.
 - `play/RideScene.ts`: `resolveCollisions(dt)` is the single per-frame collision pass; horses
   slot in as another `MovingCircle[]`.
+- **`logic/arithmetic.ts` and `logic/equation.ts` are already written and tested** — operand
+  ranges, subtraction auto-ordering, answers, the scoring bands, operand pools and their
+  two-player union, answer decoys, and the whole fill-as-you-catch equation state machine
+  (`catchHorse`, `releaseLast`, `corralFull`, `unloadCorral`, `bankedPoints`). **Do not rewrite
+  or re-derive these rules.** Wire the Phaser side to them: spawn horses from `unionPools`,
+  feed tamed horses to `catchHorse`, spawn the answer plus `decoysFor` on a `locked` outcome,
+  and go to town on `corralFull`.
 
 Build:
 

@@ -42,6 +42,27 @@ export const RIDE = {
   lariatRadius: 52,
 } as const;
 
+/**
+ * Arithmetic: operand ranges per difficulty and operation (decision 9), scoring bands (decision 8),
+ * answer-horse decoys (decision 2) and corral capacity (decision 11).
+ */
+export const MATH = {
+  range: {
+    easy: { add: { min: 1, max: 10 }, subtract: { min: 1, max: 10 }, multiply: { min: 1, max: 5 } },
+    medium: { add: { min: 1, max: 20 }, subtract: { min: 1, max: 20 }, multiply: { min: 1, max: 10 } },
+    hard: { add: { min: 1, max: 50 }, subtract: { min: 1, max: 50 }, multiply: { min: 1, max: 12 } },
+  },
+  /** Points = floor(largerOperand / scoreBand) + 1, so both under 10 scores 1, under 20 scores 2, etc. */
+  scoreBand: 10,
+  /** Near-miss numbers spawned alongside an answer horse so the hunt needs a real look, not a glance. */
+  decoyOffsets: [1, -1, 10, -10] as const,
+  /** Largest number a horse can carry: hard multiply tops out at 12 x 12. */
+  maxHorseNumber: 144,
+  /** Completed equations before a town trip. Default 5; the admin screen exposes this as a slider. */
+  corralEquations: 5,
+  corralEquationsRange: [1, 10] as const,
+} as const;
+
 /** Touch joystick (mobile, single player only). */
 export const TOUCH_STICK = {
   baseX: 220,
