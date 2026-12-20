@@ -89,14 +89,12 @@ test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ 
     await lasso.tap();
     const pull = sidebar.getByRole('button', { name: 'Pull' });
     await expect(pull).toBeVisible();
-    for (let tap = 0; tap < 16 && await pull.isVisible(); tap++) {
-      await pull.tap({ timeout: 1500 }).catch(async error => {
-        if (await pull.isVisible()) throw error;
-      });
-      await page.waitForTimeout(130);
-    }
+    // A jerk now COSTS 20% of the bar (decision 21), so mashing Pull snaps the rope instead of
+    // winning the tug, which is what this loop used to do. The touch rider auto-follows the roped
+    // horse, so the bar fills on distance alone. The jerk's cost and 1-length drag are unit-tested
+    // in logic/lasso.test.ts and logic/ranch.test.ts; e2e only checks the wiring end to end.
     // The caught horse's number lands in the first operand slot of the one status line.
-    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/);
+    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
   } finally {
     await context.close();
   }
