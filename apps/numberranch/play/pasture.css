@@ -17,7 +17,6 @@
 .nr-labels, .nr-views { pointer-events: none; }
 .nr-views { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .nr-view { position: relative; overflow: hidden; }
-.nr-view + .nr-view { box-shadow: inset 3px 0 #19271e; }
 
 .nr-pasture button, .nr-graphics select {
   font: inherit;
@@ -147,4 +146,33 @@
   margin-top: 4px;
   padding: 4px;
   font: inherit;
+}
+
+.nr-town-host {
+  position: absolute;
+  inset: 8px auto 8px 8px;
+  width: min(48%, 560px);
+  z-index: 3;
+  pointer-events: none;
+}
+.nr-town-host-right { inset: 8px 8px 8px auto; }
+.nr-pasture-touch:not(.nr-pasture-coop) .nr-town-host { inset: 6px; width: auto; }
+.nr-pasture .nr-town-entry {
+  position: absolute;
+  inset: auto auto clamp(118px, 21vh, 225px) 12px;
+  pointer-events: auto;
+  font-size: clamp(19px, 2vw, 32px);
+}
+.nr-pasture-touch .nr-town-entry { inset: auto auto 8px 8px; font-size: 17px; min-height: 44px; }
+
+.nr-pasture-touch:not(.nr-pasture-coop) .nr-town-host.nr-town-previewing {
+  inset: auto 6px 6px;
+  height: 46%;
+}
+@media (orientation: landscape) {
+  .nr-pasture-touch:not(.nr-pasture-coop) .nr-town-host.nr-town-previewing {
+    inset: 6px 6px 6px auto;
+    width: min(48%, 500px);
+    height: auto;
+  }
 }

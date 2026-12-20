@@ -75,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
     const existing = this.playerFor(device);
     if (!existing) {
       const profiles = listProfiles();
-      const profile = profiles[0] ?? createProfile(nextAutoRiderName(profiles.map((item) => item.name)));
+      const profile = profiles.find(candidate => !this.panels.some(panel => panel.profile?.id === candidate.id)) ?? createProfile(nextAutoRiderName(profiles.map((item) => item.name)));
       if (profile) {
         const panel = new SetupPlayerPanel(this, 0, device, () => {
           this.panels = this.panels.filter((p) => p !== panel);
@@ -112,7 +112,7 @@ export class TitleScene extends Phaser.Scene {
     const profiles = listProfiles();
     this.panels.forEach((panel, slot) => {
       panel.setSlot(slot);
-      panel.setProfiles(profiles);
+      panel.setProfiles(profiles.filter(profile => !this.panels.some(other => other !== panel && other.profile?.id === profile.id)));
       const x = this.panels.length === 1 ? CENTER : CENTER + (slot === 0 ? -SIDE_OFFSET : SIDE_OFFSET);
       panel.setX(x).setY(560);
     });

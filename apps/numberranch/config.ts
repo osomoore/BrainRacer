@@ -72,6 +72,7 @@ export const LASSO = {
 export const TOWN = {
   radius: 145,
   awardSec: 1.6,
+  trainingSaveDistance: 700,
 } as const;
 
 export const MAX_FRAME_SEC = 1 / 20;

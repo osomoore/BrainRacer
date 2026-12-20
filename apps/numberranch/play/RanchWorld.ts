@@ -14,6 +14,7 @@ import type { WorldLayout } from '../logic/worldGen';
 
 const units = VIEW.units;
 const riderSize = RIDE.radius * 2 / units;
+type RiderTack = { saddle?: number; lasso?: number; blanket?: number; hat?: number };
 
 function paint(geometry: BufferGeometry, hex: number): BufferGeometry {
   const color = new Color(hex);
@@ -116,27 +117,43 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   depot.add(walls, roof);
   group.add(depot);
 
-  const ropeMaterial = new MeshBasicMaterial({ color: 0xfce5ae });
   const actorMaterial = new MeshLambertMaterial({ vertexColors: true });
   const ropeGeometry = new CylinderGeometry(0.02, 0.02, 1, 5);
   const hoopGeometry = new TorusGeometry(0.19, 0.021, 5, 16);
   const targetGeometry = new TorusGeometry(1, 0.026, 4, 24).rotateX(-Math.PI / 2);
+  const hatParts = [
+    new CylinderGeometry(0.19, 0.19, 0.04, 8).translate(0, 0.31, 0),
+    new CylinderGeometry(0.10, 0.13, 0.12, 8).translate(0, 0.37, 0),
+  ];
+  const hatGeometry = mergeGeometries(hatParts);
+  hatParts.forEach(part => part.dispose());
+  const saddleGeometry = new BoxGeometry(0.37, 0.10, 0.48).translate(0, -0.035, -0.04);
+  const blanketParts = [
+    paint(new BoxGeometry(0.60, 0.055, 0.58).translate(0, -0.095, -0.055), 0xffffff),
+    paint(new BoxGeometry(0.64, 0.054, 0.075).translate(0, -0.085, 0.12), 0xaeaeae),
+    paint(new BoxGeometry(0.64, 0.054, 0.075).translate(0, -0.085, -0.23), 0xaeaeae),
+  ];
+  const blanketGeometry = mergeGeometries(blanketParts);
+  blanketParts.forEach(part => part.dispose());
   const riderViews = Array.from({ length: riders }, (_, i) => {
     const parts = [
       paint(new CylinderGeometry(0.13, 0.17, 0.31, 6), VIEW.riderColors[i]),
       paint(new BoxGeometry(0.17, 0.16, 0.17).translate(0, 0.21, 0), 0xe7ad7e),
-      paint(new CylinderGeometry(0.19, 0.19, 0.04, 8).translate(0, 0.31, 0), 0x68432f),
-      paint(new CylinderGeometry(0.10, 0.13, 0.12, 8).translate(0, 0.37, 0), 0x68432f),
     ];
     const actor = new Mesh(mergeGeometries(parts), actorMaterial);
     parts.forEach(part => part.dispose());
+    const hat = new Mesh(hatGeometry, new MeshLambertMaterial({ color: 0x68432f }));
+    const saddle = new Mesh(saddleGeometry, new MeshLambertMaterial());
+    const blanket = new Mesh(blanketGeometry, new MeshLambertMaterial({ vertexColors: true }));
+    actor.add(blanket, saddle, hat);
+    const ropeMaterial = new MeshBasicMaterial({ color: 0xfce5ae });
     const rope = new Mesh(ropeGeometry, ropeMaterial);
     const hoop = new Mesh(hoopGeometry, ropeMaterial);
     const target = new Mesh(targetGeometry, new MeshBasicMaterial({ color: VIEW.riderColors[i] }));
-    // Only the rider that selected a horse sees its highlight.
+    // Use distinct radii when both riders select the same horse.
     target.layers.set(i + 1);
     group.add(actor, rope, hoop, target);
-    return { actor, rope, hoop, target };
+    return { actor, rope, hoop, target, hat, saddle, blanket };
   });
   const grip = new Vector3();
   const end = new Vector3();
@@ -160,10 +177,19 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   return {
     pasture,
     bytes,
+    setRiderTack(index: number, tack: RiderTack) {
+      const { hat, saddle, blanket, rope } = riderViews[index];
+      hat.material.color.setHex(tack.hat ?? 0x68432f);
+      saddle.visible = tack.saddle !== undefined;
+      if (tack.saddle !== undefined) saddle.material.color.setHex(tack.saddle);
+      blanket.visible = tack.blanket !== undefined;
+      if (tack.blanket !== undefined) blanket.material.color.setHex(tack.blanket);
+      rope.material.color.setHex(tack.lasso ?? 0xfce5ae);
+    },
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
-      roped: boolean, horseHeight: number, lariatAngle: number, bob: number) {
+      roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number) {
       const { actor, rope, hoop, target } = riderViews[index];
-      actor.position.set(rider.x / units, riderSize * (horseHeight * 0.62 + bob), rider.y / units);
+      actor.position.set(rider.x / units, riderSize * (horseHeight * mountHeight * 0.62 + bob), rider.y / units);
       actor.rotation.y = Math.PI / 2 - rider.angle;
       actor.scale.setScalar(riderSize);
 

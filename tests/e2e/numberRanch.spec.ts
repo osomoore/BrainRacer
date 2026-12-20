@@ -39,13 +39,13 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await tapPad(page, 1, 0);
   await tapPad(page, 0, 0);
   await tapPad(page, 1, 0);
-  await tapPad(page, 1, 15);
   await tapPad(page, 0, 12);
   await tapPad(page, 1, 12);
   await tapPad(page, 0, 0);
   await tapPad(page, 1, 0);
   await expect(page.locator('.nr-world')).toHaveCount(1);
   await expect(page.locator('.nr-hud')).toHaveCount(2);
+  await expect(page.locator('.nr-hud-title')).toHaveText([/Robin/, /Sam/]);
   await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
   await tapPad(page, 0, 9);
   await expect(page.getByRole('dialog', { name: 'Graphics' })).toBeVisible();

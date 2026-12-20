@@ -17,6 +17,10 @@ export interface HorseTuning {
 
 export interface Horse extends MovingCircle {
   id: number;
+  /** Stable visual identity for a horse returned from a town trip. */
+  appearanceId?: number;
+  /** Stable per-horse potential seed carried across recapture. */
+  potentialSeed?: number;
   number: number;
   supplyFor: number | null;
   angle: number;

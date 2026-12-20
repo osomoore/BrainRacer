@@ -172,7 +172,9 @@ describe('Number Ranch gameplay', () => {
     expect(ranch.townDirection(rider, views(ranch)[0])).not.toBeNull();
     expect(ranch.horses.some((horse) => horse.supplyFor === 0)).toBe(false);
     Object.assign(rider.state, ranch.town, { speed: 0 });
-    expect(step(ranch)).toEqual([{ rider: 0, points: 1 }]);
+    const deposit = step(ranch)[0];
+    expect(deposit).toMatchObject({ rider: 0, points: 1, horses: [{ number: 3 }, { number: 8 }, { number: 5 }] });
+    expect(deposit.horses.every((horse) => horse.lookId > 0 && horse.seed >= 0)).toBe(true);
     expect(rider.equation.banked).toHaveLength(0);
     expect(rider.score).toBe(1);
     expect(ranch.townDirection(rider, views(ranch)[0])).toBeNull();
@@ -233,5 +235,41 @@ describe('Number Ranch gameplay', () => {
     expect(rider.tug).toBeNull();
     expect(horse).toMatchObject({ ropeOwner: null, mode: 'escape', targetable: false });
     expect(rider.equation.a).toBeNull();
+  });
+
+  it('freezes only the rider shopping in town and clears touch destinations', () => {
+    const ranch = new Ranch(WORLD, 991, [ADD, ADD], 5);
+    const destination = { x: ranch.riders[0].state.x + 800, y: ranch.riders[0].state.y };
+    step(ranch, 0, { ...IDLE, touch: { destination }, inTown: true });
+    expect(ranch.riders[0].destination).toBeNull();
+    expect(ranch.riders[0].state.speed).toBe(0);
+    step(ranch, 1, { ...IDLE, move: { turn: 0, throttle: 1 } });
+    expect(ranch.riders[1].state.speed).toBeGreaterThan(0);
+  });
+
+  it('applies mount speed and reach modifiers and restores baseline when unset', () => {
+    const ranch = new Ranch(WORLD, 992, [ADD], 5);
+    const horse = ambient(ranch, 4);
+    horse.x = ranch.riders[0].state.x + RIDE.radius + horse.radius + 400;
+    horse.y = ranch.riders[0].state.y;
+    expect(ranch.canLasso(0, horse)).toBe(false);
+    ranch.setMountModifiers(0, { speed: 1.5, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1.5, grip: 1 });
+    expect(ranch.canLasso(0, horse)).toBe(true);
+    step(ranch, 0, { ...IDLE, move: { turn: 0, throttle: 1 } });
+    expect(ranch.riders[0].state.speed).toBeGreaterThan(0);
+    ranch.setMountModifiers(0, undefined);
+    expect(ranch.canLasso(0, horse)).toBe(false);
+  });
+
+  it('returns unchosen trip horses to the ambient herd with stable appearance and potential', () => {
+    const ranch = new Ranch(WORLD, 993, [ADD], 5);
+    const tripHorse = { number: 7, lookId: 777, seed: 123456 };
+    const before = ranch.horses.filter((horse) => horse.supplyFor === null).length;
+    ranch.returnTripHorses(0, [tripHorse], views(ranch));
+    const returned = ranch.horses.find((horse) => horse.appearanceId === tripHorse.lookId);
+    expect(returned).toMatchObject({ number: 7, supplyFor: null, appearanceId: 777, potentialSeed: 123456 });
+    expect(returned?.id).not.toBe(tripHorse.lookId);
+    expect(new Set(ranch.horses.map(horse => horse.id)).size).toBe(ranch.horses.length);
+    expect(ranch.horses.filter((horse) => horse.supplyFor === null)).toHaveLength(before);
   });
 });

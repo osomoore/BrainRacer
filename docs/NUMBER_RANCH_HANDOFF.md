@@ -18,6 +18,16 @@ Open **Graphics** by tapping the button, pressing controller Start, or pressing 
 
 The 24 corral portraits are provisional art-picker candidates selected by number. See [the portrait notes](../apps/numberranch/art/profiles/README.md). The pasture draws its horses with 3D models.
 
+## Town, stable, and outfitting
+
+Ride into the depot circle with a full corral to bank the trip. **Trip picks** shows the horses from the completed equations, including answers, in catch order. Keep one horse or skip that trip. Both choices preserve the full points deposit. The rest return to the pasture. Each rider sees only their own trips and owns their own stable, gear, and wallet.
+
+At the depot, open **Town** by tapping or clicking its button or pressing Start on your controller. Keyboard players can use E or the layout's menu key in range. Riders park while their own panel is open, so a partner can keep riding in the shared scene.
+
+In **Stable**, compare Speed, Acceleration, Turning, and Stamina as current value / training maximum. Choose a mount with **Ride this horse**. Riding an owned mount earns training credits. Return to town and spend one credit to raise a stat that is below its individual maximum.
+
+**Outfitters** sells saddles, ropes, saddle blankets, and hats. Buying equips the item. Gear can be swapped after purchase, and functional gear can be upgraded. Shop points are separate from the lifetime Score on the riding HUD. Existing earned points carry into the wallet on first load.
+
 ## World and herd
 
 Wild horse appearance uses the displayed number and horse ID. The herd has six bands of increasing height and mane and tail length, with four coat choices per band. The renderer retains one instanced horse batch and keeps number badges above the new silhouettes.
@@ -28,7 +38,7 @@ The seeded map has central grassland around town and a dry outer biome. The east
 
 The next world slice is rivers and fords, then oasis landmarks, day/night lighting, bison, and stagecoaches. Matching the provisional portraits to the 3D herd is a separate art review.
 
-The town shop, equipment upgrades, and audio are separate follow-ups. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game with one and two riders on the ONN before picking device defaults.
+Audio is a separate follow-up. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game with one and two riders on the ONN before picking device defaults.
 
 ## Verification
 

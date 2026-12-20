@@ -2,7 +2,7 @@
 
 A child-friendly Western math game. Players ride horses through an overhead world, lasso
 numbered wild horses, and assemble arithmetic equations. Completed equations earn points
-that later buy hats, lassos, saddles and faster mounts.
+that buy hats, blankets, lassos and saddles. Keep one horse per town trip, then train and ride it.
 
 App #6 in the repo, alongside Brain Racer, Adventure Workshop, Adventure World, Stunt Racer
 and JBQ Garden. Audience is kids 5-9, shown on monitors and projectors, so gameplay text

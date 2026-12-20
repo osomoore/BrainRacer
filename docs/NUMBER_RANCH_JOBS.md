@@ -2,6 +2,10 @@
 
 ## Active implementation plan
 
+### Town progression
+
+Independent tasks cover the per-profile stable and shop rules, trip horse tracking and gameplay modifiers, and the touch/controller town panels. The driver integrates these with the existing depot, preserves independent shopping in shared-camera play, adds visible gear to the riders, and verifies the production phone flow before publishing.
+
 ### Shared view and phone controls
 
 The driver owns the ride scene, compact number badges, Graphics settings, browser checks, and deployment. The touch simulation, north-up camera and movement limit, and mobile sidebar are assigned to three GPT-6 Luna agents in separate worktrees. The phone path is tap to chase, tap Lasso, and repeated Pull taps. Two controllers share a camera with capped zoom and a regroup cue. Verify both paths on a production build before publishing to dev.

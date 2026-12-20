@@ -15,9 +15,8 @@ const KEY_CODES = {
 } as const;
 
 const isNativeControl = (target: EventTarget | null): boolean => typeof Element !== 'undefined'
-  && target instanceof Element && !!target.closest(
-  'input, button, select, textarea, summary, details, [contenteditable="true"]',
-);
+  && target instanceof Element && !target.closest('.nr-town-panel button')
+  && !!target.closest('input, button, select, textarea, summary, details, [contenteditable="true"]');
 
 /** Reads a player's held movement, aim, lasso and release controls once per frame. */
 export class RideInput {
