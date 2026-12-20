@@ -1,0 +1,111 @@
+# Number Ranch
+
+A child-friendly Western math game. Players ride horses through an overhead world, lasso
+numbered wild horses, and assemble arithmetic equations. Completed equations earn points
+that later buy hats, lassos, saddles and faster mounts.
+
+App #6 in the repo, alongside Brain Racer, Adventure Workshop, Adventure World, Stunt Racer
+and JBQ Garden. Audience is kids 5-9, shown on monitors and projectors, so gameplay text
+stays >= 40 px and high contrast.
+
+## Core loop
+
+Ride out -> target a wild horse -> throw the lasso -> **follow it close while a tug bar
+fills** -> the tamed horse drops into your corral bar as a number -> the first two catches
+become operands -> the game spawns the answer horse somewhere findable -> catch it to
+complete the equation and bank points -> corral fills -> return to town to unload.
+
+## Decisions (user, 2026-12-19)
+
+1. **Corral is fill-as-you-catch.** Each tamed horse drops straight into the next equation
+   slot, left to right: `[a] [op] [b] [=] [?]`. The third catch must equal the answer or it
+   bounces out (no penalty beyond losing the catch). The release control pops the most
+   recent horse out of the equation so a stuck player can re-pick.
+2. **Answer horses are spawned on demand.** Once both operands are locked, the game spawns
+   or re-tags a horse carrying the correct answer just outside the player's view, plus
+   near-miss decoys (answer +/- 1, +/- 10). Every equation is always completable.
+3. **Circle collisions, no Matter physics.** Riders, horses, rocks and cactus are circles;
+   resolution is positional push-apart weighted by mass, with no restitution and no stun.
+   Cliffs and canyon walls are line segments with circle-vs-segment push-out, so a circular
+   mover slides along a wall without ever catching on a corner. Radius scales with the
+   horse's number, which makes high-number horses physically grander for free.
+4. **Wild horses use separation steering among themselves.** Hard collision applies between
+   rider and horse, and between a roped horse and others. Loose horses merely steer apart
+   when crowded; a herd flows around itself instead of jostling.
+5. **Subtraction auto-orders operands** so `a - b >= 0`. Picking 3 then 8 displays as
+   `8 - 3`, rather than rejecting the catch. No negative answers.
+6. **No launcher tile yet.** Following the Stunt precedent, the app ships playable at
+   `/numberranch.html` and only joins `shared/hub.ts`'s `GAMES` once the user approves.
+7. **Scoring is per the spec table, unchanged.** Points come from the operands, not the
+   answer, banded by the larger operand: both under 10 = 1 pt, under 20 = 2, under 30 = 3,
+   and so on. Noted that this pays multiplication modestly (9 x 9 scores 1); revisit after
+   play, do not "fix" pre-emptively.
+
+## Lasso and the tug-of-war
+
+The distinctive mechanic. Throwing the lasso starts a tug contest rather than an instant
+capture:
+
+- The rope attaches and the horse bolts, pulling away from the rider.
+- A **tug bar** fills while the rider stays inside a *close* radius of the roped horse, and
+  drains while outside it. The horse is tamed when the bar fills.
+- If the bar empties, the rope snaps and the horse escapes. It keeps running for a while,
+  which makes it harder to immediately re-rope.
+- Faster, higher-numbered horses pull harder and need a tighter follow, so the number on a
+  horse reads directly as its difficulty.
+- The rope is purely visual plus a distance check. It does not collide with terrain.
+
+## Players, camera and input
+
+- 1-2 players sharing one world; split-screen on non-mobile.
+- Overhead, track-up cameras that rotate with riding direction. Reuse
+  `src/camera/CameraRig.ts` (already does rotated per-player panes) and `showOnlyTo` to keep
+  each corral bar and HUD inside its own player's viewport. Note the rig imports `W`/`H`
+  from `src/config/gameConfig.ts` rather than taking canvas size as a parameter.
+- Independent per-player operation, difficulty, corral, score and equipment.
+- **Controller:** left stick moves and turns; right stick flicks between highlighted wild
+  horse targets; one button throws the lasso; one button releases the last horse from the
+  unfinished equation. Twin-stick aim and flick-target selection do not exist anywhere in
+  the repo yet and must be written fresh; reuse `applyDeadzone` and the `PadMap` axis
+  abstraction from `src/input/`.
+- **Touch:** movement pad on the left, tap a horse to target it, lasso and release buttons
+  on the right.
+- The rider visibly spins a lariat while riding.
+
+## World (first pass)
+
+Open grassland with scattered rock and cactus circles and a few cliff segments. The full
+spec's biomes, rivers, day/night lighting, bison and stagecoaches come later.
+
+## Step 1 scope
+
+**In:** app scaffold, profiles and the admin chord, title and per-player setup (operation +
+difficulty), riding, split-screen rotated cameras, wild horses with wander AI, targeting,
+lasso, the tug-of-war bar, the corral bar, equation assembly, answer-horse spawning,
+scoring, and a town stub that just unloads the corral.
+
+**Out, for later:** the town shop and equipment purchasing, cosmetic/functional upgrades,
+day/night lighting, biomes, wildlife and stagecoaches, music and most sfx, and real art.
+Placeholder art only in step 1; ComfyUI art comes later.
+
+## Performance budget
+
+The target TV box (Mali-G310) already runs 19-28 FPS at two views in Brain Racer, and every
+horse draws once per camera. Budget ~50 simultaneously simulated horses with distance
+culling, numbers baked to textures, and no rounded rects or paths in a live `Graphics`.
+Collision broadphase is a uniform grid in the style of `NodeIndex` in
+`src/entities/policeAI.ts`.
+
+## Code layout
+
+`apps/numberranch/`, following the `apps/stunt` pattern: `main.ts`, `shell/` (Phaser game
+factory, title, setup panel, quick-start), `logic/` (pure, Phaser-free, Vitest-covered:
+collision, steering, lasso/tug rules, equations, scoring, spawn supply, save), `play/`,
+`hud/`, `art/`, `dev/`. Seeded `Rng` from `src/core/rng.ts` everywhere in gameplay and
+generation; `Math.random` only for cosmetic UI jitter. Tunables live in an app-local
+`config.ts`, not scattered as magic numbers.
+
+Precedents worth reading before writing: `src/entities/animalAI.ts` (seeded graze/wander/
+flee state machine, closest thing to wild-horse behavior), `src/entities/policeAI.ts`
+(grid spatial index and pursuit steering), `src/challenge/mathGen.ts` (seeded operand
+generation and difficulty profiles).
