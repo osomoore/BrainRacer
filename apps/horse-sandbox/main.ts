@@ -3,10 +3,10 @@ import {
 } from 'three';
 import { bindControls, type ModelId } from './controls';
 import { advancePose, ride, riders, roam, standardPad, wild, type Horse } from './herd';
-import { FRAME_STEPS, loadHorse } from './horseAssets';
-import { makeHorseBatch } from './horseBatch';
-import { addPasture } from './pasture';
-import { CYCLES_PER_SECOND, GAITS } from './poses';
+import { FRAME_STEPS, loadHorse } from '../../shared/horse-renderer/horseAssets';
+import { makeHorseBatch } from '../../shared/horse-renderer/horseBatch';
+import { addPasture } from '../../shared/horse-renderer/pasture';
+import { CYCLES_PER_SECOND, GAITS } from '../../shared/horse-renderer/poses';
 
 const CAPACITY = wild.length + riders.length;
 const stage = document.querySelector<HTMLElement>('#stage')!;

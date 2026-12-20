@@ -1,0 +1,278 @@
+import './pasture.css';
+import { AmbientLight, Color, DirectionalLight, Scene, WebGLRenderer } from 'three';
+import { Rng } from '../../../src/core/rng';
+import { createDeviceInput } from '../../../shared/input/deviceInput';
+import { FRAME_STEPS, loadHorse } from '../../../shared/horse-renderer/horseAssets';
+import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
+import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-renderer/poses';
+import type { ModelId } from '../../../shared/horse-renderer/types';
+import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, WORLD } from '../config';
+import { makePlayerHud } from '../hud/PlayerHud';
+import { loadAdminSettings } from '../logic/adminSettings';
+import type { Horse } from '../logic/horse';
+import { Ranch } from '../logic/ranch';
+import { loadRanchScore, saveTownDeposit } from '../logic/save';
+import { generateWorld } from '../logic/worldGen';
+import type { RideSceneData } from '../shell/types';
+import { HorseLabels } from './HorseLabels';
+import { PastureCamera } from './PastureCamera';
+import { addRanchWorld } from './RanchWorld';
+import { graphics, makeGraphicsMenu } from './graphics';
+import { RideInput } from './input';
+
+interface Pose { phase: number; frame: number; lift: number }
+
+function advance(pose: Pose, speed: number, dt: number): void {
+  const [walk, trot, gallop] = VIEW.gaitSpeed;
+  const magnitude = Math.abs(speed);
+  const gaitIndex = magnitude < walk ? 0 : magnitude < trot ? 1 : magnitude < gallop ? 2 : 3;
+  const gait = GAITS[gaitIndex];
+  pose.phase = (pose.phase + dt * CYCLES_PER_SECOND[gait] * (speed < 0 ? -1 : 1)) % 1;
+  if (pose.phase < 0) pose.phase += 1;
+  pose.frame = gaitIndex * FRAME_STEPS + Math.floor(pose.phase * FRAME_STEPS);
+  pose.lift = liftForGait(gait, pose.phase);
+}
+
+export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () => void): void {
+  const root = document.createElement('main');
+  root.className = 'nr-pasture';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'nr-world';
+  canvas.setAttribute('aria-label', 'Number Ranch pasture');
+  const labelCanvas = document.createElement('canvas');
+  labelCanvas.className = 'nr-labels';
+  labelCanvas.setAttribute('aria-hidden', 'true');
+  const panes = document.createElement('div');
+  panes.className = 'nr-views';
+  const notice = document.createElement('div');
+  notice.className = 'nr-notice';
+  notice.setAttribute('role', 'status');
+  root.append(canvas, labelCanvas, panes, notice);
+
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false });
+  } catch (error) {
+    console.error('Number Ranch could not initialize WebGL', error);
+    notice.textContent = 'This device could not start the 3D pasture.';
+    const back = document.createElement('button');
+    back.className = 'nr-graphics-button';
+    back.textContent = 'Return to title';
+    back.onclick = () => { root.remove(); onReturn(); };
+    root.append(back);
+    stage.append(root);
+    back.focus();
+    return;
+  }
+
+  const scene = new Scene();
+  scene.background = new Color(0xa0b56c);
+  scene.add(new AmbientLight(0xffffff, 1.25));
+  const sun = new DirectionalLight(0xffeed1, 2);
+  sun.position.set(-12, 18, 8);
+  scene.add(sun);
+  const seed = data.seed ?? Date.now() >>> 0;
+  const world = generateWorld(new Rng(seed), WORLD);
+  const ranch = new Ranch(world, seed, data.players.map(player => ({
+    ...player.setup, score: loadRanchScore(player.profile.id), autoTarget: player.device.kind !== 'touch',
+  })), loadAdminSettings().corralEquations);
+  // Per player: mount, current answer supply, and room for a retired horse on a rope.
+  const capacity = HORSE.ambientCount + data.players.length * (3 + MATH.decoyOffsets.length);
+  const ranchWorld = addRanchWorld(scene, world, ranch.town, data.players.length, capacity);
+  const { pasture } = ranchWorld;
+  const labels = new HorseLabels(labelCanvas);
+  const menuInput = createDeviceInput(window, { keyboard: false });
+  const listeners = new AbortController();
+  const listenerOptions = { signal: listeners.signal };
+  const riders = data.players.map((player, index) => {
+    const pane = document.createElement('div');
+    pane.className = 'nr-view';
+    panes.append(pane);
+    const view = new PastureCamera(ranch.riders[index].state.angle);
+    view.camera.layers.enable(index + 1);
+    return { view, hud: makePlayerHud(pane, player), input: new RideInput(player.device),
+      pose: { phase: index / 2, frame: 0, lift: 0 } };
+  });
+  const horsePoses = new WeakMap<Horse, Pose>();
+  let batch: ReturnType<typeof makeHorseBatch> | undefined;
+  let modelHeight = 1;
+  let requestedModel: ModelId | undefined;
+  let modelVersion = 0;
+  let frameId = 0;
+  let lastFrame = 0;
+  let poseElapsed = 0;
+  let lariatAngle = 0;
+  let dirtySize = true;
+  let dirtyView = true;
+  let disposed = false;
+  let contextLost = false;
+  let wasPaused = false;
+
+  const menu = makeGraphicsMenu(root, graphics, applyGraphics, leave);
+  const resize = new ResizeObserver(() => { dirtySize = dirtyView = true; });
+  resize.observe(root);
+  stage.append(root);
+
+  function status(message: string): void {
+    notice.textContent = message;
+    notice.hidden = !message;
+  }
+
+  async function switchModel(model: ModelId): Promise<void> {
+    requestedModel = model;
+    const version = ++modelVersion;
+    menu.status('Preparing model…');
+    if (!batch) status('Preparing the pasture…');
+    try {
+      const asset = await loadHorse(model);
+      if (disposed || version !== modelVersion) {
+        asset.geometry.dispose();
+        asset.poses.dispose();
+        return;
+      }
+      const next = makeHorseBatch(asset, model, capacity);
+      batch?.dispose();
+      batch = next;
+      scene.add(next.mesh);
+      modelHeight = asset.height;
+      dirtyView = true;
+      menu.status('');
+      if (!contextLost) status('');
+    } catch (error) {
+      if (disposed || version !== modelVersion) return;
+      console.error('Number Ranch horse model failed to load', error);
+      menu.status('Model could not load. Choose another model.');
+      if (!batch) status('Horse model could not load. Open Graphics to choose another.');
+    }
+  }
+
+  function applyGraphics(): void {
+    pasture.setScenery(graphics.scenery, false, 'tuft');
+    if (graphics.model !== requestedModel) void switchModel(graphics.model);
+    dirtySize = dirtyView = true;
+  }
+
+  function syncSize(): void {
+    if (!dirtySize) return;
+    dirtySize = false;
+    const width = Math.max(riders.length, root.clientWidth);
+    const height = Math.max(1, root.clientHeight);
+    labelCanvas.width = width;
+    labelCanvas.height = height;
+    renderer.setSize(Math.max(riders.length, Math.round(width * graphics.resolution)),
+      Math.max(1, Math.round(height * graphics.resolution)), false);
+  }
+
+  function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose, identity: number): void {
+    const size = radius * 2 / VIEW.units;
+    const heading = Math.PI / 2 - angle;
+    batch?.setInstance(index, x / VIEW.units, y / VIEW.units, heading, size, size, size, pose.frame, identity);
+    if (graphics.shadows) pasture.moveShadow(index, x / VIEW.units, y / VIEW.units, heading, size, size);
+  }
+
+  function draw(dt: number): void {
+    poseElapsed = graphics.animationHz ? poseElapsed + dt : 0;
+    const poseStep = Math.floor(poseElapsed * graphics.animationHz) / (graphics.animationHz || 1);
+    poseElapsed -= poseStep;
+    lariatAngle = (lariatAngle + RIDE.lariatSpinRad * dt) % (Math.PI * 2);
+    let count = 0;
+    const selected = ranch.riders.map(rider => ranch.horses.find(horse => horse.id === (rider.tug?.horseId ?? rider.targetId)));
+    ranch.riders.forEach(({ state, tug }, index) => {
+      const pose = riders[index].pose;
+      if (poseStep) advance(pose, state.speed, poseStep);
+      place(count++, state.x, state.y, state.angle, RIDE.radius, pose, index);
+      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, lariatAngle, pose.lift);
+    });
+    for (const horse of ranch.horses) {
+      let pose = horsePoses.get(horse);
+      if (!pose) {
+        pose = { phase: (horse.id * 0.618) % 1, frame: 0, lift: 0 };
+        horsePoses.set(horse, pose);
+      }
+      if (poseStep) advance(pose, Math.hypot(horse.vx, horse.vy), poseStep);
+      place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, riders.length + horse.id);
+    }
+    batch?.finish(count, false);
+    pasture.shadows.visible = graphics.shadows && !!batch;
+    pasture.shadows.count = count;
+    if (pasture.shadows.visible) pasture.shadows.instanceMatrix.needsUpdate = true;
+
+    labels.clear();
+    renderer.setScissorTest(riders.length > 1);
+    riders.forEach(({ view, hud }, index) => {
+      const left = Math.floor(index * canvas.width / riders.length);
+      const width = Math.floor((index + 1) * canvas.width / riders.length) - left;
+      view.update(ranch.riders[index].state, width / canvas.height, dt);
+      renderer.setViewport(left, 0, width, canvas.height);
+      renderer.setScissor(left, 0, width, canvas.height);
+      renderer.render(scene, view.camera);
+      if (graphics.labels && batch) {
+        const labelLeft = Math.floor(index * labelCanvas.width / riders.length);
+        const labelWidth = Math.floor((index + 1) * labelCanvas.width / riders.length) - labelLeft;
+        labels.draw(view.camera, labelLeft, labelWidth, ranch.horses, modelHeight, selected[index], index);
+      }
+      const town = ranch.townDirection(ranch.riders[index], view.viewport);
+      hud.update(ranch.riders[index], ranch.capacity, town && Math.atan2(town.y, town.x));
+    });
+  }
+
+  function frame(now: number): void {
+    for (const event of menuInput.poll()) {
+      menu.handle(event);
+      if (disposed) return;
+    }
+    syncSize();
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, MAX_FRAME_SEC) : 0;
+    lastFrame = now;
+    const commands = riders.map(({ input }) => input.read());
+    const paused = menu.open || !batch || contextLost;
+    if (paused || wasPaused) ranch.syncHeldInputs(commands);
+    else if (dt > 0) {
+      const views = riders.map(({ view }) => view.viewport);
+      for (const { rider, points } of ranch.step(commands, views, dt)) {
+        saveTownDeposit(data.players[rider].profile.id, points);
+      }
+    }
+    wasPaused = paused;
+    if (!contextLost && (!paused || dirtyView)) {
+      draw(paused ? 0 : dt);
+      dirtyView = false;
+    }
+    frameId = requestAnimationFrame(frame);
+  }
+
+  function leave(): void {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(frameId);
+    listeners.abort();
+    resize.disconnect();
+    menuInput.dispose();
+    riders.forEach(({ input, hud }) => { input.destroy(); hud.destroy(); });
+    batch?.dispose();
+    ranchWorld.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    root.remove();
+    onReturn();
+  }
+
+  window.addEventListener('keydown', event => {
+    if (event.repeat) return;
+    if (event.code === 'F9') { event.preventDefault(); menu.toggle(); }
+    if (event.code === 'Escape' && !menu.open) { event.preventDefault(); leave(); }
+  }, listenerOptions);
+  document.addEventListener('visibilitychange', () => { lastFrame = 0; }, listenerOptions);
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    contextLost = true;
+    status('Graphics context lost. Open Graphics to return to title.');
+  }, listenerOptions);
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    dirtyView = true;
+    status(batch ? '' : 'Preparing the pasture…');
+  }, listenerOptions);
+  applyGraphics();
+  frameId = requestAnimationFrame(frame);
+}

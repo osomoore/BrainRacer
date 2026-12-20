@@ -1,19 +1,29 @@
 import Phaser from 'phaser';
 import { createDeviceInput } from '../../../shared/input/deviceInput';
 import { NUMBERRANCH } from '../config';
-import { parseQuickStart } from './quickStart';
-import { RideScene } from '../play/RideScene';
 import { TitleScene } from './TitleScene';
+import type { RideSceneData } from './types';
 
-export function createNumberRanchGame(parent: HTMLElement): Phaser.Game {
+/** TitleScene hands off through its usual Ride scene transition. */
+class RideHandoff extends Phaser.Scene {
+  constructor(private readonly enter: (data: RideSceneData) => void) { super('Ride'); }
+
+  init(data: RideSceneData): void {
+    this.game.events.once(Phaser.Core.Events.DESTROY, () => {
+      // Phaser emits DESTROY before it has removed the canvas and renderer.
+      queueMicrotask(() => this.enter(data));
+    });
+    this.game.destroy(true);
+  }
+}
+
+export function createNumberRanchGame(parent: HTMLElement, enter: (data: RideSceneData) => void): Phaser.Game {
   const input = createDeviceInput();
-  // Dev only: `?play=1|2` skips Title/Setup (see quickStart.ts).
-  const quick = parseQuickStart(location.search, import.meta.env.DEV);
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent, width: NUMBERRANCH.width, height: NUMBERRANCH.height, backgroundColor: '#2e7d32',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     callbacks: { preBoot: hookNumberRanchGame },
-    scene: [new TitleScene(input, quick), RideScene],
+    scene: [new TitleScene(input), new RideHandoff(enter)],
   });
   game.events.once(Phaser.Core.Events.DESTROY, () => input.dispose());
   return game;

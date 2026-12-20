@@ -1,7 +1,7 @@
 import './sandbox.css';
 
-export type ModelId = 'low' | 'detail' | 'quaternius' | 'kernelcad';
-export type Gait = 'stand' | 'walk' | 'trot' | 'gallop';
+import type { Gait, ModelId } from '../../shared/horse-renderer/types';
+export type { Gait, ModelId } from '../../shared/horse-renderer/types';
 
 export interface Settings {
   model: ModelId;

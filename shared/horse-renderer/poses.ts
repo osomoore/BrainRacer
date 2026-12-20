@@ -1,5 +1,5 @@
 import { Group, Euler, Quaternion, Vector3, type Object3D } from 'three';
-import type { Gait } from './controls';
+import type { Gait } from './types';
 
 export const GAITS = ['stand', 'walk', 'trot', 'gallop'] as const satisfies readonly Gait[];
 export const CYCLES_PER_SECOND: Record<Gait, number> = { stand: 0.7, walk: 1.3, trot: 1.9, gallop: 2.3 };

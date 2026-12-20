@@ -1,129 +1,207 @@
-import Phaser from 'phaser';
-import type { CameraRig } from '../../../src/camera/CameraRig';
-import type { PlayerId } from '../../../src/core/types';
-import { NUMBERRANCH, OP_LABEL, type RideDifficulty } from '../config';
-import type { EquationState } from '../logic/equation';
-import type { Viewport } from '../logic/view';
-import type { Op } from '../logic/types';
+import { OP_LABEL } from '../config';
+import { bankedPoints, type EquationState } from '../logic/equation';
+import type { RanchRider } from '../logic/ranch';
+import type { RidePlayer } from '../shell/types';
 
-export interface HudAward { id: number; points: number; seconds: number }
-export interface PlayerHudModel {
-  view: Viewport;
-  equation: EquationState;
-  capacity: number;
-  tripPoints: number;
-  score: number;
-  tug: number | null;
-  /** Direction in pane screen coordinates, in radians; shown when the corral is full. */
-  townDirection: number | null;
-  award: HudAward | null;
+type Profile = { id: string; name: string; min: number; max: number; url: string };
+
+// Provisional profiles from the art-pick candidate set. Art identity is documented in
+// apps/numberranch/art/profiles/README.md; the HUD does not modify the user's picks file.
+const profileFiles = import.meta.glob('../art/profiles/*-profile.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const profileMeta: Array<Omit<Profile, 'url'>> = [
+  { id: 'button', name: 'Button', min: 1, max: 9 }, { id: 'pippin', name: 'Pippin', min: 1, max: 9 },
+  { id: 'biscuit', name: 'Biscuit', min: 1, max: 9 }, { id: 'pepper', name: 'Pepper', min: 1, max: 9 },
+  { id: 'mesquite', name: 'Mesquite', min: 10, max: 19 }, { id: 'dapple', name: 'Dapple', min: 10, max: 19 },
+  { id: 'marbles', name: 'Marbles', min: 10, max: 19 }, { id: 'sundrop', name: 'Sundrop', min: 10, max: 19 },
+  { id: 'copper-kite', name: 'Copper Kite', min: 20, max: 39 }, { id: 'moonbeam', name: 'Moonbeam', min: 20, max: 39 },
+  { id: 'clover', name: 'Clover', min: 20, max: 39 }, { id: 'blue-quill', name: 'Blue Quill', min: 20, max: 39 },
+  { id: 'rose-comet', name: 'Rose Comet', min: 40, max: 69 }, { id: 'ember-fan', name: 'Ember Fan', min: 40, max: 69 },
+  { id: 'silver-sage', name: 'Silver Sage', min: 40, max: 69 }, { id: 'storm-bell', name: 'Storm Bell', min: 40, max: 69 },
+  { id: 'thunder-oak', name: 'Thunder Oak', min: 70, max: 109 }, { id: 'velvet-night', name: 'Velvet Night', min: 70, max: 109 },
+  { id: 'golden-dune', name: 'Golden Dune', min: 70, max: 109 }, { id: 'frost-banner', name: 'Frost Banner', min: 70, max: 109 },
+  { id: 'canyon-king', name: 'Canyon King', min: 110, max: 144 }, { id: 'marigold', name: 'Marigold', min: 110, max: 144 },
+  { id: 'pearl-mesa', name: 'Pearl Mesa', min: 110, max: 144 }, { id: 'wildfire', name: 'Wildfire', min: 110, max: 144 },
+];
+const profiles: Profile[] = profileMeta.flatMap((profile) => {
+  const key = Object.keys(profileFiles).find((path) => path.endsWith(`/${profile.id}-profile.png`));
+  return key ? [{ ...profile, url: profileFiles[key] }] : [];
+});
+
+function profileFor(number: number | null): Profile | undefined {
+  if (number === null) return undefined;
+  // A subtraction answer of zero uses the smallest horse band.
+  const value = Math.max(1, number);
+  const band = profiles.filter(({ min, max }) => value >= min && value <= max);
+  return band.length ? band[number % band.length] : undefined;
 }
 
-/** Screen-pinned, player-filtered status panel. Its container counter-rotates with the world camera. */
-export class PlayerHud {
-  private readonly root: Phaser.GameObjects.Container;
-  private readonly slotImages: Phaser.GameObjects.Image[];
-  private readonly slotNumbers: Phaser.GameObjects.Text[];
-  private readonly opText: Phaser.GameObjects.Text;
-  private readonly equalsText: Phaser.GameObjects.Text;
-  private readonly progressText: Phaser.GameObjects.Text;
-  private readonly scoreText: Phaser.GameObjects.Text;
-  private readonly tugBack: Phaser.GameObjects.Rectangle;
-  private readonly tugFill: Phaser.GameObjects.Rectangle;
-  private readonly townText: Phaser.GameObjects.Text;
-  private readonly townArrow: Phaser.GameObjects.Text;
-  private readonly awardText: Phaser.GameObjects.Text;
-  private readonly capacity: Phaser.GameObjects.Text;
-  private readonly subtitle: Phaser.GameObjects.Text;
-  private disposed = false;
+function ensureStyle(): void {
+  if (document.getElementById('nr-player-hud-style')) return;
+  const style = document.createElement('style');
+  style.id = 'nr-player-hud-style';
+  style.textContent = `
+    .nr-hud { position:absolute; inset:0; box-sizing:border-box; padding:18px 24px; color:#fff8df; font:700 40px/1.08 Arial,sans-serif; text-shadow:0 2px 2px #17334a; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; }
+    .nr-hud-top { align-self:flex-start; max-width:calc(100% - 10px); box-sizing:border-box; padding:12px 18px 14px; border:4px solid #fff0c7; border-radius:22px; background:rgba(21,52,77,.92); box-shadow:0 5px 0 rgba(20,38,48,.35); }
+    .nr-hud-title { font-size:40px; margin-bottom:10px; }
+    .nr-equation { display:flex; align-items:center; gap:10px; }
+    .nr-slot { box-sizing:border-box; width:116px; height:106px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid #e7c78c; border-radius:14px; background:rgba(255,246,222,.97); color:#263544; text-shadow:none; overflow:hidden; }
+    .nr-slot img { width:108px; height:65px; object-fit:contain; }
+    .nr-slot strong { font-size:40px; line-height:1; }
+    .nr-op { font-size:44px; color:#ffe36e; }
+    .nr-hud-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:40px; }
+    .nr-corral { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:8px; }
+    .nr-corral-horse { width:52px; height:36px; object-fit:contain; }
+    .nr-hud-bottom { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+    .nr-status { max-width:72%; padding:10px 18px; border:4px solid #fff0c7; border-radius:20px; background:rgba(21,52,77,.92); }
+    .nr-tug { width:min(520px,48vw); height:32px; border:4px solid #fff0c7; border-radius:18px; overflow:hidden; background:#273449; margin-top:8px; }
+    .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
+    .nr-town { padding:12px 18px; background:rgba(21,52,77,.92); border:4px solid #ffe36e; border-radius:20px; font-size:42px; white-space:nowrap; }
+    .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:12px; }
+    .nr-award { color:#ffe36e; font-size:48px; margin-left:14px; }
+    @media (max-width:1100px) { .nr-hud { padding:12px; } .nr-hud-top { max-width:calc(100% - 4px); padding:10px 12px; } .nr-hud-meta { gap:4px 12px; } .nr-slot { width:90px; height:88px; } .nr-slot img { width:84px;height:50px; } .nr-equation { gap:6px; } .nr-op { font-size:40px; } .nr-corral-horse { width:44px; height:32px; } }
+  `;
+  document.head.append(style);
+}
 
-  constructor(scene: Phaser.Scene, rig: CameraRig, player: PlayerId, name: string, op: Op, difficulty: RideDifficulty, screenCamera?: Phaser.Cameras.Scene2D.Camera) {
-    this.root = scene.add.container(0, 0).setDepth(1800);
-    const title = this.label(scene, `${name}  ·  ${OP_LABEL[op]} · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`, 42);
-    title.setOrigin(0, 0);
-    this.subtitle = title;
-    this.ensureProfileTexture(scene);
-    this.slotImages = Array.from({ length: 3 }, () => scene.add.image(0, 0, 'nr-profile-horse-slot').setDisplaySize(108, 70));
-    this.slotNumbers = Array.from({ length: 3 }, () => this.label(scene, '', 46).setOrigin(0.5));
-    this.opText = this.label(scene, '', 50).setOrigin(0.5);
-    this.equalsText = this.label(scene, '=', 50).setOrigin(0.5);
-    this.progressText = this.label(scene, '', 40);
-    this.scoreText = this.label(scene, '', 40);
-    this.capacity = this.label(scene, '', 40);
-    this.tugBack = scene.add.rectangle(0, 0, 520, 32, 0x273449).setOrigin(0, 0.5);
-    this.tugFill = scene.add.rectangle(0, 0, 0, 20, 0x42d392).setOrigin(0, 0.5);
-    this.townText = this.label(scene, 'TOWN', 46).setOrigin(0.5);
-    this.townArrow = this.label(scene, '➤', 52).setOrigin(0.5);
-    this.awardText = this.label(scene, '', 48).setOrigin(0.5).setColor('#ffe36e');
-    this.root.add([this.subtitle, ...this.slotImages, ...this.slotNumbers, this.opText, this.equalsText, this.progressText, this.scoreText, this.capacity, this.tugBack, this.tugFill, this.townText, this.townArrow, this.awardText]);
-    rig.showOnlyTo(this.root, player);
-    if (screenCamera) this.root.cameraFilter |= screenCamera.id;
-  }
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
 
-  render(model: PlayerHudModel): void {
-    const { view, equation, capacity, tripPoints, score, tug, townDirection, award } = model;
-    this.root.setPosition(view.center.x, view.center.y).setRotation(-view.rotation).setScale(1 / Math.max(0.001, view.zoom));
-    const left = -view.width / 2 + 28;
-    const top = -view.height / 2 + 22;
-    this.subtitle.setPosition(left, top);
-    const a = equation.a === null ? '' : String(equation.a);
-    const b = equation.b === null ? '' : String(equation.b);
-    const symbol = equation.op === 'add' ? '+' : equation.op === 'subtract' ? '−' : '×';
-    const slotY = top + 101;
-    const startX = left + 52;
-    const slotStep = 154;
-    const xs = [startX, startX + slotStep * 2, startX + slotStep * 4];
-    this.slotImages.forEach((image, i) => image.setPosition(xs[i], slotY));
-    this.slotNumbers[0].setText(a).setPosition(xs[0], slotY);
-    this.slotNumbers[1].setText(b).setPosition(xs[1], slotY);
-    this.slotNumbers[2].setText('?').setPosition(xs[2], slotY);
-    this.opText.setText(symbol).setPosition(startX + slotStep, slotY);
-    this.equalsText.setPosition(startX + slotStep * 3, slotY);
-    this.progressText.setText(`Completed equations: ${equation.banked.length} / ${capacity}`).setPosition(left, top + 132);
-    this.capacity.setText(`Trip points: ${tripPoints}`).setPosition(left, top + 186);
-    this.scoreText.setText(`Total score: ${score}`).setPosition(left, top + 240);
+function horseSlot(): HTMLDivElement {
+  const slot = node('div', 'nr-slot');
+  const image = document.createElement('img');
+  image.alt = '';
+  image.draggable = false;
+  const number = node('strong', '', '·');
+  slot.append(image, number);
+  return slot;
+}
 
-    const barX = left;
-    const barY = top + 310;
-    this.tugBack.setPosition(barX, barY).setVisible(tug !== null);
-    this.tugFill.setPosition(barX, barY).setDisplaySize(520 * Phaser.Math.Clamp(tug ?? 0, 0, 1), 20).setVisible(tug !== null);
-    this.townText.setVisible(townDirection !== null);
-    this.townArrow.setVisible(townDirection !== null);
-    if (townDirection !== null) {
-      const cx = view.width / 2 - 175;
-      const cy = view.height / 2 - 92;
-      this.townText.setPosition(cx + 94, cy);
-      this.townArrow.setPosition(cx - 68, cy).setRotation(townDirection);
-    }
-    this.awardText.setVisible(!!award && award.seconds > 0);
-    if (award) this.awardText.setText(`+${award.points}`).setPosition(0, view.height / 2 - 112);
-  }
+function setSlot(slot: HTMLDivElement, value: number | null): void {
+  const image = slot.querySelector('img')!;
+  const number = slot.querySelector('strong')!;
+  const profile = profileFor(value);
+  if (profile) image.src = profile.url;
+  else image.removeAttribute('src');
+  image.alt = profile?.name ?? '';
+  image.hidden = !profile;
+  number.textContent = value === null ? '·' : String(value);
+}
 
-  destroy(): void { if (!this.disposed) { this.disposed = true; this.root.destroy(true); } }
+export interface PlayerHud {
+  update(rider: RanchRider, capacity: number, townAngle: number | null): void;
+  destroy(): void;
+}
 
-  private label(scene: Phaser.Scene, text: string, size: number): Phaser.GameObjects.Text {
-    return scene.add.text(0, 0, text, {
-      fontFamily: 'Arial, sans-serif', fontStyle: 'bold', fontSize: Math.max(NUMBERRANCH.minTextPx, size),
-      color: '#fff8df', stroke: '#17334a', strokeThickness: 6, backgroundColor: '#15344ddd',
-      padding: { x: 12, y: 7 },
-    });
-  }
+/** DOM HUD contained by the full-size element corresponding to one split-screen viewport. */
+export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHud {
+  ensureStyle();
+  const root = node('section', 'nr-hud');
+  root.setAttribute('aria-label', `${player.profile.name} game status`);
+  const top = node('div', 'nr-hud-top');
+  const title = node('div', 'nr-hud-title', `${player.profile.name} · ${OP_LABEL[player.setup.op]} · ${player.setup.difficulty[0].toUpperCase()}${player.setup.difficulty.slice(1)}`);
+  const equation = node('div', 'nr-equation');
+  const slots = [horseSlot(), horseSlot(), horseSlot()];
+  const plus = node('span', 'nr-op');
+  const equals = node('span', 'nr-op', '=');
+  equation.append(slots[0], plus, slots[1], equals, slots[2]);
+  const meta = node('div', 'nr-hud-meta');
+  const complete = node('span', '', 'Completed equations: 0 / 0');
+  const trip = node('span', '', 'Trip points: 0');
+  const total = node('span', '', 'Total score: 0');
+  meta.append(complete, trip, total);
+  const corral = node('div', 'nr-corral');
+  top.append(title, equation, meta, corral);
+  const bottom = node('div', 'nr-hud-bottom');
+  const status = node('div', 'nr-status');
+  const tugLabel = node('div', '', 'TUG!');
+  const tug = node('div', 'nr-tug');
+  const fill = node('div', 'nr-tug-fill');
+  tug.append(fill);
+  status.append(tugLabel, tug);
+  const town = node('div', 'nr-town');
+  const arrow = node('span', 'nr-town-arrow', '➤');
+  const townText = node('span', '', 'TOWN');
+  town.append(arrow, townText);
+  bottom.append(status, town);
+  root.append(top, bottom);
+  parent.append(root);
 
-  private ensureProfileTexture(scene: Phaser.Scene): void {
-    const key = 'nr-profile-horse-slot';
-    if (scene.textures.exists(key)) return;
-    const texture = scene.textures.createCanvas(key, 160, 104);
-    if (!texture) return;
-    const ctx = texture.context;
-    ctx.fillStyle = '#f2d29b'; ctx.strokeStyle = '#4d3022'; ctx.lineWidth = 7; ctx.lineJoin = 'round';
-    // Simple side-profile silhouette for the 2D corral cards (world sprites remain top-down).
-    ctx.beginPath();
-    ctx.ellipse(76, 58, 42, 22, 0, 0, Math.PI * 2);
-    ctx.moveTo(102, 55); ctx.lineTo(119, 31); ctx.lineTo(135, 28); ctx.lineTo(140, 36); ctx.lineTo(125, 43); ctx.lineTo(119, 62);
-    ctx.moveTo(48, 72); ctx.lineTo(45, 91); ctx.lineTo(51, 92); ctx.lineTo(59, 72);
-    ctx.moveTo(93, 72); ctx.lineTo(96, 91); ctx.lineTo(102, 92); ctx.lineTo(103, 68);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3c281d'; ctx.beginPath(); ctx.arc(132, 34, 2.5, 0, Math.PI * 2); ctx.fill();
-    texture.refresh();
-  }
+  let lastEquation: EquationState | undefined;
+  let lastCapacity = -1;
+  let lastScore = -1;
+  let lastAwardId: number | null = null;
+  let lastTug: number | null | undefined;
+  let lastTownAngle: number | null | undefined;
+  let lastBanked: EquationState['banked'] | undefined;
+  let lastAwardVisible = false;
+  const award = node('span', 'nr-award');
+  award.hidden = true;
+  bottom.insertBefore(award, town);
+
+  return {
+    update(rider, capacity, townAngle) {
+      const eq: EquationState = rider.equation;
+      const equationChanged = eq !== lastEquation;
+      const awardId = rider.award?.id ?? null;
+      const awardChanged = awardId !== lastAwardId;
+      const awardVisible = !!rider.award && rider.award.seconds > 0;
+      if (equationChanged || awardChanged || awardVisible !== lastAwardVisible) {
+        const recent = awardVisible ? eq.banked[eq.banked.length - 1] : undefined;
+        const shownA = recent && eq.a === null ? recent.a : eq.a;
+        const shownB = recent && eq.a === null ? recent.b : eq.b;
+        const shownAnswer = recent && eq.a === null ? recent.answer : null;
+        setSlot(slots[0], shownA);
+        setSlot(slots[1], shownB);
+        setSlot(slots[2], shownAnswer);
+        if (shownAnswer === null) slots[2].querySelector('strong')!.textContent = '?';
+        plus.textContent = eq.op === 'add' ? '+' : eq.op === 'subtract' ? '−' : '×';
+        lastEquation = eq;
+      }
+      if (equationChanged || capacity !== lastCapacity) {
+        complete.textContent = `Completed equations: ${eq.banked.length} / ${capacity}`;
+        lastCapacity = capacity;
+      }
+      if (equationChanged) {
+        trip.textContent = `Trip points: ${bankedPoints(eq)}`;
+      }
+      if (rider.score !== lastScore) { total.textContent = `Total score: ${rider.score}`; lastScore = rider.score; }
+      if (equationChanged && eq.banked !== lastBanked) {
+        const fragment = document.createDocumentFragment();
+        for (const banked of eq.banked) {
+          const profile = profileFor(banked.answer);
+          if (!profile) continue;
+          const horse = document.createElement('img');
+          horse.className = 'nr-corral-horse';
+          horse.src = profile.url;
+          horse.alt = `${profile.name}, answer ${banked.answer}`;
+          horse.title = `${banked.a} ${eq.op === 'add' ? '+' : eq.op === 'subtract' ? '−' : '×'} ${banked.b} = ${banked.answer}`;
+          fragment.append(horse);
+        }
+        corral.replaceChildren(fragment);
+        lastBanked = eq.banked;
+      }
+      const tugProgress = rider.tug?.progress ?? null;
+      if (tugProgress !== lastTug) {
+        status.hidden = tugProgress === null;
+        fill.style.transform = `scaleX(${Math.max(0, Math.min(1, tugProgress ?? 0))})`;
+        lastTug = tugProgress;
+      }
+      if (townAngle !== lastTownAngle) {
+        town.hidden = townAngle === null;
+        if (townAngle !== null) arrow.style.transform = `rotate(${townAngle}rad)`;
+        lastTownAngle = townAngle;
+      }
+      if (awardChanged || awardVisible !== lastAwardVisible) {
+        award.hidden = !awardVisible;
+        if (rider.award) award.textContent = `+${rider.award.points}`;
+        lastAwardVisible = awardVisible;
+      }
+      lastAwardId = awardId;
+    },
+    destroy() { root.remove(); },
+  };
 }

@@ -1,49 +1,42 @@
-/**
- * Number Ranch entry. `?dev=<Name>` boots a bare Phaser game running `apps/numberranch/dev/<Name>.ts`
- * (default export = Scene class). `?play=1|2` (dev only) quick-starts straight into the world.
- */
+/** Number Ranch entry. Phaser runs the title and setup, then hands over to the pasture. */
 import '../../shared/offline';
 import { installMobileShell } from '../../shared/mobile';
 import { ensureProfiles } from '../../shared/profiles';
-import { NUMBERRANCH } from './config';
+import { parseQuickStart, quickStartPlayers } from './shell/quickStart';
+import type { RideSceneData } from './shell/types';
 
-installErrorHooks();
 ensureProfiles();
 installMobileShell();
 
 const stage = document.getElementById('stage')!;
+const quick = parseQuickStart(location.search, import.meta.env.DEV);
 const devName = new URLSearchParams(location.search).get('dev');
-void (devName ? bootDev(devName) : bootGame());
+const debugWindow = window as Window & { __numberranch?: Phaser.Game };
 
-async function bootGame(): Promise<void> {
+async function showTitle(): Promise<void> {
   const { createNumberRanchGame } = await import('./shell/game');
-  expose(createNumberRanchGame(stage));
+  debugWindow.__numberranch = createNumberRanchGame(stage, data => { void showPasture(data); });
 }
 
-async function bootDev(name: string): Promise<void> {
-  const scenes = import.meta.glob<{ default: new () => Phaser.Scene }>('./dev/*.ts');
-  const load = scenes[`./dev/${name}.ts`];
-  if (!load) throw new Error(`no dev scene apps/numberranch/dev/${name}.ts`);
-  const [{ default: Phaser }, scene, { hookNumberRanchGame }] = await Promise.all([
-    import('phaser'), load(), import('./shell/game'),
-  ]);
-  expose(new Phaser.Game({
-    type: Phaser.AUTO, parent: stage, width: NUMBERRANCH.width, height: NUMBERRANCH.height, backgroundColor: '#2e7d32',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    callbacks: { preBoot: hookNumberRanchGame },
-    scene: [scene.default],
-  }));
+async function showPasture(data: RideSceneData): Promise<void> {
+  delete debugWindow.__numberranch;
+  const { startRide } = await import('./play/ride');
+  startRide(stage, data, () => { void showTitle(); });
 }
 
-function expose(game: Phaser.Game): void {
-  (window as Window & { __numberranch?: Phaser.Game }).__numberranch = game;
+async function boot(): Promise<void> {
+  if (devName) {
+    const sessions = import.meta.glob<{ default: RideSceneData }>('./dev/*.ts');
+    const load = sessions[`./dev/${devName}.ts`];
+    if (!load) throw new Error(`No Number Ranch dev session named ${devName}`);
+    await showPasture((await load()).default);
+  } else if (quick) {
+    await showPasture({ players: quickStartPlayers(quick) });
+  } else {
+    await showTitle();
+  }
 }
 
-function installErrorHooks(): void {
-  window.addEventListener('error', (event) => {
-    console.error('Number Ranch error', event.error ?? event.message);
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    console.error('Number Ranch unhandled rejection', event.reason);
-  });
-}
+window.addEventListener('error', event => console.error('Number Ranch error', event.error ?? event.message));
+window.addEventListener('unhandledrejection', event => console.error('Number Ranch unhandled rejection', event.reason));
+void boot();
