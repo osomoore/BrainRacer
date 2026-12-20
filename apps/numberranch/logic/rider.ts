@@ -1,12 +1,4 @@
-/**
- * Pure rider movement model (no Phaser). Steer-and-throttle, per the design doc's control spec:
- * the left stick's X turns and its Y drives forward/back. Heading INTEGRATES and persists — once
- * you turn, you stay turned — which is what makes the rotating track-up camera legible. A
- * world-absolute "stick direction is travel direction" model cannot work with a rotating camera,
- * because the stick-to-screen mapping then changes as the camera follows your heading.
- *
- * Kid-forgiving: full turn authority even while stopped, no spin-out, no drift, and a quick stop.
- */
+/** Rider physics shared by directional input and the low-level turn and throttle step. */
 import type { Vec2 } from './types';
 
 export interface RiderState {
@@ -77,6 +69,25 @@ export function stepRider(s: RiderState, input: RideCommand, dtSec: number, cfg:
 
   const vx = hx * speed;
   const vy = hy * speed;
+  return { x: s.x + vx * dtSec, y: s.y + vy * dtSec, angle, speed, vx, vy };
+}
+
+/** Accelerate toward a screen-relative direction while smoothly steering the horse into it. */
+export function stepRiderDirection(s: RiderState, input: Vec2 | undefined, dtSec: number,
+  cfg: RiderTuning): RiderState {
+  const { x, y } = input ?? { x: 0, y: 0 };
+  const magnitude = Math.min(1, Math.hypot(x, y));
+  const turnError = magnitude > 1e-4 ? wrapAngle(Math.atan2(y, x) - s.angle) : 0;
+  const maxTurn = cfg.turnRateRad * dtSec;
+  const turn = Math.max(-maxTurn, Math.min(maxTurn, turnError));
+  const angle = wrapAngle(s.angle + turn);
+  // Slow down in sharp corners so a reversal stays within a tight arc.
+  const turnSpeed = 0.2 + 0.8 * Math.max(0, Math.cos(turnError));
+  const targetSpeed = magnitude * cfg.maxSpeed * turnSpeed;
+  const rate = targetSpeed > s.speed ? cfg.accel : cfg.stopDecel;
+  const speed = moveToward(s.speed, targetSpeed, rate * dtSec);
+  const vx = Math.cos(angle) * speed;
+  const vy = Math.sin(angle) * speed;
   return { x: s.x + vx * dtSec, y: s.y + vy * dtSec, angle, speed, vx, vy };
 }
 

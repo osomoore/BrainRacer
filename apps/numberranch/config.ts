@@ -47,6 +47,8 @@ export const TOUCH = {
   pullIntervalSec: 0.16,
   pullProgress: 0.14,
   pullDecayPerSec: 0.025,
+  arrivalRadius: 40,
+  brakingDistance: 135,
 } as const;
 
 export const TARGET = {
@@ -81,6 +83,8 @@ export const PASTURE_VIEW = {
   /** Simulation pixels per normalized horse length. */
   units: 96,
   cameraDistance: 70,
+  speedZoomFraction: 0.18,
+  zoomTau: 0.32,
   groundMargin: 1800,
   gaitSpeed: [12, 150, 330] as const,
   riderColors: [0xffd43b, 0x59c8ff] as const,
@@ -110,18 +114,18 @@ export const DIFFICULTIES: readonly RideDifficulty[] = ['easy', 'medium', 'hard'
 export const OP_LABEL: Readonly<Record<Op, string>> = { add: 'Adding', subtract: 'Subtracting', multiply: 'Multiplying' };
 export const DIFFICULTY_LABEL: Readonly<Record<RideDifficulty, string>> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
-/** Rider movement: steer-and-throttle (stick X turns, stick Y drives), kid-forgiving. */
+/** Rider movement: screen-relative travel direction, gradual speed and quick smooth turns. */
 export const RIDE = {
   /** Cruise speed (px/s). */
   maxSpeed: 620,
-  /** Backing-up speed (px/s): deliberately slower than forward. */
+  /** Retained for the low-level legacy steer-and-throttle simulation. */
   maxReverseSpeed: 200,
-  /** How fast the rider speeds up toward the throttle's target speed (px/s^2). */
-  accel: 2600,
-  /** How fast the rider slows down when the throttle is released (px/s^2); bigger than accel for a quick stop. */
-  stopDecel: 3400,
-  /** Turn rate (rad/s) at full stick. ~160 deg/s: quick enough to feel responsive, slow enough not to spin out. */
-  turnRateRad: 2.8,
+  /** Acceleration toward the requested screen-relative speed (px/s^2). */
+  accel: 1200,
+  /** Braking when direction is released (px/s^2). */
+  stopDecel: 1650,
+  /** Maximum directional turn rate; gives a much tighter radius than the old broad steering arc. */
+  turnRateRad: 5.4,
   /** Collision radius (px) and mass (collision foundation). */
   radius: 42,
   mass: 3,

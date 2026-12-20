@@ -9,6 +9,11 @@ const IDLE: RanchCommand = {
   move: { turn: 0, throttle: 0 }, stick: { x: 0, y: 0 }, lasso: false, release: false, cycle: false,
 };
 
+function boundedDirection(x: number, y: number): { x: number; y: number } {
+  const length = Math.hypot(x, y);
+  return length > 1 ? { x: x / length, y: y / length } : { x, y };
+}
+
 const KEY_CODES = {
   1: { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', lasso: 'Space', release: 'KeyQ', cycle: 'Tab' },
   2: { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', lasso: 'Enter', release: 'Backspace', cycle: 'Digit9' },
@@ -47,10 +52,9 @@ export class RideInput {
       const k = KEY_CODES[this.device.layout];
       return {
         ...IDLE,
-        move: {
-          turn: Number(this.held.has(k.right)) - Number(this.held.has(k.left)),
-          throttle: Number(this.held.has(k.up)) - Number(this.held.has(k.down)),
-        },
+        move: { turn: 0, throttle: 0 },
+        direction: boundedDirection(Number(this.held.has(k.right)) - Number(this.held.has(k.left)),
+          Number(this.held.has(k.down)) - Number(this.held.has(k.up))),
         lasso: this.held.has(k.lasso), release: this.held.has(k.release), cycle: this.held.has(k.cycle),
       };
     }
@@ -73,7 +77,7 @@ export class RideInput {
       if (!releaseDown) armed.release = true;
     }
     return {
-      move: { turn: x, throttle: -y }, stick: { x: aimX, y: aimY },
+      move: { turn: 0, throttle: 0 }, direction: boundedDirection(x, y), stick: { x: aimX, y: aimY },
       lasso: lassoDown && armed.lasso, release: releaseDown && armed.release, cycle: false,
     };
   }

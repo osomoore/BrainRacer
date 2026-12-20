@@ -28,7 +28,9 @@ export function resolveRideCollisions(
   dt: number,
   options: RideCollisionOptions,
 ): void {
-  const beforeRiders = riders.map(({ x, y }) => ({ x, y }));
+  // Riders have already advanced by their commanded displacement; include that motion
+  // as well as collision push-out when reporting the realized velocity.
+  const startRiders = riders.map(({ x, y, vx, vy }) => ({ x: x - vx * dt, y: y - vy * dt }));
   const riderCircles: MovingCircle[] = riders.map((r) => ({
     x: r.x, y: r.y, vx: r.vx, vy: r.vy, radius: options.riderRadius, mass: options.riderMass,
   }));
@@ -77,8 +79,8 @@ export function resolveRideCollisions(
 
   riders.forEach((rider, i) => {
     rider.x = riderCircles[i].x; rider.y = riderCircles[i].y;
-    rider.vx = dt > 0 ? (rider.x - beforeRiders[i].x) / dt : 0;
-    rider.vy = dt > 0 ? (rider.y - beforeRiders[i].y) / dt : 0;
+    rider.vx = dt > 0 ? (rider.x - startRiders[i].x) / dt : 0;
+    rider.vy = dt > 0 ? (rider.y - startRiders[i].y) / dt : 0;
   });
   for (const horse of horses) {
     horse.vx = dt > 0 ? (horse.x - horse.frameX) / dt : 0;

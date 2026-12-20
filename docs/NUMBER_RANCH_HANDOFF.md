@@ -12,7 +12,7 @@ The title, player setup, and grown-up settings use Phaser. Phaser is destroyed w
 
 On a phone, tap twice from the title. Tap a numbered horse to chase, tap **Lasso** in range, and repeatedly tap **Pull** to tame it while the rider follows. The sidebar shows the selected horse and number, equation, corral, and score. Tap clear ground to move there, including the approach to town when the corral fills.
 
-On PC, controllers retain steer-and-throttle, right-stick target selection, A to lasso, and X to release the last catch. Both riders share one north-up view. At the edge of the shared camera range, **Ride closer together** cues them to regroup and outward movement eases to a stop.
+On PC, the left stick moves in the direction it points on screen. The right stick selects targets. Press A to lasso and X to release the last catch. Both riders share one north-up view. The camera eases out with riding speed and comes closer as riders slow. At the edge of the shared camera range, **Ride closer together** cues them to regroup and outward movement eases to a stop.
 
 Open **Graphics** by tapping the button, pressing controller Start, or pressing F9. Camera angle, zoom distance, and horse model apply during play. **Wild horses** and **World seed** apply on **Restart ride** or the next ride. The same seed, herd size, and rider setups reproduce the starting pasture. The performance readout and the original graphics controls remain available.
 

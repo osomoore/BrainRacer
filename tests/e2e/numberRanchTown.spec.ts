@@ -32,13 +32,14 @@ test('on a phone, keep one trip horse and persist training, riding and upgraded 
     }).__numberranch?.scene.isActive('Title'));
     await page.touchscreen.tap(140, 140);
     await page.touchscreen.tap(140, 140);
-    await expect(page.locator('.nr-notice')).toBeHidden();
     const pasture = page.locator('.nr-world');
     await expect(pasture).toBeVisible();
+    await expect(page.locator('.nr-notice')).toBeHidden();
     const field = (await pasture.boundingBox())!;
-    // North-up projection at the default phone zoom. Aim slightly west of the depot center.
-    await page.touchscreen.tap(field.x + field.width / 2 + 430 * field.height / (96 * 16),
-      field.y + field.height / 2);
+    // Tap the clear ground northwest of town in this seed, away from the nearby herd.
+    const pixelsPerUnit = field.height / (96 * 16);
+    await page.touchscreen.tap(field.x + field.width / 2 + 460 * pixelsPerUnit,
+      field.y + field.height / 2 - 65 * pixelsPerUnit);
     await page.getByRole('button', { name: 'Town for Robin' }).tap({ timeout: 12000 });
     const panel = page.getByRole('region', { name: 'Robin town' });
     await expect(panel.getByRole('button', { name: 'Keep horse' })).toHaveCount(3);

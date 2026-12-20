@@ -95,7 +95,7 @@ capture:
 - One or two riders share one north-up camera. It zooms out to keep both in frame. A regroup cue and gradual outward speed limit keep riders together near the maximum span.
 - Number Ranch runs **fullscreen** once the player is past game choice (decision 16).
 - Independent per-player operation, difficulty, corral, score and equipment.
-- **Controller:** left stick steers and drives, right stick flicks between highlighted targets, A throws the lasso, and X releases the last horse from the unfinished equation.
+- **Controller:** left stick moves in screen directions, right stick flicks between highlighted targets, A throws the lasso, and X releases the last horse from the unfinished equation.
 - **Touch:** tap a numbered horse to chase, then tap **Lasso** in range. Tap **Pull** repeatedly while the rider follows. Tap open ground to ride there. The sidebar shows the selected horse, current equation, corral and score.
 - **Graphics:** angle, zoom, model and render options apply live. Herd size and numeric seed apply on the next ride or **Restart ride**.
 - The rider visibly spins a lariat while riding.

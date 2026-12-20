@@ -34,7 +34,11 @@ describe('native Number Ranch input', () => {
     key(target, 'keydown', 'KeyW');
     key(target, 'keydown', 'Space');
     key(target, 'keydown', 'Tab');
-    expect(one.read()).toMatchObject({ move: { turn: -1, throttle: 1 }, lasso: true, cycle: true });
+    const oneCommand = one.read();
+    expect(oneCommand.move).toEqual({ turn: 0, throttle: 0 });
+    expect(oneCommand.direction?.x).toBeCloseTo(-Math.SQRT1_2);
+    expect(oneCommand.direction?.y).toBeCloseTo(-Math.SQRT1_2);
+    expect(oneCommand).toMatchObject({ lasso: true, cycle: true });
     expect(two.read()).toMatchObject({ move: { turn: 0, throttle: 0 }, lasso: false, cycle: false });
 
     key(target, 'keyup', 'Space');
@@ -44,7 +48,11 @@ describe('native Number Ranch input', () => {
     key(target, 'keydown', 'Enter');
     key(target, 'keydown', 'Backspace');
     key(target, 'keydown', 'Digit9');
-    expect(two.read()).toMatchObject({ move: { turn: 1, throttle: 1 }, lasso: true, release: true, cycle: true });
+    const twoCommand = two.read();
+    expect(twoCommand.move).toEqual({ turn: 0, throttle: 0 });
+    expect(twoCommand.direction?.x).toBeCloseTo(Math.SQRT1_2);
+    expect(twoCommand.direction?.y).toBeCloseTo(-Math.SQRT1_2);
+    expect(twoCommand).toMatchObject({ lasso: true, release: true, cycle: true });
     expect(one.read().lasso).toBe(false);
 
     target.dispatchEvent(new Event('blur'));
@@ -59,19 +67,19 @@ describe('native Number Ranch input', () => {
     const input = new RideInput({ kind: 'pad', index: 0 } satisfies DeviceId, target as unknown as Window);
     target.pad = makePad([0.06, 0.06, 0.05, 0], [0, 2]);
     const joined = input.read();
-    expect(joined).toMatchObject({ lasso: false, release: false, move: { turn: 0 }, stick: { x: 0, y: 0 } });
+    expect(joined).toMatchObject({ lasso: false, release: false, direction: { x: 0, y: 0 }, stick: { x: 0, y: 0 } });
     expect(joined.move.throttle).toBeCloseTo(0);
 
     target.pad = makePad([0.5, 0, 0, 0.8]);
     input.read(); // Observe release to arm each button.
     target.pad = makePad([0.5, 0, 0, 0.8], [0, 2]);
     expect(input.read()).toMatchObject({ lasso: true, release: true });
-    expect(input.read().move.turn).toBeCloseTo((0.5 - 0.18) / 0.82);
+    expect(input.read().direction?.x).toBeCloseTo((0.5 - 0.18) / 0.82);
     expect(input.read().stick.y).toBeCloseTo((0.8 - 0.18) / 0.82);
 
     target.pad = makePad([1, 0], [], false);
     const disconnected = input.read();
-    expect(disconnected).toMatchObject({ move: { turn: 0 }, lasso: false, release: false });
+    expect(disconnected).toMatchObject({ lasso: false, release: false });
     expect(disconnected.move.throttle).toBeCloseTo(0);
     input.destroy();
   });

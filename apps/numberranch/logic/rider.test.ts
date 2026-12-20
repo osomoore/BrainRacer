@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heading, stepRider, wrapAngle, type RiderState, type RiderTuning } from './rider';
+import { heading, stepRider, stepRiderDirection, wrapAngle, type RiderState, type RiderTuning } from './rider';
 
 const cfg: RiderTuning = { maxSpeed: 600, maxReverseSpeed: 200, accel: 2000, stopDecel: 3000, turnRateRad: 2.6 };
 const start = (over: Partial<RiderState> = {}): RiderState => ({ x: 0, y: 0, angle: 0, speed: 0, vx: 0, vy: 0, ...over });
@@ -94,5 +94,35 @@ describe('heading', () => {
     const h = heading({ x: 0, y: 0, angle: Math.PI, speed: 0, vx: 0, vy: 0 });
     expect(h.x).toBeCloseTo(-1, 5);
     expect(h.y).toBeCloseTo(0, 5);
+  });
+});
+
+describe('stepRiderDirection', () => {
+  it('moves screen-up and screen-right independent of the old facing', () => {
+    let up = start({ angle: Math.PI / 2 });
+    let right = start({ angle: -Math.PI / 2 });
+    for (let i = 0; i < 120; i++) {
+      up = stepRiderDirection(up, { x: 0, y: -1 }, 1 / 60, cfg);
+      right = stepRiderDirection(right, { x: 1, y: 0 }, 1 / 60, cfg);
+    }
+    expect(up.vy).toBeLessThan(-cfg.maxSpeed + 1);
+    expect(Math.abs(up.vx)).toBeLessThan(1);
+    expect(right.vx).toBeGreaterThan(cfg.maxSpeed - 1);
+    expect(Math.abs(right.vy)).toBeLessThan(1);
+  });
+
+  it('accelerates and brakes gradually, then turns rapidly but smoothly on reversal', () => {
+    const first = stepRiderDirection(start(), { x: 1, y: 0 }, 1 / 60, cfg);
+    expect(first.speed).toBeGreaterThan(0);
+    expect(first.speed).toBeLessThan(cfg.maxSpeed / 10);
+    let fast = start({ angle: 0, speed: cfg.maxSpeed });
+    fast = stepRiderDirection(fast, { x: 0, y: 1 }, 1 / 60, cfg);
+    expect(fast.angle).toBeGreaterThan(0);
+    expect(fast.angle).toBeLessThan(Math.PI / 2);
+    expect(fast.speed).toBeLessThan(cfg.maxSpeed);
+    expect(fast.speed).toBeGreaterThan(0);
+    let stopped = fast;
+    for (let i = 0; i < 120; i++) stopped = stepRiderDirection(stopped, undefined, 1 / 60, cfg);
+    expect(stopped.speed).toBe(0);
   });
 });

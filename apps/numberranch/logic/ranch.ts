@@ -1,5 +1,5 @@
 import { Rng } from '../../../src/core/rng';
-import { COLLISION, HORSE, LASSO, MATH, MAX_FRAME_SEC, RIDE, TOWN, WORLD } from '../config';
+import { COLLISION, HORSE, LASSO, MATH, MAX_FRAME_SEC, RIDE, TOUCH, TOWN, WORLD } from '../config';
 import { decoysFor, operandPool, unionPools } from './arithmetic';
 import { SpatialGrid } from './collision';
 import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, unloadCorral, type EquationState } from './equation';
@@ -7,7 +7,7 @@ import { createHorse, startEscape, stepHorse, type Horse } from './horse';
 import { ambientPosition, riderCircles, supplyPosition } from './horseSupply';
 import { inThrowRange, stepTug, type Tug } from './lasso';
 import { resolveRideCollisions } from './rideCollisions';
-import { stepRider, type RideCommand, type RiderState } from './rider';
+import { stepRider, stepRiderDirection, type RideCommand, type RiderState } from './rider';
 import type { PlayerSetup } from './save';
 import { flickTarget, isCandidate, nearestTargets, readFlick, tappedHorse } from './targeting';
 import type { Circle, Vec2 } from './types';
@@ -16,6 +16,7 @@ import type { WorldLayout } from './worldGen';
 
 export interface RanchCommand {
   move: RideCommand;
+  direction?: Vec2;
   stick: Vec2;
   cycle: boolean;
   lasso: boolean;
@@ -107,17 +108,15 @@ export class Ranch {
         && (rider.equation.answer !== null || rider.operandNumbers.has(possible.number)) ? possible : undefined;
       const tugHorse = rider.tug?.touch ? this.horses.find((horse) => horse.id === rider.tug?.horseId) : undefined;
       const chase = target && !this.canLasso(i, target);
-      let move = command.move;
+      const move = command.move;
+      let direction = command.direction;
       const aim = rider.touchControl && tugHorse ? tugHorse : chase ? target : destination;
       if (rider.touchControl && aim) {
         const dx = aim.x - rider.state.x;
         const dy = aim.y - rider.state.y;
         const distance = Math.hypot(dx, dy);
-        const angle = Math.atan2(dy, dx);
-        const delta = ((angle - rider.state.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        const inRange = chase && target ? this.canLasso(i, target) : distance <= 40;
-        move = { turn: Math.max(-1, Math.min(1, delta / (RIDE.turnRateRad * Math.max(dt, 0.001)))),
-          throttle: !inRange && Math.abs(delta) < 0.9 ? 1 : 0 };
+        const approach = chase ? 1 : Math.min(1, Math.max(0, (distance - TOUCH.arrivalRadius) / TOUCH.brakingDistance));
+        direction = approach > 0 ? { x: dx / distance * approach, y: dy / distance * approach } : { x: 0, y: 0 };
       }
       const before = rider.state;
       if (command.inTown) {
@@ -125,12 +124,16 @@ export class Ranch {
         return;
       }
       const mods = this.modifiers[i];
-      if (before.speed > 1 && move.throttle > 0) this.movingSeconds[i] += dt;
-      else if (move.throttle <= 0) this.movingSeconds[i] = Math.max(0, this.movingSeconds[i] - dt * 0.5);
+      const drive = direction ? Math.hypot(direction.x, direction.y) : move.throttle;
+      if (before.speed > 1 && drive > 0) this.movingSeconds[i] += dt;
+      else if (drive <= 0) {
+        this.movingSeconds[i] = Math.max(0, this.movingSeconds[i] - dt * 0.5);
+      }
       const staminaBoost = mods.stamina > 1 ? Math.min(0.15, (mods.stamina - 1) * Math.min(1, this.movingSeconds[i] / 10) * 0.1) : 0;
-      const candidate = stepRider(before, move, dt, { ...RIDE, maxSpeed: RIDE.maxSpeed * mods.speed * (1 + staminaBoost),
+      const tuning = { ...RIDE, maxSpeed: RIDE.maxSpeed * mods.speed * (1 + staminaBoost),
         accel: RIDE.accel * mods.acceleration, turnRateRad: RIDE.turnRateRad * mods.turning,
-        stopDecel: RIDE.stopDecel * mods.braking });
+        stopDecel: RIDE.stopDecel * mods.braking };
+      const candidate = direction ? stepRiderDirection(before, direction, dt, tuning) : stepRider(before, move, dt, tuning);
       const displacement = { x: candidate.x - before.x, y: candidate.y - before.y };
       const accepted = limitMove?.(this.riders.map((r) => r.state), i, displacement) ?? displacement;
       rider.state = { ...candidate, x: before.x + accepted.x, y: before.y + accepted.y,

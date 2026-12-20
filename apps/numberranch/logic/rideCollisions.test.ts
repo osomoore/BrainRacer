@@ -19,9 +19,16 @@ const options: RideCollisionOptions = {
 const rider = (x: number, y: number, vx = 0, vy = 0): RiderState => ({ x, y, vx, vy, angle: 0, speed: 250 });
 
 describe('resolveRideCollisions', () => {
+  it('preserves free riding velocity for gait, camera zoom and training distance', () => {
+    const riders = [rider(100, 100, 300, -400)];
+    resolveRideCollisions(riders, [], new SpatialGrid(100), new SpatialGrid(100), [], 0.02, options);
+    expect(riders[0].vx).toBeCloseTo(300);
+    expect(riders[0].vy).toBeCloseTo(-400);
+  });
+
   it('preserves rider-only collision positions and realized velocity', () => {
     const riders = [rider(0, 0, 10, 0), rider(15, 0, -10, 0)];
-    const old = riders.map((r) => ({ x: r.x, y: r.y }));
+    const old = riders.map((r) => ({ x: r.x - r.vx * 0.5, y: r.y - r.vy * 0.5 }));
     const circles: MovingCircle[] = riders.map((r) => ({ ...r, radius: options.riderRadius, mass: options.riderMass }));
     resolveCircleCircle(circles[0], circles[1]);
     const obstacle: Circle = { x: 80, y: 0, radius: 25 };
