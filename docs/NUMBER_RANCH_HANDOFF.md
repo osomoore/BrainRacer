@@ -1,69 +1,28 @@
-# Number Ranch — handoff
+# Number Ranch handoff
 
-**New session? Start here, then `docs/NUMBER_RANCH.md` (design + decisions 1-12) and
-`docs/NUMBER_RANCH_3D.md` (the three.js move + decisions 13-15).**
+Read [the game design](NUMBER_RANCH.md), [the three.js migration decisions](NUMBER_RANCH_3D.md), and [the active implementation plan](NUMBER_RANCH_JOBS.md#active-implementation-plan).
 
-Number Ranch is app #6: a Western math game for kids 5-9. Ride horses, lasso numbered wild
-horses, assemble arithmetic equations, spend the points in town. Built 2026-12-19/20.
+Number Ranch is a Western math game for kids 5–9. Ride horses, lasso numbered wild horses, assemble arithmetic equations, and take a full corral to town to bank points.
 
-## State as of 2026-12-20
+## Baseline on dev
 
-**Renderer is three.js. 2D is abandoned for the game world.** Phaser remains only for the
-title, setup and admin screens, and is torn down when play starts.
+Commit `7a465742` includes riding, split-screen cameras, circle and segment collisions, the arithmetic loop, the town depot, the art pipeline, the horse rendering lab, the three.js pasture, fullscreen, and the launcher tile. Continue on `feature/number-ranch-world` from that baseline.
 
-Shipped to `dev`: stage 1 (riding, split-screen rotated cameras, circle collision), the
-arithmetic core, stage 2 (wild horses, targeting, lasso, tug-of-war, corral, equations,
-scoring, town stub, admin panel), the art pipeline, and the 3D horse lab (`b22cfd46`).
+The title, player setup, and grown-up settings use Phaser. Phaser is destroyed when the pasture starts. three.js draws the world, and the in-play HUD and Graphics dialog use the DOM. Keep gameplay rules in `apps/numberranch/logic/` without Phaser or three.js dependencies. `shared/horse-renderer/` serves both the pasture and `/horse-sandbox.html`.
 
-On `feature/number-ranch-3d`, not yet merged at the time of writing: the three.js migration
-(`548f524a`), then menu-keyboard fix + in-game settings overlay + corral moved to the bottom
-(`721f8493`), then fullscreen + launcher tile.
+During play, F9 and controller Start open Graphics. The controller directions navigate and adjust settings, and B closes the dialog. The riding scene disables keyboard input on its shared device listener and handles F9 itself. This wiring was checked in code. A physical controller and the ONN box still need a playtest.
 
-## The one architectural rule that matters
+The 24 corral portraits are provisional art-picker candidates selected by number. See [the portrait notes](../apps/numberranch/art/profiles/README.md). The pasture draws its horses with 3D models.
 
-**All gameplay rules live in `apps/numberranch/logic/`, Phaser-free and three.js-free.**
-`play/` and `hud/` are a thin view over them. This is what made swapping Phaser for three.js a
-view-layer change instead of a rewrite — it was maintained deliberately through two stages
-before the swap, and it paid off. Do not let a rule migrate into a renderer file.
+## Work ahead
 
-`logic/ranch.ts` is the simulation and owns wander AI, separation steering, horse numbers,
-spawning and answer supply. `shared/horse-renderer/` holds the renderer, shared by the game
-and the lab (`horse-sandbox.html`) so the lab stays a usable performance testbed.
+The December 20 priority is horse variety and a richer world. Start with number-based appearance, terrain biomes, and rideable canyons. Follow with rivers and fords, oases, day/night lighting, bison, and stagecoaches.
 
-## What is NOT built
+The town shop, equipment upgrades, audio, and touch riding controls are separate follow-ups. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game in solo and split-screen on the ONN before picking device defaults.
 
-- **Town and shop.** Points accumulate and the town only unloads the corral. No hats, lassos,
-  saddles or faster mounts — the entire progression half of the original spec.
-- **Horse variety and world richness** — the user's chosen next stage (2026-12-20). The
-  renderer already supports per-instance palette, markings and proportions, so breed/colour
-  variety with magnificence scaling is largely config. Then biomes, canyons, rivers and fords,
-  oases, day/night lighting, bison and stagecoaches.
-- **Audio.** No soundtrack, hoofbeats or capture feedback. Pipeline exists: `npm run audio:render`.
-- **Touch controls.** Deferred at the 3D migration; pad and keyboard work.
-- **ONN measurement.** Never taken with 3D. The lab's ~56 FPS is an RTX 3060; the box is a
-  Mali-G310 that manages 19-28 FPS at two views in *2D*. Quality knobs exist as the hedge:
-  F9 during play opens horse model, scenery density, shadows, labels, render resolution,
-  animation rate, camera angle and zoom, plus an FPS/frame/triangle/draw-call readout.
-- **Join flow (NR-C)** in `docs/NUMBER_RANCH_JOBS.md` — superseded while Phaser menus stay.
+## Verification
 
-## Known loose ends
-
-- The F9 settings overlay may collide with the global F9 admin chord in
-  `shared/input/deviceInput.ts`. Unverified.
-- The settings overlay appears to be keyboard-only; no controller button was found, which
-  matters because the ONN is a controller-and-TV device.
-- Stale worktrees and branches awaiting cleanup: `codex/horse-sandbox-{assets,controls,models}`
-  (scratch, contents already merged) and the merged `feature/number-ranch`,
-  `feature/number-ranch-play`, `art/number-ranch`.
-- The top-down 2D horse sprites are obsolete after the 3D move. The **profile** art is still
-  used, in the DOM corral bar (`apps/numberranch/art/profiles`).
-
-## Working notes
-
-- Run tests scoped: `npm test -- apps/numberranch shared/horse-renderer`. A bare
-  `node scripts/vitest.mjs run <path>` is wrong — the wrapper injects `run`, so the argument
-  becomes a filename filter and silently runs a subset.
-- Deploy is automatic: any push to `dev` triggers `.github/workflows/pages.yml`.
-- Codex did most of the building. It has repeatedly finished jobs without committing, and has
-  once run read-only while reporting findings — always verify work on disk (`git log`,
-  `git status` in the worktree) rather than trusting the job report.
+- Open `/numberranch.html` for normal setup. In a dev build, `?play=1` and `?play=2` quick-start a ride, and `?dev=RideCollision` opens a fixed-seed split-screen.
+- The baseline passed `npm run typecheck` and all 108 tests from `npm test -- apps/numberranch shared/horse-renderer`.
+- Use `npm test` to run Vitest through the repository wrapper. Before committing, run `npm run typecheck` and `npm test`. Before calling the stage complete, run `npm run e2e` and browser checks.
+- Pushing `dev` deploys the site. Merge and push each require authorization.

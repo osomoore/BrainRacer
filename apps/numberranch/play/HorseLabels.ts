@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from 'three';
+import { wildHorseLook } from '../art/horseLooks';
 import { NUMBERRANCH, PASTURE_VIEW } from '../config';
 import type { Horse } from '../logic/horse';
 
@@ -32,8 +33,8 @@ export class HorseLabels {
     paint.textAlign = 'center';
     paint.textBaseline = 'middle';
     const label = (horse: Horse, selected: boolean) => {
-      point.set(horse.x / PASTURE_VIEW.units, modelHeight * horse.radius * 2 / PASTURE_VIEW.units + 0.22,
-        horse.y / PASTURE_VIEW.units).project(camera);
+      const horseHeight = modelHeight * wildHorseLook(horse.number, horse.id).height * horse.radius * 2 / PASTURE_VIEW.units;
+      point.set(horse.x / PASTURE_VIEW.units, horseHeight + 0.22, horse.y / PASTURE_VIEW.units).project(camera);
       const x = left + (point.x + 1) * width / 2;
       const y = (1 - point.y) * height / 2;
       if (x < left || x > left + width || y < 0 || y > height) return;

@@ -1,4 +1,27 @@
-# Number Ranch — queued Codex jobs
+# Number Ranch jobs
+
+## Active implementation plan
+
+Use `feature/number-ranch-world` based on `dev` at `7a465742`. The driver owns art direction, contracts, and integration. Lower-tier agents take bounded work in separate checkouts with disjoint code ownership.
+
+### First playable slice
+
+1. **Horse appearance.** The driver owns the 3D appearance catalog and game wiring. Use a stable visual slot per horse number and identity so nearby horses remain distinguishable and higher numbers look grander through their proportions, mane, and tail. Keep shape variation within the scale of the existing collision footprint. Preserve one horse batch and the lab's existing load path. Leave matching portraits and their review for a follow-up.
+2. **Biomes and canyon.** Delegate seeded terrain generation and the render adapter as one bounded change. Start with the central grassland and outer dry terrain, including a rideable canyon with walls backed by the existing segment colliders. Keep the town and spawns accessible. Use the existing ground mesh and cliff batch to limit draw calls. Own `logic/worldGen.ts` and its tests, the `WORLD` section of `config.ts`, `play/RanchWorld.ts`, and any optional terrain input in `shared/horse-renderer/pasture.ts`. The horse batch and `play/ride.ts` belong to the driver.
+3. **Integration and playtest.** Verify repeatable layouts and safe spawn routes, horse identity when batch slots move, readable number labels, and the solo and split-screen loop from lasso through town. Check Graphics and the horse lab in the browser. Compare draw calls with the current pasture and record any physical-device checks still pending.
+
+### Follow-on slices
+
+- **Water and landmarks.** Add a river with clear, traversable fords and oasis landmarks after deciding how banks interact with riders, horses, and answer-horse spawning.
+- **Lighting.** Add a day/night cycle with a consistent light direction and readable number labels. Check projector contrast and the two-view cost.
+- **Moving scenery.** Add bison and stagecoaches after defining their routes and interactions with the herd and riders.
+- **Art and device review.** Match portraits to pasture horses and measure the ONN in one and two views with the Graphics presets.
+
+## Earlier jobs
+
+NR-A delivered the art pipeline and provisional portraits. NR-B delivered the riding, herd, lasso, arithmetic, and corral loop. NR-C proposed replacing setup with a shared join flow and was superseded when Phaser menus were retained. The three.js world and current menu behavior are recorded in [the migration decisions](NUMBER_RANCH_3D.md).
+
+### Archived NR-A, NR-B, and NR-C briefs
 
 Ready to launch when Codex's 5 h window resets. Both jobs branch from the tip of
 `feature/number-ranch` **at launch time** (do not pre-create the worktrees — they would go

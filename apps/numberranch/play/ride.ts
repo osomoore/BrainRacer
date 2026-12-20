@@ -8,6 +8,7 @@ import { makeRenderMeter } from '../../../shared/horse-renderer/metrics';
 import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-renderer/poses';
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
+import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
 import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, WORLD } from '../config';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { loadAdminSettings } from '../logic/adminSettings';
@@ -168,11 +169,14 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     menu.size(canvas.width, canvas.height);
   }
 
-  function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose, identity: number): void {
+  function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose,
+    look: ReturnType<typeof wildHorseLook>): void {
     const size = radius * 2 / VIEW.units;
     const heading = Math.PI / 2 - angle;
-    batch?.setInstance(index, x / VIEW.units, y / VIEW.units, heading, size, size, size, pose.frame, identity);
-    if (graphics.shadows) pasture.moveShadow(index, x / VIEW.units, y / VIEW.units, heading, size, size);
+    const width = size * look.width;
+    const length = size * look.length;
+    batch?.setInstance(index, x / VIEW.units, y / VIEW.units, heading, width, size * look.height, length, pose.frame, look);
+    if (graphics.shadows) pasture.moveShadow(index, x / VIEW.units, y / VIEW.units, heading, width, length);
   }
 
   function draw(dt: number): void {
@@ -185,7 +189,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     ranch.riders.forEach(({ state, tug }, index) => {
       const pose = riders[index].pose;
       if (poseStep) advance(pose, state.speed, poseStep);
-      place(count++, state.x, state.y, state.angle, RIDE.radius, pose, index);
+      place(count++, state.x, state.y, state.angle, RIDE.radius, pose, riderHorseLooks[index]);
       ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, lariatAngle, pose.lift);
     });
     for (const horse of ranch.horses) {
@@ -195,7 +199,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         horsePoses.set(horse, pose);
       }
       if (poseStep) advance(pose, Math.hypot(horse.vx, horse.vy), poseStep);
-      place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, riders.length + horse.id);
+      place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, wildHorseLook(horse.number, horse.id));
     }
     batch?.finish(count, false);
     pasture.shadows.visible = graphics.shadows && !!batch;

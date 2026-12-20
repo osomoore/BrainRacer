@@ -7,6 +7,14 @@ import type { ModelId } from './types';
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
 const manes = [0x362223, 0x543326, 0xbaa28f, 0x21191b, 0x432627, 0x76665b, 0x2b2022, 0xf1d2a1].map(hex => new Color(hex));
 const marking = new Color(0xf6ead9);
+const markingIndex = { solid: 0, stockings: 1, blaze: 2, pinto: 3, dapple: 4 } as const;
+
+export interface HorseCoat {
+  coat: number;
+  mane: number;
+  markings: keyof typeof markingIndex;
+  flow: number;
+}
 
 export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number) {
   const { geometry, poses, rowCount } = asset;
@@ -14,20 +22,24 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   const coat = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const mane = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const variety = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
-  const identities = new Int32Array(capacity).fill(-1);
-  const dirtyIdentitySlots = new Set<number>();
+  const appearances: Array<HorseCoat | undefined> = new Array(capacity);
+  const dirtyAppearanceSlots = new Set<number>();
+  const customCoat = new Color();
+  const customMane = new Color();
   geometry.setAttribute('poseFrame', frame);
   geometry.setAttribute('coatTint', coat);
   geometry.setAttribute('maneTint', mane);
   geometry.setAttribute('variety', variety);
-  for (let index = 0; index < capacity; index++) {
+  function setAppearance(index: number, appearance?: HorseCoat): void {
     const palette = (index * 5) % coats.length;
-    const c = coats[palette];
-    const m = manes[palette];
+    const c = appearance ? customCoat.setHex(appearance.coat) : coats[palette];
+    const m = appearance ? customMane.setHex(appearance.mane) : manes[palette];
     coat.setXYZ(index, c.r, c.g, c.b);
     mane.setXYZ(index, m.r, m.g, m.b);
-    variety.setXY(index, index % 4, ((index * 5) % 13) / 12 - 0.5);
+    variety.setXY(index, appearance ? markingIndex[appearance.markings] : index % 4,
+      appearance ? appearance.flow : ((index * 5) % 13) / 12 - 0.5);
   }
+  for (let index = 0; index < capacity; index++) setAppearance(index);
   const material = new ShaderMaterial({
     uniforms: {
       poses: { value: poses },
@@ -72,6 +84,10 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
               albedo = marking * shade;
             if (variety.x == 3.0 && position.y > 0.26 && position.y < 0.46 && position.z < -0.08 && position.z > -0.37)
               albedo = marking * 0.83;
+            if (variety.x == 4.0 && position.y > 0.24 && position.y < 0.60 && position.z < 0.13) {
+              float spots = sin(position.z * 38.0) * sin(position.y * 40.0 + abs(position.x) * 23.0);
+              albedo = mix(albedo, marking * shade, smoothstep(0.37, 0.94, spots) * 0.54);
+            }
           } else if (dye < 1.5) {
             albedo = maneTint * (vendor ? vec3(shade) : color);
             if (!referenceLook) {
@@ -102,34 +118,30 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
     mesh,
     bytes: asset.bytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
       + variety.array.byteLength + mesh.instanceMatrix.array.byteLength,
-    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, identity?: number) {
+    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat) {
       transform.position.set(x, 0.01, z);
       transform.rotation.y = angle;
       transform.scale.set(width, height, length);
       matrix.compose(transform.position, transform.quaternion, transform.scale);
       mesh.setMatrixAt(index, matrix);
       frame.setX(index, pose);
-      if (identity !== undefined && identities[index] !== identity) {
-        identities[index] = identity;
-        const palette = ((identity % coats.length) + coats.length) % coats.length;
-        const c = coats[palette]; const m = manes[palette];
-        coat.setXYZ(index, c.r, c.g, c.b);
-        mane.setXYZ(index, m.r, m.g, m.b);
-        variety.setXY(index, palette % 4, ((palette * 5) % 13) / 12 - 0.5);
-        dirtyIdentitySlots.add(index);
+      if (appearances[index] !== appearance) {
+        appearances[index] = appearance;
+        setAppearance(index, appearance);
+        dirtyAppearanceSlots.add(index);
       }
     },
     finish(count: number, inspect: boolean) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       frame.needsUpdate = true;
-      if (dirtyIdentitySlots.size) {
+      if (dirtyAppearanceSlots.size) {
         for (const attribute of [coat, mane, variety]) {
           attribute.clearUpdateRanges();
-          for (const index of dirtyIdentitySlots) attribute.addUpdateRange(index * attribute.itemSize, attribute.itemSize);
+          for (const index of dirtyAppearanceSlots) attribute.addUpdateRange(index * attribute.itemSize, attribute.itemSize);
           attribute.needsUpdate = true;
         }
-        dirtyIdentitySlots.clear();
+        dirtyAppearanceSlots.clear();
       }
       material.uniforms.referenceLook.value = inspect;
     },
