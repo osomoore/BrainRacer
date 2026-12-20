@@ -8,11 +8,8 @@ export function makeGraphicsMenu(
   parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
   nextPasture: Required<NextPasture>, restart: () => void,
 ) {
-  const button = document.createElement('button');
-  button.className = 'nr-graphics-button';
-  button.textContent = 'Graphics';
-  parent.append(button);
-
+  // The menu's open button now lives per-player, under each non-pad player's name in their HUD
+  // (docs/NUMBER_RANCH.md decision 20) — PlayerHud.ts builds it and calls menu.toggle() below.
   const dialog = document.createElement('dialog');
   dialog.className = 'nr-graphics';
   dialog.setAttribute('aria-label', 'Graphics');
@@ -89,9 +86,11 @@ export function makeGraphicsMenu(
       controls[0].focus();
     }
   };
-  button.onclick = toggle;
-  // Release the button's focus after closing so driving keys go back to the pasture.
-  dialog.addEventListener('close', () => { if (document.activeElement === button) button.blur(); });
+  // Release a gear button's focus after closing so driving keys go back to the pasture.
+  dialog.addEventListener('close', () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.classList.contains('nr-graphics-button')) active.blur();
+  });
 
   return {
     get open() { return dialog.open; },

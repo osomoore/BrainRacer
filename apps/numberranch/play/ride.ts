@@ -10,6 +10,7 @@ import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
 import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
 import { loadAdminSettings } from '../logic/adminSettings';
@@ -79,7 +80,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     console.error('Number Ranch could not initialize WebGL', error);
     notice.textContent = 'This device could not start the 3D pasture.';
     const back = document.createElement('button');
-    back.className = 'nr-graphics-button';
+    back.className = 'nr-fallback-button';
     back.textContent = 'Return to title';
     back.onclick = () => { root.remove(); onReturn(); };
     field.append(back);
@@ -114,13 +115,16 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const menuInput = createDeviceInput(window, { keyboard: false });
   const listeners = new AbortController();
   const listenerOptions = { signal: listeners.signal };
+  // The graphics menu is created after the riders (it needs their panes' field), but each
+  // player's HUD needs a way to open it immediately — indirect through a mutable callback.
+  let openGraphics = () => {};
   const riders = data.players.map((player, index) => {
     const pane = document.createElement('div');
     pane.className = 'nr-view';
     if (index !== touchIndex) panes.append(pane);
     const hud = index === touchIndex
-      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } })
-      : makePlayerHud(pane, player);
+      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } }, () => openGraphics())
+      : makePlayerHud(pane, player, undefined, () => openGraphics());
     const townHost = document.createElement('div');
     townHost.className = 'nr-town-host';
     if (index === 1) townHost.classList.add('nr-town-host-right');
@@ -158,6 +162,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
 
   const menu = makeGraphicsMenu(field, graphics, applyGraphics, leave, nextPasture,
     () => closeRide({ ...data, seed: nextPasture.seed }));
+  openGraphics = () => menu.toggle();
   const meter = makeRenderMeter(menu.metrics.update);
   const resize = new ResizeObserver(() => { dirtySize = true; });
   resize.observe(field);
@@ -291,6 +296,9 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const height = Math.max(1, field.clientHeight);
     labelCanvas.width = width;
     labelCanvas.height = height;
+    // The HUD is DOM over the canvas, so its px are physical px; hold a constant fraction of
+    // screen height instead (docs/NUMBER_RANCH.md, HUD decision 20).
+    root.style.setProperty('--nr-scale', String(computeHudScale(height)));
     renderer.setSize(Math.max(1, Math.round(width * graphics.resolution)),
       Math.max(1, Math.round(height * graphics.resolution)), false);
     menu.size(canvas.width, canvas.height);
