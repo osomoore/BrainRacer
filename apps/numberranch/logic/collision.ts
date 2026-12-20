@@ -71,8 +71,9 @@ export function resolveCircleSegment(c: MovingCircle, seg: Segment): boolean {
 
 /**
  * Uniform-grid broadphase (style of `NodeIndex` in src/entities/policeAI.ts): cheap insert, cheap
- * radius query, and a nearest-N query the later targeting job will use (e.g. "which wild horses are
- * closest to a rider's flick-target stick"). Rebuild once per frame with `build`.
+ * radius query, and a nearest-N query. Rebuild once per frame with `build`.
+ * (`nearestN` was written for the flick-targeting that decision 21 removed; it still serves the
+ * collision and herd queries.)
  */
 export class SpatialGrid<T extends { x: number; y: number }> {
   private cells = new Map<number, T[]>();
