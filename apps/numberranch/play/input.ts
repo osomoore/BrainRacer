@@ -1,16 +1,17 @@
 /**
  * Continuous (analog) movement input for riding: left stick on a pad, WASD/arrows on a keyboard,
  * a touch joystick on mobile. This is deliberately separate from `shared/input/deviceInput.ts`
- * (edge-triggered menu actions) — riding needs a per-frame direction vector, not discrete events.
+ * (edge-triggered menu actions) — riding needs a per-frame turn/throttle command, not discrete events.
  * Reuses `applyDeadzone` and the `PadMap` axis abstraction from src/input/, per the design doc.
  */
 import Phaser from 'phaser';
 import { applyDeadzone } from '../../../src/input/mapping';
 import { resolvePadMap } from '../../../shared/input/padMaps';
 import type { DeviceId } from '../../../shared/input/deviceInput';
+import type { RideCommand } from '../logic/rider';
 import { TOUCH_STICK } from '../config';
 
-export interface Vec2 { x: number; y: number }
+const STILL: RideCommand = { turn: 0, throttle: 0 };
 
 const KB_KEYS: Readonly<Record<1 | 2, { left: string; right: string; up: string; down: string }>> = {
   1: { left: 'A', right: 'D', up: 'W', down: 'S' },
@@ -66,9 +67,10 @@ export class TouchStick {
     this.cap.setPosition(TOUCH_STICK.baseX, TOUCH_STICK.baseY);
   }
 
-  read(): Vec2 {
+  read(): RideCommand {
     const [x, y] = applyDeadzone(this.dx, this.dy, TOUCH_STICK.deadzone);
-    return { x, y };
+    // Screen-up on the pad means "drive forward", so throttle is the negated Y.
+    return { turn: x, throttle: -y };
   }
 
   destroy(): void {
@@ -97,23 +99,25 @@ export class RideInput {
     }
   }
 
-  read(): Vec2 {
+  read(): RideCommand {
     if (this.keys) {
-      const x = Number(this.keys.right.isDown) - Number(this.keys.left.isDown);
-      const y = Number(this.keys.down.isDown) - Number(this.keys.up.isDown);
-      const mag = Math.hypot(x, y);
-      return mag > 0 ? { x: x / mag, y: y / mag } : { x: 0, y: 0 };
+      // Not normalized: holding W+D must give full throttle AND a full turn, unlike a direction vector.
+      return {
+        turn: Number(this.keys.right.isDown) - Number(this.keys.left.isDown),
+        throttle: Number(this.keys.up.isDown) - Number(this.keys.down.isDown),
+      };
     }
     if (this.touch) return this.touch.read();
     if (this.device.kind === 'pad') {
       let pad: Gamepad | null = null;
       try { pad = navigator.getGamepads?.()[this.device.index] ?? null; } catch { pad = null; }
-      if (!pad) return { x: 0, y: 0 };
+      if (!pad) return STILL;
       const map = resolvePadMap(pad.id, pad.mapping);
       const [x, y] = applyDeadzone(pad.axes[map.axisX] ?? 0, pad.axes[map.axisY] ?? 0);
-      return { x, y };
+      // Stick up reads negative on a gamepad, so forward throttle is the negated Y.
+      return { turn: x, throttle: -y };
     }
-    return { x: 0, y: 0 };
+    return STILL;
   }
 
   destroy(): void { this.touch?.destroy(); }

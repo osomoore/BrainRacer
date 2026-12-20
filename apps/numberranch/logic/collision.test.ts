@@ -20,14 +20,14 @@ describe('resolveCircleCircle', () => {
   it('does nothing when not overlapping', () => {
     const a = moving(0, 0, 10, 50, 0);
     const b = moving(100, 0, 10, -50, 0);
-    expect(resolveCircleCircle(a, b, 0.85)).toBe(false);
+    expect(resolveCircleCircle(a, b)).toBe(false);
     expect(a).toMatchObject({ x: 0, y: 0, vx: 50 });
   });
 
   it('pushes equal-mass circles apart symmetrically along the center line', () => {
     const a = moving(0, 0, 10, 100, 0);
     const b = moving(15, 0, 10, -100, 0);
-    const hit = resolveCircleCircle(a, b, 0.85);
+    const hit = resolveCircleCircle(a, b);
     expect(hit).toBe(true);
     expect(a.x).toBeLessThan(0);
     expect(b.x).toBeGreaterThan(15);
@@ -38,23 +38,39 @@ describe('resolveCircleCircle', () => {
   it('weights the push by mass: the heavier circle barely moves', () => {
     const a = moving(0, 0, 10, 0, 0, 1000); // heavy, immovable-ish
     const b = moving(15, 0, 10, 0, 0, 1);   // light
-    resolveCircleCircle(a, b, 0.85);
+    resolveCircleCircle(a, b);
     expect(Math.abs(a.x)).toBeLessThan(0.1);
     expect(b.x).toBeGreaterThan(19); // the light one gets pushed almost the whole way
   });
 
-  it('costs speed with no restitution or reflection (direction unchanged, magnitude only shrinks)', () => {
+  it('never bleeds speed on contact (a flat per-frame cost is what feels sticky)', () => {
     const a = moving(0, 0, 10, 100, 0);
     const b = moving(15, 0, 10, -100, 0);
-    resolveCircleCircle(a, b, 0.5);
-    expect(a.vx).toBeCloseTo(50, 5); // same sign, scaled down — never reflected
-    expect(b.vx).toBeCloseTo(-50, 5);
+    resolveCircleCircle(a, b);
+    expect(a.vx).toBe(100);
+    expect(b.vx).toBe(-100);
+  });
+
+  it('cancels overlap proportionally: a shallow graze displaces far less than a head-on hit', () => {
+    // Head-on: centers 15 apart on the x axis, 5 of overlap all along the travel direction.
+    const headOnA = moving(0, 0, 10);
+    const headOnB = moving(15, 0, 10, 0, 0, 1e6);
+    resolveCircleCircle(headOnA, headOnB);
+    const headOnPush = Math.abs(headOnA.x - 0);
+
+    // Graze: mostly offset perpendicular to travel, so very little of the push opposes it.
+    const grazeA = moving(0, 0, 10);
+    const grazeB = moving(2, 18, 10, 0, 0, 1e6);
+    resolveCircleCircle(grazeA, grazeB);
+    const grazePushAlongX = Math.abs(grazeA.x - 0);
+
+    expect(grazePushAlongX).toBeLessThan(headOnPush);
   });
 
   it('handles exactly-coincident centers without NaN', () => {
     const a = moving(5, 5, 10);
     const b = moving(5, 5, 10);
-    expect(() => resolveCircleCircle(a, b, 0.85)).not.toThrow();
+    expect(() => resolveCircleCircle(a, b)).not.toThrow();
     expect(Number.isFinite(a.x)).toBe(true);
     expect(Number.isFinite(b.x)).toBe(true);
   });

@@ -13,10 +13,13 @@ export function circlesOverlap(a: Circle, b: Circle): boolean {
 }
 
 /**
- * Positional push-apart weighted by mass, plus a flat speed cost on both circles (no restitution,
- * no velocity reflection). Returns true if the pair was overlapping (and so was resolved).
+ * Positional push-apart weighted by mass. Position only: no restitution, no reflection, and crucially
+ * NO flat speed cost — scaling velocity on every frame of contact is what makes grazing an obstacle
+ * feel sticky, because the cost compounds for as long as the circles touch. Cancelling the overlap is
+ * already proportional: a head-on hit cancels all forward progress, a shallow graze cancels almost
+ * none. Returns true if the pair was overlapping (and so was resolved).
  */
-export function resolveCircleCircle(a: MovingCircle, b: MovingCircle, speedKeep: number): boolean {
+export function resolveCircleCircle(a: MovingCircle, b: MovingCircle): boolean {
   const dx = b.x - a.x, dy = b.y - a.y;
   const minDist = a.radius + b.radius;
   const distSq = dx * dx + dy * dy;
@@ -33,8 +36,6 @@ export function resolveCircleCircle(a: MovingCircle, b: MovingCircle, speedKeep:
   a.y -= ny * overlap * aShare;
   b.x += nx * overlap * bShare;
   b.y += ny * overlap * bShare;
-  a.vx *= speedKeep; a.vy *= speedKeep;
-  b.vx *= speedKeep; b.vy *= speedKeep;
   return true;
 }
 

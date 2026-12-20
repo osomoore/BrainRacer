@@ -96,7 +96,7 @@ export class RideScene extends Phaser.Scene {
 
   private buildRider(player: RideSceneData['players'][number], index: PlayerId): RiderEntity {
     const spawn = this.world.spawns[index] ?? this.world.spawns[0];
-    const state: RiderState = { x: spawn.x, y: spawn.y, angle: 0, vx: 0, vy: 0 };
+    const state: RiderState = { x: spawn.x, y: spawn.y, angle: 0, speed: 0, vx: 0, vy: 0 };
     const sprite = this.add.image(spawn.x, spawn.y, TEX.rider((index % 2) as 0 | 1)).setDepth(500);
     const lariat = this.add.image(spawn.x + RIDE.lariatRadius, spawn.y, TEX.lariat).setDepth(501);
     return { state, sprite, lariat, lariatAngle: 0, input: new RideInput(this, player.device) };
@@ -112,7 +112,7 @@ export class RideScene extends Phaser.Scene {
       const move = rider.input.read();
       rider.state = stepRider(rider.state, move, dt, RIDE);
     }
-    this.resolveCollisions();
+    this.resolveCollisions(dt);
 
     for (const rider of this.riders) {
       rider.sprite.setPosition(rider.state.x, rider.state.y).setRotation(rider.state.angle);
@@ -128,22 +128,31 @@ export class RideScene extends Phaser.Scene {
     this.updateDebug();
   }
 
-  /** Rider-vs-rider, rider-vs-obstacle (via the grid broadphase) and rider-vs-cliff resolution,
-   *  then writes the (possibly nudged) position/velocity back onto each rider's state. */
-  private resolveCollisions(): void {
+  /**
+   * Rider-vs-rider, rider-vs-obstacle (via the grid broadphase) and rider-vs-cliff resolution.
+   *
+   * Only POSITION is written back. Cancelling the overlap is what produces sliding, and it is
+   * proportional for free: hit a wall square-on and all forward progress is cancelled, graze it at a
+   * shallow angle and almost none is. `state.speed` (the commanded speed) is deliberately left alone,
+   * so contact never bleeds speed frame-over-frame and the rider accelerates away the moment they
+   * steer off the surface. `vx`/`vy` become the realized velocity — what actually happened — which is
+   * what the camera rig should follow.
+   */
+  private resolveCollisions(dt: number): void {
+    const before = this.riders.map((r) => ({ x: r.state.x, y: r.state.y }));
     const circles: MovingCircle[] = this.riders.map((r) => (
       { x: r.state.x, y: r.state.y, vx: r.state.vx, vy: r.state.vy, radius: RIDE.radius, mass: RIDE.mass }
     ));
 
     for (let i = 0; i < circles.length; i++) {
-      for (let j = i + 1; j < circles.length; j++) resolveCircleCircle(circles[i], circles[j], COLLISION.bumpSpeedKeep);
+      for (let j = i + 1; j < circles.length; j++) resolveCircleCircle(circles[i], circles[j]);
     }
 
     for (const circle of circles) {
       const reach = RIDE.radius + WORLD.rockRadius[1] + 8;
       for (const obstacle of this.obstacleGrid.queryRadius(circle.x, circle.y, reach)) {
         const obstacleCircle: MovingCircle = { x: obstacle.x, y: obstacle.y, radius: obstacle.radius, vx: 0, vy: 0, mass: WORLD.obstacleMass };
-        resolveCircleCircle(circle, obstacleCircle, COLLISION.bumpSpeedKeep);
+        resolveCircleCircle(circle, obstacleCircle);
       }
       for (const cliff of this.world.cliffs) resolveCircleSegment(circle, cliff);
     }
@@ -151,8 +160,8 @@ export class RideScene extends Phaser.Scene {
     this.riders.forEach((rider, i) => {
       rider.state.x = circles[i].x;
       rider.state.y = circles[i].y;
-      rider.state.vx = circles[i].vx;
-      rider.state.vy = circles[i].vy;
+      rider.state.vx = dt > 0 ? (circles[i].x - before[i].x) / dt : 0;
+      rider.state.vy = dt > 0 ? (circles[i].y - before[i].y) / dt : 0;
     });
   }
 

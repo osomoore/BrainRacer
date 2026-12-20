@@ -36,7 +36,13 @@ complete the equation and bank points -> corral fills -> return to town to unloa
    `8 - 3`, rather than rejecting the catch. No negative answers.
 6. **No launcher tile yet.** Following the Stunt precedent, the app ships playable at
    `/numberranch.html` and only joins `shared/hub.ts`'s `GAMES` once the user approves.
-7. **Scoring is per the spec table, unchanged.** Points come from the operands, not the
+7. **Use the common join flow, like the other apps.** Stage 1 shipped a simplified
+   from-scratch setup panel (row-based cycling, auto-named "Rider N" profiles, tap-to-join
+   touch) because Stunt's JoinCard/FocusGroup/LetterPicker stack is typed against Workshop's
+   `PaneAction`/`WorkshopAudio` runtime. That coupling must be untangled rather than worked
+   around: **stage 2 replaces the setup panel with the shared join flow the other apps use**,
+   including real profile picking and in-game renaming. Locked in by the user 2026-12-19.
+8. **Scoring is per the spec table, unchanged.** Points come from the operands, not the
    answer, banded by the larger operand: both under 10 = 1 pt, under 20 = 2, under 30 = 3,
    and so on. Noted that this pays multiplication modestly (9 x 9 scores 1); revisit after
    play, do not "fix" pre-emptively.
@@ -87,6 +93,16 @@ scoring, and a town stub that just unloads the corral.
 **Out, for later:** the town shop and equipment purchasing, cosmetic/functional upgrades,
 day/night lighting, biomes, wildlife and stagecoaches, music and most sfx, and real art.
 Placeholder art only in step 1; ComfyUI art comes later.
+
+## Later queue
+
+Not stage 2 scope unless pulled in deliberately.
+
+- **Springy, horselike turning.** The rider's heading currently snaps to a fixed turn rate
+  (`RIDE.turnRateRad`), which reads as car-like. The user is happy for it to become a smooth
+  spring instead: give the heading its own angular velocity with acceleration and damping, so
+  the horse leans into a turn and settles out of it rather than pivoting at a constant rate.
+  Welcomed by the user 2026-12-19 while testing stage 1; deferred, not urgent.
 
 ## Performance budget
 
