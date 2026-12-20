@@ -44,30 +44,41 @@ export const HORSE = {
 } as const;
 
 export const TOUCH = {
-  pullIntervalSec: 0.16,
-  pullProgress: 0.14,
-  pullDecayPerSec: 0.025,
+  /** Tap-to-select hit padding (px) beyond a horse's own radius — touch only (decision 21). */
+  tapSlop: 12,
   arrivalRadius: 40,
   brakingDistance: 135,
 } as const;
 
-export const TARGET = {
-  candidates: 6,
-  searchDistance: 850,
-  flickEnter: 0.62,
-  flickReset: 0.24,
-  /** Right stick of a standard gamepad; the shared PadMap provides left stick and buttons. */
-  rightStickX: 2,
-  rightStickY: 3,
-  tapSlop: 12,
-} as const;
-
+/**
+ * Lasso: throw-ahead (docs/NUMBER_RANCH.md, decision 21, 2026-12-20). Targeting is gone for pads
+ * and keyboards — A throws the rope straight ahead along the rider's current heading, and the tug
+ * bar is driven purely by centre-to-centre distance, the same rule for every input.
+ */
 export const LASSO = {
-  throwGap: 325,
-  closeGap: [187, 105] as const,
-  initialProgress: 0.34,
+  /** Throw reach: 5 horse lengths (PASTURE_VIEW.units is 96px per length, so 480px). */
+  rangePx: 480,
+  /** Loop spread: about one horse width either side of the aim ray, widened by the target's own
+   *  radius — a cone of roughly +/-7.8 degrees for the smallest horse, +/-12 for the largest. */
+  loopRadius: 19,
+  /** Tug bar starts half full. */
+  initialProgress: 0.5,
+  /** Fills under 2 lengths (192px); the gap between here and `holdRangePx` is a dead band where
+   *  the bar holds; drains past `holdRangePx`. Measured centre to centre (not the gap/surface
+   *  distance `inThrowRange` and `canLasso` use), so the "lengths" language means what it says. */
+  fillRangePx: 192,
+  /** Drains past 4 lengths (384px). */
+  holdRangePx: 384,
   fillPerSec: [0.46, 0.33] as const,
   drainPerSec: [0.37, 0.60] as const,
+  /** Tapping the throw button again while roped hauls the horse in a little and knocks some speed
+   *  off it; a shared per-press cooldown caps how often a pull is accepted so pounding helps but
+   *  doesn't let mashing alone win the tug. NEEDS FEEL-TUNING. */
+  pullDistancePx: 16,
+  pullSlowFactor: 0.85,
+  pullCooldownSec: 0.16,
+  /** An unroped throw that hits nothing costs this cooldown, so misses can't be spammed. */
+  missCooldownSec: 0.4,
   returnSpawnOffset: 125,
 } as const;
 

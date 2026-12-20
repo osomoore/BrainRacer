@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
-import { HORSE, MATH, RIDE } from '../config';
+import { HORSE, LASSO, MATH, RIDE } from '../config';
 import { decoysFor } from './arithmetic';
 import { createHorse, speedForHorse, type Horse } from './horse';
 import { inThrowRange } from './lasso';
@@ -13,9 +13,9 @@ const WORLD: WorldLayout = {
   spawns: [{ x: 2400, y: 3000 }, { x: 4600, y: 3000 }],
 };
 const IDLE: RanchCommand = {
-  move: { turn: 0, throttle: 0 }, stick: { x: 0, y: 0 }, cycle: false, lasso: false, release: false,
+  move: { turn: 0, throttle: 0 }, lasso: false, release: false,
 };
-const ADD = { op: 'add', difficulty: 'easy', score: 0, autoTarget: false } as const;
+const ADD = { op: 'add', difficulty: 'easy', score: 0 } as const;
 const SUBTRACT = { ...ADD, op: 'subtract' } as const;
 const DT = 1 / 30;
 
@@ -44,7 +44,7 @@ function catchInRange(ranch: Ranch, horse: Horse, index = 0): void {
   step(ranch);
   const throttle = Math.min(1, speedForHorse(horse.number, HORSE) * HORSE.fleeSpeedMult / RIDE.maxSpeed + 0.06);
   const chase = { ...IDLE, move: { turn: 0, throttle } };
-  step(ranch, index, { ...chase, tap: { x: horse.x, y: horse.y }, lasso: true });
+  step(ranch, index, { ...chase, lasso: true });
   expect(ranch.riders[index].tug?.horseId).toBe(horse.id);
   for (let i = 0; i < 100 && ranch.riders[index].tug; i++) step(ranch, index, chase);
   expect(ranch.riders[index].tug).toBeNull();
@@ -140,7 +140,7 @@ describe('Number Ranch gameplay', () => {
     rider.equation = { ...rider.equation, banked: [], a: 4 };
     horse.ropeOwner = 0;
     horse.mode = 'roped';
-    rider.tug = { horseId: horse.id, progress: 0.5, touch: true };
+    rider.tug = { horseId: horse.id, progress: 0.5, pullRequested: false, pullCooldown: 0 };
     rider.caughtNumbers.push(4);
     step(ranch, 0, { ...IDLE, touch: { action: 'release' } });
     expect(rider.tug).toBeNull();
@@ -195,12 +195,15 @@ describe('Number Ranch gameplay', () => {
   });
 
   it('spawns a zero answer and makes high partner numbers unavailable as operands', () => {
-    const ranch = new Ranch(WORLD, 4, [SUBTRACT, { ...ADD, difficulty: 'hard' }], 5);
+    // ambientCount 0: an empty herd so the only horse in the rider's throw cone is `high`.
+    const ranch = new Ranch(WORLD, 4, [SUBTRACT, { ...ADD, difficulty: 'hard' }], 5, 0);
     const high = ambient(ranch, 45);
     approach(ranch, high, 0);
     step(ranch);
-    step(ranch, 0, { ...IDLE, tap: { x: high.x, y: high.y }, lasso: true });
+    step(ranch, 0, { ...IDLE, lasso: true });
     expect(ranch.riders[0].tug).toBeNull();
+    // That miss costs a cooldown (decision 21); wait it out before the real throws below.
+    for (let i = 0; i < 20; i++) step(ranch, 0, { ...IDLE, lasso: false });
     catchInRange(ranch, ambient(ranch, 4));
     catchInRange(ranch, ambient(ranch, 4));
     expect(ranch.riders[0].equation.answer).toBe(0);
@@ -229,7 +232,7 @@ describe('Number Ranch gameplay', () => {
     approach(ranch, horse, 0);
     const rider = ranch.riders[0];
     step(ranch);
-    step(ranch, 0, { ...IDLE, lasso: true, tap: { x: horse.x, y: horse.y } });
+    step(ranch, 0, { ...IDLE, lasso: true });
     expect(rider.tug).not.toBeNull();
     for (let i = 0; i < 150 && rider.tug; i++) step(ranch);
     expect(rider.tug).toBeNull();
@@ -259,6 +262,28 @@ describe('Number Ranch gameplay', () => {
     expect(ranch.riders[0].state.speed).toBeGreaterThan(0);
     ranch.setMountModifiers(0, undefined);
     expect(ranch.canLasso(0, horse)).toBe(false);
+  });
+
+  it('throws straight ahead on A and cools down after a miss so a second throw cannot be spammed', () => {
+    const ranch = new Ranch(WORLD, 77, [ADD], 5, 0);
+    const rider = ranch.riders[0];
+    step(ranch); // arm the button (it starts "held" so the next press edge-triggers)
+    step(ranch, 0, { ...IDLE, lasso: true }); // nothing ahead: a miss
+    expect(rider.tug).toBeNull();
+    expect(rider.throwCooldown).toBeGreaterThan(0);
+    const missId = rider.missId;
+
+    const horse = ambient(ranch, 4);
+    approach(ranch, horse, 0); // dead ahead, in range, eligible
+    step(ranch, 0, { ...IDLE, lasso: false }); // release the button
+    step(ranch, 0, { ...IDLE, lasso: true }); // press again while still cooling down
+    expect(rider.tug).toBeNull();
+    expect(rider.missId).toBe(missId); // blocked outright, not even a second miss
+
+    for (let i = 0; i < 30 && rider.throwCooldown > 0; i++) step(ranch, 0, { ...IDLE, lasso: false });
+    step(ranch, 0, { ...IDLE, lasso: true });
+    expect(rider.tug?.horseId).toBe(horse.id);
+    expect(rider.tug?.progress).toBe(LASSO.initialProgress);
   });
 
   it('returns unchosen trip horses to the ambient herd with stable appearance and potential', () => {

@@ -102,7 +102,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const world = generateWorld(new Rng(seed), WORLD);
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
-    ...player.setup, score: progress[index].score, autoTarget: player.device.kind !== 'touch',
+    ...player.setup, score: progress[index].score,
   })), loadAdminSettings().corralEquations, nextPasture.herdSize);
   // Per player: mount, current answer supply, and room for a retired horse on a rope.
   const capacity = nextPasture.herdSize + data.players.length * (3 + MATH.decoyOffsets.length);
