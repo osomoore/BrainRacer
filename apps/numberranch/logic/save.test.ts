@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { removeShared } from '../../../shared/storage';
+import { removeShared, writeShared } from '../../../shared/storage';
 import { NUMBERRANCH } from '../config';
-import { loadPlayerSetup, savePlayerSetup } from './save';
+import { loadPlayerSetup, loadRanchScore, savePlayerSetup, saveTownDeposit } from './save';
 
-beforeEach(() => { removeShared(NUMBERRANCH.saveKey); });
+beforeEach(() => {
+  removeShared(NUMBERRANCH.saveKey);
+  removeShared(NUMBERRANCH.scoreKey);
+});
 
 describe('loadPlayerSetup', () => {
   it('defaults to add/easy for a profile never saved', () => {
@@ -28,4 +31,13 @@ describe('loadPlayerSetup', () => {
     savePlayerSetup('p1', { op: 'bogus' as never, difficulty: 'hard' });
     expect(loadPlayerSetup('p1').op).toBe('add');
   });
+});
+
+it('adds unloaded points to the active profile and handles malformed saved scores', () => {
+  writeShared(NUMBERRANCH.scoreKey, { p1: -1, p2: 4 });
+  expect(loadRanchScore('p1')).toBe(0);
+  saveTownDeposit('p1', 2);
+  saveTownDeposit('p1', 3);
+  expect(loadRanchScore('p1')).toBe(5);
+  expect(loadRanchScore('p2')).toBe(4);
 });

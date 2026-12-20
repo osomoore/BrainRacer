@@ -14,6 +14,7 @@ import { NUMBERRANCH } from '../config';
 import { SetupPlayerPanel } from './SetupPlayerPanel';
 import { quickStartPlayers, type QuickStart } from './quickStart';
 import type { RideSceneData } from './types';
+import { AdminPanel } from './AdminPanel';
 
 const CENTER = NUMBERRANCH.width / 2;
 const SIDE_OFFSET = 420;
@@ -23,6 +24,7 @@ export class TitleScene extends Phaser.Scene {
   private panels: SetupPlayerPanel[] = [];
   private prompt?: Phaser.GameObjects.Text;
   private leaving = false;
+  private adminPanel?: AdminPanel;
 
   constructor(private readonly devices: DeviceInput, private quick: QuickStart | null = null) {
     super('Title');
@@ -42,6 +44,10 @@ export class TitleScene extends Phaser.Scene {
     bigText(this, CENTER, 210, 'Pick a rider, then an operation and difficulty', 44, MENU.dim);
     this.prompt = bigText(this, CENTER, 1016, '', 50, '#ffffff', { font: FONT_HEAD });
     if (isMobile()) this.input.once('pointerdown', () => this.handleTouchTap());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.adminPanel?.destroy();
+      this.adminPanel = undefined;
+    });
     this.refresh();
   }
 
@@ -49,6 +55,10 @@ export class TitleScene extends Phaser.Scene {
    *  second tap starts the ride. There is no touch row-by-row setup UI in stage 1. */
   private handleTouchTap(): void {
     if (this.leaving) return;
+    if (this.adminPanel?.isOpen) {
+      this.input.once('pointerdown', () => this.handleTouchTap());
+      return;
+    }
     const device: DeviceId = { kind: 'touch' };
     const existing = this.playerFor(device);
     if (!existing) {
@@ -122,6 +132,15 @@ export class TitleScene extends Phaser.Scene {
   override update(): void {
     if (this.leaving) return;
     for (const event of this.devices.poll()) {
+      if (this.adminPanel?.isOpen) {
+        this.adminPanel.handle(event);
+        continue;
+      }
+      if (event.type === 'admin') {
+        this.adminPanel ??= new AdminPanel(this, () => this.layout());
+        this.adminPanel.open();
+        continue;
+      }
       if (event.type !== 'action') continue;
       const panel = this.playerFor(event.device);
       if (panel) {

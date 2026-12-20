@@ -1,7 +1,7 @@
 /**
- * `?dev=RideCollision` — riding + the collision foundation, 2 players (keyboard layout 1 = WASD,
- * layout 2 = arrows), no setup screen. Inspect: direct-translation movement, the spinning lariat,
- * split-screen rotated cameras, and rider/rock/cactus/cliff collisions.
+ * `?dev=RideCollision` — a fixed-seed two-rider session with Easy Addition and Medium Subtraction.
+ * Rider 1: WASD, Tab to cycle targets, Space to lasso, Q to release.
+ * Rider 2: arrows, 9 to cycle targets, Enter to lasso, Backspace to release.
  */
 import { RideScene } from '../play/RideScene';
 import type { RideSceneData } from '../shell/types';

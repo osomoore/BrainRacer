@@ -26,3 +26,16 @@ export function savePlayerSetup(profileId: string, setup: PlayerSetup): void {
   const file = readShared<SaveFile>(NUMBERRANCH.saveKey, {});
   writeShared(NUMBERRANCH.saveKey, { ...file, [profileId]: setup });
 }
+
+type ScoreFile = Partial<Record<string, number>>;
+
+export function loadRanchScore(profileId: string): number {
+  const file = readShared<ScoreFile>(NUMBERRANCH.scoreKey, {});
+  const score = file?.[profileId];
+  return typeof score === 'number' && Number.isSafeInteger(score) && score >= 0 ? score : 0;
+}
+
+export function saveTownDeposit(profileId: string, points: number): void {
+  const file = readShared<ScoreFile>(NUMBERRANCH.scoreKey, {});
+  writeShared(NUMBERRANCH.scoreKey, { ...file, [profileId]: loadRanchScore(profileId) + points });
+}

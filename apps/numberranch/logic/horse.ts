@@ -1,0 +1,162 @@
+/** Seeded, Phaser-free wild horse movement. */
+import type { Rng } from '../../../src/core/rng';
+import { SpatialGrid } from './collision';
+import type { RiderState } from './rider';
+import type { MovingCircle, Vec2 } from './types';
+
+export type HorseMode = 'graze' | 'walk' | 'flee' | 'escape' | 'roped';
+
+export interface HorseTuning {
+  radiusBase: number; radiusPerNumber: number; maxRadius: number;
+  speedBase: number; speedPerNumber: number; maxSpeed: number; fleeSpeedMult: number;
+  accel: number; stopDecel: number;
+  turnRateRad: number; grazeSec: readonly [number, number]; walkSec: readonly [number, number];
+  wanderReach: number; fleeSec: number; threatRadius: number;
+  separationRadius: number; separationStrength: number; escapeSec: number; mass: number;
+}
+
+export interface Horse extends MovingCircle {
+  id: number;
+  number: number;
+  supplyFor: number | null;
+  angle: number;
+  mode: HorseMode;
+  timer: number;
+  tx: number;
+  ty: number;
+  targetable: boolean;
+  ropeOwner: number | null;
+  /** Authoritative commanded run speed, independent of collision-slid vx/vy. */
+  speed: number;
+  /** Position at the start of this simulation tick, before movement and collision. */
+  frameX: number;
+  frameY: number;
+}
+
+export interface HorseStepContext {
+  riders: readonly RiderState[];
+  horseGrid: SpatialGrid<Horse>;
+  worldWidth: number;
+  worldHeight: number;
+}
+
+export function radiusForHorse(number: number, cfg: HorseTuning): number {
+  return Math.min(cfg.maxRadius, cfg.radiusBase + Math.max(0, number) * cfg.radiusPerNumber);
+}
+
+export function speedForHorse(number: number, cfg: HorseTuning): number {
+  return Math.min(cfg.maxSpeed, cfg.speedBase + Math.max(0, number) * cfg.speedPerNumber);
+}
+
+export function createHorse(rng: Rng, id: number, number: number, position: Vec2,
+  cfg: HorseTuning, supplyFor: number | null = null): Horse {
+  const h: Horse = {
+    id, number, supplyFor, x: position.x, y: position.y, vx: 0, vy: 0,
+    radius: radiusForHorse(number, cfg), mass: cfg.mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
+    frameX: position.x, frameY: position.y,
+    mode: 'graze', timer: rng.range(0, 2), tx: position.x, ty: position.y,
+    targetable: true, ropeOwner: null,
+  };
+  return h;
+}
+
+function clamp(v: number, lo: number, hi: number): number { return Math.max(lo, Math.min(hi, v)); }
+function wrap(a: number): number { return Math.atan2(Math.sin(a), Math.cos(a)); }
+function moveToward(current: number, target: number, delta: number): number {
+  if (Math.abs(target - current) <= delta) return target;
+  return current + Math.sign(target - current) * delta;
+}
+
+function beginWalk(rng: Rng, h: Horse, cfg: HorseTuning): void {
+  h.mode = 'walk'; h.timer = rng.range(cfg.walkSec[0], cfg.walkSec[1]);
+  const a = rng.range(-Math.PI, Math.PI), d = rng.range(cfg.wanderReach * 0.25, cfg.wanderReach);
+  h.tx = h.x + Math.cos(a) * d; h.ty = h.y + Math.sin(a) * d;
+}
+
+function beginGraze(rng: Rng, h: Horse, cfg: HorseTuning): void {
+  h.mode = 'graze'; h.timer = rng.range(cfg.grazeSec[0], cfg.grazeSec[1]);
+  h.tx = h.x; h.ty = h.y;
+}
+
+/** A lasso escape is temporarily untargetable; ordinary proximity flee remains targetable. */
+export function startEscape(h: Horse, threat: Vec2, rng: Rng, cfg: HorseTuning): void {
+  const dx = h.x - threat.x, dy = h.y - threat.y, len = Math.hypot(dx, dy) || 1;
+  const jitter = rng.range(-0.35, 0.35), c = Math.cos(jitter), s = Math.sin(jitter);
+  const ux = dx / len, uy = dy / len;
+  const fx = ux * c - uy * s, fy = ux * s + uy * c;
+  h.mode = 'escape'; h.timer = cfg.escapeSec; h.targetable = false;
+  h.tx = h.x + fx * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
+  h.ty = h.y + fy * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
+}
+
+/** Advance one horse. Rebuild `horseGrid` before stepping a batch to get deterministic separation. */
+export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepContext, cfg: HorseTuning): void {
+  if (dt <= 0) return;
+  h.frameX = h.x; h.frameY = h.y;
+  if (h.ropeOwner !== null) h.mode = 'roped';
+  if (h.mode === 'roped') {
+    const owner = context.riders[h.ropeOwner ?? -1];
+    if (owner) {
+      h.angle = Math.atan2(h.y - owner.y, h.x - owner.x);
+      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult, cfg.accel * dt);
+      h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
+      h.x += h.vx * dt; h.y += h.vy * dt;
+    } else { h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; }
+    return;
+  }
+
+  if (h.mode === 'graze' || h.mode === 'walk') {
+    let closest: RiderState | undefined, closestD2 = cfg.threatRadius * cfg.threatRadius;
+    for (const rider of context.riders) {
+      const dx = h.x - rider.x, dy = h.y - rider.y, d2 = dx * dx + dy * dy;
+      if (d2 < closestD2) { closestD2 = d2; closest = rider; }
+    }
+    if (closest) {
+      const dx = h.x - closest.x, dy = h.y - closest.y, d = Math.hypot(dx, dy) || 1;
+      h.mode = 'flee'; h.timer = cfg.fleeSec; h.targetable = true;
+      h.tx = h.x + dx / d * cfg.wanderReach; h.ty = h.y + dy / d * cfg.wanderReach;
+    }
+  }
+
+  if (h.mode === 'graze') {
+    h.timer -= dt;
+    if (h.timer <= 0) beginWalk(rng, h, cfg);
+    h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+  }
+  if (h.mode === 'walk' || h.mode === 'flee' || h.mode === 'escape') {
+    h.timer -= dt;
+    if (h.timer <= 0) {
+      if (h.mode === 'escape') h.targetable = true;
+      beginGraze(rng, h, cfg);
+      h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+    }
+    let dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
+    if (d < 5) {
+      if (h.mode === 'escape') h.targetable = true;
+      beginGraze(rng, h, cfg); h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+    }
+    let ax = dx / d, ay = dy / d;
+    // Gentle separation steering; no position push between loose herd members.
+    for (const other of context.horseGrid.queryRadius(h.x, h.y, cfg.separationRadius)) {
+      if (other === h) continue;
+      const sx = h.x - other.x, sy = h.y - other.y, sd = Math.hypot(sx, sy);
+      if (sd < cfg.separationRadius) {
+        const safeD = Math.max(sd, 1e-6);
+        const safeX = sd > 1e-6 ? sx / safeD : (h.id < other.id ? -1 : 1);
+        const safeY = sd > 1e-6 ? sy / safeD : 0;
+        const weight = (1 - sd / cfg.separationRadius) * cfg.separationStrength;
+        ax += safeX * weight; ay += safeY * weight;
+      }
+    }
+    const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+    const want = Math.atan2(ay, ax), diff = wrap(want - h.angle);
+    h.angle = wrap(h.angle + clamp(diff, -cfg.turnRateRad * dt, cfg.turnRateRad * dt));
+    const fast = h.mode === 'flee' || h.mode === 'escape';
+    const targetSpeed = speedForHorse(h.number, cfg) * (fast ? cfg.fleeSpeedMult : 1);
+    h.speed = moveToward(h.speed, targetSpeed, cfg.accel * dt);
+    h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
+    h.x += h.vx * dt; h.y += h.vy * dt;
+    h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));
+    h.y = clamp(h.y, h.radius, Math.max(h.radius, context.worldHeight - h.radius));
+  }
+}

@@ -146,6 +146,21 @@ hosting the corral-capacity slider.
 
 **Job NR-C — shared join flow** (decision 7), after NR-B lands.
 
+### Playtesting NR-B
+
+- Open `/numberranch.html` for normal setup. In a dev build, `?play=1` and `?play=2` jump
+  straight to Easy Addition with keyboards. `?dev=RideCollision` opens a fixed-seed split
+  with Easy Addition and Medium Subtraction.
+- Keyboard 1 uses WASD, Tab to cycle targets, Space to lasso and Q to release. Keyboard 2
+  uses arrows, 9 to cycle targets, Enter to lasso and Backspace to release.
+- On a pad, ride with the left stick, flick and center the right stick to change targets,
+  press A to lasso and X to release. On touch, steer with the movement pad and tap a horse
+  before pressing Lasso.
+- When the corral fills, follow the Town arrow to the marked circle. Entering it unloads
+  the completed equations and saves their points to that rider's profile.
+- Open grown-up settings with F9 or LT+RT+Start. Pass the multiplication check and use
+  the corral-capacity slider. The setting applies to both riders and persists on the device.
+
 ## Possible three.js view layer
 
 The user is considering eventually moving to simple 3D via three.js. **It would be view only —
