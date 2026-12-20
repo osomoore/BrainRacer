@@ -46,6 +46,24 @@ complete the equation and bank points -> corral fills -> return to town to unloa
    answer, banded by the larger operand: both under 10 = 1 pt, under 20 = 2, under 30 = 3,
    and so on. Noted that this pays multiplication modestly (9 x 9 scores 1); revisit after
    play, do not "fix" pre-emptively.
+9. **Three named difficulty levels — Easy / Medium / Hard**, as stage 1 already stubs. Chosen
+   over operand-ceiling bands for a simpler setup screen. Operand ranges:
+   | Level | Add / Subtract | Multiply |
+   |---|---|---|
+   | Easy | 1-10 | 1-5 x 1-5 |
+   | Medium | 1-20 | 1-10 x 1-10 |
+   | Hard | 1-50 | 1-12 x 1-12 |
+   Subtraction auto-orders per decision 5, so answers are never negative. Hard multiply tops
+   out at 144, which is the largest number a horse can carry.
+10. **Horse numbers are global, drawn from the union of both players' operand ranges.** Two
+   players on different operations and difficulties share one world, so a given horse shows
+   the same number to everyone — per-player labels on the same horse would wreck the "look at
+   that big one" appeal that makes high numbers aspirational. Each player's specific answer
+   needs are met by the on-demand spawning in decision 2, not by the ambient population.
+11. **Corral holds 5 completed equations before a town trip, and that is an admin slider.**
+   Default 5 for an expedition feel; exposed in the admin screen so pacing can be retuned per
+   kid without a rebuild. Stage 1 only has a debug overlay, so stage 2 adds the admin screen
+   that hosts the slider.
 
 ## Lasso and the tug-of-war
 
@@ -93,6 +111,32 @@ scoring, and a town stub that just unloads the corral.
 **Out, for later:** the town shop and equipment purchasing, cosmetic/functional upgrades,
 day/night lighting, biomes, wildlife and stagecoaches, music and most sfx, and real art.
 Placeholder art only in step 1; ComfyUI art comes later.
+
+## Stage 2 scope
+
+Stage 1 shipped (`ce4617df`, `37bd4912`): scaffold, profiles, admin chord, title/setup,
+riding, split-screen rotated cameras, circle/segment collision with a grid broadphase, and a
+first-pass world. Riding feel was reviewed and approved by the user.
+
+Stage 2 runs as **two parallel Codex jobs in separate worktrees** (no file overlap), with the
+join flow following afterwards because it touches the same `shell/` files as the gameplay job.
+
+**Job NR-A — art (ComfyUI).** Bold flat cartoon per decision: thick outlines, flat saturated
+colour, minimal texture, high contrast, legible at projector distance and at small on-screen
+horse sizes. Horse variants across breed, colour and markings, with higher numbers looking
+more magnificent and physically larger (radius already scales with number). Also rider,
+terrain tiles, rocks, cactus, cliffs and western props. Output as art candidates for the user
+to vote on — the user does all visual judgement.
+
+**Job NR-B — gameplay.** Wild horses with seeded wander/flee AI (modelled on
+`src/entities/animalAI.ts`) and separation steering per decision 4; number assignment per
+decision 10; speed and radius scaling with the number. Right-stick flick targeting over
+`SpatialGrid.nearestN`, plus tap-to-target on touch. The lasso and the tug-of-war bar. The
+corral bar with fill-as-you-catch equation assembly, release-last-horse, answer-horse spawning
+with near-miss decoys, and scoring. A town stub that only unloads the corral. The admin screen
+hosting the corral-capacity slider.
+
+**Job NR-C — shared join flow** (decision 7), after NR-B lands.
 
 ## Later queue
 
