@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101914">
+  <link rel="icon" href="data:,">
+  <title>Horse Lab — BrainRacer</title>
+</head>
+<body class="horse-lab">
+  <main class="lab-shell">
+    <header class="topbar">
+      <h1 class="brand">Horse rendering lab</h1>
+      <div class="live-state"><span id="status" role="status">Starting renderer…</span></div>
+      <button class="icon-button" id="dock-toggle" type="button" aria-label="Toggle control panel" title="Toggle control panel">☷</button>
+    </header>
+    <section class="workbench">
+      <section class="viewport-panel" aria-label="Horse rendering viewport">
+        <div class="viewport-head"><strong id="view-mode">Pasture ride</strong><div class="view-actions"><output id="riding-gaits" aria-label="Riding gaits"></output><span id="view-help" class="key-hint">Track-up orthographic</span><button id="reset-view" class="quiet-button" type="button">Reset view</button></div></div>
+        <div id="stage" class="stage">
+          <canvas id="world" tabindex="0" aria-label="3D horse scene"></canvas>
+          <canvas id="labels" aria-hidden="true"></canvas>
+          <div class="touch-pad" aria-label="Touch rider controls">
+            <div class="pad-cluster"><button data-touch="left" aria-label="Steer left">◀</button><button data-touch="right" aria-label="Steer right">▶</button></div>
+            <div class="pad-cluster"><button data-touch="reverse" aria-label="Reverse">▼</button><button data-touch="forward" aria-label="Move forward">▲</button></div>
+            <button data-touch="sprint" class="sprint-button">SPRINT</button>
+          </div>
+        </div>
+        <div class="metric-strip" aria-label="Renderer metrics">
+          <div><span>FPS</span><b id="metric-fps">—</b></div><div><span>FRAME</span><b id="metric-frame">— <small>ms</small></b></div><div><span>TRIANGLES</span><b id="metric-triangles">—</b></div><div><span>DRAW CALLS</span><b id="metric-calls">—</b></div><div><span>GEOMETRIES / TEXTURES</span><b id="metric-geometries">—</b></div><div><span>ASSET MEMORY EST.</span><b id="metric-memory">—</b></div>
+        </div>
+      </section>
+      <aside id="control-panel" class="control-panel" aria-label="Scene controls">
+        <div class="panel-title"><h2>Scene settings</h2></div>
+        <section class="control-section">
+          <div class="section-heading"><h3>Subject</h3></div>
+          <label class="field-label" for="model">Geometry model</label><select id="model">
+            <option value="low">Field 168</option>
+            <option value="detail">Field 300</option>
+            <option value="quaternius">Quaternius (2,182 tris)</option>
+            <option value="kernelcad">KernelCAD (620 tris)</option>
+          </select>
+          <label class="switch-row"><span>Two players</span><input id="split" type="checkbox"><i></i></label>
+          <label class="switch-row"><span>Inspect model</span><input id="inspect" type="checkbox"><i></i></label>
+          <div class="range-heading"><label for="population">Wild horses</label><output id="population-value">50</output></div><input id="population" type="range" min="1" max="200" value="50"><div class="range-scale"><span>1</span><span>200</span></div>
+        </section>
+        <section class="control-section">
+          <div class="section-heading"><h3>Camera & quality</h3></div>
+          <div class="range-heading"><label for="angle">Camera angle</label><output id="angle-value">55°</output></div><input id="angle" type="range" min="30" max="90" value="55">
+          <div class="range-heading"><label for="zoom">Zoom distance</label><output id="zoom-value">20 lengths</output></div><input id="zoom" type="range" min="5" max="50" value="20">
+          <div class="range-heading"><label for="resolution">Render resolution</label><output id="resolution-value">0.75×</output></div><input id="resolution" type="range" min="0.25" max="1.5" step="0.05" value="0.75">
+        </section>
+        <section class="control-section compact-section">
+          <div class="section-heading"><h3>Motion & scene</h3></div>
+          <div class="range-heading"><label for="animation-hz">Animation rate</label><output id="animation-hz-value">15 Hz</output></div><input id="animation-hz" type="range" min="0" max="60" step="15" value="15">
+          <div class="range-heading"><label for="scenery">Scenery density</label><output id="scenery-value">65%</output></div><input id="scenery" type="range" min="0" max="1" step="0.05" value="0.65">
+          <label class="field-label" for="gait">Inspection gait</label><select id="gait"><option value="stand">Stand</option><option value="walk">Walk</option><option value="trot">Trot</option><option value="gallop">Gallop</option></select>
+        </section>
+        <section class="control-section options-section">
+          <div class="section-heading"><h3>Display</h3></div>
+          <label class="switch-row"><span>Ground shadows</span><input id="shadows" type="checkbox" checked><i></i></label>
+          <label class="switch-row"><span>Horse labels</span><input id="labels-toggle" type="checkbox" checked><i></i></label>
+        </section>
+        <footer class="panel-footer">P1 WASD + Shift<br>P2 arrows + Ctrl<br>Gamepad stick or D-pad to ride, A or RT to gallop</footer>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="./apps/horse-sandbox/main.ts"></script>
+</body>
+</html>

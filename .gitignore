@@ -3,6 +3,7 @@ node_modules
 Thumbs.db
 .env
 dist/
+dist-horse-sandbox/
 dist-store/
 dist-quiz-cruisers/
 /native/quiz-cruisers/out/
