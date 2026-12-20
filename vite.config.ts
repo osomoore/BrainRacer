@@ -104,7 +104,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
     ...(quizCruisers ? { target: 'chrome88' } : {}),
     rolldownOptions: { input: quizCruisers ? { index: page('quiz-cruisers.html') } : storeBuild
       ? { index: page('workshop.html') }
-      : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html'), stunt: page('stunt.html'), garden: page('garden.html') },
+      : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html'), stunt: page('stunt.html'), garden: page('garden.html'), numberranch: page('numberranch.html') },
     },
   },
   define: {

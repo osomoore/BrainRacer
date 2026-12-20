@@ -39,6 +39,7 @@ main > * + *{margin-top:10px}
 .help{color:var(--dim);font-size:13px}kbd{background:#262a36;border:1px solid var(--line);border-radius:4px;padding:0 5px}
 .status{font-weight:700}.st-shape{color:#ff8b6b}.st-more{color:#7fc4ff}.st-seed{color:var(--ok)}.st-none{color:var(--dim)}
 .empty{padding:40px;color:var(--dim)}
+.nr-pair{display:flex;gap:12px;flex-wrap:wrap}.nr-view{background:#ece7d8;border-radius:7px;padding:8px;text-align:center;color:#241a24}.nr-view img{display:block;max-width:min(42vw,520px);max-height:60vh;object-fit:contain}.nr-small img{width:48px;height:48px;object-fit:contain}.nr-small{display:inline-flex;align-items:center;gap:10px}.nr-actions button{font-size:18px;padding:10px 18px}.nr-meta{color:var(--dim);line-height:1.55}
 </style></head><body>
 <header>
   <a id="pickerLink" href="/garden/">Garden icons</a>
@@ -53,7 +54,8 @@ main > * + *{margin-top:10px}
   <span class="sp"></span>
   <label>Zoom <select id="zoom"><option>1</option><option selected>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
   <label><input type="checkbox" id="auto" checked> auto-advance</label>
-  <span class="help"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <span id="shapeHelp"><kbd>0</kbd> keep code shape &middot; </span> <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move<span id="bgHelp"> &middot; <kbd>B</kbd> background</span> &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
+  <span class="help" id="legacyHelp"><kbd>1</kbd>-<kbd>9</kbd> pick &middot; <span id="shapeHelp"><kbd>0</kbd> keep code shape &middot; </span> <kbd>M</kbd> more &middot; <kbd>U</kbd> clear vote &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move<span id="bgHelp"> &middot; <kbd>B</kbd> background</span> &middot; <kbd>Z</kbd> zoom &middot; <kbd>C</kbd> comment</span>
+  <span class="help" id="nrHelp" hidden><kbd>A</kbd> approve &middot; <kbd>R</kbd> flag for regeneration &middot; <kbd>U</kbd> clear &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move &middot; <kbd>C</kbd> comment</span>
 </header>
 <main id="main"></main>
 <footer class="comment-editor" id="commentEditor" hidden>
@@ -70,6 +72,7 @@ const birthday = location.pathname.startsWith('/birthdays/');
 const base = birthday ? '/birthdays' : garden ? '/garden' : '';
 const $ = (id) => document.getElementById(id);
 let index = { jobs: {} }, picks = {}, list = [], cur = 0, bgMode = 'checker', worldMode = false;
+let numberRanch = false, nrManifest;
 const status = (k) => { const p = picks[k]; if (!p || p.pick === 'pending') return 'none'; return p.pick === 'shape' ? 'shape' : p.pick === 'more' ? 'more' : 'seed'; };
 if (garden || birthday) {
   $('pickerLink').href = '/';
@@ -132,6 +135,7 @@ let renderSeq = 0;
 let commentKey;
 let pendingWrite = Promise.resolve();
 async function render() {
+  if (numberRanch) return renderNumberRanch();
   const seq = ++renderSeq;
   const j = list[cur];
   if (j && !worldMode && !birthday) await getBBox(j);
@@ -202,6 +206,54 @@ async function render() {
   main.querySelectorAll('.cand').forEach((el) => { el.onclick = (e) => { if (!e.target.closest('details, a')) vote(j.seeds[Number(el.dataset.i)]); }; });
   main.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => vote(b.dataset.a === 'clear' ? null : b.dataset.a); });
 }
+function nrItems() {
+  return [...(nrManifest.horses || []).map(h => ({ key: 'horse:' + h.id, kind: 'horse', data: h })),
+    ...(nrManifest.world || []).map(w => ({ key: 'world:' + w.id, kind: 'world', data: w }))];
+}
+function renderNumberRanch() {
+  const items = nrItems();
+  const item = list[cur];
+  $('count').textContent = items.filter(x => ['approved','regenerate'].includes(picks[x.key]?.status)).length + '/' + items.length + ' reviewed  |  showing ' + (list.length ? cur + 1 : 0) + '/' + list.length;
+  $('commentEditor').hidden = !item;
+  if (commentKey !== item?.key) {
+    saveComment();
+    commentKey = item?.key;
+    $('comment').value = item ? picks[item.key]?.comment ?? '' : '';
+  }
+  if (!item) { $('main').innerHTML = '<div class="empty">' + (nrManifest.missingManifest ? 'Missing art-candidates/numberranch/manifest.json.' : 'No Number Ranch assets match this review filter.') + '</div>'; return; }
+  const { data: d, kind } = item;
+  const p = picks[item.key];
+  const image = (path, label, small=false) => '<div class="nr-view ' + (small ? 'nr-small' : '') + '"><img src="/cand/' + encodeURI(path).replaceAll('#','%23') + '?' + cache + '" alt="' + esc(label) + '"><b>' + esc(label) + '</b></div>';
+  let views;
+  if (kind === 'horse') {
+    const number = (d.range?.[1] ?? 144).toLocaleString();
+    const preview = (path, zone, label) => {
+      if (!zone) return '';
+      const px = [zone.x,zone.y,zone.width,zone.height].map(v => Math.round(v * 48));
+      return '<div class="nr-view nr-small"><div style="position:relative;width:48px;height:48px"><img src="/cand/' + encodeURI(path) + '?' + cache + '" alt="' + esc(label) + ' horse at 48 pixels"><span style="position:absolute;left:' + px[0] + 'px;top:' + px[1] + 'px;width:' + px[2] + 'px;height:' + px[3] + 'px;display:grid;place-items:center;color:#241a24;font-size:11px;line-height:1;font-weight:900;white-space:nowrap;letter-spacing:-.4px">' + number + '</span></div><b>' + esc(label) + '</b></div>';
+    };
+    views = '<div class="nr-pair">' + image(d.topDown, 'Top-down') + image(d.profile, 'Profile') +
+      '<div><div class="help">Number readability at actual 48 × 48 CSS pixels · ' + number + '</div><div class="nr-pair">' + preview(d.topDown, d.numberZone, 'Top-down') + preview(d.profile, d.profileNumberZone, 'Profile') + '</div></div></div>';
+  } else views = '<div class="nr-pair">' + image(d.file, d.category || 'World asset') + '</div>';
+  $('main').innerHTML = '<div class="title"><b>' + esc(d.name || d.id) + '</b> · ' + esc(kind === 'horse' ? 'Horse design' : d.category || 'World asset') + '<br>' + esc(item.key) + '</div>' +
+    '<div class="status ' + (p?.status === 'approved' ? 'st-seed' : p?.status === 'regenerate' ? 'st-shape' : 'st-none') + '">' + (p?.status || 'not reviewed') + '</div>' +
+    (kind === 'horse' ? '<div class="nr-meta">' + esc(d.breed) + ' · range ' + esc((d.range || []).join('–')) + ' · ' + esc(d.coat) + ' · ' + esc(d.markings) + ' · ' + esc(d.tack) + '</div>' : '') + views +
+    '<div class="actions nr-actions"><button data-status="approved" class="' + (p?.status === 'approved' ? 'on' : '') + '">Approve</button><button data-status="regenerate" class="' + (p?.status === 'regenerate' ? 'on' : '') + '">Flag for regeneration</button><button data-status="clear">Clear</button></div>';
+  $('main').querySelectorAll('[data-status]').forEach(b => b.onclick = () => nrVote(b.dataset.status === 'clear' ? null : b.dataset.status));
+}
+async function nrVote(status) {
+  const item = list[cur]; if (!item) return;
+  const comment = $('comment').value;
+  await queueWrite(async () => {
+    const r = await fetch(base + '/api/pick', {method:'POST', body:JSON.stringify({key:item.key,status,comment})});
+    if (!r.ok) throw new Error('Could not save Number Ranch review');
+    picks = await r.json();
+  });
+  if (list[cur]?.key !== item.key) return;
+  if ($('fSt').value !== 'all') refreshNrList();
+  else if (status && $('auto').checked) move(1);
+  else render();
+}
 async function post(key, pick, comment) {
   const r = await fetch(base + '/api/pick', { method: 'POST', body: JSON.stringify({ key, pick, comment }) });
   if (!r.ok) throw new Error('Could not save art feedback (' + r.status + ')');
@@ -214,6 +266,16 @@ function queueWrite(write) {
 }
 function saveComment() {
   if (commentKey === undefined) return;
+  if (numberRanch) {
+    const key = commentKey;
+    if (!key || !picks[key]?.status || picks[key].status === 'pending') return;
+    const comment = $('comment').value.trim();
+    queueWrite(async () => {
+      const r = await fetch(base + '/api/pick', {method:'POST', body:JSON.stringify({key,status:picks[key]?.status ?? 'pending',comment})});
+      if (r.ok) picks = await r.json();
+    });
+    return;
+  }
   const key = commentKey;
   const comment = $('comment').value.trim();
   queueWrite(() => {
@@ -248,6 +310,15 @@ document.addEventListener('keydown', (e) => {
   const j = list[cur]; const k = e.key.toLowerCase();
   if (k === 'arrowright' || k === 'enter') { move(1); e.preventDefault(); }
   else if (k === 'arrowleft') { move(-1); e.preventDefault(); }
+  else if (numberRanch) {
+    if (k === 'a') nrVote('approved');
+    else if (k === 'r') nrVote('regenerate');
+    else if (k === 'u') nrVote(null);
+    else if (k === 'c') { e.preventDefault(); $('comment').focus(); }
+    else if (k === 'arrowleft') { move(-1); e.preventDefault(); }
+    else if (k === 'arrowright') { move(1); e.preventDefault(); }
+    return;
+  }
   else if (k === '0' && !birthday) vote('shape');
   else if (k === 'm') vote('more');
   else if (k === 'u') vote(null);
@@ -259,10 +330,32 @@ document.addEventListener('keydown', (e) => {
 ['fWs', 'fAsp', 'fPart', 'fView', 'fSt'].forEach((id) => { $(id).onchange = () => applyFilter(); });
 $('zoom').onchange = render; $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 (async () => {
-  worldMode = (await (await fetch(base + '/api/mode')).json()).world;
+  const mode = await (await fetch(base + '/api/mode')).json();
+  numberRanch = mode.numberRanch;
+  if (numberRanch) {
+    document.title = 'Number Ranch art review';
+    $('pickerLink').hidden = true; $('birthdayLink').hidden = true;
+    $('legacyHelp').hidden = true; $('nrHelp').hidden = false; $('zoom').parentElement.hidden = true;
+    ['fWs','fAsp','fPart','fView'].forEach(id => $(id).parentElement.hidden = true);
+    $('shapeHelp').hidden = true; $('bgHelp').hidden = true;
+    $('fSt').innerHTML = '<option value="all">all</option><option value="open">not reviewed</option><option value="approved">approved</option><option value="regenerate">flagged</option>';
+    $('fSt').onchange = () => { applyNrFilter(); };
+    nrManifest = await (await fetch(base + '/api/numberranch')).json();
+    picks = await (await fetch(base + '/api/picks')).json();
+    refreshNrList();
+    return;
+  }
+  worldMode = mode.world;
   if (worldMode) { document.title = 'World art pick'; $('bgHelp').hidden = true; }
   index = await (await fetch(base + '/api/index')).json();
   picks = await (await fetch(base + '/api/picks')).json();
   refreshFilters(); applyFilter();
 })();
+function refreshNrList() {
+  const keep = list[cur]?.key;
+  const f = $('fSt').value;
+  list = nrItems().filter(x => f === 'all' || (f === 'open' ? !['approved','regenerate'].includes(picks[x.key]?.status) : picks[x.key]?.status === f));
+  const found = list.findIndex(x => x.key === keep); cur = found >= 0 ? found : Math.min(cur, Math.max(0,list.length-1)); renderNumberRanch();
+}
+function applyNrFilter() { cur = 0; refreshNrList(); }
 </script></body></html>

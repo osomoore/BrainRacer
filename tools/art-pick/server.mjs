@@ -10,16 +10,19 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const worldMode = process.argv.includes('--world');
-const candDir = join(root, 'art-candidates', worldMode ? 'world' : '');
+if (worldMode && process.argv.includes('--numberranch')) throw new Error('Choose either --world or --numberranch.');
+const numberRanchMode = process.argv.includes('--numberranch');
+const candDir = join(root, 'art-candidates', numberRanchMode ? 'numberranch' : worldMode ? 'world' : '');
 const picksPath = worldMode
   ? join(root, 'apps', 'world', 'art', 'picks.json')
-  : join(root, 'apps', 'workshop', 'art', 'paint', 'picks.json');
+  : numberRanchMode ? join(root, 'apps', 'numberranch', 'art', 'picks.json')
+    : join(root, 'apps', 'workshop', 'art', 'paint', 'picks.json');
 const gardenDir = join(root, 'tools', 'garden', 'sprite-lab', 'action-icons');
 const gardenVotes = join(gardenDir, 'picks.json');
 const birthdayDir = join(root, 'public', 'art', 'workshop', 'birthdays');
 const birthdayConfig = join(root, 'apps', 'workshop', 'art', 'faery');
 const birthdayVotes = join(birthdayConfig, 'birthdayArtPicks.json');
-const PORT = Number(process.env.ART_PICK_PORT ?? (worldMode ? 5215 : 5203));
+const PORT = Number(process.env.ART_PICK_PORT ?? (numberRanchMode ? 5216 : worldMode ? 5215 : 5203));
 const HOST = worldMode && process.env.ART_PICK_HOST === '::1' ? '::1' : '127.0.0.1';
 
 const readJson = (p, fallback) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return fallback; } };
@@ -83,14 +86,31 @@ const server = createServer((req, res) => {
   const loadVotes = () => readJson(votes, catalog?.picks ?? {});
   if (req.method === 'GET' && (path === '/' || path === '/index.html')) return send(res, 200, readFileSync(join(here, 'index.html')), 'text/html; charset=utf-8');
   if (req.method === 'GET' && path === '/api/index') return send(res, 200, JSON.stringify(catalog?.index ?? readJson(join(candDir, 'index.json'), { version: 1, jobs: {} })));
-  if (req.method === 'GET' && path === '/api/mode') return send(res, 200, JSON.stringify({ world: worldMode && !prefix }));
+  if (req.method === 'GET' && path === '/api/mode') return send(res, 200, JSON.stringify({ world: worldMode && !prefix, numberRanch: numberRanchMode && !prefix }));
+  if (req.method === 'GET' && path === '/api/numberranch') {
+    const manifestPath = join(candDir, 'manifest.json');
+    return send(res, 200, JSON.stringify(numberRanchMode && !prefix
+      ? { ...readJson(manifestPath, { horses: [], world: [] }), missingManifest: !existsSync(manifestPath) }
+      : null));
+  }
   if (req.method === 'GET' && path === '/api/picks') return send(res, 200, JSON.stringify(loadVotes()));
   if (req.method === 'POST' && path === '/api/pick') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 1e5) req.destroy(); });
     req.on('end', () => {
       try {
-        const { key, pick, comment } = JSON.parse(body);
+        const { key, pick, comment, status } = JSON.parse(body);
+        if (numberRanchMode && !prefix) {
+          if (typeof key !== 'string' || !['approved', 'regenerate', 'pending', null].includes(status)) throw new Error('review');
+          const manifest = readJson(join(candDir, 'manifest.json'), { horses: [], world: [] });
+          const validKeys = new Set([...(manifest.horses ?? []).map(row => `horse:${row.id}`), ...(manifest.world ?? []).map(row => `world:${row.id}`)]);
+          if (!validKeys.has(key)) throw new Error('key');
+          const picks = loadVotes();
+          if (status === null) delete picks[key];
+          else picks[key] = { status, ...(typeof comment === 'string' && comment.trim() ? { comment: comment.trim() } : {}) };
+          writePicks(votes, picks);
+          return send(res, 200, JSON.stringify(picks));
+        }
         if (typeof key !== 'string' || (catalog && !Object.hasOwn(catalog.index.jobs, key))) throw new Error('key');
         if (catalog && Number.isInteger(pick) && !catalog.index.jobs[key].seeds.includes(pick)) throw new Error('pick');
         if (birthday && pick === 'shape') throw new Error('pick');
@@ -118,9 +138,10 @@ const server = createServer((req, res) => {
     if (birthday && !/^[a-z0-9-]+-(?:scene|wearable-(?:v[0-9]+-)?(?:front|side))-[1-4]\.webp$/.test(path.slice(6))) {
       return send(res, 404, 'not found', 'text/plain');
     }
-    const extension = birthday ? '.webp' : '.png';
-    if (!file.startsWith(candidates + sep) || !file.endsWith(extension) || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
-    return send(res, 200, readFileSync(file), birthday ? 'image/webp' : 'image/png');
+    const extensionOk = numberRanchMode && !prefix ? /\.(?:png|webp|jpe?g)$/i.test(file) : file.endsWith(birthday ? '.webp' : '.png');
+    if (!file.startsWith(candidates + sep) || !extensionOk || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
+    const type = file.endsWith('.webp') ? 'image/webp' : file.endsWith('.jpg') || file.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
+    return send(res, 200, readFileSync(file), type);
   }
   send(res, 404, 'not found', 'text/plain');
 });
