@@ -1,8 +1,8 @@
-import { OP_LABEL } from '../config';
-import { bankedPoints, type EquationState } from '../logic/equation';
+import type { EquationState } from '../logic/equation';
 import type { RanchRider } from '../logic/ranch';
 import type { Horse } from '../logic/horse';
 import type { RidePlayer } from '../shell/types';
+import { formatBottomLine } from './hudText';
 
 type Profile = { id: string; name: string; min: number; max: number; url: string };
 
@@ -41,54 +41,44 @@ function ensureStyle(): void {
   const style = document.createElement('style');
   style.id = 'nr-player-hud-style';
   style.textContent = `
-    .nr-hud { position:absolute; inset:0; box-sizing:border-box; padding:18px 24px; color:#fff8df; font:700 40px/1.08 Arial,sans-serif; text-shadow:0 2px 2px #17334a; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; }
-    .nr-hud-top { align-self:flex-start; max-width:calc(100% - 240px); box-sizing:border-box; padding:8px 14px; border:3px solid #fff0c7; border-radius:18px; background:rgba(21,52,77,.88); }
-    .nr-hud-title { font-size:40px; }
-    .nr-hud-bottom { box-sizing:border-box; width:100%; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:10px 14px; border:4px solid #fff0c7; border-radius:20px; background:rgba(21,52,77,.94); box-shadow:0 5px 0 rgba(20,38,48,.35); }
-    .nr-equation { display:flex; align-items:center; gap:7px; }
-    .nr-slot { box-sizing:border-box; width:90px; height:82px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid #e7c78c; border-radius:12px; background:rgba(255,246,222,.97); color:#263544; text-shadow:none; overflow:hidden; }
-    .nr-slot img { width:84px; height:48px; object-fit:contain; }
-    .nr-slot strong { font-size:40px; line-height:1; }
-    .nr-op { font-size:44px; color:#ffe36e; }
-    .nr-hud-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; font-size:40px; }
-    .nr-corral { display:flex; align-items:center; flex-wrap:wrap; gap:3px; max-width:420px; }
-    .nr-corral:empty { display:none; }
-    .nr-corral-horse { width:38px; height:32px; object-fit:contain; }
-    .nr-status { display:flex; align-items:center; gap:8px; }
+    .nr-hud { position:absolute; inset:0; box-sizing:border-box; padding:calc(14px * var(--nr-scale,1)) calc(16px * var(--nr-scale,1)); color:#fff8df; font:700 16px/1.1 Arial,sans-serif; text-shadow:0 2px 2px #17334a; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; }
+    .nr-hud-top { align-self:flex-end; display:flex; flex-direction:column; align-items:flex-end; gap:calc(4px * var(--nr-scale,1)); }
+    .nr-hud-name { font-size:calc(28px * var(--nr-scale,1)); line-height:1.1; white-space:nowrap; }
+    .nr-graphics-button.nr-hud-gear { pointer-events:auto; display:block; margin:0; padding:0; background:none; border:none; color:#fff8df; opacity:.35; font-size:calc(30px * var(--nr-scale,1)); line-height:1; cursor:pointer; text-shadow:0 2px 2px #17334a; }
+    .nr-graphics-button.nr-hud-gear:hover, .nr-graphics-button.nr-hud-gear:focus-visible { opacity:.7; }
+    .nr-hud-bottom { box-sizing:border-box; align-self:flex-start; display:flex; align-items:center; gap:calc(10px * var(--nr-scale,1)); }
+    .nr-hud-line { box-sizing:border-box; padding:calc(3px * var(--nr-scale,1)) calc(8px * var(--nr-scale,1)); border-radius:calc(8px * var(--nr-scale,1)); background:rgba(21,52,77,.55); font-size:calc(40px * var(--nr-scale,1)); white-space:nowrap; }
+    .nr-caught { position:absolute; left:50%; bottom:calc(66px * var(--nr-scale,1)); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:calc(4px * var(--nr-scale,1)); pointer-events:none; }
+    .nr-caught[hidden] { display:none; }
+    .nr-caught img { width:calc(110px * var(--nr-scale,1)); height:calc(64px * var(--nr-scale,1)); object-fit:contain; filter:drop-shadow(0 2px 2px #17334a); }
+    .nr-caught img[hidden] { display:none; }
+    .nr-status { display:flex; align-items:center; gap:calc(6px * var(--nr-scale,1)); }
     .nr-status[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
-    .nr-tug { width:min(260px,22vw); height:28px; border:4px solid #fff0c7; border-radius:18px; overflow:hidden; background:#273449; }
+    .nr-tug { width:min(calc(220px * var(--nr-scale,1)),22vw); height:calc(22px * var(--nr-scale,1)); border:calc(3px * var(--nr-scale,1)) solid #fff0c7; border-radius:calc(14px * var(--nr-scale,1)); overflow:hidden; background:#273449; }
     .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
-    .nr-town { padding:7px 12px; border:3px solid #ffe36e; border-radius:16px; font-size:40px; white-space:nowrap; }
-    .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:8px; }
-    .nr-award { color:#ffe36e; font-size:44px; margin-left:2px; }
+    .nr-town { display:flex; align-items:center; font-size:calc(32px * var(--nr-scale,1)); white-space:nowrap; }
+    .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:calc(6px * var(--nr-scale,1)); }
+    .nr-award { color:#ffe36e; font-size:calc(36px * var(--nr-scale,1)); }
     .nr-touch { inset:0 auto 0 0; width:100%; max-width:none; padding:6px; justify-content:flex-start; gap:5px; overflow:auto; background:rgba(21,52,77,.94); font-size:16px; text-shadow:none; pointer-events:auto; }
-    .nr-touch .nr-hud-top,.nr-touch .nr-hud-bottom { width:100%; max-width:none; align-self:stretch; padding:10px; border-width:2px; border-radius:14px; background:rgba(255,246,222,.1); }
-    .nr-touch .nr-hud-title { font-size:20px; line-height:1.2; }
+    .nr-touch .nr-hud-top { align-self:stretch; align-items:flex-start; padding:10px; border-radius:14px; background:rgba(255,246,222,.1); }
+    .nr-touch .nr-hud-name { font-size:20px; line-height:1.2; }
+    .nr-touch .nr-hud-gear { font-size:22px; }
     .nr-touch-selected { display:flex; align-items:center; gap:4px; min-height:48px; margin-top:5px; padding:3px; border-radius:8px; background:rgba(255,246,222,.12); }
     .nr-touch-selected[hidden] { display:none; }
     .nr-touch-selected img { width:42%; max-width:76px; height:42px; object-fit:contain; }
     .nr-touch-selected img[hidden] { display:none; }
     .nr-touch-selected strong { display:block; font-size:27px; }
     .nr-touch-selected span { font-size:12px; }
-    .nr-touch .nr-hud-bottom { display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:5px; }
-    .nr-touch .nr-equation { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); justify-items:center; gap:2px; width:100%; }
-    .nr-touch .nr-slot { width:100%; max-width:54px; min-width:0; height:48px; border-width:2px; border-radius:7px; }
-    .nr-touch .nr-slot img { width:100%; height:24px; }
-    .nr-touch .nr-slot strong { font-size:clamp(18px,7vw,25px); }
-    .nr-touch .nr-op { font-size:clamp(14px,6vw,22px); }
-    .nr-touch .nr-corral { max-width:none; justify-content:center; }
-    .nr-touch .nr-corral-horse { width:27px; height:24px; }
-    .nr-touch .nr-hud-meta { justify-content:center; gap:4px 10px; font-size:17px; }
-    .nr-touch .nr-status { justify-content:center; font-size:18px; }
+    .nr-touch .nr-hud-bottom { align-self:stretch; flex-direction:column; align-items:stretch; gap:5px; padding:5px; }
+    .nr-touch .nr-hud-line { font-size:clamp(16px,6vw,24px); }
     .nr-touch .nr-tug { width:130px; height:18px; border-width:2px; }
-    .nr-touch .nr-town { align-self:center; font-size:19px; padding:5px 9px; }
+    .nr-touch .nr-town { font-size:15px; }
+    .nr-touch .nr-caught img { width:76px; height:44px; }
     .nr-touch-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .nr-touch-actions button { min-width:0; min-height:44px; padding:5px 2px; color:#fff8df; background:#26392c; border:2px solid #e8c884; border-radius:9px; font:700 clamp(14px,5vw,18px)/1.1 Arial,sans-serif; touch-action:manipulation; }
-    .nr-touch .nr-town { font-size:15px; padding:3px 6px; }
     .nr-touch-actions button:disabled { opacity:.48; }
     .nr-touch-actions button[hidden] { display:none; }
     .nr-touch-actions button:focus-visible { outline:4px solid #ffe36e; outline-offset:2px; }
-    @media (max-width:1100px) { .nr-hud { padding:10px 12px; } .nr-hud-top { max-width:calc(100% - 200px); padding:6px 10px; } .nr-hud-bottom { gap:7px 10px; padding:8px 10px; } .nr-hud-meta { gap:4px 10px; } .nr-slot { width:76px; height:72px; } .nr-slot img { width:70px;height:40px; } .nr-equation { gap:4px; } .nr-op { font-size:40px; } .nr-corral { max-width:380px; } .nr-corral-horse { width:34px; height:28px; } .nr-tug { width:150px; } }
   `;
   document.head.append(style);
 }
@@ -100,27 +90,6 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
   return el;
 }
 
-function horseSlot(): HTMLDivElement {
-  const slot = node('div', 'nr-slot');
-  const image = document.createElement('img');
-  image.alt = '';
-  image.draggable = false;
-  const number = node('strong', '', '·');
-  slot.append(image, number);
-  return slot;
-}
-
-function setSlot(slot: HTMLDivElement, value: number | null): void {
-  const image = slot.querySelector('img')!;
-  const number = slot.querySelector('strong')!;
-  const profile = profileFor(value);
-  if (profile) image.src = profile.url;
-  else image.removeAttribute('src');
-  image.alt = profile?.name ?? '';
-  image.hidden = !profile;
-  number.textContent = value === null ? '·' : String(value);
-}
-
 export interface PlayerHud {
   update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean): void;
   destroy(): void;
@@ -128,25 +97,27 @@ export interface PlayerHud {
 
 /** DOM HUD contained by the full-size element corresponding to one split-screen viewport. */
 export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
-  touch?: { action: (action: 'lasso' | 'pull' | 'release') => void }): PlayerHud {
+  touch?: { action: (action: 'lasso' | 'pull' | 'release') => void },
+  onOpenGraphics?: () => void): PlayerHud {
   ensureStyle();
   const root = node('section', 'nr-hud');
   root.setAttribute('aria-label', `${player.profile.name} game status`);
   const top = node('div', 'nr-hud-top');
-  const title = node('div', 'nr-hud-title', `${player.profile.name} · ${OP_LABEL[player.setup.op]} · ${player.setup.difficulty[0].toUpperCase()}${player.setup.difficulty.slice(1)}`);
-  const equation = node('div', 'nr-equation');
-  const slots = [horseSlot(), horseSlot(), horseSlot()];
-  const plus = node('span', 'nr-op');
-  const equals = node('span', 'nr-op', '=');
-  equation.append(slots[0], plus, slots[1], equals, slots[2]);
-  const meta = node('div', 'nr-hud-meta');
-  const complete = node('span', '', 'Corral 0/0');
-  const trip = node('span', '', 'Trip 0');
-  const total = node('span', '', 'Score 0');
-  meta.append(complete, trip, total);
-  const corral = node('div', 'nr-corral');
-  top.append(title);
+  const name = node('div', 'nr-hud-name', player.profile.name);
+  top.append(name);
+  // Pad players already open the menu with Start (shared/input/padMaps.ts); the gear is only for
+  // keyboard/mouse and touch, where there is no other way in (docs/NUMBER_RANCH.md decision 20).
+  if (onOpenGraphics && player.device.kind !== 'pad') {
+    const gear = document.createElement('button');
+    gear.type = 'button';
+    gear.className = 'nr-graphics-button nr-hud-gear';
+    gear.textContent = '⚙';
+    gear.setAttribute('aria-label', `Graphics menu for ${player.profile.name}`);
+    gear.addEventListener('click', () => onOpenGraphics());
+    top.append(gear);
+  }
   const bottom = node('div', 'nr-hud-bottom');
+  const line = node('div', 'nr-hud-line');
   const selectedBlock = node('div', 'nr-touch-selected');
   const selectedImage = document.createElement('img');
   selectedImage.alt = '';
@@ -175,35 +146,43 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
     pullButton.addEventListener('click', () => touch.action('pull'));
     releaseButton.addEventListener('click', () => touch.action('release'));
   }
-  const status = node('div', 'nr-status');
-  const tugLabel = node('div', '', 'TUG!');
-  const tug = node('div', 'nr-tug');
-  const fill = node('div', 'nr-tug-fill');
-  tug.append(fill);
-  status.append(tugLabel, tug);
+  bottom.append(line);
+  const award = node('span', 'nr-award');
+  award.hidden = true;
   const town = node('div', 'nr-town');
   const arrow = node('span', 'nr-town-arrow', '➤');
   const townText = node('span', '', 'TOWN');
   town.append(arrow, townText);
-    bottom.append(equation, corral, meta, status, town);
-    if (touch) bottom.insertBefore(actions, equation);
+  bottom.append(award, town);
   root.append(top, bottom);
+  // The roped horse's portrait, shown only while a tug is in progress — knowing who you caught
+  // matters then, not on the always-visible bottom line (docs/NUMBER_RANCH.md decision 20).
+  const caught = node('div', 'nr-caught');
+  caught.hidden = true;
+  const caughtImage = document.createElement('img');
+  caughtImage.alt = '';
+  caughtImage.draggable = false;
+  const status = node('div', 'nr-status');
+  const tug = node('div', 'nr-tug');
+  const fill = node('div', 'nr-tug-fill');
+  tug.append(fill);
+  status.append(tug);
+  caught.append(caughtImage, status);
+  root.append(caught);
   parent.append(root);
 
   let lastEquation: EquationState | undefined;
+  let lastLine = '';
   let lastCapacity = -1;
   let lastScore = -1;
   let lastAwardId: number | null = null;
   let lastTug: number | null | undefined;
+  let lastCaughtHorseId: number | null = null;
   let lastTownAngle: number | null | undefined;
-  let lastBanked: EquationState['banked'] | undefined;
   let lastAwardVisible = false;
   let lastTouchHorseId: number | null | undefined;
   let lastTouchRoped: boolean | undefined;
   let lastTouchMode: 'idle' | 'tugging' | 'undo' | undefined;
-  const award = node('span', 'nr-award');
-  award.hidden = true;
-  bottom.insertBefore(award, town);
 
   return {
     update(rider, capacity, townAngle, selected, canLasso = false) {
@@ -245,46 +224,39 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
       const awardId = rider.award?.id ?? null;
       const awardChanged = awardId !== lastAwardId;
       const awardVisible = !!rider.award && rider.award.seconds > 0;
-      if (equationChanged || awardChanged || awardVisible !== lastAwardVisible) {
+      const scoreChanged = rider.score !== lastScore;
+      if (equationChanged || awardChanged || awardVisible !== lastAwardVisible || scoreChanged || capacity !== lastCapacity) {
         const recent = awardVisible ? eq.banked[eq.banked.length - 1] : undefined;
         const shownA = recent && eq.a === null ? recent.a : eq.a;
         const shownB = recent && eq.a === null ? recent.b : eq.b;
+        // The answer slot never reveals the live `eq.answer` target while hunting — only a
+        // just-banked equation (briefly, alongside the award) shows the completed answer.
         const shownAnswer = recent && eq.a === null ? recent.answer : null;
-        setSlot(slots[0], shownA);
-        setSlot(slots[1], shownB);
-        setSlot(slots[2], shownAnswer);
-        if (shownAnswer === null) slots[2].querySelector('strong')!.textContent = '?';
-        plus.textContent = eq.op === 'add' ? '+' : eq.op === 'subtract' ? '−' : '×';
+        const text = formatBottomLine(eq.op, shownA, shownB, shownAnswer, eq.banked.length, capacity, rider.score);
+        if (text !== lastLine) { line.textContent = text; lastLine = text; }
         lastEquation = eq;
-      }
-      if (equationChanged || capacity !== lastCapacity) {
-        complete.textContent = `Corral ${eq.banked.length}/${capacity}`;
         lastCapacity = capacity;
-      }
-      if (equationChanged) {
-        trip.textContent = `Trip ${bankedPoints(eq)}`;
-      }
-      if (rider.score !== lastScore) { total.textContent = `Score ${rider.score}`; lastScore = rider.score; }
-      if (equationChanged && eq.banked !== lastBanked) {
-        const fragment = document.createDocumentFragment();
-        for (const banked of eq.banked) {
-          const profile = profileFor(banked.answer);
-          if (!profile) continue;
-          const horse = document.createElement('img');
-          horse.className = 'nr-corral-horse';
-          horse.src = profile.url;
-          horse.alt = `${profile.name}, answer ${banked.answer}`;
-          horse.title = `${banked.a} ${eq.op === 'add' ? '+' : eq.op === 'subtract' ? '−' : '×'} ${banked.b} = ${banked.answer}`;
-          fragment.append(horse);
-        }
-        corral.replaceChildren(fragment);
-        lastBanked = eq.banked;
+        lastScore = rider.score;
       }
       const tugProgress = rider.tug?.progress ?? null;
       if (tugProgress !== lastTug) {
-        status.hidden = tugProgress === null;
+        const tugging = tugProgress !== null;
+        status.hidden = !tugging;
+        caught.hidden = !tugging;
         fill.style.transform = `scaleX(${Math.max(0, Math.min(1, tugProgress ?? 0))})`;
         lastTug = tugProgress;
+      }
+      const tugging = tugProgress !== null;
+      const caughtId = tugging ? selected?.id ?? null : null;
+      if (caughtId !== lastCaughtHorseId) {
+        if (caughtId !== null && selected) {
+          const profile = profileFor(selected.number);
+          caughtImage.hidden = !profile;
+          if (profile) { caughtImage.src = profile.url; caughtImage.alt = `${profile.name}, horse number ${selected.number}`; }
+        } else {
+          caughtImage.hidden = true;
+        }
+        lastCaughtHorseId = caughtId;
       }
       if (townAngle !== lastTownAngle) {
         town.hidden = townAngle === null;

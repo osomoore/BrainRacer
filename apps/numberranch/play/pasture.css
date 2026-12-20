@@ -28,7 +28,9 @@
   cursor: pointer;
 }
 
-.nr-graphics-button {
+/* .nr-graphics-button is the in-HUD gear icon (PlayerHud.ts styles its size/opacity/position per
+   player); this file only carries the one-off fallback button for a WebGL init failure. */
+.nr-fallback-button {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -114,7 +116,6 @@
 }
 .nr-pasture-touch .nr-field { position: relative; min-width: 0; }
 .nr-sidebar { position: relative; min-width: 0; overflow: auto; background: #19271e; }
-.nr-pasture-touch .nr-graphics-button { inset: 8px auto auto 8px; font-size: 15px; min-height: 42px; }
 .nr-world { touch-action: none; }
 .nr-regroup {
   position: absolute;
