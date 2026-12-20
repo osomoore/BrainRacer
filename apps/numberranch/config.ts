@@ -1,8 +1,4 @@
-/**
- * Number Ranch tunables (docs/NUMBER_RANCH.md). Stage 1 only: riding, split-screen cameras, collision
- * foundation and a first-pass world. Horses, lassoing, the corral and math come in a later job —
- * their tunables will live here too, in their own section.
- */
+/** Number Ranch tunables (docs/NUMBER_RANCH.md). */
 import type { Op } from './logic/types';
 
 export const NUMBERRANCH = {
@@ -12,9 +8,69 @@ export const NUMBERRANCH = {
   minTextPx: 40,
   /** localStorage key (shared/storage.ts) for per-profile operation/difficulty picks. */
   saveKey: 'numberranch.players.v1',
-  /** localStorage key for the admin-chord debug overlay toggle. */
-  debugKey: 'numberranch.debug',
+  adminKey: 'numberranch.admin.v1',
+  scoreKey: 'numberranch.scores.v1',
 } as const;
+
+export const HORSE = {
+  radiusBase: 47,
+  radiusPerNumber: 0.25,
+  maxRadius: 83,
+  speedBase: 225,
+  speedPerNumber: 1.5,
+  maxSpeed: 440,
+  fleeSpeedMult: 1.18,
+  mass: 2,
+  accel: 1700,
+  stopDecel: 1900,
+  turnRateRad: 5,
+  grazeSec: [1.4, 4] as const,
+  walkSec: [1.6, 4.5] as const,
+  wanderReach: 280,
+  fleeSec: 1.3,
+  threatRadius: 195,
+  separationRadius: 205,
+  separationStrength: 1.2,
+  escapeSec: 2.2,
+  /** 40 ambient horses + up to five answer horses and decoys per rider. */
+  ambientCount: 40,
+  initialNearRider: 6,
+  initialSpread: [240, 970] as const,
+  activeDistance: 1750,
+  spawnAttempts: 64,
+  spawnClear: 12,
+  spawnViewMargin: 30,
+  answerRingSpacing: 72,
+  answerRingAttempts: 6,
+  answerSpokes: 24,
+} as const;
+
+export const TARGET = {
+  candidates: 6,
+  searchDistance: 850,
+  flickEnter: 0.62,
+  flickReset: 0.24,
+  /** Right stick of a standard gamepad; the shared PadMap provides left stick and buttons. */
+  rightStickX: 2,
+  rightStickY: 3,
+  tapSlop: 12,
+} as const;
+
+export const LASSO = {
+  throwGap: 325,
+  closeGap: [187, 105] as const,
+  initialProgress: 0.34,
+  fillPerSec: [0.46, 0.33] as const,
+  drainPerSec: [0.37, 0.60] as const,
+  returnSpawnOffset: 125,
+} as const;
+
+export const TOWN = {
+  radius: 145,
+  awardSec: 1.6,
+} as const;
+
+export const MAX_FRAME_SEC = 1 / 20;
 
 export type RideDifficulty = 'easy' | 'medium' | 'hard';
 export const OPS: readonly Op[] = ['add', 'subtract', 'multiply'];
@@ -80,6 +136,7 @@ export const TOUCH_STICK = {
 export const COLLISION = {
   /** Uniform grid cell size (px) for the broadphase. */
   gridCell: 300,
+  obstaclePadding: 8,
 } as const;
 
 /** World first pass: open grassland, scattered rocks/cactus, a few cliff segments. Placeholder art. */

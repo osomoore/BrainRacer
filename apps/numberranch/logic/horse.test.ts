@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../../../src/core/rng';
+import { SpatialGrid } from './collision';
+import { createHorse, radiusForHorse, speedForHorse, startEscape, stepHorse, type HorseTuning } from './horse';
+import type { RiderState } from './rider';
+
+const cfg: HorseTuning = {
+  radiusBase: 24, radiusPerNumber: 0.2, maxRadius: 60, speedBase: 225, speedPerNumber: 1.5,
+  maxSpeed: 440, fleeSpeedMult: 1.18, turnRateRad: 5, grazeSec: [2, 4], walkSec: [1, 3],
+  wanderReach: 160, fleeSec: 2, threatRadius: 180, separationRadius: 70, separationStrength: 0.8,
+  escapeSec: 3, mass: 2, accel: 1700, stopDecel: 1900,
+};
+
+describe('horse AI', () => {
+  it('scales radius and speed with number and respects caps', () => {
+    expect(radiusForHorse(10, cfg)).toBe(26);
+    expect(radiusForHorse(999, cfg)).toBe(60);
+    expect(speedForHorse(10, cfg)).toBe(240);
+    expect(speedForHorse(999, cfg)).toBe(440);
+  });
+
+  it('is reproducible for matching seeds', () => {
+    const a = createHorse(new Rng(7), 1, 8, { x: 100, y: 100 }, cfg);
+    const b = createHorse(new Rng(7), 1, 8, { x: 100, y: 100 }, cfg);
+    const riders: RiderState[] = [];
+    const gridA = new SpatialGrid<typeof a>(100), gridB = new SpatialGrid<typeof b>(100);
+    for (let i = 0; i < 180; i++) {
+      gridA.build([a]); gridB.build([b]);
+      stepHorse(new Rng(11 + i), a, 1 / 30, { riders, horseGrid: gridA, worldWidth: 1000, worldHeight: 1000 }, cfg);
+      stepHorse(new Rng(11 + i), b, 1 / 30, { riders, horseGrid: gridB, worldWidth: 1000, worldHeight: 1000 }, cfg);
+      expect([a.x, a.y, a.mode]).toEqual([b.x, b.y, b.mode]);
+    }
+  });
+
+  it('fleeing from a rider stays targetable; escape is temporarily untargetable', () => {
+    const h = createHorse(new Rng(1), 1, 4, { x: 100, y: 100 }, cfg);
+    const grid = new SpatialGrid<typeof h>(100); grid.build([h]);
+    stepHorse(new Rng(2), h, 0.1, { riders: [{ x: 90, y: 100, angle: 0, speed: 0, vx: 0, vy: 0 }], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
+    expect(h.mode).toBe('flee'); expect(h.targetable).toBe(true);
+    startEscape(h, { x: 100, y: 100 }, new Rng(3), cfg);
+    expect(h.mode).toBe('escape'); expect(h.targetable).toBe(false);
+    stepHorse(new Rng(4), h, cfg.escapeSec + 0.1, { riders: [], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
+    expect(h.targetable).toBe(true);
+  });
+
+  it('accelerates commanded speed separately from realized velocity', () => {
+    const h = createHorse(new Rng(6), 1, 4, { x: 100, y: 100 }, cfg);
+    h.mode = 'walk'; h.timer = 5; h.tx = 500; h.ty = 100;
+    const grid = new SpatialGrid<typeof h>(100); grid.build([h]);
+    stepHorse(new Rng(7), h, 0.1, { riders: [], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
+    expect(h.speed).toBeCloseTo(cfg.accel * 0.1);
+    expect(h.vx).toBeCloseTo(h.speed * Math.cos(h.angle));
+  });
+});
