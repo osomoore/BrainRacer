@@ -17,7 +17,7 @@ Enable **Inspect model**, then choose a gait and drag the horse to orbit. Scroll
 | KernelCAD Horse | 620 | Procedural motion using the 11 original articulated pivots |
 | Quaternius Animated Horse | 2,182 | Source idle, walk, and gallop clips plus a procedural diagonal trot on the source rig |
 
-Both vendor models are available as GLBs under CC0. The downloaded models, catalog links, clip lists, and rig details are in [asset credits](../apps/horse-sandbox/assets/credits.md). KernelCAD's GLB contains joints and vertex colors. Quaternius's GLB includes 26 named animation clips. The two Field meshes were made for this lab.
+Both vendor models are available as GLBs under CC0. The lab and Number Ranch use the same renderer and models in `shared/horse-renderer`. The downloaded models, catalog links, clip lists, and rig details are in [asset credits](../shared/horse-renderer/assets/credits.md). KernelCAD's GLB contains joints and vertex colors. Quaternius's GLB includes 26 named animation clips. The two Field meshes were made for this lab.
 
 ## What the metrics count
 

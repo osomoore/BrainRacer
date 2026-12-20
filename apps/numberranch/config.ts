@@ -72,6 +72,30 @@ export const TOWN = {
 
 export const MAX_FRAME_SEC = 1 / 20;
 
+export const PASTURE_VIEW = {
+  /** Simulation pixels per normalized horse length. */
+  units: 96,
+  lookAhead: 105,
+  turnTau: 0.3,
+  maxTurnRad: 3,
+  cameraDistance: 70,
+  groundMargin: 1800,
+  gaitSpeed: [12, 150, 330] as const,
+  riderColors: [0xffd43b, 0x59c8ff] as const,
+} as const;
+
+/** Initial comparison settings until the models are measured on the TV box. */
+export const INITIAL_GRAPHICS = {
+  model: 'low',
+  angle: 60,
+  zoom: 11,
+  scenery: 0.65,
+  resolution: 0.75,
+  animationHz: 15,
+  shadows: true,
+  labels: true,
+} as const;
+
 export type RideDifficulty = 'easy' | 'medium' | 'hard';
 export const OPS: readonly Op[] = ['add', 'subtract', 'multiply'];
 export const DIFFICULTIES: readonly RideDifficulty[] = ['easy', 'medium', 'hard'];
@@ -117,15 +141,6 @@ export const MATH = {
   /** Completed equations before a town trip. Default 5; the admin screen exposes this as a slider. */
   corralEquations: 5,
   corralEquationsRange: [1, 10] as const,
-} as const;
-
-/** Touch joystick (mobile, single player only). */
-export const TOUCH_STICK = {
-  baseX: 220,
-  baseY: 860,
-  baseRadius: 150,
-  capRadius: 70,
-  deadzone: 0.12,
 } as const;
 
 /**

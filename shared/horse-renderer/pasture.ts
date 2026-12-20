@@ -7,6 +7,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../src/core/rng';
 import { geometryBytes } from './horseAssets';
 
+export interface PastureProp { x: number; z: number; radius: number }
+export interface PastureOptions {
+  groundWidth?: number; groundDepth?: number; centerX?: number; centerZ?: number;
+  shadowCapacity?: number;
+  rocks?: PastureProp[]; cacti?: PastureProp[];
+}
+
 function tint(geometry: BufferGeometry, hex: number) {
   const c = new Color(hex);
   const colors = new Float32Array(geometry.attributes.position.count * 3);
@@ -22,22 +29,25 @@ function sceneryGeometry(pieces: BufferGeometry[]) {
   return geometry;
 }
 
-export function addPasture(scene: Scene) {
+export function addPasture(scene: Scene, options: PastureOptions = {}) {
+  const { groundWidth = 160, groundDepth = 160, centerX = 0, centerZ = 0,
+    shadowCapacity = 202, rocks = [], cacti = [] } = options;
   const rng = new Rng(2323);
   const green = new Color(0x91a75c);
   const ochre = new Color(0xc1b675);
-  const meadow = new PlaneGeometry(160, 160, 64, 64).rotateX(-Math.PI / 2);
+  const meadow = new PlaneGeometry(groundWidth, groundDepth, 64, 64).rotateX(-Math.PI / 2);
   const { position } = meadow.attributes;
   const groundColors: number[] = [];
   for (let index = 0; index < position.count; index++) {
-    const x = position.getX(index);
-    const z = position.getZ(index);
+    const x = position.getX(index) + centerX;
+    const z = position.getZ(index) + centerZ;
     const pathCenter = Math.sin(z * 0.17) * 4.5 - 5;
     const path = Math.exp(-((x - pathCenter) ** 2) / 2.0) * 0.43;
     const patches = Math.sin(x * 0.63 + z * 0.22) * Math.sin(z * 0.68) * 0.13 + rng.next() * 0.13;
     groundColors.push(...green.clone().lerp(ochre, Math.max(0, patches + path)).toArray());
   }
   meadow.setAttribute('color', new Float32BufferAttribute(groundColors, 3));
+  meadow.translate(centerX, 0, centerZ);
   const material = new MeshLambertMaterial({ vertexColors: true });
   const field = new Mesh(meadow, material);
   scene.add(field);
@@ -65,12 +75,13 @@ export function addPasture(scene: Scene) {
   ]);
 
   const transform = new Object3D();
-  const props = [[tree, 105], [rock, 135], [cactus, 110], [tuft, 420]] as const;
-  const patches = props.map(([geometry, count]) => {
-    const mesh = new InstancedMesh(geometry, material, count);
+  const props = [[tree, 105, 'full'], [rock, 135, 'full'], [cactus, 110, 'full'], [tuft, 420, 'tuft']] as const;
+  const patches = props.map(([geometry, count, kind]) => {
+    const collisionCapacity = geometry === rock ? rocks.length : geometry === cactus ? cacti.length : 0;
+    const mesh = new InstancedMesh(geometry, material, Math.max(1, count, collisionCapacity));
     for (let index = 0; index < count; index++) {
-      const x = rng.range(-44, 44);
-      let z = rng.range(-44, 44);
+      const x = centerX + rng.range(-Math.min(44, groundWidth * .38), Math.min(44, groundWidth * .38));
+      let z = centerZ + rng.range(-Math.min(44, groundDepth * .38), Math.min(44, groundDepth * .38));
       if (Math.abs(x) < 2.5 && Math.abs(z) < 2.5) z += 3.4;
       const size = rng.range(0.58, geometry === tree ? 1.50 : 1.28);
       transform.position.set(x, 0, z);
@@ -80,9 +91,32 @@ export function addPasture(scene: Scene) {
       mesh.setMatrixAt(index, transform.matrix);
     }
     mesh.instanceMatrix.setUsage(StaticDrawUsage);
+    mesh.computeBoundingSphere();
     scene.add(mesh);
-    return { mesh, count };
+    return { mesh, count, kind };
   });
+
+  const installCollisionProps = (mesh: InstancedMesh, list: PastureProp[], geometry: BufferGeometry, heightRatio: number) => {
+    geometry.computeBoundingBox();
+    const bounds = geometry.boundingBox!;
+    const footprintRadius = Math.max(
+      Math.hypot(bounds.min.x, bounds.min.z), Math.hypot(bounds.min.x, bounds.max.z),
+      Math.hypot(bounds.max.x, bounds.min.z), Math.hypot(bounds.max.x, bounds.max.z),
+    );
+    for (const [index, { x, z, radius }] of list.slice(0, mesh.instanceMatrix.count).entries()) {
+      const size = radius / footprintRadius;
+      transform.position.set(x, 0, z);
+      transform.rotation.set(0, 0, 0);
+      transform.scale.set(size, size * heightRatio, size);
+      transform.updateMatrix();
+      mesh.setMatrixAt(index, transform.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    return Math.min(list.length, mesh.instanceMatrix.count);
+  };
+  const rockCount = installCollisionProps(patches[1].mesh, rocks, rock, 0.65);
+  const cactusCount = installCollisionProps(patches[2].mesh, cacti, cactus, 1.1);
 
   // A soft contact footprint costs one instanced draw per view and no light-space render pass.
   const shadowGeometry = new CircleGeometry(1, 12).rotateX(-Math.PI / 2);
@@ -100,15 +134,19 @@ export function addPasture(scene: Scene) {
         gl_FragColor = vec4(0.13, 0.18, 0.10, 0.42 * (1. - smoothstep(0.22, 1., length(local))));
       }`,
   });
-  const shadows = new InstancedMesh(shadowGeometry, shadowMaterial, 202);
+  const shadows = new InstancedMesh(shadowGeometry, shadowMaterial, shadowCapacity);
   shadows.frustumCulled = false;
   scene.add(shadows);
   return {
     field,
     bytes: geometryBytes(meadow) + geometryBytes(shadowGeometry) + shadows.instanceMatrix.array.byteLength
       + patches.reduce((total, { mesh }) => total + geometryBytes(mesh.geometry) + mesh.instanceMatrix.array.byteLength, 0),
-    setScenery(density: number, inspect: boolean) {
-      for (const { mesh, count } of patches) mesh.count = inspect ? 0 : Math.round(count * density);
+    setScenery(density: number, inspect: boolean, mode: 'full' | 'tuft' = 'full') {
+      for (const [index, { mesh, count, kind }] of patches.entries()) {
+        const collisionCount = index === 1 ? rockCount : index === 2 ? cactusCount : 0;
+        mesh.count = inspect ? 0 : (kind === 'full' && collisionCount > 0 ? collisionCount : mode === 'tuft' && kind !== 'tuft' ? 0 : Math.round(count * density));
+        mesh.computeBoundingSphere();
+      }
     },
     shadows,
     moveShadow(index: number, x: number, z: number, angle: number, span: number, length: number) {
@@ -117,6 +155,11 @@ export function addPasture(scene: Scene) {
       transform.scale.set(span * 0.27, 1, length * 0.59);
       transform.updateMatrix();
       shadows.setMatrixAt(index, transform.matrix);
+    },
+    dispose() {
+      field.removeFromParent(); field.geometry.dispose(); material.dispose();
+      for (const { mesh } of patches) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
+      shadows.removeFromParent(); shadows.dispose(); shadowGeometry.dispose(); shadowMaterial.dispose();
     },
   };
 }

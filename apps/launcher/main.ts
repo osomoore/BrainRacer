@@ -77,7 +77,26 @@ const STUNT_ART = `
   </g>
 </svg>`;
 
-const ART: Record<Exclude<GameId, 'garden'>, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART };
+const RANCH_ART = `
+<svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg">
+  <rect width="600" height="340" fill="#83d8ff"/>
+  <circle cx="500" cy="65" r="38" fill="#ffe45c"/>
+  <path d="M0 220 Q130 150 260 220 T600 205 V340 H0Z" fill="#78c85d"/>
+  <path d="M0 300 Q170 245 340 294 T600 278 V340 H0Z" fill="#d9b46d"/>
+  <g stroke="#14213d" stroke-width="7" stroke-linejoin="round">
+    <path d="M370 240V140h28v22h24v-22h28v22h24v-22h28v100Z" fill="#fff0c2"/>
+    <path d="M350 140l85-65 85 65Z" fill="#cf4c40"/>
+    <path d="M424 240v-48q11-22 23 0v48Z" fill="#9b5d37"/>
+    <path d="M100 242q-8-20 4-35l23-30 31 5 18 18 34 5 10 17-8 13-22 2-9 28h-15l-5-29-29-2-8 31h-15l-1-31Z" fill="#9b5d37"/>
+    <path d="M122 177l-6-26 25 20m18 10 11-26 9 30" fill="#9b5d37"/>
+    <circle cx="145" cy="191" r="4" fill="#14213d" stroke="none"/>
+    <path d="M112 239l-17 24m88-23 18 16" fill="none" stroke="#14213d" stroke-width="6"/>
+  </g>
+  <path d="M92 267q57 20 119 0" fill="none" stroke="#f5df9a" stroke-width="6" stroke-dasharray="12 9"/>
+  <g font-family="Arial Black, Arial" font-weight="900" font-size="48" fill="#ffd43b" stroke="#14213d" stroke-width="7" paint-order="stroke"><text x="60" y="100">7</text><text x="238" y="132">+</text></g>
+</svg>`;
+
+const ART: Record<Exclude<GameId, 'garden'>, string> = { racer: CAR_ART, workshop: WORKSHOP_ART, world: WORLD_ART, stunt: STUNT_ART, numberranch: RANCH_ART };
 
 const CSS = `
 *{box-sizing:border-box}

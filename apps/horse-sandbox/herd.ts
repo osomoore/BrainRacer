@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { Rng } from '../../src/core/rng';
 import type { Gait } from './controls';
-import { CYCLES_PER_SECOND } from './poses';
+import { CYCLES_PER_SECOND } from '../../shared/horse-renderer/poses';
 
 const WILD_FENCE = 32;
 const RIDER_FENCE = 35;

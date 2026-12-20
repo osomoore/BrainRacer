@@ -6,7 +6,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeFieldModel } from './fieldModels';
 import { fieldRig, GAITS, liftForGait, poseJoints, type Joint } from './poses';
-import type { Gait, ModelId } from './controls';
+import type { Gait, ModelId } from './types';
 import kernelcadUrl from './assets/kernelcad.glb?url';
 import quaterniusUrl from './assets/quaternius.glb?url';
 

@@ -3,10 +3,11 @@ import {
 } from 'three';
 import { bindControls, type ModelId } from './controls';
 import { advancePose, ride, riders, roam, standardPad, wild, type Horse } from './herd';
-import { FRAME_STEPS, loadHorse } from './horseAssets';
-import { makeHorseBatch } from './horseBatch';
-import { addPasture } from './pasture';
-import { CYCLES_PER_SECOND, GAITS } from './poses';
+import { FRAME_STEPS, loadHorse } from '../../shared/horse-renderer/horseAssets';
+import { makeHorseBatch } from '../../shared/horse-renderer/horseBatch';
+import { addPasture } from '../../shared/horse-renderer/pasture';
+import { CYCLES_PER_SECOND, GAITS } from '../../shared/horse-renderer/poses';
+import { makeRenderMetrics, makeRenderMeter } from '../../shared/horse-renderer/metrics';
 
 const CAPACITY = wild.length + riders.length;
 const stage = document.querySelector<HTMLElement>('#stage')!;
@@ -15,7 +16,6 @@ const overlay = document.querySelector<HTMLCanvasElement>('#labels')!;
 const paint = overlay.getContext('2d');
 const viewName = document.querySelector('#view-mode')!;
 const viewHelp = document.querySelector('#view-help')!;
-const resolutionOutput = document.querySelector('#resolution-value')!;
 const gaitOutput = document.querySelector<HTMLOutputElement>('#riding-gaits')!;
 
 function start() {
@@ -54,8 +54,8 @@ function start() {
   let inspectPhase = 0;
   let previous = 0;
   let animationElapsed = 0;
-  let metricElapsed = 0;
-  let metricFrames = 0;
+  const metrics = makeRenderMetrics(document);
+  const meter = makeRenderMeter(data => metrics.update(data));
   let warmThrough = 0;
   let dirtySize = true;
   let appliedResolution = 0;
@@ -78,8 +78,7 @@ function start() {
       renderer.setPixelRatio(appliedResolution);
     }
     renderer.setSize(width, height, false);
-    resolutionOutput.textContent =
-      `${settings.resolution}× / ${canvas.width}×${canvas.height}`;
+    controls.resolutionSize(canvas.width, canvas.height);
     overlay.width = width;
     overlay.height = height;
   }
@@ -114,8 +113,7 @@ function start() {
       liveAsset = { height: asset.height, triangles: asset.triangles };
       controls.status(`${asset.triangles.toLocaleString()} tris / horse`);
       warmThrough = performance.now() + 300;
-      metricElapsed = 0;
-      metricFrames = 0;
+      meter.reset();
     } catch (error) {
       if (sequence === loadingSequence) controls.status('Model failed to load');
       console.error('Horse Lab model load failed', error);
@@ -139,8 +137,7 @@ function start() {
     if (document.hidden) {
       previous = 0;
       animationElapsed = 0;
-      metricElapsed = 0;
-      metricFrames = 0;
+      meter.reset();
       keys.clear();
     }
   });
@@ -320,7 +317,6 @@ function start() {
     const step = settings.animationHz ? Math.floor(animationElapsed * settings.animationHz) / settings.animationHz : 0;
     animationElapsed -= step;
     prepareHorses(step);
-    renderer.info.reset();
     paint?.clearRect(0, 0, width, height);
     const split = settings.split && !settings.inspect;
     renderer.setScissorTest(split);
@@ -334,21 +330,8 @@ function start() {
       }
     }
 
-    if (now >= warmThrough) {
-      metricElapsed += realDt;
-      metricFrames++;
-      if (metricElapsed >= 0.5) {
-        const { render, memory } = renderer.info;
-        const frameMs = metricElapsed * 1000 / metricFrames;
-        controls.metrics({
-          fps: 1000 / frameMs, frameMs, triangles: render.triangles, calls: render.calls,
-          geometries: memory.geometries, textures: memory.textures,
-          bytes: pasture.bytes + (batch?.bytes ?? 0),
-        });
-        metricElapsed = 0;
-        metricFrames = 0;
-      }
-    }
+    if (now >= warmThrough) meter.sample(realDt, renderer.info, pasture.bytes + (batch?.bytes ?? 0));
+    else renderer.info.reset();
   }
   updateSettings();
   void switchModel();

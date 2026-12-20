@@ -2,7 +2,7 @@ import {
   Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial,
 } from 'three';
 import { type BakedHorse } from './horseAssets';
-import type { ModelId } from './controls';
+import type { ModelId } from './types';
 
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
 const manes = [0x362223, 0x543326, 0xbaa28f, 0x21191b, 0x432627, 0x76665b, 0x2b2022, 0xf1d2a1].map(hex => new Color(hex));
@@ -14,6 +14,8 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   const coat = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const mane = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const variety = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const identities = new Int32Array(capacity).fill(-1);
+  const dirtyIdentitySlots = new Set<number>();
   geometry.setAttribute('poseFrame', frame);
   geometry.setAttribute('coatTint', coat);
   geometry.setAttribute('maneTint', mane);
@@ -100,18 +102,35 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
     mesh,
     bytes: asset.bytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
       + variety.array.byteLength + mesh.instanceMatrix.array.byteLength,
-    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number) {
+    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, identity?: number) {
       transform.position.set(x, 0.01, z);
       transform.rotation.y = angle;
       transform.scale.set(width, height, length);
       matrix.compose(transform.position, transform.quaternion, transform.scale);
       mesh.setMatrixAt(index, matrix);
       frame.setX(index, pose);
+      if (identity !== undefined && identities[index] !== identity) {
+        identities[index] = identity;
+        const palette = ((identity % coats.length) + coats.length) % coats.length;
+        const c = coats[palette]; const m = manes[palette];
+        coat.setXYZ(index, c.r, c.g, c.b);
+        mane.setXYZ(index, m.r, m.g, m.b);
+        variety.setXY(index, palette % 4, ((palette * 5) % 13) / 12 - 0.5);
+        dirtyIdentitySlots.add(index);
+      }
     },
     finish(count: number, inspect: boolean) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       frame.needsUpdate = true;
+      if (dirtyIdentitySlots.size) {
+        for (const attribute of [coat, mane, variety]) {
+          attribute.clearUpdateRanges();
+          for (const index of dirtyIdentitySlots) attribute.addUpdateRange(index * attribute.itemSize, attribute.itemSize);
+          attribute.needsUpdate = true;
+        }
+        dirtyIdentitySlots.clear();
+      }
       material.uniforms.referenceLook.value = inspect;
     },
     dispose() {

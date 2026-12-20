@@ -15,6 +15,7 @@ import { SetupPlayerPanel } from './SetupPlayerPanel';
 import { quickStartPlayers, type QuickStart } from './quickStart';
 import type { RideSceneData } from './types';
 import { AdminPanel } from './AdminPanel';
+import { nextAutoRiderName } from './autoRiderName';
 
 const CENTER = NUMBERRANCH.width / 2;
 const SIDE_OFFSET = 420;
@@ -40,15 +41,26 @@ export class TitleScene extends Phaser.Scene {
     this.leaving = false;
     this.panels = [];
     this.cameras.main.setBackgroundColor('#2e7d32');
+    this.fitMenu();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitMenu, this);
     bigText(this, CENTER, 110, 'NUMBER RANCH', 120, MENU.yellow, { font: FONT_HEAD, stroke: 14 });
     bigText(this, CENTER, 210, 'Pick a rider, then an operation and difficulty', 44, MENU.dim);
     this.prompt = bigText(this, CENTER, 1016, '', 50, '#ffffff', { font: FONT_HEAD });
     if (isMobile()) this.input.once('pointerdown', () => this.handleTouchTap());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.fitMenu, this);
       this.adminPanel?.destroy();
       this.adminPanel = undefined;
     });
     this.refresh();
+  }
+
+  private fitMenu(): void {
+    const camera = this.cameras.main;
+    const zoom = Math.min(camera.width / NUMBERRANCH.width, camera.height / NUMBERRANCH.height);
+    // Fill the viewport with the camera background and keep the menu art proportional.
+    camera.setZoom(zoom).centerOn(CENTER, NUMBERRANCH.height / 2);
+    this.adminPanel?.resize();
   }
 
   /** Mobile is single-player: one tap joins (auto rider + add/easy defaults, already locked), a
@@ -62,7 +74,8 @@ export class TitleScene extends Phaser.Scene {
     const device: DeviceId = { kind: 'touch' };
     const existing = this.playerFor(device);
     if (!existing) {
-      const profile = listProfiles()[0] ?? createProfile('Rider 1');
+      const profiles = listProfiles();
+      const profile = profiles[0] ?? createProfile(nextAutoRiderName(profiles.map((item) => item.name)));
       if (profile) {
         const panel = new SetupPlayerPanel(this, 0, device, () => {
           this.panels = this.panels.filter((p) => p !== panel);

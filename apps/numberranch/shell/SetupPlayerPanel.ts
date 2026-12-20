@@ -9,6 +9,7 @@ import { createProfile, listProfiles, type PlayerProfile } from '../../../shared
 import { bigText, FONT_HEAD } from '../../../shared/ui/menu/style';
 import { DIFFICULTIES, DIFFICULTY_LABEL, OP_LABEL, OPS, type RideDifficulty } from '../config';
 import { loadPlayerSetup, savePlayerSetup } from '../logic/save';
+import { nextAutoRiderName } from './autoRiderName';
 import type { Op } from '../logic/types';
 
 type Row = 0 | 1 | 2 | 3; // profile, operation, difficulty, ready
@@ -95,7 +96,7 @@ export class SetupPlayerPanel extends Phaser.GameObjects.Container {
     const curIndex = this.profile ? choices.findIndex((c) => c?.id === this.profile!.id) : choices.length - 1;
     const next = choices[(curIndex + dir + choices.length) % choices.length];
     if (next === null) {
-      const created = createProfile(`Rider ${listProfiles().length + 1}`);
+      const created = createProfile(nextAutoRiderName(listProfiles().map((profile) => profile.name)));
       if (created) this.setProfile(created);
     } else {
       this.setProfile(next);
