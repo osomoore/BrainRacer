@@ -28,8 +28,12 @@ maintained deliberately through stages 1 and 2 for exactly this move.
 15. **Quality stays switchable rather than gated on a TV-box measurement.** The ONN has not
     been measured with 3D and the lab's numbers are from an RTX 3060, so the horse model
     (Field 168 / Field 300 / KernelCAD / Quaternius), scenery density, shadows, labels, render
-    resolution and animation rate must all remain adjustable at runtime. The default model is
-    deliberately undecided — pick it from ONN data later.
+    resolution, animation rate, camera angle and zoom distance must all remain adjustable at
+    runtime. The default model is deliberately undecided — pick it from ONN data later.
+
+In the pasture, **F9** or **Start** opens Graphics. With a controller, use up and down to
+move between controls, left and right to change a setting, and B to close. The Graphics
+overlay shares its settings and renderer metrics with the horse lab.
 
 ## What carries over from the lab
 

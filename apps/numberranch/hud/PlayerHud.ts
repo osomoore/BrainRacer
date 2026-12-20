@@ -41,24 +41,26 @@ function ensureStyle(): void {
   style.id = 'nr-player-hud-style';
   style.textContent = `
     .nr-hud { position:absolute; inset:0; box-sizing:border-box; padding:18px 24px; color:#fff8df; font:700 40px/1.08 Arial,sans-serif; text-shadow:0 2px 2px #17334a; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; }
-    .nr-hud-top { align-self:flex-start; max-width:calc(100% - 10px); box-sizing:border-box; padding:12px 18px 14px; border:4px solid #fff0c7; border-radius:22px; background:rgba(21,52,77,.92); box-shadow:0 5px 0 rgba(20,38,48,.35); }
-    .nr-hud-title { font-size:40px; margin-bottom:10px; }
-    .nr-equation { display:flex; align-items:center; gap:10px; }
-    .nr-slot { box-sizing:border-box; width:116px; height:106px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid #e7c78c; border-radius:14px; background:rgba(255,246,222,.97); color:#263544; text-shadow:none; overflow:hidden; }
-    .nr-slot img { width:108px; height:65px; object-fit:contain; }
+    .nr-hud-top { align-self:flex-start; max-width:calc(100% - 240px); box-sizing:border-box; padding:8px 14px; border:3px solid #fff0c7; border-radius:18px; background:rgba(21,52,77,.88); }
+    .nr-hud-title { font-size:40px; }
+    .nr-hud-bottom { box-sizing:border-box; width:100%; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:10px 14px; border:4px solid #fff0c7; border-radius:20px; background:rgba(21,52,77,.94); box-shadow:0 5px 0 rgba(20,38,48,.35); }
+    .nr-equation { display:flex; align-items:center; gap:7px; }
+    .nr-slot { box-sizing:border-box; width:90px; height:82px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid #e7c78c; border-radius:12px; background:rgba(255,246,222,.97); color:#263544; text-shadow:none; overflow:hidden; }
+    .nr-slot img { width:84px; height:48px; object-fit:contain; }
     .nr-slot strong { font-size:40px; line-height:1; }
     .nr-op { font-size:44px; color:#ffe36e; }
-    .nr-hud-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:40px; }
-    .nr-corral { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:8px; }
-    .nr-corral-horse { width:52px; height:36px; object-fit:contain; }
-    .nr-hud-bottom { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
-    .nr-status { max-width:72%; padding:10px 18px; border:4px solid #fff0c7; border-radius:20px; background:rgba(21,52,77,.92); }
-    .nr-tug { width:min(520px,48vw); height:32px; border:4px solid #fff0c7; border-radius:18px; overflow:hidden; background:#273449; margin-top:8px; }
+    .nr-hud-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; font-size:40px; }
+    .nr-corral { display:flex; align-items:center; flex-wrap:wrap; gap:3px; max-width:420px; }
+    .nr-corral:empty { display:none; }
+    .nr-corral-horse { width:38px; height:32px; object-fit:contain; }
+    .nr-status { display:flex; align-items:center; gap:8px; }
+    .nr-status[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
+    .nr-tug { width:min(260px,22vw); height:28px; border:4px solid #fff0c7; border-radius:18px; overflow:hidden; background:#273449; }
     .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
-    .nr-town { padding:12px 18px; background:rgba(21,52,77,.92); border:4px solid #ffe36e; border-radius:20px; font-size:42px; white-space:nowrap; }
-    .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:12px; }
-    .nr-award { color:#ffe36e; font-size:48px; margin-left:14px; }
-    @media (max-width:1100px) { .nr-hud { padding:12px; } .nr-hud-top { max-width:calc(100% - 4px); padding:10px 12px; } .nr-hud-meta { gap:4px 12px; } .nr-slot { width:90px; height:88px; } .nr-slot img { width:84px;height:50px; } .nr-equation { gap:6px; } .nr-op { font-size:40px; } .nr-corral-horse { width:44px; height:32px; } }
+    .nr-town { padding:7px 12px; border:3px solid #ffe36e; border-radius:16px; font-size:40px; white-space:nowrap; }
+    .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:8px; }
+    .nr-award { color:#ffe36e; font-size:44px; margin-left:2px; }
+    @media (max-width:1100px) { .nr-hud { padding:10px 12px; } .nr-hud-top { max-width:calc(100% - 200px); padding:6px 10px; } .nr-hud-bottom { gap:7px 10px; padding:8px 10px; } .nr-hud-meta { gap:4px 10px; } .nr-slot { width:76px; height:72px; } .nr-slot img { width:70px;height:40px; } .nr-equation { gap:4px; } .nr-op { font-size:40px; } .nr-corral { max-width:380px; } .nr-corral-horse { width:34px; height:28px; } .nr-tug { width:150px; } }
   `;
   document.head.append(style);
 }
@@ -109,12 +111,12 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
   const equals = node('span', 'nr-op', '=');
   equation.append(slots[0], plus, slots[1], equals, slots[2]);
   const meta = node('div', 'nr-hud-meta');
-  const complete = node('span', '', 'Completed equations: 0 / 0');
-  const trip = node('span', '', 'Trip points: 0');
-  const total = node('span', '', 'Total score: 0');
+  const complete = node('span', '', 'Corral 0/0');
+  const trip = node('span', '', 'Trip 0');
+  const total = node('span', '', 'Score 0');
   meta.append(complete, trip, total);
   const corral = node('div', 'nr-corral');
-  top.append(title, equation, meta, corral);
+  top.append(title);
   const bottom = node('div', 'nr-hud-bottom');
   const status = node('div', 'nr-status');
   const tugLabel = node('div', '', 'TUG!');
@@ -126,7 +128,7 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
   const arrow = node('span', 'nr-town-arrow', '➤');
   const townText = node('span', '', 'TOWN');
   town.append(arrow, townText);
-  bottom.append(status, town);
+  bottom.append(equation, corral, meta, status, town);
   root.append(top, bottom);
   parent.append(root);
 
@@ -162,13 +164,13 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
         lastEquation = eq;
       }
       if (equationChanged || capacity !== lastCapacity) {
-        complete.textContent = `Completed equations: ${eq.banked.length} / ${capacity}`;
+        complete.textContent = `Corral ${eq.banked.length}/${capacity}`;
         lastCapacity = capacity;
       }
       if (equationChanged) {
-        trip.textContent = `Trip points: ${bankedPoints(eq)}`;
+        trip.textContent = `Trip ${bankedPoints(eq)}`;
       }
-      if (rider.score !== lastScore) { total.textContent = `Total score: ${rider.score}`; lastScore = rider.score; }
+      if (rider.score !== lastScore) { total.textContent = `Score ${rider.score}`; lastScore = rider.score; }
       if (equationChanged && eq.banked !== lastBanked) {
         const fragment = document.createDocumentFragment();
         for (const banked of eq.banked) {

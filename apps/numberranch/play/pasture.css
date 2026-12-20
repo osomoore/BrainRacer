@@ -31,33 +31,69 @@
 
 .nr-graphics-button {
   position: absolute;
-  bottom: 12px;
+  top: 12px;
   right: 12px;
 }
 
 .nr-graphics {
   box-sizing: border-box;
-  width: min(760px, 95vw);
-  max-height: 95dvh;
-  padding: 20px 26px;
+  inset: 0 0 auto auto;
+  margin: 12px;
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px 20px;
   color: #fff8df;
   background: #19271e;
   border: 3px solid #e8c884;
   border-radius: 12px;
-  font: 700 28px/1.2 system-ui, sans-serif;
+  font: 600 18px/1.2 system-ui, sans-serif;
+  accent-color: #e8c884;
 }
 
-.nr-graphics::backdrop { background: #142319ab; }
+.nr-graphics::backdrop { background: #14231940; }
 .nr-graphics h2 { margin: 0 0 12px; }
-.nr-graphics label, .nr-graphics > div {
+.nr-graphics-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.nr-graphics-fields > :first-child { grid-column: 1 / -1; }
+.nr-graphics-fields label { cursor: pointer; }
+.nr-graphics-fields input[type="checkbox"] { margin-left: .6em; }
+.nr-graphics-fields .range-heading output {
+  display: block;
+  color: #e8c884;
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
+.nr-graphics-fields select,
+.nr-graphics-fields input[type="range"] { width: 100%; }
+
+.nr-graphics-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
   gap: 8px;
-  margin: 8px 0;
+  margin-top: 12px;
 }
-.nr-graphics output { display: block; min-height: 1.2em; }
+.nr-graphics-stats { margin-top: 16px; }
+.nr-graphics-stats .metric-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.nr-graphics-stats .metric-strip > div {
+  padding: 6px;
+  border-radius: 4px;
+  background: #26392c;
+}
+.nr-graphics-stats .metric-strip span {
+  display: block;
+  color: #e8c884;
+  font-size: .72em;
+}
+.nr-graphics-status:not(:empty) { display: block; margin-top: 8px; }
 .nr-graphics :focus-visible { outline: 4px solid #fff8df; outline-offset: 2px; }
 .nr-notice {
   position: absolute;

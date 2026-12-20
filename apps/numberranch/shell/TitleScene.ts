@@ -15,6 +15,7 @@ import { SetupPlayerPanel } from './SetupPlayerPanel';
 import { quickStartPlayers, type QuickStart } from './quickStart';
 import type { RideSceneData } from './types';
 import { AdminPanel } from './AdminPanel';
+import { nextAutoRiderName } from './autoRiderName';
 
 const CENTER = NUMBERRANCH.width / 2;
 const SIDE_OFFSET = 420;
@@ -62,7 +63,8 @@ export class TitleScene extends Phaser.Scene {
     const device: DeviceId = { kind: 'touch' };
     const existing = this.playerFor(device);
     if (!existing) {
-      const profile = listProfiles()[0] ?? createProfile('Rider 1');
+      const profiles = listProfiles();
+      const profile = profiles[0] ?? createProfile(nextAutoRiderName(profiles.map((item) => item.name)));
       if (profile) {
         const panel = new SetupPlayerPanel(this, 0, device, () => {
           this.panels = this.panels.filter((p) => p !== panel);

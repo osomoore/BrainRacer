@@ -75,8 +75,6 @@ export const MAX_FRAME_SEC = 1 / 20;
 export const PASTURE_VIEW = {
   /** Simulation pixels per normalized horse length. */
   units: 96,
-  inclineDegrees: 60,
-  verticalSpan: 1060,
   lookAhead: 105,
   turnTau: 0.3,
   maxTurnRad: 3,
@@ -86,21 +84,11 @@ export const PASTURE_VIEW = {
   riderColors: [0xffd43b, 0x59c8ff] as const,
 } as const;
 
-export const GRAPHICS_OPTIONS = {
-  model: [
-    { value: 'low', label: 'Field 168' },
-    { value: 'detail', label: 'Field 300' },
-    { value: 'kernelcad', label: 'KernelCAD' },
-    { value: 'quaternius', label: 'Quaternius' },
-  ],
-  scenery: [0, 0.35, 0.65, 1],
-  resolution: [0.5, 0.75, 1],
-  animationHz: [0, 10, 15, 30, 60],
-} as const;
-
 /** Initial comparison settings until the models are measured on the TV box. */
 export const INITIAL_GRAPHICS = {
   model: 'low',
+  angle: 60,
+  zoom: 11,
   scenery: 0.65,
   resolution: 0.75,
   animationHz: 15,

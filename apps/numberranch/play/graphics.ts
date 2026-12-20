@@ -1,18 +1,10 @@
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
-import type { ModelId } from '../../../shared/horse-renderer/types';
-import { GRAPHICS_OPTIONS, INITIAL_GRAPHICS } from '../config';
-
-export interface GraphicsSettings {
-  model: ModelId;
-  scenery: number;
-  resolution: number;
-  animationHz: number;
-  shadows: boolean;
-  labels: boolean;
-}
+import { makeRenderMetrics } from '../../../shared/horse-renderer/metrics';
+import { makeRenderControls, type RenderSettings } from '../../../shared/horse-renderer/settings';
+import { INITIAL_GRAPHICS } from '../config';
 
 export function makeGraphicsMenu(
-  parent: HTMLElement, settings: GraphicsSettings, change: () => void, leave: () => void,
+  parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
 ) {
   const button = document.createElement('button');
   button.className = 'nr-graphics-button';
@@ -25,33 +17,18 @@ export function makeGraphicsMenu(
   const heading = document.createElement('h2');
   heading.textContent = 'Graphics';
   dialog.append(heading);
-  const controls: (HTMLSelectElement | HTMLButtonElement)[] = [];
-  function select<K extends keyof GraphicsSettings>(
-    title: string, key: K, values: readonly GraphicsSettings[K][], label: (value: GraphicsSettings[K]) => string,
-  ) {
-    const row = document.createElement('label');
-    const input = document.createElement('select');
-    values.forEach(value => input.add(new Option(label(value))));
-    input.selectedIndex = values.indexOf(settings[key]);
-    input.addEventListener('change', () => {
-      settings[key] = values[input.selectedIndex];
-      change();
-    });
-    row.append(title, input);
-    dialog.append(row);
-    controls.push(input);
-  }
-  select('Horse model', 'model', GRAPHICS_OPTIONS.model.map(({ value }) => value),
-    value => GRAPHICS_OPTIONS.model.find(model => model.value === value)!.label);
-  select('Scenery', 'scenery', GRAPHICS_OPTIONS.scenery, value => Math.round(value * 100) + '%');
-  select('Resolution', 'resolution', GRAPHICS_OPTIONS.resolution, value => value + '×');
-  select('Animation', 'animationHz', GRAPHICS_OPTIONS.animationHz, value => value ? value + ' Hz' : 'Frozen');
-  select('Contact shadows', 'shadows', [true, false], value => value ? 'On' : 'Off');
-  select('Horse numbers', 'labels', [true, false], value => value ? 'On' : 'Off');
+  const fields = document.createElement('div');
+  fields.className = 'nr-graphics-fields';
+  const { inputs, size } = makeRenderControls(fields, settings, change);
+  const stats = document.createElement('div');
+  stats.className = 'nr-graphics-stats';
+  const metrics = makeRenderMetrics(stats);
 
   const message = document.createElement('output');
+  message.className = 'nr-graphics-status';
   message.setAttribute('aria-live', 'polite');
   const actions = document.createElement('div');
+  actions.className = 'nr-graphics-actions';
   const resume = document.createElement('button');
   resume.textContent = 'Resume';
   resume.onclick = () => dialog.close();
@@ -59,8 +36,8 @@ export function makeGraphicsMenu(
   title.textContent = 'Return to title';
   title.onclick = leave;
   actions.append(resume, title);
-  controls.push(resume, title);
-  dialog.append(message, actions);
+  const controls = [...inputs, resume, title];
+  dialog.append(fields, stats, message, actions);
   parent.append(dialog);
 
   const toggle = () => {
@@ -77,6 +54,8 @@ export function makeGraphicsMenu(
   return {
     get open() { return dialog.open; },
     toggle,
+    metrics,
+    size,
     status(text: string) { message.textContent = text; },
     handle(event: DeviceEvent): void {
       if (event.type === 'admin' || (event.type === 'action' && event.action === 'menu')) {
@@ -91,18 +70,31 @@ export function makeGraphicsMenu(
         case 'up': controls[(index + controls.length - 1) % controls.length].focus(); break;
         case 'down': controls[(index + 1) % controls.length].focus(); break;
         case 'left':
-        case 'right':
+        case 'right': {
+          const delta = event.action === 'left' ? -1 : 1;
           if (control instanceof HTMLSelectElement) {
-            const delta = event.action === 'left' ? -1 : 1;
             control.selectedIndex = (control.selectedIndex + delta + control.length) % control.length;
             control.dispatchEvent(new Event('change'));
+          } else if (control instanceof HTMLInputElement) {
+            if (control.type === 'range') {
+              const previous = control.value;
+              control.stepUp(delta);
+              if (control.value !== previous) control.dispatchEvent(new Event('input'));
+            } else if (control.type === 'checkbox' && control.checked !== (delta > 0)) {
+              control.click();
+            }
           }
           break;
-        case 'confirm': if (control instanceof HTMLButtonElement) control.click(); break;
+        }
+        case 'confirm':
+          if (control instanceof HTMLButtonElement || (control instanceof HTMLInputElement && control.type === 'checkbox')) {
+            control.click();
+          }
+          break;
       }
     },
   };
 }
 
 /** Keep the current comparison settings when going back through setup. */
-export const graphics: GraphicsSettings = { ...INITIAL_GRAPHICS };
+export const graphics: RenderSettings = { ...INITIAL_GRAPHICS };

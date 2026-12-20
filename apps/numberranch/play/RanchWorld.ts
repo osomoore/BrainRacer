@@ -4,6 +4,7 @@ import {
   Vector3, type BufferGeometry, type Scene,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { geometryBytes } from '../../../shared/horse-renderer/horseAssets';
 import { addPasture } from '../../../shared/horse-renderer/pasture';
 import { PASTURE_VIEW as VIEW, RIDE, TOWN } from '../config';
 import type { Horse } from '../logic/horse';
@@ -101,9 +102,23 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   const end = new Vector3();
   const direction = new Vector3();
   const up = new Vector3(0, 1, 0);
+  const geometries = new Set<Mesh['geometry']>();
+  const materials = new Set<MeshLambertMaterial | MeshBasicMaterial>();
+  const instances: InstancedMesh[] = [];
+  group.traverse(object => {
+    if (object instanceof InstancedMesh) instances.push(object);
+    if (object instanceof Mesh) {
+      geometries.add(object.geometry);
+      materials.add(object.material);
+    }
+  });
+  const bytes = pasture.bytes
+    + Array.from(geometries).reduce((sum, geometry) => sum + geometryBytes(geometry), 0)
+    + instances.reduce((sum, mesh) => sum + mesh.instanceMatrix.array.byteLength, 0);
 
   return {
     pasture,
+    bytes,
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
       roped: boolean, horseHeight: number, lariatAngle: number, bob: number) {
       const { actor, rope, hoop, target } = riderViews[index];
@@ -137,15 +152,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       }
     },
     dispose() {
-      const geometries = new Set<Mesh['geometry']>();
-      const materials = new Set<MeshLambertMaterial | MeshBasicMaterial>();
-      group.traverse(object => {
-        if (object instanceof InstancedMesh) object.dispose();
-        if (object instanceof Mesh) {
-          geometries.add(object.geometry);
-          materials.add(object.material);
-        }
-      });
+      instances.forEach(mesh => mesh.dispose());
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());
       group.removeFromParent();

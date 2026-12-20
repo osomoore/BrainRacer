@@ -4,7 +4,9 @@ import { Rng } from '../../../src/core/rng';
 import { createDeviceInput } from '../../../shared/input/deviceInput';
 import { FRAME_STEPS, loadHorse } from '../../../shared/horse-renderer/horseAssets';
 import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
+import { makeRenderMeter } from '../../../shared/horse-renderer/metrics';
 import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-renderer/poses';
+import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, WORLD } from '../config';
 import { makePlayerHud } from '../hud/PlayerHud';
@@ -64,6 +66,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     back.focus();
     return;
   }
+  renderer.info.autoReset = false;
 
   const scene = new Scene();
   scene.background = new Color(0xa0b56c);
@@ -103,13 +106,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let poseElapsed = 0;
   let lariatAngle = 0;
   let dirtySize = true;
-  let dirtyView = true;
   let disposed = false;
   let contextLost = false;
   let wasPaused = false;
 
   const menu = makeGraphicsMenu(root, graphics, applyGraphics, leave);
-  const resize = new ResizeObserver(() => { dirtySize = dirtyView = true; });
+  const meter = makeRenderMeter(menu.metrics.update);
+  const resize = new ResizeObserver(() => { dirtySize = true; });
   resize.observe(root);
   stage.append(root);
 
@@ -135,7 +138,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       batch = next;
       scene.add(next.mesh);
       modelHeight = asset.height;
-      dirtyView = true;
+      meter.reset();
       menu.status('');
       if (!contextLost) status('');
     } catch (error) {
@@ -146,10 +149,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     }
   }
 
-  function applyGraphics(): void {
-    pasture.setScenery(graphics.scenery, false, 'tuft');
-    if (graphics.model !== requestedModel) void switchModel(graphics.model);
-    dirtySize = dirtyView = true;
+  function applyGraphics(key?: keyof RenderSettings): void {
+    if (!key || key === 'scenery') pasture.setScenery(graphics.scenery, false, 'tuft');
+    if ((!key || key === 'model') && graphics.model !== requestedModel) void switchModel(graphics.model);
+    if (!key || key === 'resolution') dirtySize = true;
+    meter.reset();
   }
 
   function syncSize(): void {
@@ -161,6 +165,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     labelCanvas.height = height;
     renderer.setSize(Math.max(riders.length, Math.round(width * graphics.resolution)),
       Math.max(1, Math.round(height * graphics.resolution)), false);
+    menu.size(canvas.width, canvas.height);
   }
 
   function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose, identity: number): void {
@@ -202,13 +207,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     riders.forEach(({ view, hud }, index) => {
       const left = Math.floor(index * canvas.width / riders.length);
       const width = Math.floor((index + 1) * canvas.width / riders.length) - left;
-      view.update(ranch.riders[index].state, width / canvas.height, dt);
+      const labelLeft = Math.floor(index * labelCanvas.width / riders.length);
+      const labelWidth = Math.floor((index + 1) * labelCanvas.width / riders.length) - labelLeft;
+      view.update(ranch.riders[index].state, labelWidth / labelCanvas.height, dt, graphics);
       renderer.setViewport(left, 0, width, canvas.height);
       renderer.setScissor(left, 0, width, canvas.height);
       renderer.render(scene, view.camera);
       if (graphics.labels && batch) {
-        const labelLeft = Math.floor(index * labelCanvas.width / riders.length);
-        const labelWidth = Math.floor((index + 1) * labelCanvas.width / riders.length) - labelLeft;
         labels.draw(view.camera, labelLeft, labelWidth, ranch.horses, modelHeight, selected[index], index);
       }
       const town = ranch.townDirection(ranch.riders[index], view.viewport);
@@ -222,7 +227,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       if (disposed) return;
     }
     syncSize();
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, MAX_FRAME_SEC) : 0;
+    const frameSeconds = lastFrame ? (now - lastFrame) / 1000 : 0;
+    const dt = Math.min(frameSeconds, MAX_FRAME_SEC);
     lastFrame = now;
     const commands = riders.map(({ input }) => input.read());
     const paused = menu.open || !batch || contextLost;
@@ -234,9 +240,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       }
     }
     wasPaused = paused;
-    if (!contextLost && (!paused || dirtyView)) {
-      draw(paused ? 0 : dt);
-      dirtyView = false;
+    if (!contextLost) {
+      // Keep drawing and animating in the graphics preview while settings own the controls.
+      draw(dt);
+      meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0));
     }
     frameId = requestAnimationFrame(frame);
   }
@@ -262,15 +269,15 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     if (event.code === 'F9') { event.preventDefault(); menu.toggle(); }
     if (event.code === 'Escape' && !menu.open) { event.preventDefault(); leave(); }
   }, listenerOptions);
-  document.addEventListener('visibilitychange', () => { lastFrame = 0; }, listenerOptions);
+  document.addEventListener('visibilitychange', () => { lastFrame = 0; meter.reset(); }, listenerOptions);
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     contextLost = true;
+    meter.reset();
     status('Graphics context lost. Open Graphics to return to title.');
   }, listenerOptions);
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
-    dirtyView = true;
     status(batch ? '' : 'Preparing the pasture…');
   }, listenerOptions);
   applyGraphics();
