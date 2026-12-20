@@ -1,4 +1,4 @@
-import { Group, Euler, Quaternion, Vector3, type Object3D } from 'three';
+import { Group, Euler, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
 import type { Gait } from './types';
 
 export const GAITS = ['stand', 'walk', 'trot', 'gallop'] as const satisfies readonly Gait[];
@@ -31,6 +31,20 @@ export function fieldRig(names: string[], pivots: Vector3[], parents: number[]) 
 
 const rotation = new Quaternion();
 const euler = new Euler();
+const limbDelta = new Matrix4();
+const desiredWorld = new Matrix4();
+const parentInverse = new Matrix4();
+
+/** Move a weighted helper control by the same world-space delta as its lower-leg bone. */
+export function applyJointFollower(
+  limb: Object3D, control: Object3D, bindLimbWorld: Matrix4, bindControlWorld: Matrix4,
+) {
+  limbDelta.multiplyMatrices(limb.matrixWorld, bindLimbWorld.clone().invert());
+  desiredWorld.multiplyMatrices(limbDelta, bindControlWorld);
+  if (control.parent) parentInverse.copy(control.parent.matrixWorld).invert();
+  else parentInverse.identity();
+  desiredWorld.premultiply(parentInverse).decompose(control.position, control.quaternion, control.scale);
+}
 
 export function poseJoints(joints: Joint[], gait: Gait, cycle: number) {
   const time = cycle * Math.PI * 2;
@@ -61,6 +75,10 @@ export function poseJoints(joints: Joint[], gait: Gait, cycle: number) {
     if (parentBind) rotation.premultiply(parentBind.clone().invert()).multiply(parentBind);
     object.quaternion.copy(rest).premultiply(rotation);
   }
+}
+
+export function restoreJointBindPose(joints: Joint[]) {
+  for (const joint of joints) joint.object.quaternion.copy(joint.rest);
 }
 
 export function liftForGait(gait: Gait, cycle: number) {

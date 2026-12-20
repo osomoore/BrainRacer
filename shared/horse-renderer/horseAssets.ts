@@ -1,11 +1,11 @@
 import {
   AnimationMixer, Box3, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, Group,
-  HalfFloatType, Matrix3, Matrix4, Mesh, NearestFilter, Quaternion, RGBAFormat, SkinnedMesh, Vector3,
+  HalfFloatType, Matrix3, Matrix4, Mesh, NearestFilter, Object3D, Quaternion, RGBAFormat, SkinnedMesh, Vector3,
   type AnimationClip, type MeshStandardMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeFieldModel } from './fieldModels';
-import { fieldRig, GAITS, liftForGait, poseJoints, type Joint } from './poses';
+import { applyJointFollower, fieldRig, GAITS, liftForGait, poseJoints, restoreJointBindPose, type Joint } from './poses';
 import type { Gait, ModelId } from './types';
 import kernelcadUrl from './assets/kernelcad.glb?url';
 import quaterniusUrl from './assets/quaternius.glb?url';
@@ -123,6 +123,16 @@ function clipForGait(clips: AnimationClip[], gait: Exclude<Gait, 'trot'>) {
   return clip;
 }
 
+interface QuaterniusFollower {
+  limb: Object3D;
+  control: Object3D;
+  bindLimbWorld: Matrix4;
+  bindControlWorld: Matrix4;
+  bindControlPosition: Vector3;
+  bindControlQuaternion: Quaternion;
+  bindControlScale: Vector3;
+}
+
 /** Flatten the source materials and keep exact triangle topology. Skinning is evaluated once per pose. */
 async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHorse> {
   const gltf = await new GLTFLoader().loadAsync(source === 'quaternius' ? quaterniusUrl : kernelcadUrl);
@@ -139,6 +149,7 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
   root.updateMatrixWorld(true);
 
   const joints: Joint[] = [];
+  const nodes = new Map<string, Object3D>();
   const meshes: { object: Mesh; start: number; normalMatrix: Matrix3 }[] = [];
   const sourceMaterials = new Set<MeshStandardMaterial>();
   const positions: number[] = [];
@@ -147,6 +158,7 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
   const indices: number[] = [];
   gltf.scene.traverse(object => {
     const sourceName = object.userData.name as string | undefined;
+    if (source === 'quaternius' && sourceName) nodes.set(sourceName, object);
     const joint = source === 'kernelcad'
       ? KERNEL_JOINT_NAMES[sourceName?.replace(/^pivot:/, '') ?? '']
       : QUATERNIUS_JOINT_NAMES[sourceName ?? ''];
@@ -179,6 +191,21 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
     meshes.push({ object, start, normalMatrix: new Matrix3() });
   });
 
+  root.updateMatrixWorld(true);
+  const followers: QuaterniusFollower[] = source === 'quaternius' ? [
+    ['FrontLowerLeg.L', 'IKFrontLeg.L'], ['FrontLowerLeg.R', 'IKFrontLeg.R'],
+    ['BackLowerLeg.L', 'IKBackLeg.L'], ['BackLowerLeg.R', 'IKBackLeg.R'],
+  ].map(([limbName, controlName]) => {
+    const limb = nodes.get(limbName)!;
+    const control = nodes.get(controlName)!;
+    return {
+      limb, control,
+      bindLimbWorld: limb.matrixWorld.clone(), bindControlWorld: control.matrixWorld.clone(),
+      bindControlPosition: control.position.clone(), bindControlQuaternion: control.quaternion.clone(),
+      bindControlScale: control.scale.clone(),
+    };
+  }) : [];
+
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
@@ -192,12 +219,26 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
   const rig = new Set(meshes.flatMap(({ object }) => object instanceof SkinnedMesh ? [object.skeleton] : []));
   const result = bake(geometry, size.y / length, (gait, cycle, emit) => {
     mixer.stopAllAction();
+    // Procedural poses and authored clips do not animate exactly the same nodes.
+    // Restore their shared bind transforms so one gait cannot seed the next one.
+    restoreJointBindPose(joints);
+    for (const follower of followers) {
+      follower.control.position.copy(follower.bindControlPosition);
+      follower.control.quaternion.copy(follower.bindControlQuaternion);
+      follower.control.scale.copy(follower.bindControlScale);
+    }
     if (source === 'quaternius' && gait !== 'trot') {
       const clip = clipForGait(gltf.animations, gait);
       mixer.clipAction(clip).play();
       mixer.setTime(cycle * clip.duration);
     } else {
       poseJoints(joints, gait, cycle);
+      if (source === 'quaternius' && gait === 'trot') {
+        root.updateMatrixWorld(true);
+        for (const follower of followers) {
+          applyJointFollower(follower.limb, follower.control, follower.bindLimbWorld, follower.bindControlWorld);
+        }
+      }
     }
     root.updateMatrixWorld(true);
     for (const skeleton of rig) skeleton.update();
