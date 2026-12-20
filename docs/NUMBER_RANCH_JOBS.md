@@ -50,6 +50,15 @@ on screen.
 Generate **4 variants of every image**, pick your own favourite as the default, and leave all
 four in the picker so the user can override. The user does all final visual judgement.
 
+**Order the work so the durable parts land first.** The user is considering an eventual
+three.js view layer (see the design doc) — view only, mechanics unchanged. If that happens,
+top-down world sprites are the assets that get replaced, while the horse **design sheet**
+(each design's breed, colour, markings and tack, as a written reference) and the **profile
+views** stay useful, because the corral bar and equation slots remain 2D UI either way. So:
+settle the design sheet, then the profiles, then grind the top-down variants. Keep candidate
+paths and the picker renderer-agnostic — no Phaser-specific assumptions baked into the
+pipeline.
+
 Lots and lots of horses. Cover the number range 1-144 as **six magnificence tiers** — 1-9,
 10-19, 20-39, 40-69, 70-109, 110-144 — with **at least 4 distinct designs per tier** varying
 breed, colour and markings, so roughly 24+ horse designs. Each design needs a top-down world
@@ -135,6 +144,11 @@ Build:
 6. **Town stub.** Unloads the corral and banks points. No shop, no equipment — that is later.
 7. **Admin screen** hosting the corral-capacity slider (decision 11, default 5 equations),
    reached from the existing F9 / LT+RT+Start chord, gated by `shared/adminGate.ts`.
+
+**Every gameplay rule must live in `logic/`, Phaser-free, with `play/` and `hud/` as a thin
+view layer over it.** No rule may live inside a Scene. This is not style preference: the user
+is considering an eventual three.js view layer (view only, mechanics unchanged), and stage 1
+already holds to this separation, so regressing it would be expensive to undo.
 
 Keep pure logic Phaser-free with Vitest tests next to the source. Seeded `Rng` from
 `src/core/rng.ts` for all gameplay and generation; `Math.random` only for cosmetic UI jitter.

@@ -146,6 +146,21 @@ hosting the corral-capacity slider.
 
 **Job NR-C — shared join flow** (decision 7), after NR-B lands.
 
+## Possible three.js view layer
+
+The user is considering eventually moving to simple 3D via three.js. **It would be view only —
+movement, collision and all mechanics stay as they are.** Not scheduled; noted 2026-12-19 as a
+direction to keep open, with the decision made to carry on in Phaser for now.
+
+What this implies for work done today:
+
+- **Keep every rule in `logic/`, Phaser-free.** `play/` and `hud/` are a thin view layer over
+  it. Stage 1 already holds to this (riding, collision, arithmetic, equations are all pure),
+  and stage 2 must not regress it — no gameplay rule may live inside a Scene.
+- **Horse profile views are durable**; top-down world sprites are the part a 3D view would
+  replace. The corral bar, equation slots and town stay 2D UI in either world.
+- Circle collision (decision 3) is already renderer-agnostic and ports unchanged.
+
 ## Later queue
 
 Not stage 2 scope unless pulled in deliberately.
