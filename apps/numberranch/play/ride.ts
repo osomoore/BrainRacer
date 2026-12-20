@@ -9,19 +9,23 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, WORLD } from '../config';
+import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, WORLD } from '../config';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { loadAdminSettings } from '../logic/adminSettings';
 import type { Horse } from '../logic/horse';
-import { Ranch } from '../logic/ranch';
+import { inThrowRange } from '../logic/lasso';
+import { Ranch, type RanchCommand } from '../logic/ranch';
 import { loadRanchScore, saveTownDeposit } from '../logic/save';
+import { unproject } from '../logic/view';
 import { generateWorld } from '../logic/worldGen';
 import type { RideSceneData } from '../shell/types';
 import { HorseLabels } from './HorseLabels';
 import { PastureCamera } from './PastureCamera';
 import { addRanchWorld } from './RanchWorld';
-import { graphics, makeGraphicsMenu } from './graphics';
+import { limitSharedMove } from './framing';
+import { desktopGraphics, makeGraphicsMenu, phoneGraphics } from './graphics';
 import { RideInput } from './input';
+import { loadNextPasture } from './pastureSettings';
 
 interface Pose { phase: number; frame: number; lift: number }
 
@@ -37,8 +41,15 @@ function advance(pose: Pose, speed: number, dt: number): void {
 }
 
 export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () => void): void {
+  const touchIndex = data.players.findIndex(player => player.device.kind === 'touch');
+  const mobile = touchIndex >= 0;
+  const graphics = mobile ? phoneGraphics : desktopGraphics;
   const root = document.createElement('main');
-  root.className = 'nr-pasture';
+  root.className = mobile ? 'nr-pasture nr-pasture-touch' : 'nr-pasture';
+  const field = document.createElement('div');
+  field.className = 'nr-field';
+  const sidebar = document.createElement('aside');
+  sidebar.className = 'nr-sidebar';
   const canvas = document.createElement('canvas');
   canvas.className = 'nr-world';
   canvas.setAttribute('aria-label', 'Number Ranch pasture');
@@ -50,7 +61,14 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const notice = document.createElement('div');
   notice.className = 'nr-notice';
   notice.setAttribute('role', 'status');
-  root.append(canvas, labelCanvas, panes, notice);
+  const regroup = document.createElement('p');
+  regroup.className = 'nr-regroup';
+  regroup.textContent = 'Ride closer together';
+  regroup.setAttribute('role', 'status');
+  regroup.hidden = true;
+  field.append(canvas, labelCanvas, panes, regroup, notice);
+  root.append(field);
+  if (mobile) root.append(sidebar);
 
   let renderer: WebGLRenderer;
   try {
@@ -62,7 +80,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     back.className = 'nr-graphics-button';
     back.textContent = 'Return to title';
     back.onclick = () => { root.remove(); onReturn(); };
-    root.append(back);
+    field.append(back);
     stage.append(root);
     back.focus();
     return;
@@ -75,27 +93,32 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const sun = new DirectionalLight(0xffeed1, 2);
   sun.position.set(-12, 18, 8);
   scene.add(sun);
-  const seed = data.seed ?? Date.now() >>> 0;
+  const savedSettings = loadNextPasture();
+  const seed = data.seed ?? savedSettings.seed ?? (Date.now() >>> 0);
+  const nextPasture = { seed, herdSize: savedSettings.herdSize };
   const world = generateWorld(new Rng(seed), WORLD);
   const ranch = new Ranch(world, seed, data.players.map(player => ({
     ...player.setup, score: loadRanchScore(player.profile.id), autoTarget: player.device.kind !== 'touch',
-  })), loadAdminSettings().corralEquations);
+  })), loadAdminSettings().corralEquations, nextPasture.herdSize);
   // Per player: mount, current answer supply, and room for a retired horse on a rope.
-  const capacity = HORSE.ambientCount + data.players.length * (3 + MATH.decoyOffsets.length);
+  const capacity = nextPasture.herdSize + data.players.length * (3 + MATH.decoyOffsets.length);
   const ranchWorld = addRanchWorld(scene, world, ranch.town, data.players.length, capacity);
   const { pasture } = ranchWorld;
-  const labels = new HorseLabels(labelCanvas);
+  const labels = new HorseLabels(labelCanvas, mobile);
+  const view = new PastureCamera();
+  data.players.forEach((_, index) => view.camera.layers.enable(index + 1));
+  let nextTouch: NonNullable<RanchCommand['touch']> = {};
   const menuInput = createDeviceInput(window, { keyboard: false });
   const listeners = new AbortController();
   const listenerOptions = { signal: listeners.signal };
   const riders = data.players.map((player, index) => {
     const pane = document.createElement('div');
     pane.className = 'nr-view';
-    panes.append(pane);
-    const view = new PastureCamera(ranch.riders[index].state.angle);
-    view.camera.layers.enable(index + 1);
-    return { view, hud: makePlayerHud(pane, player), input: new RideInput(player.device),
-      pose: { phase: index / 2, frame: 0, lift: 0 } };
+    if (index !== touchIndex) panes.append(pane);
+    const hud = index === touchIndex
+      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } })
+      : makePlayerHud(pane, player);
+    return { hud, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 } };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
@@ -111,10 +134,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let contextLost = false;
   let wasPaused = false;
 
-  const menu = makeGraphicsMenu(root, graphics, applyGraphics, leave);
+  const menu = makeGraphicsMenu(field, graphics, applyGraphics, leave, nextPasture,
+    () => closeRide({ ...data, seed: nextPasture.seed }));
   const meter = makeRenderMeter(menu.metrics.update);
   const resize = new ResizeObserver(() => { dirtySize = true; });
-  resize.observe(root);
+  resize.observe(field);
   stage.append(root);
 
   function status(message: string): void {
@@ -160,13 +184,14 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   function syncSize(): void {
     if (!dirtySize) return;
     dirtySize = false;
-    const width = Math.max(riders.length, root.clientWidth);
-    const height = Math.max(1, root.clientHeight);
+    const width = Math.max(1, field.clientWidth);
+    const height = Math.max(1, field.clientHeight);
     labelCanvas.width = width;
     labelCanvas.height = height;
-    renderer.setSize(Math.max(riders.length, Math.round(width * graphics.resolution)),
+    renderer.setSize(Math.max(1, Math.round(width * graphics.resolution)),
       Math.max(1, Math.round(height * graphics.resolution)), false);
     menu.size(canvas.width, canvas.height);
+    view.update(ranch.riders.map(rider => rider.state), width / height, 0, graphics);
   }
 
   function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose,
@@ -188,7 +213,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const selected = ranch.riders.map(rider => ranch.horses.find(horse => horse.id === (rider.tug?.horseId ?? rider.targetId)));
     ranch.riders.forEach(({ state, tug }, index) => {
       const pose = riders[index].pose;
-      if (poseStep) advance(pose, state.speed, poseStep);
+      if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
       place(count++, state.x, state.y, state.angle, RIDE.radius, pose, riderHorseLooks[index]);
       ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, lariatAngle, pose.lift);
     });
@@ -206,22 +231,18 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     pasture.shadows.count = count;
     if (pasture.shadows.visible) pasture.shadows.instanceMatrix.needsUpdate = true;
 
-    labels.clear();
-    renderer.setScissorTest(riders.length > 1);
-    riders.forEach(({ view, hud }, index) => {
-      const left = Math.floor(index * canvas.width / riders.length);
-      const width = Math.floor((index + 1) * canvas.width / riders.length) - left;
-      const labelLeft = Math.floor(index * labelCanvas.width / riders.length);
-      const labelWidth = Math.floor((index + 1) * labelCanvas.width / riders.length) - labelLeft;
-      view.update(ranch.riders[index].state, labelWidth / labelCanvas.height, dt, graphics);
-      renderer.setViewport(left, 0, width, canvas.height);
-      renderer.setScissor(left, 0, width, canvas.height);
-      renderer.render(scene, view.camera);
-      if (graphics.labels && batch) {
-        labels.draw(view.camera, labelLeft, labelWidth, ranch.horses, modelHeight, selected[index], index);
-      }
-      const town = ranch.townDirection(ranch.riders[index], view.viewport);
-      hud.update(ranch.riders[index], ranch.capacity, town && Math.atan2(town.y, town.x));
+    view.update(ranch.riders.map(rider => rider.state), labelCanvas.width / labelCanvas.height, dt, graphics);
+    if (regroup.hidden === view.regroup) regroup.hidden = !view.regroup;
+    renderer.setViewport(0, 0, canvas.width, canvas.height);
+    renderer.render(scene, view.camera);
+    labels.draw(view.camera, ranch.horses, modelHeight, selected, graphics.labels && !!batch);
+
+    riders.forEach(({ hud }, index) => {
+      const rider = ranch.riders[index];
+      const horse = selected[index];
+      const town = ranch.townDirection(rider, view.viewport);
+      hud.update(rider, ranch.capacity, town && Math.atan2(town.y, town.x), horse,
+        !!horse && !rider.tug && inThrowRange(rider.state, horse));
     });
   }
 
@@ -234,12 +255,19 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const frameSeconds = lastFrame ? (now - lastFrame) / 1000 : 0;
     const dt = Math.min(frameSeconds, MAX_FRAME_SEC);
     lastFrame = now;
-    const commands = riders.map(({ input }) => input.read());
+    const commands = riders.map(({ input }, index): RanchCommand => {
+      const command = input.read();
+      return index === touchIndex ? { ...command, touch: nextTouch } : command;
+    });
+    nextTouch = {};
     const paused = menu.open || !batch || contextLost;
     if (paused || wasPaused) ranch.syncHeldInputs(commands);
     else if (dt > 0) {
-      const views = riders.map(({ view }) => view.viewport);
-      for (const { rider, points } of ranch.step(commands, views, dt)) {
+      const views = riders.map(() => view.viewport);
+      const aspect = labelCanvas.width / labelCanvas.height;
+      for (const { rider, points } of ranch.step(commands, views, dt, riders.length > 1
+        ? (states, index, displacement) => limitSharedMove(states, index, displacement, aspect, graphics)
+        : undefined)) {
         saveTownDeposit(data.players[rider].profile.id, points);
       }
     }
@@ -252,7 +280,9 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     frameId = requestAnimationFrame(frame);
   }
 
-  function leave(): void {
+  function leave(): void { closeRide(); }
+
+  function closeRide(restart?: RideSceneData): void {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frameId);
@@ -265,8 +295,21 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     renderer.dispose();
     renderer.forceContextLoss();
     root.remove();
-    onReturn();
+    if (restart) startRide(stage, restart, onReturn);
+    else onReturn();
   }
+
+  if (mobile) canvas.addEventListener('pointerup', event => {
+    if (!event.isPrimary || event.button !== 0 || menu.open || !batch) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const relativeX = (event.clientX - rect.left) / rect.width;
+    const relativeY = (event.clientY - rect.top) / rect.height;
+    const horse = labels.pick(relativeX * labelCanvas.width, relativeY * labelCanvas.height);
+    if (horse) nextTouch = { targetId: horse.id };
+    else nextTouch = { destination: unproject(view.viewport,
+      { x: relativeX * view.viewport.width, y: relativeY * view.viewport.height }) };
+  }, listenerOptions);
 
   window.addEventListener('keydown', event => {
     if (event.repeat) return;

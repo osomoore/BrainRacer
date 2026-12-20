@@ -170,7 +170,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       target.visible = !!selected;
       if (selected) {
         target.position.set(selected.x / units, 0.026, selected.y / units);
-        target.scale.setScalar(selected.radius * 1.28 / units);
+        target.scale.setScalar(selected.radius * (1.28 + index * 0.12) / units);
       }
       grip.copy(actor.position);
       grip.y += 0.21;

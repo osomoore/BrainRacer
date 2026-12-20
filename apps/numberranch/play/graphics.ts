@@ -1,10 +1,12 @@
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
 import { makeRenderMetrics } from '../../../shared/horse-renderer/metrics';
 import { makeRenderControls, type RenderSettings } from '../../../shared/horse-renderer/settings';
-import { INITIAL_GRAPHICS } from '../config';
+import { INITIAL_GRAPHICS, PASTURE_SETTINGS } from '../config';
+import { saveNextPasture, validWorldSeed, type NextPasture } from './pastureSettings';
 
 export function makeGraphicsMenu(
   parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
+  nextPasture: Required<NextPasture>, restart: () => void,
 ) {
   const button = document.createElement('button');
   button.className = 'nr-graphics-button';
@@ -20,6 +22,39 @@ export function makeGraphicsMenu(
   const fields = document.createElement('div');
   fields.className = 'nr-graphics-fields';
   const { inputs, size } = makeRenderControls(fields, settings, change);
+  const pastureFields = document.createElement('fieldset');
+  pastureFields.className = 'nr-pasture-options';
+  const legend = document.createElement('legend');
+  legend.textContent = 'Next ride';
+  pastureFields.append(legend);
+  const numberField = (caption: string, value: number, min: number, max: number) => {
+    const label = document.createElement('label');
+    label.textContent = caption;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = '1';
+    input.value = String(value);
+    label.append(input);
+    pastureFields.append(label);
+    return input;
+  };
+  const herdSize = numberField('Wild horses', nextPasture.herdSize, ...PASTURE_SETTINGS.herdRange);
+  const seed = numberField('World seed', nextPasture.seed, 0, PASTURE_SETTINGS.maxSeed);
+  const updateNextPasture = () => {
+    if (herdSize.checkValidity() && Number.isInteger(herdSize.valueAsNumber)
+      && validWorldSeed(seed.valueAsNumber)) {
+      nextPasture.herdSize = herdSize.valueAsNumber;
+      nextPasture.seed = seed.valueAsNumber;
+      saveNextPasture(nextPasture);
+    }
+  };
+  herdSize.required = seed.required = true;
+  herdSize.addEventListener('input', updateNextPasture);
+  seed.addEventListener('input', updateNextPasture);
+
   const stats = document.createElement('div');
   stats.className = 'nr-graphics-stats';
   const metrics = makeRenderMetrics(stats);
@@ -35,9 +70,16 @@ export function makeGraphicsMenu(
   const title = document.createElement('button');
   title.textContent = 'Return to title';
   title.onclick = leave;
-  actions.append(resume, title);
-  const controls = [...inputs, resume, title];
-  dialog.append(fields, stats, message, actions);
+  const restartRide = document.createElement('button');
+  restartRide.textContent = 'Restart ride';
+  restartRide.onclick = () => {
+    if (!herdSize.reportValidity() || !seed.reportValidity()) return;
+    updateNextPasture();
+    restart();
+  };
+  actions.append(resume, restartRide, title);
+  const controls = [...inputs, herdSize, seed, resume, restartRide, title];
+  dialog.append(fields, pastureFields, stats, message, actions);
   parent.append(dialog);
 
   const toggle = () => {
@@ -76,7 +118,7 @@ export function makeGraphicsMenu(
             control.selectedIndex = (control.selectedIndex + delta + control.length) % control.length;
             control.dispatchEvent(new Event('change'));
           } else if (control instanceof HTMLInputElement) {
-            if (control.type === 'range') {
+            if (control.type === 'range' || control.type === 'number') {
               const previous = control.value;
               control.stepUp(delta);
               if (control.value !== previous) control.dispatchEvent(new Event('input'));
@@ -97,4 +139,5 @@ export function makeGraphicsMenu(
 }
 
 /** Keep the current comparison settings when going back through setup. */
-export const graphics: RenderSettings = { ...INITIAL_GRAPHICS };
+export const desktopGraphics: RenderSettings = { ...INITIAL_GRAPHICS };
+export const phoneGraphics: RenderSettings = { ...INITIAL_GRAPHICS, zoom: 16 };

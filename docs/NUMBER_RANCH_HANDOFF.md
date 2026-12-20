@@ -4,31 +4,35 @@ Read [the game design](NUMBER_RANCH.md), [the three.js migration decisions](NUMB
 
 Number Ranch is a Western math game for kids 5–9. Ride horses, lasso numbered wild horses, assemble arithmetic equations, and take a full corral to town to bank points.
 
-## Baseline on dev
+## Current implementation
 
-Commit `7a465742` includes riding, split-screen cameras, circle and segment collisions, the arithmetic loop, the town depot, the art pipeline, the horse rendering lab, the three.js pasture, fullscreen, and the launcher tile. Continue on `feature/number-ranch-world` from that baseline.
+The live world baseline at `9c396756` includes the three.js pasture, full arithmetic loop, six horse appearance bands, grassland, dry terrain, and the sandstone canyon. The play-controls branch adds the phone and shared-camera changes below.
 
 The title, player setup, and grown-up settings use Phaser. Phaser is destroyed when the pasture starts. three.js draws the world, and the in-play HUD and Graphics dialog use the DOM. Keep gameplay rules in `apps/numberranch/logic/` without Phaser or three.js dependencies. `shared/horse-renderer/` serves both the pasture and `/horse-sandbox.html`.
 
-During play, F9 and controller Start open Graphics. The controller directions navigate and adjust settings, and B closes the dialog. The riding scene disables keyboard input on its shared device listener and handles F9 itself. This wiring was checked in code. A physical controller and the ONN box still need a playtest.
+On a phone, tap twice from the title. Tap a numbered horse to chase, tap **Lasso** in range, and repeatedly tap **Pull** to tame it while the rider follows. The sidebar shows the selected horse and number, equation, corral, and score. Tap clear ground to move there, including the approach to town when the corral fills.
+
+On PC, controllers retain steer-and-throttle, right-stick target selection, A to lasso, and X to release the last catch. Both riders share one north-up view. At the edge of the shared camera range, **Ride closer together** cues them to regroup and outward movement eases to a stop.
+
+Open **Graphics** by tapping the button, pressing controller Start, or pressing F9. Camera angle, zoom distance, and horse model apply during play. **Wild horses** and **World seed** apply on **Restart ride** or the next ride. The same seed, herd size, and rider setups reproduce the starting pasture. The performance readout and the original graphics controls remain available.
 
 The 24 corral portraits are provisional art-picker candidates selected by number. See [the portrait notes](../apps/numberranch/art/profiles/README.md). The pasture draws its horses with 3D models.
 
-## First world slice on the task branch
+## World and herd
 
 Wild horse appearance uses the displayed number and horse ID. The herd has six bands of increasing height and mane and tail length, with four coat choices per band. The renderer retains one instanced horse batch and keeps number badges above the new silhouettes.
 
-The seeded map has central grassland around town and a dry outer biome. The east canyon has two open ends and continuous segment walls. The layered sandstone meshes share the existing cliff batch. An Edge split-screen check entered by the north opening, reached the passage, and stopped at the east wall. Graphics showed 26?29 draw calls at the two measured views, compared with 30 at the original split-screen spawn.
+The seeded map has central grassland around town and a dry outer biome. The east canyon has two open ends and continuous segment walls. The layered sandstone meshes share the existing cliff batch. An Edge split-screen check entered by the north opening, reached the passage, and stopped at the east wall. Graphics showed 26 to 29 draw calls at the two measured views, compared with 30 at the original split-screen spawn.
 
 ## Work ahead
 
 The next world slice is rivers and fords, then oasis landmarks, day/night lighting, bison, and stagecoaches. Matching the provisional portraits to the 3D herd is a separate art review.
 
-The town shop, equipment upgrades, audio, and touch riding controls are separate follow-ups. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game in solo and split-screen on the ONN before picking device defaults.
+The town shop, equipment upgrades, and audio are separate follow-ups. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game with one and two riders on the ONN before picking device defaults.
 
 ## Verification
 
-- Open `/numberranch.html` for normal setup. In a dev build, `?play=1` and `?play=2` quick-start a ride, and `?dev=RideCollision` opens a fixed-seed split-screen.
+- Open `/numberranch.html` for normal setup. In a dev build, `?play=1` and `?play=2` quick-start a ride, and `?dev=RideCollision` opens a fixed-seed two-rider session.
 - The task branch passed `npm run typecheck`, all 2,650 unit tests, and the 112 focused Ranch and horse renderer tests. A browser fixture kept horses within tug range while keyboard play caught 2, 3, and the spawned 5, then banked the point at town.
 - Use `npm test` to run Vitest through the repository wrapper. Before committing, run `npm run typecheck` and `npm test`. Before calling the stage complete, run `npm run e2e` and browser checks.
 - Pushing `dev` deploys the site. Merge and push each require authorization.

@@ -107,3 +107,44 @@
   pointer-events: none;
 }
 .nr-notice[hidden] { display: none; }
+
+.nr-field { position: absolute; inset: 0; overflow: hidden; }
+.nr-pasture-touch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(124px, 30vw, 268px);
+}
+.nr-pasture-touch .nr-field { position: relative; min-width: 0; }
+.nr-sidebar { position: relative; min-width: 0; overflow: auto; background: #19271e; }
+.nr-pasture-touch .nr-graphics-button { inset: 8px auto auto 8px; font-size: 15px; min-height: 42px; }
+.nr-world { touch-action: none; }
+.nr-regroup {
+  position: absolute;
+  z-index: 1;
+  bottom: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: .35em .7em;
+  border: 2px solid #e8c884;
+  border-radius: 8px;
+  background: #19271e;
+  color: #fff8df;
+  font-size: clamp(16px, 2.6vw, 34px);
+  pointer-events: none;
+}
+.nr-pasture-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 0;
+  min-width: 0;
+  border: 1px solid #e8c884;
+}
+.nr-pasture-options input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  font: inherit;
+}

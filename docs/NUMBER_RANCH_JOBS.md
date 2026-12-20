@@ -2,7 +2,11 @@
 
 ## Active implementation plan
 
-Use `feature/number-ranch-world` based on `dev` at `7a465742`. The driver owns art direction, contracts, and integration. Lower-tier agents take bounded work in separate checkouts with disjoint code ownership.
+### Shared view and phone controls
+
+The driver owns the ride scene, compact number badges, Graphics settings, browser checks, and deployment. The touch simulation, north-up camera and movement limit, and mobile sidebar are assigned to three GPT-6 Luna agents in separate worktrees. The phone path is tap to chase, tap Lasso, and repeated Pull taps. Two controllers share a camera with capped zoom and a regroup cue. Verify both paths on a production build before publishing to dev.
+
+The earlier terrain branch started from `dev` at `7a465742`. The driver owns art direction, contracts, and integration. Lower-tier agents take bounded work in separate checkouts with disjoint code ownership.
 
 ### First playable slice
 

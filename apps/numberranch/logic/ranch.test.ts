@@ -3,6 +3,7 @@ import { Rng } from '../../../src/core/rng';
 import { HORSE, MATH, RIDE } from '../config';
 import { decoysFor } from './arithmetic';
 import { createHorse, speedForHorse, type Horse } from './horse';
+import { inThrowRange } from './lasso';
 import { Ranch, type RanchCommand } from './ranch';
 import { inView, type Viewport } from './view';
 import type { WorldLayout } from './worldGen';
@@ -69,6 +70,83 @@ describe('Number Ranch gameplay', () => {
     step(a);
     step(b);
     expect(a.horses).toEqual(b.horses);
+  });
+
+  it('uses the optional ambient horse count for initial fill and replenishment', () => {
+    const ranch = new Ranch(WORLD, 521, [ADD], 5, 4);
+    expect(ranch.horses.filter((horse) => horse.supplyFor === null)).toHaveLength(4);
+    ranch.horses.splice(0, 1);
+    step(ranch);
+    expect(ranch.horses.filter((horse) => horse.supplyFor === null)).toHaveLength(4);
+  });
+
+  it('keeps a visible phone horse selection and auto-steers toward lasso range', () => {
+    const ranch = new Ranch(WORLD, 39, [ADD], 5);
+    const horse = ambient(ranch, 4);
+    horse.x = ranch.riders[0].state.x + 700;
+    horse.y = ranch.riders[0].state.y;
+    const touch: RanchCommand = { ...IDLE, touch: { targetId: horse.id } };
+    step(ranch, 0, touch);
+    expect(ranch.riders[0].targetId).toBe(horse.id);
+    expect(ranch.riders[0].state.speed).toBeGreaterThan(0);
+    for (let i = 0; i < 100 && !inThrowRange(ranch.riders[0].state, horse); i++) step(ranch, 0, { ...IDLE, touch: {} });
+    expect(inThrowRange(ranch.riders[0].state, horse)).toBe(true);
+    step(ranch, 0, { ...IDLE, touch: { action: 'lasso' } });
+    expect(ranch.riders[0].tug?.horseId).toBe(horse.id);
+  });
+
+  it('rejects an initially selected horse that is outside the current viewport', () => {
+    const ranch = new Ranch(WORLD, 40, [ADD], 5);
+    const horse = ambient(ranch, 4);
+    horse.x = ranch.riders[0].state.x + 1100;
+    horse.y = ranch.riders[0].state.y;
+    step(ranch, 0, { ...IDLE, touch: { targetId: horse.id } });
+    expect(ranch.riders[0].targetId).toBeNull();
+    expect(ranch.riders[0].state.speed).toBe(0);
+  });
+
+  it('allows a visible touch selection beyond the desktop auto-target radius', () => {
+    const ranch = new Ranch(WORLD, 401, [ADD], 5);
+    const horse = ambient(ranch, 4);
+    horse.x = ranch.riders[0].state.x + 1000;
+    horse.y = ranch.riders[0].state.y;
+    const view: Viewport = { center: { ...ranch.riders[0].state }, rotation: 0, zoom: 0.5, width: 3000, height: 3000 };
+    expect(Math.hypot(horse.x - ranch.riders[0].state.x, horse.y - ranch.riders[0].state.y)).toBeGreaterThan(850);
+    ranch.step([ { ...IDLE, touch: { targetId: horse.id } } ], [view], DT);
+    expect(ranch.riders[0].targetId).toBe(horse.id);
+  });
+
+  it('accepts world-coordinate ground destinations while the corral is full', () => {
+    const ranch = new Ranch(WORLD, 41, [ADD], 1);
+    const rider = ranch.riders[0];
+    rider.equation = { ...rider.equation, banked: [{ a: 1, b: 2, answer: 3, points: 1 }] };
+    const destination = { x: rider.state.x + 700, y: rider.state.y };
+    step(ranch, 0, { ...IDLE, touch: { destination } });
+    expect(rider.destination).toEqual(destination);
+    expect(rider.state.speed).toBeGreaterThan(0);
+    step(ranch, 0, { ...IDLE, touch: { destination: null } });
+    expect(rider.destination).toBeNull();
+  });
+
+  it('ignores phone horse selection with a full corral and releases a tug without undoing a catch', () => {
+    const ranch = new Ranch(WORLD, 42, [ADD], 1);
+    const rider = ranch.riders[0];
+    const horse = ambient(ranch, 4);
+    horse.x = rider.state.x + 150;
+    horse.y = rider.state.y;
+    rider.equation = { ...rider.equation, banked: [{ a: 1, b: 2, answer: 3, points: 1 }] };
+    step(ranch, 0, { ...IDLE, touch: { targetId: horse.id } });
+    expect(rider.targetId).toBeNull();
+    rider.equation = { ...rider.equation, banked: [], a: 4 };
+    horse.ropeOwner = 0;
+    horse.mode = 'roped';
+    rider.tug = { horseId: horse.id, progress: 0.5, touch: true };
+    rider.caughtNumbers.push(4);
+    step(ranch, 0, { ...IDLE, touch: { action: 'release' } });
+    expect(rider.tug).toBeNull();
+    expect(rider.caughtNumbers).toEqual([4]);
+    expect(rider.equation.a).toBe(4);
+    expect(horse).toMatchObject({ ropeOwner: null, mode: 'escape' });
   });
 
   it('locks subtraction, spawns the answer and decoys offscreen, bounces a wrong catch and unloads only in town', () => {

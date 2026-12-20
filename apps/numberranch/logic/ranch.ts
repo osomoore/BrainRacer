@@ -21,6 +21,7 @@ export interface RanchCommand {
   lasso: boolean;
   release: boolean;
   tap?: Vec2;
+  touch?: { targetId?: number | null; destination?: Vec2 | null; action?: 'lasso' | 'pull' | 'release' };
 }
 
 export interface EquationAward {
@@ -33,6 +34,8 @@ export interface RanchRider {
   state: RiderState;
   equation: EquationState;
   targetId: number | null;
+  destination: Vec2 | null;
+  touchControl: boolean;
   tug: Tug | null;
   score: number;
   award: EquationAward | null;
@@ -64,13 +67,14 @@ export class Ranch {
   private nextHorseId = 0;
   private nextAwardId = 0;
 
-  constructor(private readonly world: WorldLayout, seed: number, setups: readonly RiderSetup[], public capacity: number) {
+  constructor(private readonly world: WorldLayout, seed: number, setups: readonly RiderSetup[], public capacity: number,
+    private readonly ambientCount: number = HORSE.ambientCount) {
     this.rng = new Rng(seed).fork(2);
     const pools = setups.map(({ difficulty, op }) => operandPool(MATH.range[difficulty][op]));
     this.ambientPool = unionPools(...pools);
     this.riders = setups.map(({ op, score, autoTarget }, i) => ({
       state: { ...(world.spawns[i] ?? world.spawns[0]), angle: 0, speed: 0, vx: 0, vy: 0 },
-      equation: emptyEquation(op), targetId: null, tug: null, score, award: null,
+      equation: emptyEquation(op), targetId: null, destination: null, touchControl: false, tug: null, score, award: null,
       operandNumbers: new Set(pools[i]), caughtNumbers: [], autoTarget,
       flickArmed: false, lassoHeld: true, releaseHeld: true, cycleHeld: true,
     }));
@@ -79,11 +83,41 @@ export class Ranch {
     this.refillAmbient(true);
   }
 
-  step(commands: readonly RanchCommand[], views: readonly Viewport[], elapsed: number): TownDeposit[] {
+  step(commands: readonly RanchCommand[], views: readonly Viewport[], elapsed: number,
+    limitMove?: (states: readonly RiderState[], index: number, displacement: Vec2) => Vec2): TownDeposit[] {
     const dt = Math.min(MAX_FRAME_SEC, elapsed);
     this.horseGrid.build(this.horses);
     this.riders.forEach((rider, i) => this.applyCommand(rider, i, commands[i], views[i], views));
-    this.riders.forEach((rider, i) => { rider.state = stepRider(rider.state, commands[i].move, dt, RIDE); });
+    this.riders.forEach((rider, i) => {
+      const command = commands[i];
+      const destination = rider.destination;
+      const possible = rider.targetId === null ? undefined : this.horses.find((horse) => horse.id === rider.targetId);
+      const target = possible && possible.ropeOwner === null && possible.targetable && !this.retiredSupply.has(possible.id)
+        && (rider.equation.answer !== null || rider.operandNumbers.has(possible.number)) ? possible : undefined;
+      const tugHorse = rider.tug?.touch ? this.horses.find((horse) => horse.id === rider.tug?.horseId) : undefined;
+      const chase = target && !inThrowRange(rider.state, target);
+      let move = command.move;
+      const aim = rider.touchControl && tugHorse ? tugHorse : chase ? target : destination;
+      if (rider.touchControl && aim) {
+        const dx = aim.x - rider.state.x;
+        const dy = aim.y - rider.state.y;
+        const distance = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+        const delta = ((angle - rider.state.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const inRange = chase && target ? distance <= RIDE.radius + target.radius + LASSO.throwGap : distance <= 40;
+        move = { turn: Math.max(-1, Math.min(1, delta / (RIDE.turnRateRad * Math.max(dt, 0.001)))),
+          throttle: !inRange && Math.abs(delta) < 0.9 ? 1 : 0 };
+      }
+      const before = rider.state;
+      const candidate = stepRider(before, move, dt, RIDE);
+      const displacement = { x: candidate.x - before.x, y: candidate.y - before.y };
+      const accepted = limitMove?.(this.riders.map((r) => r.state), i, displacement) ?? displacement;
+      rider.state = { ...candidate, x: before.x + accepted.x, y: before.y + accepted.y,
+        vx: Math.abs(accepted.x - displacement.x) + Math.abs(accepted.y - displacement.y) > 1e-6
+          ? accepted.x / Math.max(dt, 1e-6) : candidate.vx,
+        vy: Math.abs(accepted.x - displacement.x) + Math.abs(accepted.y - displacement.y) > 1e-6
+          ? accepted.y / Math.max(dt, 1e-6) : candidate.vy };
+    });
     this.advanceHerd(dt);
 
     const deposits: TownDeposit[] = [];
@@ -133,18 +167,56 @@ export class Ranch {
     rider.releaseHeld = command.release;
     rider.cycleHeld = command.cycle;
     rider.flickArmed = flick.armed;
+    const eligible = (horse: Horse) => horse.ropeOwner === null && horse.targetable && this.horses.includes(horse)
+      && !this.retiredSupply.has(horse.id) && (rider.equation.answer !== null || rider.operandNumbers.has(horse.number));
+    if (command.touch && rider.targetId !== null) {
+      const selected = this.horses.find((horse) => horse.id === rider.targetId);
+      if (!selected || !eligible(selected)) rider.targetId = null;
+    }
+
+    if (command.touch) {
+      rider.touchControl = true;
+      if (command.touch.destination !== undefined) {
+        const destination = command.touch.destination;
+        rider.destination = destination && destination.x >= 0 && destination.x <= this.world.width
+          && destination.y >= 0 && destination.y <= this.world.height ? destination : null;
+        if (rider.destination) rider.targetId = null;
+      }
+      if (command.touch.targetId !== undefined) {
+        if (command.touch.targetId === null) rider.targetId = null;
+        else {
+          const requested = this.horses.find((horse) => horse.id === command.touch?.targetId);
+          rider.targetId = requested && eligible(requested) && inView(view, requested)
+            ? requested.id : null;
+          if (rider.targetId !== null) rider.destination = null;
+        }
+      }
+      if (command.touch.action === 'release') {
+        if (rider.tug) {
+          const horse = this.horses.find(({ id }) => id === rider.tug?.horseId);
+          rider.tug = null;
+          if (horse) { horse.ropeOwner = null; this.escapeHorse(horse, rider.state); }
+        } else this.releaseHorse(rider, index, views);
+      }
+      if (rider.tug) rider.tug.touch = true;
+      if (rider.tug && command.touch.action === 'pull') {
+        rider.tug.pullCooldown ??= 0;
+        rider.tug.pullRequested = true;
+      }
+    } else rider.touchControl = false;
 
     if (undoCatch) this.releaseHorse(rider, index, views);
     if (rider.tug || corralFull(rider.equation, this.capacity)) {
       rider.targetId = null;
       return;
     }
-    const eligible = (horse: Horse) => horse.ropeOwner === null && horse.targetable && this.horses.includes(horse)
-      && !this.retiredSupply.has(horse.id) && (rider.equation.answer !== null || rider.operandNumbers.has(horse.number));
     const current = this.horses.find((horse) => horse.id === rider.targetId);
     let target = current && isCandidate(rider.state, current, view, eligible) ? current : undefined;
 
-    if (command.tap) {
+    if (command.touch) {
+      if (rider.targetId === null) return;
+      target = this.horses.find((horse) => horse.id === rider.targetId && eligible(horse));
+    } else if (command.tap) {
       target = tappedHorse(this.horses, command.tap, (horse) => isCandidate(rider.state, horse, view, eligible));
     } else if (cycle || flick.direction || (!target && rider.autoTarget)) {
       const nearby = nearestTargets(rider.state, this.horseGrid, this.horses.length, COLLISION.gridCell, view, eligible);
@@ -152,12 +224,14 @@ export class Ranch {
       else if (flick.direction) target = flickTarget(nearby, target, rider.state, view, flick.direction) ?? nearby[0];
       else target = nearby[0];
     }
-    rider.targetId = target?.id ?? null;
-    if (target && throwLasso && inThrowRange(rider.state, target)) {
+    if (!command.touch) rider.targetId = target?.id ?? null;
+    const throwTouchLasso = command.touch?.action === 'lasso';
+    if (target && (throwTouchLasso || throwLasso) && inThrowRange(rider.state, target)) {
       target.ropeOwner = index;
       target.mode = 'roped';
-      rider.tug = { horseId: target.id, progress: LASSO.initialProgress };
+      rider.tug = { horseId: target.id, progress: LASSO.initialProgress, touch: !!command.touch, pullCooldown: 0, pullRequested: false };
       rider.targetId = null;
+      rider.destination = null;
     }
   }
 
@@ -180,8 +254,12 @@ export class Ranch {
     if (!rider.tug) return;
     const horse = this.horses.find(({ id }) => id === rider.tug?.horseId);
     if (!horse) { rider.tug = null; return; }
-    const progress = stepTug(rider.state, horse, rider.tug.progress, dt);
-    rider.tug.progress = progress;
+    const progressResult = rider.tug.touch
+      ? stepTug(rider.state, horse, rider.tug.progress, dt, true, rider.tug.pullRequested, rider.tug.pullCooldown)
+      : { progress: stepTug(rider.state, horse, rider.tug.progress, dt), cooldown: 0 };
+    rider.tug.pullRequested = false;
+    rider.tug.pullCooldown = progressResult.cooldown;
+    const progress = rider.tug.progress = progressResult.progress;
     if (progress > 0 && progress < 1) return;
 
     rider.tug = null;
@@ -220,7 +298,7 @@ export class Ranch {
       ?? ambientPosition(this.rng, this.world, number, occupied);
     if (!position) return;
     const ambient = this.horses.filter((horse) => horse.supplyFor === null);
-    if (ambient.length >= HORSE.ambientCount) {
+    if (ambient.length >= this.ambientCount) {
       const offscreen = ambient.find((horse) => horse.ropeOwner === null && views.every((v) => !inView(v, horse)));
       const replacement = offscreen ?? ambient.find((horse) => horse.ropeOwner === null);
       if (replacement) this.removeHorse(replacement);
@@ -260,7 +338,7 @@ export class Ranch {
   private refillAmbient(initial: boolean, views: readonly Viewport[] = []): void {
     const caught = this.riders.reduce((count, rider) => count + rider.caughtNumbers.length, 0);
     const ambient = this.horses.filter((horse) => horse.supplyFor === null).length;
-    for (let i = ambient; i < HORSE.ambientCount - caught; i++) {
+    for (let i = ambient; i < this.ambientCount - caught; i++) {
       const number = this.rng.pick(this.ambientPool);
       const rider = initial ? this.riders[Math.floor(i / HORSE.initialNearRider)] : undefined;
       const occupied = this.occupied();

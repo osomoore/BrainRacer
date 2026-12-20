@@ -92,20 +92,12 @@ capture:
 
 ## Players, camera and input
 
-- 1-2 players sharing one world; split-screen on non-mobile.
-- Overhead, track-up cameras that rotate with riding direction. **Since the three.js move
-  (decision 13) this is `apps/numberranch/play/PastureCamera.ts`, not Phaser's
-  `src/camera/CameraRig.ts`** — the rig and `showOnlyTo` applied to the Phaser view that was
-  deleted. The in-game HUD is DOM and is positioned per player rather than camera-filtered.
+- One or two riders share one north-up camera. It zooms out to keep both in frame. A regroup cue and gradual outward speed limit keep riders together near the maximum span.
 - Number Ranch runs **fullscreen** once the player is past game choice (decision 16).
 - Independent per-player operation, difficulty, corral, score and equipment.
-- **Controller:** left stick moves and turns; right stick flicks between highlighted wild
-  horse targets; one button throws the lasso; one button releases the last horse from the
-  unfinished equation. Twin-stick aim and flick-target selection do not exist anywhere in
-  the repo yet and must be written fresh; reuse `applyDeadzone` and the `PadMap` axis
-  abstraction from `src/input/`.
-- **Touch:** movement pad on the left, tap a horse to target it, lasso and release buttons
-  on the right.
+- **Controller:** left stick steers and drives, right stick flicks between highlighted targets, A throws the lasso, and X releases the last horse from the unfinished equation.
+- **Touch:** tap a numbered horse to chase, then tap **Lasso** in range. Tap **Pull** repeatedly while the rider follows. Tap open ground to ride there. The sidebar shows the selected horse, current equation, corral and score.
+- **Graphics:** angle, zoom, model and render options apply live. Herd size and numeric seed apply on the next ride or **Restart ride**.
 - The rider visibly spins a lariat while riding.
 
 ## World
@@ -165,8 +157,7 @@ hosting the corral-capacity slider.
 - Keyboard 1 uses WASD, Tab to cycle targets, Space to lasso and Q to release. Keyboard 2
   uses arrows, 9 to cycle targets, Enter to lasso and Backspace to release.
 - On a pad, ride with the left stick, flick and center the right stick to change targets,
-  press A to lasso and X to release. On touch, steer with the movement pad and tap a horse
-  before pressing Lasso.
+  press A to lasso and X to release. On touch, tap a horse to chase, then use Lasso and Pull in the sidebar.
 - When the corral fills, follow the Town arrow to the marked circle. Entering it unloads
   the completed equations and saves their points to that rider's profile.
 - Open grown-up settings with F9 or LT+RT+Start. Pass the multiplication check and use

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
-import { HORSE, LASSO } from '../config';
+import { HORSE, LASSO, TOUCH } from '../config';
 import { createHorse } from './horse';
 import { inThrowRange, stepTug } from './lasso';
 import { flickTarget, readFlick, tappedHorse } from './targeting';
@@ -39,4 +39,14 @@ it('gives high numbers a tighter tug radius and a stronger drain', () => {
   expect(stepTug(rider, high, LASSO.initialProgress, 0.1)).toBeLessThan(LASSO.initialProgress);
   expect(stepTug(rider, { ...low, x: 700 }, 0.1, 1)).toBe(0);
   expect(stepTug(rider, { ...low, x: 100 }, 0.9, 1)).toBe(1);
+});
+
+it('lets pull taps build rope progress with a capped cadence and gentle decay', () => {
+  const horse = { x: 120, y: 0, radius: 50, number: 4 };
+  const first = stepTug({ x: 0, y: 0 }, horse, 0.3, 0.02, true, true, 0);
+  expect(first.progress).toBeGreaterThan(0.3);
+  const tooSoon = stepTug({ x: 0, y: 0 }, horse, first.progress, 0.02, true, true, first.cooldown);
+  expect(tooSoon.progress).toBeLessThan(first.progress);
+  const afterDecay = stepTug({ x: 0, y: 0 }, horse, first.progress, 0.3, true, false, 0);
+  expect(afterDecay.progress).toBeCloseTo(first.progress - TOUCH.pullDecayPerSec * 0.3);
 });

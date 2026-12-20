@@ -4,8 +4,6 @@ import type { Op } from './logic/types';
 export const NUMBERRANCH = {
   width: 1920,
   height: 1080,
-  /** Gameplay text minimum on screen (px). */
-  minTextPx: 40,
   /** localStorage key (shared/storage.ts) for per-profile operation/difficulty picks. */
   saveKey: 'numberranch.players.v1',
   adminKey: 'numberranch.admin.v1',
@@ -45,6 +43,12 @@ export const HORSE = {
   answerSpokes: 24,
 } as const;
 
+export const TOUCH = {
+  pullIntervalSec: 0.16,
+  pullProgress: 0.14,
+  pullDecayPerSec: 0.025,
+} as const;
+
 export const TARGET = {
   candidates: 6,
   searchDistance: 850,
@@ -75,9 +79,6 @@ export const MAX_FRAME_SEC = 1 / 20;
 export const PASTURE_VIEW = {
   /** Simulation pixels per normalized horse length. */
   units: 96,
-  lookAhead: 105,
-  turnTau: 0.3,
-  maxTurnRad: 3,
   cameraDistance: 70,
   groundMargin: 1800,
   gaitSpeed: [12, 150, 330] as const,
@@ -87,13 +88,19 @@ export const PASTURE_VIEW = {
 /** Initial comparison settings until the models are measured on the TV box. */
 export const INITIAL_GRAPHICS = {
   model: 'low',
-  angle: 60,
-  zoom: 11,
+  angle: 55,
+  zoom: 20,
   scenery: 0.65,
   resolution: 0.75,
   animationHz: 15,
   shadows: true,
   labels: true,
+} as const;
+
+export const PASTURE_SETTINGS = {
+  saveKey: 'numberranch.pasture.v1',
+  herdRange: [12, 120] as const,
+  maxSeed: 0xffffffff,
 } as const;
 
 export type RideDifficulty = 'easy' | 'medium' | 'hard';

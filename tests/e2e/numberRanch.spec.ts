@@ -1,21 +1,100 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import { installGamepadMock, tapPad } from './gamepadMock';
+import { seedProfiles } from './profiles';
 
-test('Number Ranch paints horse-number badges in both viewports', async ({ page }) => {
-  await page.goto('/numberranch.html?dev=RideCollision');
-  await expect(page.locator('.nr-hud')).toHaveCount(2);
-  const labels = page.locator('.nr-labels');
-  await expect.poll(() => labels.evaluate(element => {
+async function closestBadge(labels: Locator): Promise<{ x: number; y: number } | null> {
+  return labels.evaluate(element => {
     const canvas = element as HTMLCanvasElement;
     const paint = canvas.getContext('2d');
-    if (!paint) return [];
-    const middle = Math.floor(canvas.width / 2);
+    if (!paint) return null;
+    const { width, height } = canvas;
+    const pixels = paint.getImageData(0, 0, width, height).data;
+    const background = (x: number, y: number) => {
+      const i = (y * width + x) * 4;
+      return pixels[i] === 25 && pixels[i + 1] === 39 && pixels[i + 2] === 30 && pixels[i + 3] === 255;
+    };
+    let point: { x: number; y: number } | null = null;
+    let best = Infinity;
+    for (let y = 1; y < height - 24; y++) for (let x = 1; x < width - 28; x++) {
+      if (!background(x, y) || background(x - 1, y) || background(x, y - 1)) continue;
+      if (!background(x + 7, y) || !background(x, y + 14) || background(x, y + 22)) continue;
+      const distance = (x + 8 - width / 2) ** 2 + (y + 8 - height / 2) ** 2;
+      if (distance >= best) continue;
+      best = distance;
+      point = { x: x + 8, y: y + 8 };
+    }
+    return point;
+  });
+}
 
-    return [[0, middle], [middle, canvas.width - middle]].map(([left, width]) => {
-      const pixels = paint.getImageData(left, 0, width, canvas.height).data;
-      for (let alpha = 3; alpha < pixels.length; alpha += 4) {
-        if (pixels[alpha] > 0) return true;
-      }
-      return false;
-    });
-  }), { timeout: 15_000 }).toEqual([true, true]);
+test('Number Ranch joins two controllers into one pasture with compact number badges', async ({ page }) => {
+  await seedProfiles(page, { names: ['Robin', 'Sam'] });
+  await installGamepadMock(page);
+  await page.goto('/numberranch.html?mobile=0');
+  await page.waitForFunction(() => (window as Window & {
+    __numberranch?: { scene: { isActive: (key: string) => boolean } };
+  }).__numberranch?.scene.isActive('Title'));
+
+  await tapPad(page, 0, 0);
+  await tapPad(page, 1, 0);
+  await tapPad(page, 0, 0);
+  await tapPad(page, 1, 0);
+  await tapPad(page, 1, 15);
+  await tapPad(page, 0, 12);
+  await tapPad(page, 1, 12);
+  await tapPad(page, 0, 0);
+  await tapPad(page, 1, 0);
+  await expect(page.locator('.nr-world')).toHaveCount(1);
+  await expect(page.locator('.nr-hud')).toHaveCount(2);
+  await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
+  await tapPad(page, 0, 9);
+  await expect(page.getByRole('dialog', { name: 'Graphics' })).toBeVisible();
+  await expect(page.getByLabel('Camera angle')).toHaveValue('55');
+  await expect(page.getByLabel('Zoom distance')).toHaveValue('20');
+});
+
+test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/numberranch.html?mobile=1');
+    await page.waitForFunction(() => (window as Window & {
+      __numberranch?: { scene: { isActive: (key: string) => boolean } };
+    }).__numberranch?.scene.isActive('Title'));
+    await page.touchscreen.tap(140, 140);
+    await page.touchscreen.tap(140, 140);
+    const sidebar = page.locator('.nr-sidebar');
+    await expect(sidebar.locator('.nr-equation')).toBeVisible();
+    await expect(sidebar.getByText('Corral 0/5')).toBeVisible();
+    await page.getByRole('button', { name: 'Graphics' }).tap();
+    await page.getByLabel('Wild horses').fill('25');
+    await page.getByLabel('World seed').fill('7');
+    await page.getByRole('button', { name: 'Restart ride' }).tap();
+    await page.getByRole('button', { name: 'Graphics' }).tap();
+    await expect(page.getByLabel('Wild horses')).toHaveValue('25');
+    await expect(page.getByLabel('World seed')).toHaveValue('7');
+    await page.getByRole('button', { name: 'Resume' }).tap();
+
+    const labels = page.locator('.nr-labels');
+    await expect.poll(async () => !!await closestBadge(labels), { timeout: 15000 }).toBe(true);
+    const badge = (await closestBadge(labels))!;
+    const position = (await labels.boundingBox())!;
+    await page.touchscreen.tap(position.x + badge.x, position.y + badge.y);
+    await expect(sidebar.locator('.nr-touch-selected strong')).toHaveText(/^[0-9]+$/);
+    await expect(sidebar.locator('.nr-touch-selected img')).toBeVisible();
+    const lasso = sidebar.getByRole('button', { name: 'Lasso' });
+    await expect(lasso).toBeEnabled({ timeout: 12000 });
+    await lasso.tap();
+    const pull = sidebar.getByRole('button', { name: 'Pull' });
+    await expect(pull).toBeVisible();
+    for (let tap = 0; tap < 16 && await pull.isVisible(); tap++) {
+      await pull.tap({ timeout: 1500 }).catch(async error => {
+        if (await pull.isVisible()) throw error;
+      });
+      await page.waitForTimeout(130);
+    }
+    await expect(sidebar.locator('.nr-slot strong').first()).toHaveText(/^[0-9]+$/);
+  } finally {
+    await context.close();
+  }
 });

@@ -1,6 +1,7 @@
 import { OP_LABEL } from '../config';
 import { bankedPoints, type EquationState } from '../logic/equation';
 import type { RanchRider } from '../logic/ranch';
+import type { Horse } from '../logic/horse';
 import type { RidePlayer } from '../shell/types';
 
 type Profile = { id: string; name: string; min: number; max: number; url: string };
@@ -60,6 +61,33 @@ function ensureStyle(): void {
     .nr-town { padding:7px 12px; border:3px solid #ffe36e; border-radius:16px; font-size:40px; white-space:nowrap; }
     .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:8px; }
     .nr-award { color:#ffe36e; font-size:44px; margin-left:2px; }
+    .nr-touch { inset:0 auto 0 0; width:100%; max-width:none; padding:6px; justify-content:flex-start; gap:5px; overflow:auto; background:rgba(21,52,77,.94); font-size:16px; text-shadow:none; pointer-events:auto; }
+    .nr-touch .nr-hud-top,.nr-touch .nr-hud-bottom { width:100%; max-width:none; align-self:stretch; padding:10px; border-width:2px; border-radius:14px; background:rgba(255,246,222,.1); }
+    .nr-touch .nr-hud-title { font-size:20px; line-height:1.2; }
+    .nr-touch-selected { display:flex; align-items:center; gap:4px; min-height:48px; margin-top:5px; padding:3px; border-radius:8px; background:rgba(255,246,222,.12); }
+    .nr-touch-selected[hidden] { display:none; }
+    .nr-touch-selected img { width:42%; max-width:76px; height:42px; object-fit:contain; }
+    .nr-touch-selected img[hidden] { display:none; }
+    .nr-touch-selected strong { display:block; font-size:27px; }
+    .nr-touch-selected span { font-size:12px; }
+    .nr-touch .nr-hud-bottom { display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:5px; }
+    .nr-touch .nr-equation { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); justify-items:center; gap:2px; width:100%; }
+    .nr-touch .nr-slot { width:100%; max-width:54px; min-width:0; height:48px; border-width:2px; border-radius:7px; }
+    .nr-touch .nr-slot img { width:100%; height:24px; }
+    .nr-touch .nr-slot strong { font-size:clamp(18px,7vw,25px); }
+    .nr-touch .nr-op { font-size:clamp(14px,6vw,22px); }
+    .nr-touch .nr-corral { max-width:none; justify-content:center; }
+    .nr-touch .nr-corral-horse { width:27px; height:24px; }
+    .nr-touch .nr-hud-meta { justify-content:center; gap:4px 10px; font-size:17px; }
+    .nr-touch .nr-status { justify-content:center; font-size:18px; }
+    .nr-touch .nr-tug { width:130px; height:18px; border-width:2px; }
+    .nr-touch .nr-town { align-self:center; font-size:19px; padding:5px 9px; }
+    .nr-touch-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .nr-touch-actions button { min-width:0; min-height:44px; padding:5px 2px; color:#fff8df; background:#26392c; border:2px solid #e8c884; border-radius:9px; font:700 clamp(14px,5vw,18px)/1.1 Arial,sans-serif; touch-action:manipulation; }
+    .nr-touch .nr-town { font-size:15px; padding:3px 6px; }
+    .nr-touch-actions button:disabled { opacity:.48; }
+    .nr-touch-actions button[hidden] { display:none; }
+    .nr-touch-actions button:focus-visible { outline:4px solid #ffe36e; outline-offset:2px; }
     @media (max-width:1100px) { .nr-hud { padding:10px 12px; } .nr-hud-top { max-width:calc(100% - 200px); padding:6px 10px; } .nr-hud-bottom { gap:7px 10px; padding:8px 10px; } .nr-hud-meta { gap:4px 10px; } .nr-slot { width:76px; height:72px; } .nr-slot img { width:70px;height:40px; } .nr-equation { gap:4px; } .nr-op { font-size:40px; } .nr-corral { max-width:380px; } .nr-corral-horse { width:34px; height:28px; } .nr-tug { width:150px; } }
   `;
   document.head.append(style);
@@ -94,12 +122,13 @@ function setSlot(slot: HTMLDivElement, value: number | null): void {
 }
 
 export interface PlayerHud {
-  update(rider: RanchRider, capacity: number, townAngle: number | null): void;
+  update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean): void;
   destroy(): void;
 }
 
 /** DOM HUD contained by the full-size element corresponding to one split-screen viewport. */
-export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHud {
+export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
+  touch?: { action: (action: 'lasso' | 'pull' | 'release') => void }): PlayerHud {
   ensureStyle();
   const root = node('section', 'nr-hud');
   root.setAttribute('aria-label', `${player.profile.name} game status`);
@@ -118,6 +147,34 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
   const corral = node('div', 'nr-corral');
   top.append(title);
   const bottom = node('div', 'nr-hud-bottom');
+  const selectedBlock = node('div', 'nr-touch-selected');
+  const selectedImage = document.createElement('img');
+  selectedImage.alt = '';
+  selectedImage.draggable = false;
+  selectedImage.hidden = true;
+  const selectedText = node('div', '');
+  const selectedLabel = node('span', '', 'Nearby horse');
+  const selectedNumber = node('strong', '', '—');
+  selectedText.append(selectedLabel, selectedNumber);
+  selectedBlock.append(selectedImage, selectedText);
+  selectedBlock.hidden = !touch;
+  selectedLabel.textContent = touch ? 'Tap a horse' : 'Nearby horse';
+  const actions = node('div', 'nr-touch-actions');
+  const lassoButton = document.createElement('button');
+  lassoButton.type = 'button'; lassoButton.textContent = 'Lasso'; lassoButton.setAttribute('aria-label', 'Lasso selected horse');
+  const pullButton = document.createElement('button');
+  pullButton.type = 'button'; pullButton.textContent = 'Pull'; pullButton.setAttribute('aria-label', 'Pull the roped horse'); pullButton.hidden = true;
+  const releaseButton = document.createElement('button');
+  releaseButton.type = 'button'; releaseButton.textContent = 'Release'; releaseButton.setAttribute('aria-label', 'Release the roped horse'); releaseButton.hidden = true;
+  actions.append(lassoButton, pullButton, releaseButton);
+  if (touch) {
+    root.classList.add('nr-touch');
+    top.append(selectedBlock);
+    bottom.append(actions);
+    lassoButton.addEventListener('click', () => touch.action('lasso'));
+    pullButton.addEventListener('click', () => touch.action('pull'));
+    releaseButton.addEventListener('click', () => touch.action('release'));
+  }
   const status = node('div', 'nr-status');
   const tugLabel = node('div', '', 'TUG!');
   const tug = node('div', 'nr-tug');
@@ -128,7 +185,8 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
   const arrow = node('span', 'nr-town-arrow', '➤');
   const townText = node('span', '', 'TOWN');
   town.append(arrow, townText);
-  bottom.append(equation, corral, meta, status, town);
+    bottom.append(equation, corral, meta, status, town);
+    if (touch) bottom.insertBefore(actions, equation);
   root.append(top, bottom);
   parent.append(root);
 
@@ -140,12 +198,48 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer): PlayerHu
   let lastTownAngle: number | null | undefined;
   let lastBanked: EquationState['banked'] | undefined;
   let lastAwardVisible = false;
+  let lastTouchHorseId: number | null | undefined;
+  let lastTouchRoped: boolean | undefined;
+  let lastTouchMode: 'idle' | 'tugging' | 'undo' | undefined;
   const award = node('span', 'nr-award');
   award.hidden = true;
   bottom.insertBefore(award, town);
 
   return {
-    update(rider, capacity, townAngle) {
+    update(rider, capacity, townAngle, selected, canLasso = false) {
+      if (touch) {
+        const tugging = rider.tug !== null;
+        const canUndoCatch = rider.caughtNumbers.length > 0;
+        const touchMode = tugging ? 'tugging' : selected ? 'idle' : canUndoCatch ? 'undo' : 'idle';
+        if (selected?.id !== lastTouchHorseId) {
+          const profile = profileFor(selected?.number ?? null);
+          selectedBlock.hidden = false;
+          selectedImage.hidden = !selected;
+          if (selected) {
+            selectedNumber.textContent = String(selected.number);
+            selectedImage.alt = profile ? `${profile.name}, horse number ${selected.number}` : `Horse number ${selected.number}`;
+            if (profile && selectedImage.src !== profile.url) selectedImage.src = profile.url;
+          } else {
+            selectedNumber.textContent = '';
+            selectedLabel.textContent = 'Tap a horse';
+          }
+          lastTouchHorseId = selected?.id ?? null;
+        }
+        if (touchMode !== lastTouchMode) {
+          lassoButton.hidden = tugging;
+          pullButton.hidden = !tugging;
+          releaseButton.hidden = !tugging && !canUndoCatch;
+          releaseButton.textContent = tugging ? 'Release' : 'Undo catch';
+          releaseButton.setAttribute('aria-label', tugging ? 'Release the roped horse' : 'Undo the last caught horse');
+          lastTouchMode = touchMode;
+        }
+        const canLassoNow = !tugging && !!selected && canLasso;
+        if (lassoButton.disabled === canLassoNow) lassoButton.disabled = !canLassoNow;
+        if (selected && (selected.ropeOwner !== null) !== lastTouchRoped) {
+          selectedLabel.textContent = selected.ropeOwner !== null ? 'Roped horse' : 'Nearby horse';
+          lastTouchRoped = selected.ropeOwner !== null;
+        }
+      }
       const eq: EquationState = rider.equation;
       const equationChanged = eq !== lastEquation;
       const awardId = rider.award?.id ?? null;
