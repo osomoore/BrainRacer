@@ -1,5 +1,5 @@
 .nr-pasture {
-  position: fixed;
+  position: absolute;
   inset: 0;
   overflow: hidden;
   background: #9cac70;

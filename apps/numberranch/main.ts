@@ -1,14 +1,13 @@
 /** Number Ranch entry. Phaser runs the title and setup, then hands over to the pasture. */
 import '../../shared/offline';
-import { installMobileShell } from '../../shared/mobile';
 import { ensureProfiles } from '../../shared/profiles';
+import { installGameShell } from './shell/gameShell';
 import { parseQuickStart, quickStartPlayers } from './shell/quickStart';
 import type { RideSceneData } from './shell/types';
 
 ensureProfiles();
-installMobileShell();
-
 const stage = document.getElementById('stage')!;
+installGameShell(stage);
 const quick = parseQuickStart(location.search, import.meta.env.DEV);
 const devName = new URLSearchParams(location.search).get('dev');
 const debugWindow = window as Window & { __numberranch?: Phaser.Game };

@@ -267,7 +267,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   window.addEventListener('keydown', event => {
     if (event.repeat) return;
     if (event.code === 'F9') { event.preventDefault(); menu.toggle(); }
-    if (event.code === 'Escape' && !menu.open) { event.preventDefault(); leave(); }
+    if (event.code === 'Escape' && !menu.open && !document.fullscreenElement) {
+      event.preventDefault();
+      leave();
+    }
   }, listenerOptions);
   document.addEventListener('visibilitychange', () => { lastFrame = 0; meter.reset(); }, listenerOptions);
   canvas.addEventListener('webglcontextlost', event => {

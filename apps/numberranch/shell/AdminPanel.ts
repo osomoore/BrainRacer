@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { appendGateDigit, checkGateAnswer, makeGateQuestion, type GateQuestion } from '../../../shared/adminGate';
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
-import { MATH } from '../config';
+import { MATH, NUMBERRANCH } from '../config';
 import { adjustCorralEquations, clampCorralEquations, loadAdminSettings, saveAdminSettings, type AdminSettings } from '../logic/adminSettings';
 
 const C = { ink: '#173d32', cream: '#fff2c7', green: 0x214b3c, gold: 0xecc477, edge: 0xffedb9 };
@@ -16,6 +16,7 @@ export class AdminPanel {
   private gateFocus = 0;
   private draft: AdminSettings = loadAdminSettings();
   private keyHandler?: (event: KeyboardEvent) => void;
+  private backdrop?: Phaser.GameObjects.Rectangle;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -24,6 +25,11 @@ export class AdminPanel {
   ) {}
 
   get isOpen(): boolean { return this.openState; }
+
+  resize(): void {
+    const camera = this.scene.cameras.main;
+    this.backdrop?.setDisplaySize(camera.width / camera.zoom, camera.height / camera.zoom);
+  }
 
   open(): void {
     if (this.openState) return;
@@ -79,6 +85,7 @@ export class AdminPanel {
     this.keyHandler = undefined;
     this.items.forEach((item) => item.destroy());
     this.items = [];
+    this.backdrop = undefined;
     this.openState = false;
   }
 
@@ -87,10 +94,12 @@ export class AdminPanel {
   private draw(): void {
     this.items.forEach((item) => item.destroy());
     this.items = [];
-    this.box(this.scene.scale.width / 2, this.scene.scale.height / 2, this.scene.scale.width, this.scene.scale.height, 0x000000, 0.72).setInteractive()
+    const { width, height } = NUMBERRANCH;
+    this.backdrop = this.box(width / 2, height / 2, width, height, 0x000000, 0.72).setInteractive()
       .on('pointerdown', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
         event.stopPropagation();
       });
+    this.resize();
     this.box(960, 540, 900, 650, C.green, 1).setStrokeStyle(6, C.edge);
     this.text(960, 278, this.verified ? 'GROWN-UP SETTINGS' : 'GROWN-UP CHECK', 58, C.cream);
     if (!this.verified) {
@@ -112,8 +121,10 @@ export class AdminPanel {
       const track = this.box(960, y, width + 34, 54, 0, 0).setInteractive({ useHandCursor: true, draggable: true });
       const thumbX = () => left + (this.draft.corralEquations - min) / (max - min) * width;
       const thumb = this.box(thumbX(), y, 34, 52, C.gold, 1).setStrokeStyle(4, C.edge);
+      const worldPointer = new Phaser.Math.Vector2();
       const setFromPointer = (pointer: Phaser.Input.Pointer) => {
-        const value = (pointer.x - left) / width * (max - min) + min;
+        pointer.positionToCamera(this.scene.cameras.main, worldPointer);
+        const value = (worldPointer.x - left) / width * (max - min) + min;
         this.draft = { corralEquations: clampCorralEquations(value) };
         thumb.setX(thumbX());
         valueText.setText(String(this.draft.corralEquations));

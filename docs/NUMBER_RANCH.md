@@ -93,10 +93,11 @@ capture:
 ## Players, camera and input
 
 - 1-2 players sharing one world; split-screen on non-mobile.
-- Overhead, track-up cameras that rotate with riding direction. Reuse
-  `src/camera/CameraRig.ts` (already does rotated per-player panes) and `showOnlyTo` to keep
-  each corral bar and HUD inside its own player's viewport. Note the rig imports `W`/`H`
-  from `src/config/gameConfig.ts` rather than taking canvas size as a parameter.
+- Overhead, track-up cameras that rotate with riding direction. **Since the three.js move
+  (decision 13) this is `apps/numberranch/play/PastureCamera.ts`, not Phaser's
+  `src/camera/CameraRig.ts`** — the rig and `showOnlyTo` applied to the Phaser view that was
+  deleted. The in-game HUD is DOM and is positioned per player rather than camera-filtered.
+- Number Ranch runs **fullscreen** once the player is past game choice (decision 16).
 - Independent per-player operation, difficulty, corral, score and equipment.
 - **Controller:** left stick moves and turns; right stick flicks between highlighted wild
   horse targets; one button throws the lasso; one button releases the last horse from the
@@ -107,10 +108,17 @@ capture:
   on the right.
 - The rider visibly spins a lariat while riding.
 
-## World (first pass)
+## World
 
-Open grassland with scattered rock and cactus circles and a few cliff segments. The full
-spec's biomes, rivers, day/night lighting, bison and stagecoaches come later.
+Open grassland with scattered rocks, cactus and cliff segments, rendered in 3D with instanced
+scenery batches. Biomes, canyons, rivers and fords, oases, day/night lighting, bison and
+stagecoaches are the **next stage** (chosen by the user 2026-12-20), alongside horse variety:
+the renderer already carries per-instance palette, markings and proportions, so breed and
+colour variety with magnificence scaling by number is largely configuration rather than new
+art.
+
+Collision stays 2D circles and segments on the ground plane (decision 3) regardless of the 3D
+view — it is renderer-agnostic and ported unchanged.
 
 ## Step 1 scope
 
@@ -163,6 +171,16 @@ hosting the corral-capacity slider.
   the completed equations and saves their points to that rider's profile.
 - Open grown-up settings with F9 or LT+RT+Start. Pass the multiplication check and use
   the corral-capacity slider. The setting applies to both riders and persists on the device.
+
+*(Decisions 13-15 — the three.js renderer, Phaser menus torn down at play with a DOM in-game
+HUD, and switchable quality — live in `docs/NUMBER_RANCH_3D.md`.)*
+
+16. **Number Ranch runs fullscreen once past game choice.** It should behave as a game, not a
+    web page: real fullscreen, no page scroll or overscroll, no pinch or double-tap zoom, no
+    text selection, and the canvas filling the viewport. The Fullscreen API needs a user
+    gesture and arriving from the launcher is a navigation, so the request hangs off the first
+    key, pad button or tap on the title screen. Scoped to Number Ranch only for now — the
+    other five apps are untouched until it proves out here. Locked in by the user 2026-12-20.
 
 ## Possible three.js view layer
 

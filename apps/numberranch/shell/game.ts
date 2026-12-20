@@ -21,7 +21,7 @@ export function createNumberRanchGame(parent: HTMLElement, enter: (data: RideSce
   const input = createDeviceInput();
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent, width: NUMBERRANCH.width, height: NUMBERRANCH.height, backgroundColor: '#2e7d32',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scale: { mode: Phaser.Scale.RESIZE },
     callbacks: { preBoot: hookNumberRanchGame },
     scene: [new TitleScene(input), new RideHandoff(enter)],
   });
@@ -46,11 +46,16 @@ export function hookNumberRanchGame(game: Phaser.Game): void {
 
   game.events.once(Phaser.Core.Events.BOOT, () => {
     const canvas = game.canvas;
+    const resize = new ResizeObserver(() => game.scale.refresh());
+    if (canvas.parentElement) resize.observe(canvas.parentElement);
     const contextLost = (event: Event): void => {
       event.preventDefault();
       console.error('Number Ranch: GPU context lost');
     };
     canvas.addEventListener('webglcontextlost', contextLost);
-    game.events.once(Phaser.Core.Events.DESTROY, () => canvas.removeEventListener('webglcontextlost', contextLost));
+    game.events.once(Phaser.Core.Events.DESTROY, () => {
+      resize.disconnect();
+      canvas.removeEventListener('webglcontextlost', contextLost);
+    });
   });
 }
