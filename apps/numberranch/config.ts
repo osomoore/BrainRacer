@@ -154,7 +154,7 @@ export const COLLISION = {
   obstaclePadding: 8,
 } as const;
 
-/** World first pass: open grassland, scattered rocks/cactus, a few cliff segments. Placeholder art. */
+/** First terrain pass: central grassland, dry outer country, and a rideable sandstone canyon. */
 export const WORLD = {
   width: 6000,
   height: 6000,
@@ -170,4 +170,6 @@ export const WORLD = {
   cliffSegLen: [500, 1100] as const,
   /** Rejection-sampling attempts per placed obstacle before giving up (keeps generation bounded). */
   placeAttempts: 40,
+  grasslandRadius: 1900,
+  canyon: { centerX: 4620, centerY: 3000, halfLength: 1320, halfWidth: 430, segmentsPerWall: 5 },
 } as const;

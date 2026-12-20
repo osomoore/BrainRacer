@@ -12,6 +12,8 @@ export interface PastureOptions {
   groundWidth?: number; groundDepth?: number; centerX?: number; centerZ?: number;
   shadowCapacity?: number;
   rocks?: PastureProp[]; cacti?: PastureProp[];
+  /** Optional dry-terrain weight (0 grass, 1 dry) sampled in world-space x/z. */
+  dryTerrain?: (x: number, z: number) => number;
 }
 
 function tint(geometry: BufferGeometry, hex: number) {
@@ -31,7 +33,7 @@ function sceneryGeometry(pieces: BufferGeometry[]) {
 
 export function addPasture(scene: Scene, options: PastureOptions = {}) {
   const { groundWidth = 160, groundDepth = 160, centerX = 0, centerZ = 0,
-    shadowCapacity = 202, rocks = [], cacti = [] } = options;
+    shadowCapacity = 202, rocks = [], cacti = [], dryTerrain } = options;
   const rng = new Rng(2323);
   const green = new Color(0x91a75c);
   const ochre = new Color(0xc1b675);
@@ -44,7 +46,8 @@ export function addPasture(scene: Scene, options: PastureOptions = {}) {
     const pathCenter = Math.sin(z * 0.17) * 4.5 - 5;
     const path = Math.exp(-((x - pathCenter) ** 2) / 2.0) * 0.43;
     const patches = Math.sin(x * 0.63 + z * 0.22) * Math.sin(z * 0.68) * 0.13 + rng.next() * 0.13;
-    groundColors.push(...green.clone().lerp(ochre, Math.max(0, patches + path)).toArray());
+    const dry = Math.max(0, Math.min(1, dryTerrain?.(x, z) ?? 0));
+    groundColors.push(...green.clone().lerp(ochre, Math.max(dry, patches + path)).toArray());
   }
   meadow.setAttribute('color', new Float32BufferAttribute(groundColors, 3));
   meadow.translate(centerX, 0, centerZ);

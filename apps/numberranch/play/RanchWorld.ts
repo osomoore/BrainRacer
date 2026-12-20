@@ -1,6 +1,6 @@
 import {
   BoxGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, Float32BufferAttribute,
-  Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, TorusGeometry,
+  Group, InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, TorusGeometry,
   Vector3, type BufferGeometry, type Scene,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,8 +23,28 @@ function paint(geometry: BufferGeometry, hex: number): BufferGeometry {
   return geometry;
 }
 
+function cliffGeometry(): BoxGeometry {
+  const geometry = new BoxGeometry(1, 1, 1, 4, 4, 1);
+  const vertices = geometry.attributes.position;
+  const colors = new Float32Array(vertices.count * 3);
+  const strata = [0xb9a699, 0xece0d3, 0xd3b9a5, 0xf3dcc2, 0xffecd1].map(hex => new Color(hex));
+  for (let i = 0; i < vertices.count; i++) {
+    const alongWall = vertices.getX(i);
+    const elevation = vertices.getY(i) + 0.5;
+    const shoulder = Math.sin((alongWall + 0.5) * Math.PI);
+    const crest = 0.09 * Math.sin(alongWall * 10) + 0.06 * Math.cos(alongWall * 19);
+    vertices.setY(i, elevation - 0.5 + elevation * shoulder * crest);
+    vertices.setZ(i, vertices.getZ(i) * (1 - elevation * 0.30 + shoulder * 0.14));
+    strata[Math.round(elevation * 4)].toArray(colors, i * 3);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, riders: number, capacity: number) {
   const circle = ({ x, y, radius }: Circle) => ({ x: x / units, z: y / units, radius: radius / units });
+  const { grassland, canyon } = world;
   const pasture = addPasture(scene, {
     groundWidth: (world.width + VIEW.groundMargin * 2) / units,
     groundDepth: (world.height + VIEW.groundMargin * 2) / units,
@@ -33,6 +53,16 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
     shadowCapacity: capacity,
     rocks: world.rocks.map(circle),
     cacti: world.cacti.map(circle),
+    dryTerrain: grassland ? (x, z) => {
+      const gx = x * units, gy = z * units;
+      const distance = Math.hypot(gx - grassland.x, gy - grassland.y);
+      const terrainRipple = Math.sin(x * 0.22 + z * 0.19) * 115 + Math.sin(z * 0.43) * 65;
+      const edge = MathUtils.smoothstep(distance + terrainRipple, grassland.radius * 0.69, grassland.radius * 1.17);
+      if (!canyon) return edge;
+      const lateral = 1 - MathUtils.smoothstep(Math.abs(gx - canyon.centerX), canyon.halfWidth, canyon.halfWidth + 360);
+      const lengthwise = 1 - MathUtils.smoothstep(Math.abs(gy - canyon.centerY), canyon.halfLength, canyon.halfLength + 310);
+      return Math.max(edge, lateral * lengthwise * 0.83);
+    } : undefined,
   });
 
   const group = new Group();
@@ -52,14 +82,24 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
     border.setMatrixAt(index, transform.matrix);
   });
   group.add(border);
-  const cliff = new InstancedMesh(new BoxGeometry(), new MeshLambertMaterial({ color: 0x99764e }), world.cliffs.length);
+  const canyonStart = world.canyonCliffStartIndex ?? world.cliffs.length;
+  const cliff = new InstancedMesh(cliffGeometry(), new MeshLambertMaterial({ vertexColors: true }),
+    Math.max(1, world.cliffs.length));
+  const sandstone = [0xae6d48, 0xc48555, 0xb9794d].map(hex => new Color(hex));
+  const looseRock = new Color(0x99764e);
   world.cliffs.forEach(({ ax, ay, bx, by }, index) => {
-    transform.position.set((ax + bx) / (2 * units), 0.26, (ay + by) / (2 * units));
+    const canyonWall = index >= canyonStart;
+    const tier = index % sandstone.length;
+    const height = canyonWall ? 1.14 + tier * 0.21 : 0.52;
+    const thickness = canyonWall ? 0.60 + tier * 0.09 : 0.22;
+    transform.position.set((ax + bx) / (2 * units), height / 2, (ay + by) / (2 * units));
     transform.rotation.y = -Math.atan2(by - ay, bx - ax);
-    transform.scale.set(Math.hypot(bx - ax, by - ay) / units, 0.52, 0.22);
+    transform.scale.set(Math.hypot(bx - ax, by - ay) / units, height, thickness);
     transform.updateMatrix();
     cliff.setMatrixAt(index, transform.matrix);
+    cliff.setColorAt(index, canyonWall ? sandstone[tier] : looseRock);
   });
+  cliff.count = world.cliffs.length;
   group.add(cliff);
 
   const plaza = new Mesh(new CircleGeometry(TOWN.radius / units, 32).rotateX(-Math.PI / 2),
@@ -114,7 +154,8 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   });
   const bytes = pasture.bytes
     + Array.from(geometries).reduce((sum, geometry) => sum + geometryBytes(geometry), 0)
-    + instances.reduce((sum, mesh) => sum + mesh.instanceMatrix.array.byteLength, 0);
+    + instances.reduce((sum, mesh) => sum + mesh.instanceMatrix.array.byteLength
+      + (mesh.instanceColor?.array.byteLength ?? 0), 0);
 
   return {
     pasture,
