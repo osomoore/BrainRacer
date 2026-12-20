@@ -97,18 +97,16 @@ describe('the distance-driven tug bar', () => {
   });
 });
 
-describe('pulling a roped horse', () => {
-  it('closes distance and slows the horse without touching bar progress directly', () => {
-    const horse = { x: 200, y: 0, speed: 300 };
-    pullHorse({ x: 0, y: 0 }, horse);
-    expect(horse.x).toBeLessThan(200);
-    expect(horse.x).toBeGreaterThanOrEqual(0);
-    expect(horse.speed).toBeLessThan(300);
+describe('pulling a roped horse (the jerk drag, applied a small slice at a time)', () => {
+  it('closes distance by the given amount', () => {
+    const horse = { x: 200, y: 0 };
+    pullHorse({ x: 0, y: 0 }, horse, 30);
+    expect(horse.x).toBeCloseTo(170, 5);
   });
 
   it('never pulls a horse past the rider', () => {
-    const horse = { x: 5, y: 0, speed: 100 };
-    pullHorse({ x: 0, y: 0 }, horse);
+    const horse = { x: 5, y: 0 };
+    pullHorse({ x: 0, y: 0 }, horse, 100);
     expect(horse.x).toBeGreaterThanOrEqual(0);
   });
 });

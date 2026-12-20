@@ -187,7 +187,8 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       rope.material.color.setHex(tack.lasso ?? 0xfce5ae);
     },
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
-      roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number) {
+      roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number,
+      miss: { originX: number; originY: number; dirX: number; dirY: number; length: number } | null) {
       const { actor, rope, hoop, target } = riderViews[index];
       actor.position.set(rider.x / units, riderSize * (horseHeight * mountHeight * 0.62 + bob), rider.y / units);
       actor.rotation.y = Math.PI / 2 - rider.angle;
@@ -200,9 +201,14 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       }
       grip.copy(actor.position);
       grip.y += 0.21;
-      hoop.visible = !roped;
+      // A miss shoots the rope out along the locked throw ray and back, instead of the idle spin,
+      // so it reads as a miss rather than looking identical to riding with the rope just spinning.
+      const missing = !roped && !!miss && miss.length > 0.001;
+      hoop.visible = !roped && !missing;
       if (roped && selected) {
         end.set(selected.x / units, horseHeight * selected.radius * 1.6 / units, selected.y / units);
+      } else if (missing && miss) {
+        end.set((miss.originX + miss.dirX * miss.length) / units, grip.y, (miss.originY + miss.dirY * miss.length) / units);
       } else {
         hoop.position.set(grip.x + Math.cos(lariatAngle) * RIDE.lariatRadius / units,
           grip.y + 0.30, grip.z + Math.sin(lariatAngle) * RIDE.lariatRadius / units);
