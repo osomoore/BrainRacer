@@ -47,8 +47,11 @@ on screen.
 
 ### Volume
 
-Generate **4 variants of every image**, pick your own favourite as the default, and leave all
-four in the picker so the user can override. The user does all final visual judgement.
+Generate **one image per asset, not four variants.** Cut from 4x on 2026-12-19: with a
+possible three.js view layer ahead, top-down art may be thrown away, so volume on variants is
+wasted effort right now. The picker therefore becomes a review-and-approve tool rather than a
+vote between candidates — the user still reviews everything and can reject, but there is no
+fave to pick.
 
 **Order the work so the durable parts land first.** The user is considering an eventual
 three.js view layer (see the design doc) — view only, mechanics unchanged. If that happens,
@@ -61,13 +64,12 @@ pipeline.
 
 Lots and lots of horses. Cover the number range 1-144 as **six magnificence tiers** — 1-9,
 10-19, 20-39, 40-69, 70-109, 110-144 — with **at least 4 distinct designs per tier** varying
-breed, colour and markings, so roughly 24+ horse designs. Each design needs a top-down world
-sprite and its matching profile, each at 4 variants (~192 horse images). Prefer breadth of
-recognisably different horses over polish on any one.
+breed, colour and markings, so roughly 24+ horse designs. Each design needs **one top-down
+world sprite and one matching profile** — about 48 horse images, down from ~192 before the
+variant cut. Breadth of recognisably different horses matters far more than polish on any one.
 
-Also deliver, all top-down and all at 4 variants: the rider and the spinning lariat; grass,
-desert and rock terrain tiles (tileable); rocks, cactus and cliff faces; and incidental
-western props.
+Also deliver, all top-down, one image each: the rider and the spinning lariat; grass, desert
+and rock terrain tiles (tileable); rocks, cactus and cliff faces; and incidental western props.
 
 ### Picker
 
@@ -78,9 +80,10 @@ tool — serving `art-candidates/numberranch/` and writing `apps/numberranch/art
 with an `npm run art:pick` style entry point. Follow the existing structure and port
 conventions in that file.
 
-The picker must show, for each asset, all 4 variants with your favourite marked, and for
-horses it must show **the top-down and the profile side by side** so the user can confirm at a
-glance that they depict the same animal.
+With one image per asset there is nothing to vote between, so the picker is a review-and-approve
+tool: the user walks the whole set and flags anything to regenerate. For horses it must show
+**the top-down and the profile side by side** so they can confirm at a glance that both depict
+the same animal — that pairing is the main thing needing human eyes.
 
 Do not spend effort on screenshot verification of your own output — the user reviews via the
 picker. Commit once on `art/number-ranch`. Do not push, merge or switch branches.
