@@ -1,31 +1,41 @@
 /**
- * Title + per-player setup. Up to 2 players join (press confirm / tap), pick a rider profile, an
- * operation and a difficulty, then lock in; the leader (slot 0) starts the ride once everyone joined
- * is ready. Modeled on apps/stunt's TitleScene/SetupPlayerPanel, simplified for stage 1 (no family
- * sync / letter-picker typing yet).
+ * Title + rider join (docs/NUMBER_RANCH.md, decision 18). Up to 2 riders join (press confirm / tap),
+ * cycle through rider profiles with left/right, then lock in; the leader (slot 0) starts the ride once
+ * everyone joined is ready. Operation and difficulty show read-only on each panel; a player changes
+ * them in the Options menu (OptionsPanel.ts, decision 19), opened from here with the OPTIONS button or
+ * the topFace action. The grown-up admin chord (F9 / LT+RT+Start) still opens AdminPanel, unchanged.
  */
 import Phaser from 'phaser';
 import { isMobile } from '../../../shared/device';
-import { createProfile, listProfiles, resolveProfileId } from '../../../shared/profiles';
-import type { DeviceId } from '../../../shared/input/deviceInput';
-import { sameDevice, type DeviceInput } from '../../../shared/input/deviceInput';
-import { bigText, FONT_HEAD, MENU } from '../../../shared/ui/menu/style';
+import type { DeviceAction, DeviceId, DeviceInput } from '../../../shared/input/deviceInput';
+import { sameDevice } from '../../../shared/input/deviceInput';
+import { createProfile, listProfiles, resolveProfileId, type PlayerProfile } from '../../../shared/profiles';
+import { MenuButton } from '../../../shared/ui/menu/MenuButton';
+import { identifyController } from '../../../shared/ui/menu/promptMapping';
+import { bigText, FONT_HEAD, hexNum, MENU } from '../../../shared/ui/menu/style';
 import { NUMBERRANCH } from '../config';
-import { SetupPlayerPanel } from './SetupPlayerPanel';
-import { quickStartPlayers, type QuickStart } from './quickStart';
-import type { RideSceneData } from './types';
+import { loadPlayerSetup } from '../logic/save';
 import { AdminPanel } from './AdminPanel';
 import { nextAutoRiderName } from './autoRiderName';
+import { OptionsPanel } from './OptionsPanel';
+import { quickStartPlayers, type QuickStart } from './quickStart';
+import { allReady, canAdvance, defaultRiderChoice, MAX_RIDERS, nextRiderChoice } from './riderJoin';
+import { RiderPanel } from './RiderPanel';
+import type { RideSceneData } from './types';
 
 const CENTER = NUMBERRANCH.width / 2;
 const SIDE_OFFSET = 420;
-const MAX_PLAYERS = 2;
+
+interface SlotState { device: DeviceId; profile: PlayerProfile; ready: boolean }
 
 export class TitleScene extends Phaser.Scene {
-  private panels: SetupPlayerPanel[] = [];
+  private slots: SlotState[] = [];
+  private panels: RiderPanel[] = [];
   private prompt?: Phaser.GameObjects.Text;
+  private optionsBtn?: MenuButton;
   private leaving = false;
   private adminPanel?: AdminPanel;
+  private optionsPanel?: OptionsPanel;
 
   constructor(private readonly devices: DeviceInput, private quick: QuickStart | null = null) {
     super('Title');
@@ -39,20 +49,28 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     this.leaving = false;
+    this.slots = [];
     this.panels = [];
     this.cameras.main.setBackgroundColor('#2e7d32');
     this.fitMenu();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitMenu, this);
     bigText(this, CENTER, 110, 'NUMBER RANCH', 120, MENU.yellow, { font: FONT_HEAD, stroke: 14 });
-    bigText(this, CENTER, 210, 'Pick a rider, then an operation and difficulty', 44, MENU.dim);
+    bigText(this, CENTER, 210, 'Press confirm or tap to join a rider', 44, MENU.dim);
+    this.optionsBtn = new MenuButton(this, 300, 980, 420, 90, 'OPTIONS', hexNum('#4dabf7'), 48);
+    if (!isMobile()) {
+      const zone = this.add.zone(300, 980, 440, 110).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => { this.optionsBtn?.pulse(); this.openOptions(); });
+    }
     this.prompt = bigText(this, CENTER, 1016, '', 50, '#ffffff', { font: FONT_HEAD });
     if (isMobile()) this.input.once('pointerdown', () => this.handleTouchTap());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitMenu, this);
       this.adminPanel?.destroy();
       this.adminPanel = undefined;
+      this.optionsPanel?.destroy();
+      this.optionsPanel = undefined;
     });
-    this.refresh();
+    this.layout();
   }
 
   private fitMenu(): void {
@@ -61,71 +79,112 @@ export class TitleScene extends Phaser.Scene {
     // Fill the viewport with the camera background and keep the menu art proportional.
     camera.setZoom(zoom).centerOn(CENTER, NUMBERRANCH.height / 2);
     this.adminPanel?.resize();
+    this.optionsPanel?.resize();
   }
 
-  /** Mobile is single-player: one tap joins (auto rider + add/easy defaults, already locked), a
-   *  second tap starts the ride. There is no touch row-by-row setup UI in stage 1. */
+  /** Mobile is single-player: one tap joins (auto rider, already locked), a second tap starts the ride.
+   *  There is no touch row-by-row join UI, same as before (Options is reached by the OPTIONS button,
+   *  which is hidden on mobile to avoid double-firing with this tap handler). */
   private handleTouchTap(): void {
     if (this.leaving) return;
-    if (this.adminPanel?.isOpen) {
+    if (this.adminPanel?.isOpen || this.optionsPanel?.isOpen) {
       this.input.once('pointerdown', () => this.handleTouchTap());
       return;
     }
     const device: DeviceId = { kind: 'touch' };
-    const existing = this.playerFor(device);
+    const existing = this.slotFor(device);
     if (!existing) {
-      const profiles = listProfiles();
-      const profile = profiles.find(candidate => !this.panels.some(panel => panel.profile?.id === candidate.id)) ?? createProfile(nextAutoRiderName(profiles.map((item) => item.name)));
-      if (profile) {
-        const panel = new SetupPlayerPanel(this, 0, device, () => {
-          this.panels = this.panels.filter((p) => p !== panel);
-          panel.destroy();
-          this.layout();
-        });
-        panel.setProfile(profile);
-        panel.lock();
-        this.panels.push(panel);
-        this.layout();
-      }
-    } else if (existing.isLocked) {
+      this.join(device);
+      const joined = this.slotFor(device);
+      if (joined) joined.ready = true;
+      this.layout();
+    } else if (existing.ready) {
       this.beginIfReady();
     }
     if (!this.leaving) this.input.once('pointerdown', () => this.handleTouchTap());
   }
 
-  private playerFor(device: DeviceId): SetupPlayerPanel | undefined {
-    return this.panels.find((p) => sameDevice(p.device, device));
+  private slotFor(device: DeviceId): SlotState | undefined {
+    return this.slots.find((s) => sameDevice(s.device, device));
   }
 
   private join(device: DeviceId): void {
-    if (this.leaving || this.panels.length >= MAX_PLAYERS || this.playerFor(device)) return;
-    const panel = new SetupPlayerPanel(this, this.panels.length, device, () => {
-      this.panels = this.panels.filter((p) => p !== panel);
-      panel.destroy();
-      this.layout();
-    });
-    this.panels.push(panel);
+    if (this.leaving || this.slots.length >= MAX_RIDERS || this.slotFor(device)) return;
+    const profiles = listProfiles();
+    const taken = this.slots.map((s) => s.profile.id);
+    const picked = defaultRiderChoice(profiles.map((p) => p.id), taken);
+    const profile = picked !== undefined
+      ? profiles.find((p) => p.id === picked)
+      : createProfile(nextAutoRiderName(profiles.map((p) => p.name)));
+    if (!profile) return;
+    this.slots.push({ device, profile, ready: false });
+    this.panels.push(new RiderPanel(this, this.slots.length - 1));
     this.layout();
   }
 
-  private layout(): void {
+  private leaveSlot(i: number): void {
+    this.slots.splice(i, 1);
+    const [panel] = this.panels.splice(i, 1);
+    panel?.destroy();
+    this.layout();
+  }
+
+  private cycleRider(slotIndex: number, dir: 1 | -1): void {
+    const slot = this.slots[slotIndex];
+    if (!slot || slot.ready) return;
     const profiles = listProfiles();
+    const ids = profiles.map((p) => p.id);
+    const takenByOthers = this.slots.filter((_, i) => i !== slotIndex).map((s) => s.profile.id);
+    const next = nextRiderChoice(ids, takenByOthers, slot.profile.id, dir);
+    if (next === 'new') {
+      const created = createProfile(nextAutoRiderName(profiles.map((p) => p.name)));
+      if (created) slot.profile = created;
+    } else {
+      const found = profiles.find((p) => p.id === next);
+      if (found) slot.profile = found;
+    }
+    this.layout();
+  }
+
+  private handleSlot(i: number, action: DeviceAction): void {
+    const slot = this.slots[i];
+    if (!slot) return;
+    if (slot.ready) {
+      if (action === 'back') slot.ready = false;
+      return;
+    }
+    if (action === 'left') this.cycleRider(i, -1);
+    else if (action === 'right') this.cycleRider(i, 1);
+    else if (action === 'confirm' || action === 'menu') slot.ready = true;
+    else if (action === 'back') this.leaveSlot(i);
+  }
+
+  private openOptions(): void {
+    if (this.leaving || this.adminPanel?.isOpen) return;
+    this.optionsPanel ??= new OptionsPanel(this, () => this.layout());
+    this.optionsPanel.open();
+  }
+
+  private layout(): void {
     this.panels.forEach((panel, slot) => {
       panel.setSlot(slot);
-      panel.setProfiles(profiles.filter(profile => !this.panels.some(other => other !== panel && other.profile?.id === profile.id)));
-      const x = this.panels.length === 1 ? CENTER : CENTER + (slot === 0 ? -SIDE_OFFSET : SIDE_OFFSET);
+      const x = this.slots.length === 1 ? CENTER : CENTER + (slot === 0 ? -SIDE_OFFSET : SIDE_OFFSET);
       panel.setX(x).setY(560);
+      const s = this.slots[slot];
+      if (!s) return;
+      const setup = loadPlayerSetup(s.profile.id);
+      const family = s.device.kind === 'pad' ? identifyController(this.devices.padId(s.device.index)) : undefined;
+      panel.render({ device: s.device, riderName: s.profile.name, op: setup.op, difficulty: setup.difficulty, ready: s.ready, family });
     });
-    const leader = this.panels[0]?.device;
-    const everyoneReady = this.panels.length > 0 && this.panels.every((p) => p.isLocked);
+    this.optionsBtn?.setVisible(!this.optionsPanel?.isOpen);
+    const leader = this.slots[0]?.device;
+    const everyoneReady = allReady(this.slots.map((s) => s.ready));
     this.prompt?.setText(
-      this.panels.length === 0 ? 'Press confirm / tap to join'
+      this.slots.length === 0 ? 'Press confirm / tap to join'
         : everyoneReady ? (leader?.kind === 'touch' ? 'Tap to play' : 'Press confirm to ride!')
           : 'Lock in to ride',
     ).setVisible(true);
   }
-
-  private refresh(): void { this.layout(); }
 
   private start(data: RideSceneData): void {
     this.leaving = true;
@@ -133,11 +192,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private beginIfReady(): void {
-    if (this.leaving || !this.panels.length || !this.panels.every((p) => p.isLocked)) return;
+    if (this.leaving || !allReady(this.slots.map((s) => s.ready))) return;
     const profiles = listProfiles();
-    const players: RideSceneData['players'] = this.panels.map((p) => {
-      const resolved = p.profile ? profiles.find((pr) => pr.id === resolveProfileId(p.profile!.id)) ?? p.profile : p.profile!;
-      return { profile: resolved, device: p.device, setup: { op: p.op, difficulty: p.difficulty } };
+    const players: RideSceneData['players'] = this.slots.map((s) => {
+      const resolved = profiles.find((p) => p.id === resolveProfileId(s.profile.id)) ?? s.profile;
+      return { profile: resolved, device: s.device, setup: loadPlayerSetup(resolved.id) };
     });
     this.start({ players });
   }
@@ -145,22 +204,26 @@ export class TitleScene extends Phaser.Scene {
   override update(): void {
     if (this.leaving) return;
     for (const event of this.devices.poll()) {
-      if (this.adminPanel?.isOpen) {
-        this.adminPanel.handle(event);
-        continue;
-      }
+      if (this.optionsPanel?.isOpen) { this.optionsPanel.handle(event); continue; }
+      if (this.adminPanel?.isOpen) { this.adminPanel.handle(event); continue; }
       if (event.type === 'admin') {
         this.adminPanel ??= new AdminPanel(this, () => this.layout());
         this.adminPanel.open();
         continue;
       }
       if (event.type !== 'action') continue;
-      const panel = this.playerFor(event.device);
-      if (panel) {
-        panel.handle(event.action);
+      if (event.action === 'topFace') {
+        this.openOptions();
+        this.layout();
+        continue;
+      }
+      const slotIndex = this.slots.findIndex((s) => sameDevice(s.device, event.device));
+      if (slotIndex === -1) {
+        if (event.action === 'confirm' || event.action === 'menu') this.join(event.device);
+      } else if (canAdvance(this.slots.map((s) => s.ready), slotIndex) && (event.action === 'confirm' || event.action === 'menu')) {
         this.beginIfReady();
-      } else if (event.action === 'confirm' || event.action === 'menu') {
-        this.join(event.device);
+      } else {
+        this.handleSlot(slotIndex, event.action);
       }
       this.layout();
       if (this.leaving) return;
