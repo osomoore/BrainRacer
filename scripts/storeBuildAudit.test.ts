@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { workshopName } from '../shared/brand';
-import { containsLegacyProfileName, filterStoreAssetPaths, findMissingPublicReferences } from './storeBuildAudit';
+import { containsLegacyProfileName, filterStoreAssetPaths, findMissingPublicReferences, isTextAsset } from './storeBuildAudit';
 
 describe('store build asset filtering', () => {
   it('keeps only Workshop runtime public assets and normalizes separators', () => {
@@ -19,6 +19,14 @@ describe('store public reference guard', () => {
     expect(findMissingPublicReferences("const a = '/scenes/scene_001.png';", roots, built)).toEqual(['scenes/scene_001.png']);
   });
 
+  it('accepts runtime path prefixes for trees that ship and rejects ones that do not', () => {
+    const roots = ['audio', 'art', 'scenes'];
+    const built = new Set(['art/workshop/birthdays/cinderella-set.webp', 'audio/workshop/manifest.json']);
+    expect(findMissingPublicReferences("const base = 'art/workshop/birthdays/';", roots, built)).toEqual([]);
+    expect(findMissingPublicReferences("const base = 'art/workshop/';", roots, built)).toEqual([]);
+    expect(findMissingPublicReferences("const base = 'scenes/levels/';", roots, built)).toEqual(['scenes/levels']);
+  });
+
   it('checks document-relative public URLs from built chunks', () => {
     expect(findMissingPublicReferences("fetch('audio/music/unused.ogg');", ['audio'], new Set(), 'assets/game.js'))
       .toContain('audio/music/unused.ogg');
@@ -31,8 +39,23 @@ describe('store public reference guard', () => {
 });
 
 describe('legacy profile output guard', () => {
-  it('detects blocked names without exposing them in the build error', () => {
-    expect(containsLegacyProfileName(workshopName, ['OldName'])).toBe(false);
-    expect(containsLegacyProfileName('profile: OldName', ['OldName'])).toBe(true);
+  const pairs = [['oldid', 'OldName']] as const;
+
+  it('detects the legacy table without exposing the names in the build error', () => {
+    expect(containsLegacyProfileName(workshopName, pairs)).toBe(false);
+    expect(containsLegacyProfileName("const f = [['oldid', 'OldName']];", pairs)).toBe(true);
+    expect(containsLegacyProfileName('const f=[["oldid","OldName"]]', pairs)).toBe(true);
+  });
+
+  it('allows the names as ordinary words in question content', () => {
+    expect(containsLegacyProfileName('{"a":"OldName and friends"}', pairs)).toBe(false);
+    expect(containsLegacyProfileName('{"id":"oldid","q":"Who is OldName?"}', pairs)).toBe(false);
+  });
+
+  it('string-scans text assets only, so asset bytes cannot trip the guards', () => {
+    expect(isTextAsset('assets/launch.js')).toBe(true);
+    expect(isTextAsset('index.html')).toBe(true);
+    expect(isTextAsset('art/workshop/gate.png')).toBe(false);
+    expect(isTextAsset('audio/workshop/music/raceRun.ogg')).toBe(false);
   });
 });

@@ -16,14 +16,35 @@ export function filterStoreAssetPaths(paths: readonly string[]): string[] {
     .sort();
 }
 
-/** Returns true if any blocked legacy profile name occurs in output text. */
-export function containsLegacyProfileName(contents: string, names: readonly string[]): boolean {
-  return names.some((name) => name.length > 0 && contents.includes(name));
+/** Built files whose contents are text, so string guards can read them. */
+export function isTextAsset(rel: string): boolean {
+  return /\.(?:html|js|css|json|txt|svg)$/i.test(rel);
+}
+
+/**
+ * Returns true if the legacy profile table reached the output: a quoted id next to its quoted name,
+ * which is how `LEGACY_FAMILY` compiles. A bare name is not enough, because the names are ordinary
+ * words that legitimately occur in question content ("Cain and Abel", the judge Gideon).
+ */
+export function containsLegacyProfileName(contents: string, pairs: readonly (readonly [id: string, name: string])[]): boolean {
+  return pairs.some(([id, name]) => id.length > 0 && name.length > 0
+    && new RegExp(`['"\`]${escapeRegExp(id)}['"\`]\\s*,\\s*['"\`]${escapeRegExp(name)}['"\`]`).test(contents));
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /** Find literal public asset URLs in runtime source that are outside the store asset allowlist. */
 export function findMissingPublicReferences(contents: string, publicRoots: readonly string[], builtPaths: ReadonlySet<string>, fromFile = ''): string[] {
   const roots = publicRoots.map((root) => root.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/$/, ''));
+  // Every directory that exists in the built output, so a runtime path prefix ("art/workshop/birthdays/")
+  // counts as shipped while a prefix for a tree we do not ship still fails.
+  const builtDirs = new Set<string>();
+  for (const built of builtPaths) {
+    const segments = built.split('/');
+    for (let i = 1; i < segments.length; i += 1) builtDirs.add(segments.slice(0, i).join('/'));
+  }
   const refs = [...contents.matchAll(/["'`]((?:\.\.\/|\.\/|\/)?[A-Za-z0-9_.-]+\/[^"'`$?#]*)["'`]/g)]
     .map((m) => m[1]).filter((ref) => /\.(?:png|jpe?g|webp|svg|ogg|mp3|json|webmanifest|wav|mp4)$/i.test(ref) || /\/$/.test(ref));
   const missing = new Set<string>();
@@ -39,11 +60,12 @@ export function findMissingPublicReferences(contents: string, publicRoots: reado
       const first = normalized.split('/')[0];
       if (!roots.includes(first)) continue;
       matchedPublicRef = true;
-      if (normalized === '.' || normalized === first || normalized === 'audio/workshop' || normalized === 'art/workshop') {
+      if (normalized === '.' || normalized === first) {
         found = true;
         continue;
       }
       if (builtPaths.has(normalized)) found = true;
+      else if (/\/$/.test(ref) && builtDirs.has(normalized)) found = true;
       else missing.add(normalized);
     }
     if (!found && !matchedPublicRef && ref.split('/').includes('..')) missing.add('[unsafe traversal]');
@@ -127,18 +149,18 @@ export async function runStoreBuildAudit(): Promise<void> {
   }
 
   const legacySource = await readFile(path.join(root, 'shared/legacyProfiles.ts'), 'utf8');
-  const names = [...legacySource.matchAll(/\[['"][^'"]+['"],\s*['"]([^'"]+)['"]\]/g)].map((m) => m[1]);
-  if (!names.length) throw new Error('Unable to read legacy profile names for the Store build guard.');
+  const pairs = [...legacySource.matchAll(/\[['"]([^'"]+)['"],\s*['"]([^'"]+)['"]\]/g)]
+    .map((m) => [m[1], m[2]] as const);
+  if (!pairs.length) throw new Error('Unable to read legacy profile names for the Store build guard.');
   let totalBytes = 0;
   for (const rel of builtFiles) {
     const bytes = await readFile(path.join(output, rel));
     totalBytes += bytes.byteLength;
+    if (!isTextAsset(rel)) continue;
     const text = bytes.toString('utf8');
-    const missingRefs = /\.(?:html|js|css|json|txt|svg)$/i.test(rel)
-      ? findMissingPublicReferences(text, publicRoots, builtPathSet, rel)
-      : [];
+    const missingRefs = findMissingPublicReferences(text, publicRoots, builtPathSet, rel);
     if (missingRefs.length) throw new Error(`Store output ${rel} references missing public assets: ${missingRefs.join(', ')}`);
-    if (containsLegacyProfileName(text, names)) {
+    if (containsLegacyProfileName(text, pairs)) {
       throw new Error('Store build contains a prohibited legacy profile name.');
     }
   }
