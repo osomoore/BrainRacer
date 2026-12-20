@@ -117,6 +117,6 @@ describe('Faery Tale New Reader wording', () => {
     expect(requirement.text[1]).toBe('Pick long wings that flap fast.');
     expect(requirement.text[2]).toBe('Long, narrow wings help you fly fast.');
     expect(failLines(cat, practice, [{ req: requirement.id, parts: [wings.id] }], 1))
-      .toEqual(['Pick a match to help.']);
+      .toEqual(['Put on Dragonfly Wings.']);
   });
 });

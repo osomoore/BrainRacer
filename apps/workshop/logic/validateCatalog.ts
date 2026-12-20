@@ -401,7 +401,8 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
    * `clueOnly` keeps the level-1 line a clue that must NOT name a part. Faery's facet fail lines used to do
    * this, which left every New Reader with "Climb up or fly." and no way to learn what was missing (playtest:
    * "I have wings and a squirrel, what else do I need?"). They now name the parts like Race and Dino always
-   * have. Faery's shared practice fail bank still opts in.
+   * have, and since 2026-12-19 so does Faery's practice fail bank -- NO catalog opts in any more. The option
+   * is kept for a future bank that genuinely wants a part-less clue; every level-1 fail line today names its fix.
    */
   const templates = (where: string, bank: LeveledPhrases | undefined, token: string, clueAtLevel1 = false): boolean => {
     if (!bank || READING_LEVELS.some((r) => !bank[r]?.length)) { err(`${where}: needs a line per reading level`); return false; }
@@ -447,7 +448,7 @@ function stories(cat: WorkshopCatalog, err: (m: string) => void, hard: (where: s
     }
   }
 
-  const practiceFail = templates('practice fail', cat.practiceFail, '{parts}', cat.id === 'faery');
+  const practiceFail = templates('practice fail', cat.practiceFail, '{parts}');
   const practiceSentences = new Map<string, string>();
   for (const v of cat.variants) {
     if (isPlainDefault(cat, v.id)) continue;

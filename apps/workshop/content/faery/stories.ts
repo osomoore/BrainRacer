@@ -1,4 +1,5 @@
 import type { FacetStory, LeveledPhrases } from '../../core/types';
+import { STARTER_FAIL } from '../../logic/wording';
 import { story, storyRow } from '../stories';
 import { FAERY_VARIANTS } from './variants';
 
@@ -309,8 +310,12 @@ export const FAERY_PRACTICE_STORIES: Readonly<Record<string, LeveledPhrases>> = 
   FAERY_VARIANTS.map(({ id }) => [id, storyRow(...practiceClues[id])]),
 );
 
+/**
+ * A practice card drills one named part, so the New Reader line names it, exactly like Race and Dino. It used to
+ * be "Pick a match to help." -- a clue with no story weight that never told a child which part to pick.
+ */
 export const FAERY_PRACTICE_FAIL = storyRow(
-  'Pick a match to help.',
+  STARTER_FAIL,
   'Try again with {parts}.',
   'Take another run with {parts} and see what changes.',
 );
