@@ -1,7 +1,7 @@
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
 import { makeRenderMetrics } from '../../../shared/horse-renderer/metrics';
 import { makeRenderControls, type RenderSettings } from '../../../shared/horse-renderer/settings';
-import { INITIAL_GRAPHICS, PASTURE_SETTINGS } from '../config';
+import { INITIAL_GRAPHICS, PASTURE_SETTINGS, PHONE_GRAPHICS } from '../config';
 import { saveNextPasture, validWorldSeed, type NextPasture } from './pastureSettings';
 
 export function makeGraphicsMenu(
@@ -138,6 +138,6 @@ export function makeGraphicsMenu(
   };
 }
 
-/** Keep the current comparison settings when going back through setup. */
+/** Keep the current settings when going back through setup. */
 export const desktopGraphics: RenderSettings = { ...INITIAL_GRAPHICS };
-export const phoneGraphics: RenderSettings = { ...INITIAL_GRAPHICS, zoom: 16 };
+export const phoneGraphics: RenderSettings = { ...INITIAL_GRAPHICS, ...PHONE_GRAPHICS };

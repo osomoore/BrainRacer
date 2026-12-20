@@ -90,16 +90,27 @@ export const PASTURE_VIEW = {
   riderColors: [0xffd43b, 0x59c8ff] as const,
 } as const;
 
-/** Initial comparison settings until the models are measured on the TV box. */
+/**
+ * Measured on the ONN TV box (Mali-G310) 2026-12-20: KernelCAD horses at full render resolution
+ * and 30 Hz animation held 60 FPS (the panel maximum) with two players, so the top settings are
+ * the defaults. Lower models and rates stay selectable in the graphics menu as headroom.
+ */
 export const INITIAL_GRAPHICS = {
-  model: 'low',
+  model: 'kernelcad',
   angle: 55,
   zoom: 20,
   scenery: 0.65,
-  resolution: 0.75,
-  animationHz: 15,
+  resolution: 1,
+  animationHz: 30,
   shadows: true,
   labels: true,
+} as const;
+
+/** Phones are not the measured TV box: keep them on the cheap model and half the animation rate. */
+export const PHONE_GRAPHICS = {
+  model: 'low',
+  animationHz: 15,
+  zoom: 16,
 } as const;
 
 export const PASTURE_SETTINGS = {
