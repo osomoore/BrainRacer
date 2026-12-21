@@ -39,14 +39,15 @@
 .nr-town-effect-row { display:grid; grid-template-columns:minmax(118px,1fr) minmax(65px,1.3fr) 56px; align-items:center; gap:8px; font-size:.82em; }
 .nr-town-effect-row .nr-town-bar { height:16px; }
 .nr-town-effect-row b { text-align:right; }
-.nr-town-book-nav { flex:1 0 100%; display:flex; align-items:center; justify-content:center; gap:14px; padding:4px 0; }
-.nr-town-book-nav span { min-width:130px; text-align:center; color:#ffe29c; }
-.nr-town-book-card { flex:1 1 150px; min-width:0; max-width:220px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px; text-align:center; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
-.nr-town-book-card h3 { margin:0; font-size:.92em; }
-.nr-town-book-card p { margin:0; font-size:.7em; }
-.nr-town-book-portrait,.nr-town-book-outline { width:100%; height:92px; object-fit:contain; border-radius:10px; }
-.nr-town-book-portrait { background:#e9c97f; }
-.nr-town-book-outline { background:#e8d6ad; }
+.nr-town-book-card { flex:1 1 330px; min-width:0; max-width:470px; display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:12px; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
+.nr-town-book-card h3 { margin:0; color:#ffe29c; font-size:1.08em; }
+.nr-town-book-card p { margin:0; font-size:.74em; }
+.nr-town-book-card a { color:#ffe29c; font-size:.68em; text-decoration:underline; text-underline-offset:3px; }
+.nr-town-book-portrait { width:100%; height:220px; object-fit:contain; border-radius:10px; background:#e9c97f; }
+.nr-town-book-attributes { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:3px 9px; margin:0; font-size:.68em; }
+.nr-town-book-attributes dt { color:#d8dfc4; }
+.nr-town-book-attributes dd { margin:0; }
+.nr-town-breed-fact { padding:8px; border-left:4px solid #f0cf87; background:#18392d; }
 .nr-town-color { display:inline-block; width:22px; height:22px; vertical-align:middle; border:2px solid #fff; border-radius:50%; }
 .nr-town-color-selected { outline:4px solid #ffe36e; outline-offset:3px; }
 @media (max-width:760px) {
@@ -58,7 +59,7 @@
   .nr-town-thumb { width:84px!important; height:54px!important; }
   .nr-town-training-row { grid-template-columns:1fr; gap:4px; }
   .nr-town-training-row button { min-width:0; }
-  .nr-town-book-card { flex-basis:calc(50% - 10px); max-width:none; }
-  .nr-town-book-portrait,.nr-town-book-outline { height:72px; }
-  .nr-town-book-nav { flex-wrap:wrap; }
+  .nr-town-book-card { flex-basis:100%; max-width:none; }
+  .nr-town-book-portrait { height:190px; }
+  .nr-town-book-attributes { grid-template-columns:auto 1fr; }
 }

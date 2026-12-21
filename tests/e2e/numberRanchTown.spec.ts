@@ -21,7 +21,7 @@ test('phone town opens each venue from its street and saves training and outfitt
     await seedProfiles(page, { names: ['Robin'] });
     const profile: TownProgress = {
       score: 30, points: 30, stable: [mount(1, 9), mount(2, 21)], mountId: null,
-      gear: {}, equipped: {}, pending: [[mount(3, 2), mount(4, 3), mount(5, 5), mount(6, 21)]], nextId: 7,
+      gear: {}, equipped: {}, pending: [[mount(3, 2), mount(5, 5), mount(7, 17), mount(6, 21)]], nextId: 7,
     };
     await page.addInitScript(saved => {
       const key = 'hub.numberranch.town.v1';
@@ -61,37 +61,20 @@ test('phone town opens each venue from its street and saves training and outfitt
 
     await panel.getByRole('button', { name: 'Open Collection Book' }).tap();
     await expect(panel.getByText('5 / 100 collected')).toBeVisible();
+    await expect(panel.locator('.nr-town-book-card')).toHaveCount(100);
     const owned = panel.locator('article').filter({ has: page.getByRole('heading', { name: '#5 Sorrel', exact: true }) });
-    const unowned = panel.locator('article').filter({ has: page.getByRole('heading', { name: 'Brown', exact: true }) });
+    const quarterHorse = panel.locator('article').filter({ has: page.getByRole('heading', { name: '#17 Quarter Horse', exact: true }) });
+    const unowned = panel.locator('article').filter({ has: page.getByRole('heading', { name: '#1 Brown', exact: true }) });
+    await owned.scrollIntoViewIfNeeded();
     await expect(owned.locator('.nr-town-book-portrait')).toHaveAttribute('src', /^data:image\/png/);
-    await expect(unowned.locator('.nr-town-book-outline')).toHaveAttribute('src', /^data:image\/png/);
-    await expect(unowned.locator('p')).toHaveCount(0);
-    const pixelCounts = await panel.locator('.nr-town-book-portrait, img.nr-town-book-outline').evaluateAll(async images => {
-      const canvas = document.createElement('canvas');
-      const paint = canvas.getContext('2d')!;
-      const result: { owned: boolean; black: number; tinted: number }[] = [];
-      for (const node of images) {
-        const image = node as HTMLImageElement;
-        await image.decode();
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        paint.drawImage(image, 0, 0);
-        const pixels = paint.getImageData(0, 0, canvas.width, canvas.height).data;
-        let black = 0;
-        let tinted = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-          if (pixels[i + 3] === 0) continue;
-          if (pixels[i] || pixels[i + 1] || pixels[i + 2]) tinted++;
-          else black++;
-        }
-        result.push({ owned: image.classList.contains('nr-town-book-portrait'), black, tinted });
-      }
-      return result;
-    });
-    expect(pixelCounts.some(entry => entry.owned && entry.tinted > 0)).toBe(true);
-    expect(pixelCounts.filter(entry => !entry.owned).every(entry => entry.black > 0 && entry.tinted === 0)).toBe(true);
-    await panel.getByRole('button', { name: 'Next page' }).tap();
-    await expect(panel.getByText('Page 2 of 10')).toBeVisible();
+    await expect(owned.getByText('Speed', { exact: true })).toBeVisible();
+    await expect(quarterHorse.getByText(/Quarter Horses are known for their versatility/)).toBeVisible();
+    await expect(quarterHorse.getByRole('link', { name: /Ohio Quarter Horse Association/ })).toHaveAttribute('href', 'https://www.oqha.com/what-is-a-quarter-horse');
+    await expect(unowned.locator('.nr-town-book-portrait')).toHaveCount(0);
+    await expect(unowned.getByText(/Find this horse on the range/)).toBeVisible();
+    const lastHorse = panel.getByRole('heading', { name: '#100 Golden Akhal-Teke', exact: true });
+    await lastHorse.scrollIntoViewIfNeeded();
+    await expect(lastHorse).toBeVisible();
 
     await panel.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(panel).toBeHidden();
@@ -112,7 +95,7 @@ test('phone town opens each venue from its street and saves training and outfitt
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hub.numberranch.town.v1')!).p1 as TownProgress);
     expect(saved.score).toBe(30);
     expect(saved.points).toBe(10);
-    expect(saved.stable.map(horse => horse.number)).toEqual([9, 21, 2, 3, 5]);
+    expect(saved.stable.map(horse => horse.number)).toEqual([9, 21, 2, 5, 17]);
     expect(saved.pending).toEqual([]);
     expect(saved.mountId).toBe('mount-2');
     expect(saved.stable[1].bonuses?.speed).toBe(1);

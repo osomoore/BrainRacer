@@ -1,6 +1,7 @@
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
 import { GEAR, gearEffects, trainingPrice, upgradePrice, type Gear, type GearSlot, type Mount, type StatKey, type TownAction, type TownProgress } from '../logic/progression';
 import { catalogHorse, horseCatalog } from '../catalog/catalog';
+import { breedFact } from '../catalog/breedFacts';
 import './TownPanel.css';
 
 export interface TownPanelCallbacks {
@@ -8,6 +9,7 @@ export interface TownPanelCallbacks {
   close: () => void;
   preview?: (gear: Gear | null) => void;
   portrait?: (number: number, silhouette?: boolean) => string | undefined;
+  detailPortrait?: (number: number) => string | undefined;
 }
 export interface TownPanel {
   show(progress: TownProgress, place?: 'corral' | 'outfitter'): void;
@@ -20,7 +22,6 @@ export interface TownPanel {
 const stats: readonly StatKey[] = ['speed', 'acceleration', 'turning', 'stamina'];
 const statName: Record<StatKey, string> = { speed: 'Speed', acceleration: 'Acceleration', turning: 'Turning', stamina: 'Stamina' };
 const slotName: Record<GearSlot, string> = { saddle: 'Saddle', lasso: 'Lasso', blanket: 'Blanket', hat: 'Hat' };
-const BOOK_PAGE_SIZE = 10;
 const BOOK_HORSES = horseCatalog.slice(0, 100);
 const gearTabs: readonly GearSlot[] = ['lasso', 'saddle', 'blanket', 'hat'];
 const effectName = { loop: 'Larger loop', throwSpeed: 'Faster throw', reach: 'Longer throw', grip: 'Better tugging' } as const;
@@ -39,10 +40,10 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
   let place: 'corral' | 'outfitter' = 'corral';
   let gearTab: GearSlot = 'lasso';
   let bookOpen = false;
-  let bookPage = 0;
   let inspectId: string | undefined;
   let focusKey = '';
   let previewId: string | null = null;
+  let collectionPortraits: IntersectionObserver | undefined;
 
   const activeMount = (): Mount | undefined => progress?.stable.find(mount => mount.id === progress!.mountId);
   const mountTitle = (mount: Mount) => `#${mount.number} ${catalogHorse(mount.number)?.name ?? `Horse #${mount.number}`}`;
@@ -63,6 +64,7 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     const beforeFocus = focusKey || (root.querySelector<HTMLButtonElement>(':focus')?.dataset.key ?? '');
     const lastContent = root.querySelector<HTMLElement>('.nr-town-grid');
     const scroll = lastContent?.dataset.section === `${place}:${bookOpen}:${gearTab}` ? lastContent.scrollTop : 0;
+    collectionPortraits?.disconnect(); collectionPortraits = undefined;
     root.replaceChildren();
     const head = el('header'); head.className = 'nr-town-head';
     const title = el('h2', `${playerName} · ${place === 'corral' ? 'Corral' : 'Outfitter'}`);
@@ -130,29 +132,63 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     if (chosen) detail.append(actionButton('Ride starter horse', 'ride:starter', { type: 'mount', id: null }, progress!.mountId === null));
     content.append(detail);
     const book = el('button', 'Open Collection Book'); book.type = 'button'; book.dataset.key = 'book:open';
-    book.addEventListener('click', () => { bookOpen = true; bookPage = 0; focusKey = 'book:back'; render(); }); content.append(book);
+    book.addEventListener('click', () => { bookOpen = true; focusKey = 'book:back'; render(); }); content.append(book);
   }
 
   function renderBook(content: HTMLElement): void {
     const owned = new Set(progress!.stable.map(mount => mount.number));
-    const pageCount = Math.ceil(BOOK_HORSES.length / BOOK_PAGE_SIZE);
+    const portraitImages: HTMLImageElement[] = [];
     const back = el('button', 'Back to Corral'); back.type = 'button'; back.dataset.key = 'book:back'; back.addEventListener('click', () => { bookOpen = false; focusKey = 'book:open'; render(); }); content.append(back);
-    const pageNav = el('div'); pageNav.className = 'nr-town-book-nav';
-    const previous = el('button', 'Previous page'); previous.type = 'button'; previous.dataset.key = 'book:previous'; previous.disabled = bookPage <= 0;
-    previous.addEventListener('click', () => { bookPage = Math.max(0, bookPage - 1); focusKey = 'book:previous'; render(); });
-    const pageLabel = el('span', `Page ${bookPage + 1} of ${pageCount}`); pageLabel.setAttribute('aria-live', 'polite');
-    const next = el('button', 'Next page'); next.type = 'button'; next.dataset.key = 'book:next'; next.disabled = bookPage >= pageCount - 1;
-    next.addEventListener('click', () => { bookPage = Math.min(pageCount - 1, bookPage + 1); focusKey = 'book:next'; render(); }); pageNav.append(previous, pageLabel, next);
     const ownedCount = BOOK_HORSES.filter(horse => owned.has(horse.number)).length;
-    content.append(el('p', `${ownedCount} / ${BOOK_HORSES.length} collected`), pageNav);
-    for (const horse of BOOK_HORSES.slice(bookPage * BOOK_PAGE_SIZE, (bookPage + 1) * BOOK_PAGE_SIZE)) {
+    content.append(el('p', `${ownedCount} / ${BOOK_HORSES.length} collected · Scroll to explore the collection.`));
+    for (const horse of BOOK_HORSES) {
       const collected = owned.has(horse.number); const card = el('article'); card.className = `nr-town-book-card${collected ? ' is-collected' : ' is-unknown'}`;
-      card.append(el('h3', collected ? `#${horse.number} ${horse.name}` : horse.name));
-      const image = portrait(horse.number, collected ? horse.name : '', !collected);
-      if (image) { image.className = collected ? 'nr-town-book-portrait' : 'nr-town-book-outline'; if (!collected) image.setAttribute('aria-hidden', 'true'); card.append(image); }
-      if (collected) card.append(el('p', Object.entries(horse.stats).map(([key, value]) => `${key}: ${value}`).join(' · ')));
+      card.append(el('h3', `#${horse.number} ${horse.name}`));
+      if (collected) {
+        const image = el('img'); image.className = 'nr-town-book-portrait';
+        image.alt = `${horse.name}, horse number ${horse.number}`;
+        image.dataset.horseNumber = String(horse.number);
+        portraitImages.push(image); card.append(image);
+        const attributes = el('dl'); attributes.className = 'nr-town-book-attributes';
+        const rows: readonly [string, string | number][] = [
+          ['Build', horse.body], ['Mane', horse.mane], ['Tail', horse.tail],
+          ['Size', horse.appearance.size], ['Coat', horse.recipe],
+          ['Speed', horse.stats.speed], ['Acceleration', horse.stats.acceleration],
+          ['Turning', horse.stats.turning], ['Stamina', horse.stats.stamina],
+        ];
+        for (const [label, value] of rows) {
+          attributes.append(el('dt', label), el('dd', String(value)));
+        }
+        card.append(attributes);
+        const fact = breedFact(horse.name);
+        if (fact) {
+          const note = el('p', fact.text); note.className = 'nr-town-breed-fact';
+          const source = el('a', `Breed info: ${fact.source}`); source.href = fact.url; source.target = '_blank'; source.rel = 'noopener noreferrer';
+          card.append(note, source);
+        } else {
+          card.append(el('p', `Coat and build notes: ${horse.recipe}.`));
+        }
+      } else {
+        card.append(el('p', 'Find this horse on the range and bring it back to your Corral to see its portrait and attributes.'));
+      }
       content.append(card);
     }
+    const loadPortrait = (image: HTMLImageElement) => {
+      const number = Number(image.dataset.horseNumber);
+      const url = callbacks.detailPortrait?.(number) ?? portrait(number, image.alt)?.src;
+      if (url) image.src = url;
+    };
+    if (typeof IntersectionObserver !== 'undefined') {
+      collectionPortraits = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const image = entry.target as HTMLImageElement;
+          loadPortrait(image);
+          collectionPortraits?.unobserve(image);
+        }
+      }, { root: content, rootMargin: '160px 0px' });
+      portraitImages.forEach(image => collectionPortraits!.observe(image));
+    } else portraitImages.forEach(loadPortrait);
   }
 
   function renderOutfitter(content: HTMLElement): void {
@@ -221,6 +257,11 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     handle(event) {
       if (!isOpen || event.type !== 'action') return;
       if (event.action === 'back' || event.action === 'menu') { callbacks.close(); return; }
+      if (bookOpen && (event.action === 'up' || event.action === 'down')) {
+        const content = root.querySelector<HTMLElement>('.nr-town-grid');
+        content?.scrollBy({ top: (event.action === 'down' ? 1 : -1) * Math.max(180, content.clientHeight * 0.7), behavior: 'smooth' });
+        return;
+      }
       if (event.action === 'up' || event.action === 'left') moveFocus(-1);
       else if (event.action === 'down' || event.action === 'right') moveFocus(1);
       else if (event.action === 'confirm') root.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.click();
