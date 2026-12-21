@@ -1,10 +1,9 @@
 import './pasture.css';
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, WebGLRenderer } from 'three';
 import { createDeviceInput, keyAction, sameDevice, type DeviceEvent } from '../../../shared/input/deviceInput';
-import { FRAME_STEPS, loadHorse } from '../../../shared/horse-renderer/horseAssets';
+import { loadHorse } from '../../../shared/horse-renderer/horseAssets';
 import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
 import { makeRenderMeter } from '../../../shared/horse-renderer/metrics';
-import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-renderer/poses';
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
@@ -34,19 +33,9 @@ import { limitSharedMove } from './framing';
 import { desktopGraphics, makeGraphicsMenu, phoneGraphics } from './graphics';
 import { RideInput } from './input';
 import { loadNextPasture } from './pastureSettings';
+import { advanceRidePose, type RidePose } from './gait';
 
-interface Pose { phase: number; frame: number; lift: number }
-
-function advance(pose: Pose, speed: number, dt: number): void {
-  const [walk, trot, gallop] = VIEW.gaitSpeed;
-  const magnitude = Math.abs(speed);
-  const gaitIndex = magnitude < walk ? 0 : magnitude < trot ? 1 : magnitude < gallop ? 2 : 3;
-  const gait = GAITS[gaitIndex];
-  pose.phase = (pose.phase + dt * CYCLES_PER_SECOND[gait] * (speed < 0 ? -1 : 1)) % 1;
-  if (pose.phase < 0) pose.phase += 1;
-  pose.frame = gaitIndex * FRAME_STEPS + Math.floor(pose.phase * FRAME_STEPS);
-  pose.lift = liftForGait(gait, pose.phase);
-}
+type Pose = RidePose;
 
 export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () => void): void {
   const touchIndex = data.players.findIndex(player => player.device.kind === 'touch');
@@ -120,7 +109,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
   const townSpots = terrain.towns.map(town => townHorseSpots(town)
     .map(spot => ({ ...spot, horseNumber: undefined as number | undefined })));
-  const parkedPose: Pose = { phase: 0, frame: 0, lift: 0 };
+  const parkedPose: Pose = { phase: 0, frame: 0, lift: 0, gait: 0 };
   let shownStable: readonly TownProgress['stable'][] = [];
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
     ...player.setup, score: progress[index].score,
@@ -178,7 +167,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       preview: gear => showRiderTack(index, gear),
       close: () => closeTown(index),
     });
-    return { hud, town, entry, closingTown: false, loopRadius: tweaks.loopRadius, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 },
+    return { hud, town, entry, closingTown: false, loopRadius: tweaks.loopRadius, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0, gait: 0 },
       look: riderHorseLooks[index], lastTug: null as Tug | null, lastCatch: null as CatchStop | null, releaseProgress: 0 };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
@@ -401,7 +390,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       } else if (!catchStop) rider.lastCatch = null;
       rider.lastTug = tug;
       const pose = rider.pose;
-      if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
+      if (poseStep) advanceRidePose(pose, state.vx, state.vy, state.angle, VIEW.gaitSpeed, poseStep);
       const look = rider.look;
       place(count++, state.x, state.y, state.angle, RIDE.radius * look.size, pose, look);
       ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height * look.size, lariatAngle, pose.lift,
@@ -410,10 +399,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const drawHorse = (horse: Horse): void => {
       let pose = horsePoses.get(horse);
       if (!pose) {
-        pose = { phase: (horse.id * 0.618) % 1, frame: 0, lift: 0 };
+        pose = { phase: (horse.id * 0.618) % 1, frame: 0, lift: 0, gait: 0 };
         horsePoses.set(horse, pose);
       }
-      if (poseStep) advance(pose, Math.hypot(horse.vx, horse.vy), poseStep);
+      if (poseStep) advanceRidePose(pose, horse.vx, horse.vy, horse.angle, VIEW.gaitSpeed, poseStep);
       place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, wildHorseLook(horse.number));
     };
     for (const horse of ranch.horses) drawHorse(horse);
