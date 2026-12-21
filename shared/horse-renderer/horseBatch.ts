@@ -1,7 +1,7 @@
 import {
   Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial,
 } from 'three';
-import { type BakedHorse } from './horseAssets';
+import type { BakedHorse } from './horseAssets';
 import type { ModelId } from './types';
 
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
@@ -16,8 +16,14 @@ export interface HorseCoat {
   flow: number;
 }
 
-export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number) {
-  const { geometry, poses, rowCount } = asset;
+export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number,
+  { sharePoseTexture = false } = {},
+) {
+  const { poses, rowCount } = asset;
+  // Separate instance attributes for the preview; both batches sample the same pose atlas.
+  const geometry = sharePoseTexture ? asset.geometry.clone() : asset.geometry;
+  const modelBytes = sharePoseTexture
+    ? asset.bytes - (poses.image.data?.byteLength ?? 0) : asset.bytes;
   const frame = new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage);
   const coat = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const mane = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
@@ -116,7 +122,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   const matrix = new Matrix4();
   return {
     mesh,
-    bytes: asset.bytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
+    bytes: modelBytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
       + variety.array.byteLength + mesh.instanceMatrix.array.byteLength,
     setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat) {
       transform.position.set(x, 0.01, z);
@@ -150,7 +156,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       mesh.dispose();
       geometry.dispose();
       material.dispose();
-      poses.dispose();
+      if (!sharePoseTexture) poses.dispose();
     },
   };
 }

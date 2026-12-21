@@ -16,11 +16,17 @@ const coats = {
 } as const satisfies Record<string, Omit<HorseCoat, 'flow'>>;
 
 type CoatName = keyof typeof coats;
+const coatDescriptions: Record<CoatName, string> = {
+  chestnut: 'chestnut with stockings', buckskin: 'buckskin', grey: 'dapple grey', seal: 'seal brown with a blaze',
+  pinto: 'pinto', flaxen: 'flaxen chestnut', blueRoan: 'blue roan', bay: 'bay',
+  redRoan: 'red roan', black: 'black with stockings', ivory: 'ivory', golden: 'golden with a blaze',
+};
 
 interface HorseLook extends HorseCoat {
   width: number;
   height: number;
   length: number;
+  description: string;
 }
 
 // Size still comes from the simulation radius. These ratios shape the silhouette within it.
@@ -36,7 +42,7 @@ const tiers = [
 }[];
 
 const looks = tiers.map(({ width, height, length, flow, coats: palette }) =>
-  palette.map(name => ({ ...coats[name], width, height, length, flow })));
+  palette.map(name => ({ ...coats[name], description: coatDescriptions[name], width, height, length, flow })));
 
 export function wildHorseLook(number: number, id: number): HorseLook {
   const palette = looks[tiers.findIndex(tier => number <= tier.through)];
@@ -45,6 +51,6 @@ export function wildHorseLook(number: number, id: number): HorseLook {
 }
 
 export const riderHorseLooks: readonly HorseLook[] = [
-  { ...coats.bay, width: 1, height: 1, length: 1, flow: 0 },
-  { ...coats.buckskin, width: 1, height: 1, length: 1, flow: 0 },
+  { ...coats.bay, description: coatDescriptions.bay, width: 1, height: 1, length: 1, flow: 0 },
+  { ...coats.buckskin, description: coatDescriptions.buckskin, width: 1, height: 1, length: 1, flow: 0 },
 ];

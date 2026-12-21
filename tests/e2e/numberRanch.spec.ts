@@ -50,15 +50,29 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await expect(page.locator('.nr-hud-gear')).toHaveCount(0);
   await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
   await tapPad(page, 0, 9);
-  await expect(page.getByRole('dialog', { name: 'Graphics' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Ride settings' })).toBeVisible();
   await expect(page.getByLabel('Camera angle')).toHaveValue('55');
-  await expect(page.getByLabel('Zoom distance')).toHaveValue('20');
+  await expect(page.getByLabel('Geometry model')).toHaveValue('quaternius');
+  await tapPad(page, 0, 12); // Up from the first graphics field to the tab.
+  await tapPad(page, 0, 15); // Right to Tweaks.
+  await expect(page.getByRole('tab', { name: 'Tweaks' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('slider', { name: 'Zoom at rest' })).toHaveValue('20');
+  await expect(page.getByRole('slider', { name: 'Zoom at top speed' })).toHaveValue('24');
+  await expect(page.getByRole('slider', { name: 'Pull bar cost' })).toHaveValue('0.3');
+  await tapPad(page, 0, 13); // Down to the first tweak.
+  await tapPad(page, 0, 15); // Increase toss duration.
+  await expect(page.getByRole('slider', { name: 'Lasso toss duration' })).toHaveValue('0.6');
 });
 
-test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ browser, baseURL }) => {
+test('phone sidebar handles a seeded chase and shows the roped horse preview', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(window.speechSynthesis, 'speak', {
+        value: (utterance: SpeechSynthesisUtterance) => { document.documentElement.dataset.utterance = utterance.text; },
+      });
+    });
     await page.goto('/numberranch.html?mobile=1');
     await page.waitForFunction(() => (window as Window & {
       __numberranch?: { scene: { isActive: (key: string) => boolean } };
@@ -69,12 +83,18 @@ test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ 
     // One minimal line now carries the whole status: `?+?=? <town> 0/5 <coin> 0` (decision 20).
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/\?\+\?=\?.*0\/5/);
     await page.getByRole('button', { name: 'Graphics' }).tap();
+    await page.getByRole('tab', { name: 'Tweaks' }).tap();
+    const lassoWidth = page.getByRole('slider', { name: 'Lasso width' });
+    await lassoWidth.fill('25');
+    await page.getByRole('tab', { name: 'Graphics' }).tap();
     await page.getByLabel('Wild horses').fill('25');
     await page.getByLabel('World seed').fill('7');
     await page.getByRole('button', { name: 'Restart ride' }).tap();
     await page.getByRole('button', { name: 'Graphics' }).tap();
     await expect(page.getByLabel('Wild horses')).toHaveValue('25');
     await expect(page.getByLabel('World seed')).toHaveValue('7');
+    await page.getByRole('tab', { name: 'Tweaks' }).tap();
+    await expect(lassoWidth).toHaveValue('25');
     await page.getByRole('button', { name: 'Resume' }).tap();
 
     const labels = page.locator('.nr-labels');
@@ -89,7 +109,13 @@ test('phone sidebar handles a seeded chase, lasso and repeated pulls', async ({ 
     await lasso.tap();
     const pull = sidebar.getByRole('button', { name: 'Pull' });
     await expect(pull).toBeVisible();
-    // A jerk now COSTS 20% of the bar (decision 21), so mashing Pull snaps the rope instead of
+    const card = page.locator('.nr-catch-preview-open');
+    await expect(card.locator('.nr-catch-preview-name')).toHaveText(/\S+/);
+    await expect(card.locator('.nr-catch-preview-type')).toHaveText(/\S+/);
+    const name = await card.locator('.nr-catch-preview-name').innerText();
+    const type = await card.locator('.nr-catch-preview-type').innerText();
+    await expect(page.locator('html')).toHaveAttribute('data-utterance', `${name}, ${type}`);
+    // A jerk costs 30% of the bar, so mashing Pull snaps the rope instead of
     // winning the tug, which is what this loop used to do. The touch rider auto-follows the roped
     // horse, so the bar fills on distance alone. The jerk's cost and 1-length drag are unit-tested
     // in logic/lasso.test.ts and logic/ranch.test.ts; e2e only checks the wiring end to end.

@@ -86,13 +86,13 @@ function beginGraze(rng: Rng, h: Horse, cfg: HorseTuning): void {
   h.tx = h.x; h.ty = h.y;
 }
 
-/** A lasso escape is temporarily untargetable; ordinary proximity flee remains targetable. */
+/** Escaping horses remain eligible to rope while they flee; there is no recapture cooldown. */
 export function startEscape(h: Horse, threat: Vec2, rng: Rng, cfg: HorseTuning): void {
   const dx = h.x - threat.x, dy = h.y - threat.y, len = Math.hypot(dx, dy) || 1;
   const jitter = rng.range(-0.35, 0.35), c = Math.cos(jitter), s = Math.sin(jitter);
   const ux = dx / len, uy = dy / len;
   const fx = ux * c - uy * s, fy = ux * s + uy * c;
-  h.mode = 'escape'; h.timer = cfg.escapeSec; h.targetable = false;
+  h.mode = 'escape'; h.timer = cfg.escapeSec; h.targetable = true;
   h.tx = h.x + fx * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
   h.ty = h.y + fy * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
 }

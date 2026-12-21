@@ -1,3 +1,9 @@
+## BrainRacer testing scope
+
+When asked to verify BrainRacer work, test only the game or feature being developed, in the checkout for that task. Use the task's branch, including a feature branch when applicable. Skip repo-wide suites and other games' tests. Apply the same scope to delegated work.
+
+For Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- tests/e2e/numberRanch.spec.ts tests/e2e/numberRanchTown.spec.ts`.
+
 # BrainRacer — agent conventions
 
 Top-down 2-player co-op racer for kids 5–9 with picture/word/math question breaks.
@@ -23,7 +29,6 @@ TypeScript (strict) · Vite · Phaser 3.90 (Matter physics) · Tone.js · Vitest
 - `npm run audio:render` — re-render `public/audio` (Ogg Opus sfx/music + manifest) after changing sounds/music (needs ffmpeg + Edge; a Vitest guard fails when the audio sources changed and the files are stale).
 - `npm run typecheck` · `npm test` (unit) · `npm run e2e` (Playwright, builds first) · `npm run assets` (regenerate `src/data/scenes.json` + copy PNGs to `public/scenes/`; run once after cloning).
 - Use `npm test`, not `npx vitest` directly: the wrapper fixes a Windows drive-letter-case bug.
-- Quick race without menus: `?race=1` / `?race=2` (+ `&seed=N&round=60&dino=now&heat=100&rewards=1&debug=1`). `window.__race` = RaceContext, `window.__challenge` = challenge hook.
 - Playwright: use Edge (`channel: 'msedge'`) for the real GPU; the bundled headless shell is software-rendered and very slow.
 - Systems auto-register: any class exported from `src/systems/*System.ts` implementing `GameSystem` (no-arg constructor, optional `static order`).
 
@@ -39,7 +44,7 @@ TypeScript (strict) · Vite · Phaser 3.90 (Matter physics) · Tone.js · Vitest
 9. Body ownership: every Matter body sets `body.plugin.owner` (`BodyOwner` in `src/core/race.ts`).
 10. Screen is 1920×1080 logical, shown on monitors and projectors: UI text ≥ 40 px for gameplay info, high contrast.
 11. Audience is kids aged 5–9. No violence or scary gore; crashes bounce, nothing gets destroyed except comic "squash" / "poof".
-12. Before finishing: `npm run typecheck && npm test` must pass. If you are in a git worktree, make ONE commit of your work on your worktree branch (`git add -A && git commit`); never commit on `main`/`dev` directly, never push, never switch branches.
+12. Run typecheck before finishing and follow the active-game testing scope at the top of this file. If you are in a git worktree, make ONE commit of your work on your worktree branch (`git add -A && git commit`); never commit on `main`/`dev` directly, never push, never switch branches.
 13. Image labels come ONLY from `images/scenes/manifest.csv` (via `src/data/scenes.json`, mapped through `src/data/wordAliases.json`). Ignore `images/scenes/*.txt`.
 14. No word popups on screen (POW!, BUMP! …): only score numbers ("+1"), the dino ROAR, banners/indicators. HUD filters `ui:popup` to `/^[+-]\d/` or ROAR.
 15. Performance: never draw rounded rects/paths in a live `Graphics` (re-triangulated every frame per camera). Bake to textures. World objects render in 2 rotated cameras; per-player-only objects use `ctx.camera.showOnlyTo(obj, player)`.

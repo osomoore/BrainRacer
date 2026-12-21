@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
 import { HORSE, LASSO, MATH, RIDE } from '../config';
 import { decoysFor } from './arithmetic';
-import { createHorse, speedForHorse, type Horse } from './horse';
+import { createHorse, type Horse } from './horse';
 import { inThrowRange } from './lasso';
+import { DEFAULT_RIDE_TWEAKS } from './rideTweaks';
 import { Ranch, type RanchCommand } from './ranch';
 import { inView, type Viewport } from './view';
 import type { WorldLayout } from './worldGen';
@@ -41,12 +42,15 @@ function approach(ranch: Ranch, horse: Horse, index: number): void {
 
 function catchInRange(ranch: Ranch, horse: Horse, index = 0): void {
   approach(ranch, horse, index);
-  step(ranch);
-  const throttle = Math.min(1, speedForHorse(horse.number, HORSE) * HORSE.fleeSpeedMult / RIDE.maxSpeed + 0.06);
-  const chase = { ...IDLE, move: { turn: 0, throttle } };
-  step(ranch, index, { ...chase, lasso: true });
+  step(ranch, index, { ...IDLE, touch: { targetId: horse.id } });
+  step(ranch, index, { ...IDLE, touch: { action: 'lasso' } });
+  for (let i = 0; i < 30 && !ranch.riders[index].tug; i++) step(ranch);
   expect(ranch.riders[index].tug?.horseId).toBe(horse.id);
-  for (let i = 0; i < 100 && ranch.riders[index].tug; i++) step(ranch, index, chase);
+  for (let i = 0; i < 100 && ranch.riders[index].tug; i++) {
+    ranch.riders[index].state.x = horse.x - 100;
+    ranch.riders[index].state.y = horse.y;
+    step(ranch, index);
+  }
   expect(ranch.riders[index].tug).toBeNull();
 }
 
@@ -92,6 +96,7 @@ describe('Number Ranch gameplay', () => {
     for (let i = 0; i < 100 && !inThrowRange(ranch.riders[0].state, horse); i++) step(ranch, 0, { ...IDLE, touch: {} });
     expect(inThrowRange(ranch.riders[0].state, horse)).toBe(true);
     step(ranch, 0, { ...IDLE, touch: { action: 'lasso' } });
+    for (let i = 0; i < 30 && !ranch.riders[0].tug; i++) step(ranch);
     expect(ranch.riders[0].tug?.horseId).toBe(horse.id);
   });
 
@@ -226,18 +231,27 @@ describe('Number Ranch gameplay', () => {
     expect(inView(views(ranch)[0], replacement!)).toBe(false);
   });
 
-  it('snaps the rope when the rider stays back and temporarily prevents recapture', () => {
+  it('allows the next throw to re-rope the same horse after a snapped rope', () => {
     const ranch = new Ranch(WORLD, 27, [ADD], 5);
     const horse = ambient(ranch, 6);
     approach(ranch, horse, 0);
     const rider = ranch.riders[0];
     step(ranch);
     step(ranch, 0, { ...IDLE, lasso: true });
+    for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
     expect(rider.tug).not.toBeNull();
     for (let i = 0; i < 150 && rider.tug; i++) step(ranch);
     expect(rider.tug).toBeNull();
-    expect(horse).toMatchObject({ ropeOwner: null, mode: 'escape', targetable: false });
+    expect(horse).toMatchObject({ ropeOwner: null, mode: 'escape', targetable: true });
     expect(rider.equation.a).toBeNull();
+    // Put the rider back in reach without resetting the horse's escape state or advancing time.
+    rider.state.x = horse.x - 250;
+    rider.state.y = horse.y;
+    rider.state.angle = 0;
+    step(ranch, 0, { ...IDLE, lasso: true });
+    expect(rider.throwing?.targetId).toBe(horse.id);
+    for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
+    expect(rider.tug?.horseId).toBe(horse.id);
   });
 
   it('freezes only the rider shopping in town and clears touch destinations', () => {
@@ -264,36 +278,55 @@ describe('Number Ranch gameplay', () => {
     expect(ranch.canLasso(0, horse)).toBe(false);
   });
 
-  it('throws straight ahead on A with no cooldown, so a press after a miss re-throws immediately', () => {
-    const ranch = new Ranch(WORLD, 77, [ADD], 5, 0);
-    const rider = ranch.riders[0];
-    step(ranch); // arm the button (it starts "held" so the next press edge-triggers)
-    step(ranch, 0, { ...IDLE, lasso: true }); // nothing ahead: a miss
-    expect(rider.tug).toBeNull();
-    const missId = rider.missId;
-    expect(missId).toBeGreaterThan(0);
-    expect(rider.missThrow).not.toBeNull(); // the view's hook to animate the miss along this ray
-
-    const horse = ambient(ranch, 4);
-    approach(ranch, horse, 0); // dead ahead, in range, eligible
-    step(ranch, 0, { ...IDLE, lasso: false }); // release the button
-    step(ranch, 0, { ...IDLE, lasso: true }); // press again right away: no cooldown, re-throws at once
-    expect(rider.tug?.horseId).toBe(horse.id);
-    expect(rider.tug?.progress).toBeGreaterThanOrEqual(LASSO.initialProgress);
-    expect(rider.missId).toBe(missId); // this press caught, so it never counted as another miss
+  it('applies live top speed and acceleration tweaks to the rider mount', () => {
+    const tweaks = { ...DEFAULT_RIDE_TWEAKS, riderMaxSpeed: 300, riderAccel: 600 };
+    const ranch = new Ranch(WORLD, 780, [ADD], 5, 0, tweaks);
+    const command = { ...IDLE, direction: { x: 1, y: 0 } };
+    step(ranch, 0, command);
+    expect(ranch.riders[0].state.speed).toBeCloseTo(600 * DT);
+    for (let i = 0; i < 18; i++) step(ranch, 0, command);
+    expect(ranch.riders[0].state.speed).toBe(300);
+    tweaks.riderMaxSpeed = 400;
+    tweaks.riderAccel = 900;
+    step(ranch, 0, command);
+    expect(ranch.riders[0].state.speed).toBeCloseTo(300 + 900 * DT);
   });
 
-  it('a press that interrupts a miss re-throws immediately with no cooldown, even on a second miss', () => {
-    const ranch = new Ranch(WORLD, 78, [ADD], 5, 0);
+  it('shows an outbound throw before capture, then uses live throw-duration and width tweaks', () => {
+    const tweaks = { ...DEFAULT_RIDE_TWEAKS, throwDurationSec: 1.1, loopRadius: 5 };
+    const ranch = new Ranch(WORLD, 781, [ADD], 5, 0, tweaks);
+    const rider = ranch.riders[0];
+    const horse = ambient(ranch, 4);
+    horse.x = rider.state.x + 300;
+    horse.y = rider.state.y + horse.radius + 4;
+    horse.mode = 'graze'; horse.timer = 60;
+    step(ranch);
+    step(ranch, 0, { ...IDLE, lasso: true });
+    expect(rider.tug).toBeNull();
+    expect(rider.throwing).toMatchObject({ progress: expect.any(Number), returning: false, distance: expect.any(Number) });
+    expect(rider.throwing!.progress).toBeLessThan(0.1);
+
+    // The same object is read each frame: changing duration takes effect on the in-flight throw.
+    tweaks.throwDurationSec = 0.1;
+    for (let i = 0; i < 5 && !rider.tug; i++) step(ranch);
+    expect(rider.tug?.horseId).toBe(horse.id);
+  });
+
+  it('a new throw replaces a pending miss animation immediately', () => {
+    const ranch = new Ranch(WORLD, 782, [ADD], 5, 0);
     const rider = ranch.riders[0];
     step(ranch);
-    step(ranch, 0, { ...IDLE, lasso: true }); // nothing ahead: a miss
-    const firstMissId = rider.missId;
-    expect(firstMissId).toBeGreaterThan(0);
-    step(ranch, 0, { ...IDLE, lasso: false }); // release
-    step(ranch, 0, { ...IDLE, lasso: true }); // press again immediately: still nothing ahead
-    expect(rider.missId).toBe(firstMissId + 1); // a brand new throw, not a blocked repeat
-    expect(rider.tug).toBeNull();
+    step(ranch, 0, { ...IDLE, lasso: true });
+    expect(rider.throwing).not.toBeNull();
+    step(ranch, 0, { ...IDLE, lasso: false });
+    const horse = ambient(ranch, 4);
+    horse.x = rider.state.x + 240;
+    horse.y = rider.state.y;
+    horse.mode = 'graze'; horse.timer = 60;
+    step(ranch, 0, { ...IDLE, lasso: true });
+    expect(rider.throwing?.distance).toBeLessThan(LASSO.rangePx);
+    for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
+    expect(rider.tug?.horseId).toBe(horse.id);
   });
 
   it('a jerk hauls the horse toward the rider over several frames, never in one step', () => {
@@ -305,6 +338,7 @@ describe('Number Ranch gameplay', () => {
     horse.mode = 'graze'; horse.angle = 0; horse.timer = 60; horse.targetable = true;
     step(ranch); // arm the button (it starts "held" so the next press edge-triggers)
     step(ranch, 0, { ...IDLE, lasso: true });
+    for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
     expect(rider.tug?.horseId).toBe(horse.id);
     step(ranch, 0, { ...IDLE, lasso: false });
 
@@ -320,7 +354,7 @@ describe('Number Ranch gameplay', () => {
     expect(startDistance - finalDistance).toBeCloseTo(LASSO.jerkDistancePx, 0);
   });
 
-  it('each jerk subtracts jerkCost from the bar, and five from full empty it and snap the rope', () => {
+  it('each jerk subtracts the configurable default cost from the bar and snaps when empty', () => {
     const ranch = new Ranch(WORLD, 80, [ADD], 5, 0);
     const rider = ranch.riders[0];
     // Comfortably inside the hold band even after a full 96px pull, so passive fill/drain never
@@ -332,15 +366,17 @@ describe('Number Ranch gameplay', () => {
     horse.mode = 'graze'; horse.angle = 0; horse.timer = 60; horse.targetable = true;
     step(ranch); // arm the button (it starts "held" so the next press edge-triggers)
     step(ranch, 0, { ...IDLE, lasso: true });
+    for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
     expect(rider.tug?.horseId).toBe(horse.id);
     // Just under full: progress === 1 exactly is a won catch, not a "full bar" to spend down.
     const full = 1 - 1e-6;
     rider.tug!.progress = full;
     step(ranch, 0, { ...IDLE, lasso: false });
 
-    for (let jerk = 1; jerk <= 5; jerk++) {
+    const totalJerks = Math.ceil(full / LASSO.jerkCost);
+    for (let jerk = 1; jerk <= totalJerks; jerk++) {
       step(ranch, 0, { ...IDLE, lasso: true }); // starts the jerk: cost is paid this frame
-      if (jerk < 5) {
+      if (jerk < totalJerks) {
         // The bar still has some left: the jerk just costs progress, the rope holds.
         expect(rider.tug?.progress).toBeCloseTo(full - jerk * LASSO.jerkCost, 5);
         step(ranch, 0, { ...IDLE, lasso: false });
@@ -350,7 +386,7 @@ describe('Number Ranch gameplay', () => {
         const activeHorse = ranch.horses.find((h) => h.id === rider.tug?.horseId);
         if (activeHorse) { activeHorse.x = rider.state.x + holdDistance; activeHorse.y = rider.state.y; }
       } else {
-        // The fifth jerk empties the bar in the same frame it starts: the rope snaps at once.
+        // The last jerk empties the bar in the same frame it starts: the rope snaps at once.
         expect(rider.tug).toBeNull();
       }
     }

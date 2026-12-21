@@ -3,22 +3,120 @@ import { makeRenderMetrics } from '../../../shared/horse-renderer/metrics';
 import { makeRenderControls, type RenderSettings } from '../../../shared/horse-renderer/settings';
 import { INITIAL_GRAPHICS, PASTURE_SETTINGS, PHONE_GRAPHICS } from '../config';
 import { saveNextPasture, validWorldSeed, type NextPasture } from './pastureSettings';
+import { DEFAULT_RIDE_TWEAKS, RIDE_TWEAK_FIELDS, saveRideTweaks, type RideTweaks } from '../logic/rideTweaks';
+import './rideTweaksMenu.css';
 
 export function makeGraphicsMenu(
   parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
-  nextPasture: Required<NextPasture>, restart: () => void,
+  nextPasture: Required<NextPasture>, restart: () => void, tweaks: RideTweaks,
 ) {
   // The menu's open button now lives per-player, under each non-pad player's name in their HUD
   // (docs/NUMBER_RANCH.md decision 20) — PlayerHud.ts builds it and calls menu.toggle() below.
   const dialog = document.createElement('dialog');
   dialog.className = 'nr-graphics';
-  dialog.setAttribute('aria-label', 'Graphics');
+  dialog.setAttribute('aria-labelledby', 'nr-ride-settings-heading');
   const heading = document.createElement('h2');
-  heading.textContent = 'Graphics';
+  heading.id = 'nr-ride-settings-heading';
+  heading.textContent = 'Ride settings';
   dialog.append(heading);
   const fields = document.createElement('div');
   fields.className = 'nr-graphics-fields';
-  const { inputs, size } = makeRenderControls(fields, settings, change);
+  const { inputs, size } = makeRenderControls(fields, settings, change, { includeZoom: false });
+  const tabs = document.createElement('div');
+  tabs.className = 'nr-graphics-tabs';
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Ride settings');
+  const makeTab = (key: string, caption: string, className: string) => {
+    const tab = document.createElement('button');
+    tab.id = `nr-tab-${key}`;
+    tab.type = 'button';
+    tab.textContent = caption;
+    tab.setAttribute('role', 'tab');
+    const panel = document.createElement('section');
+    panel.id = `nr-panel-${key}`;
+    panel.className = className;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    tab.setAttribute('aria-controls', panel.id);
+    tabs.append(tab);
+    return { tab, panel };
+  };
+  const graphicsPage = makeTab('graphics', 'Graphics', 'nr-graphics-panel');
+  const tweaksPage = makeTab('tweaks', 'Tweaks', 'nr-tweaks-panel');
+  graphicsPage.panel.append(fields);
+
+  const tweakFields = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof RideTweaks)[]).map(key => {
+    const { label: title, min, max, step, format } = RIDE_TWEAK_FIELDS[key];
+    const label = document.createElement('label');
+    label.className = 'nr-tweaks-field';
+    const caption = document.createElement('span');
+    caption.textContent = title;
+    const output = document.createElement('span');
+    output.className = 'nr-tweaks-value';
+    output.setAttribute('aria-hidden', 'true');
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.setAttribute('aria-label', title);
+    const refresh = () => {
+      input.valueAsNumber = tweaks[key];
+      const displayed = format?.(input.valueAsNumber) ?? input.value;
+      output.textContent = displayed;
+      input.setAttribute('aria-valuetext', displayed);
+    };
+    refresh();
+    input.addEventListener('input', () => {
+      tweaks[key] = input.valueAsNumber;
+      if (tweaks.zoomAtSpeed < tweaks.zoomAtRest) {
+        if (key === 'zoomAtRest') tweaks.zoomAtSpeed = tweaks.zoomAtRest;
+        if (key === 'zoomAtSpeed') tweaks.zoomAtRest = tweaks.zoomAtSpeed;
+      }
+      refreshTweaks();
+    });
+    label.append(caption, output, input);
+    tweaksPage.panel.append(label);
+    return { input, refresh };
+  });
+  function refreshTweaks(): void {
+    tweakFields.forEach(({ refresh }) => refresh());
+    saveRideTweaks(tweaks);
+  }
+  const resetTweaks = document.createElement('button');
+  resetTweaks.type = 'button';
+  resetTweaks.textContent = 'Reset ride tweaks';
+  resetTweaks.addEventListener('click', () => {
+    Object.assign(tweaks, DEFAULT_RIDE_TWEAKS);
+    refreshTweaks();
+  });
+  tweaksPage.panel.append(resetTweaks);
+  let activePage = graphicsPage;
+  const pages = [graphicsPage, tweaksPage];
+  const chooseTab = (selected: typeof activePage) => {
+    activePage = selected;
+    dialog.classList.toggle('nr-show-tweaks', selected === tweaksPage);
+    for (const page of pages) {
+      const active = page === activePage;
+      page.tab.setAttribute('aria-selected', String(active));
+      page.tab.tabIndex = active ? 0 : -1;
+      page.panel.hidden = !active;
+    }
+  };
+  for (const page of pages) {
+    page.tab.onclick = () => { chooseTab(page); page.tab.focus(); };
+  }
+  function focusTab(action: 'left' | 'right'): void {
+    const page = action === 'left' ? graphicsPage : tweaksPage;
+    chooseTab(page);
+    page.tab.focus();
+  }
+  tabs.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    focusTab(event.key === 'ArrowLeft' ? 'left' : 'right');
+  });
+  chooseTab(graphicsPage);
   const pastureFields = document.createElement('fieldset');
   pastureFields.className = 'nr-pasture-options';
   const legend = document.createElement('legend');
@@ -51,6 +149,7 @@ export function makeGraphicsMenu(
   herdSize.required = seed.required = true;
   herdSize.addEventListener('input', updateNextPasture);
   seed.addEventListener('input', updateNextPasture);
+  graphicsPage.panel.append(pastureFields);
 
   const stats = document.createElement('div');
   stats.className = 'nr-graphics-stats';
@@ -75,15 +174,18 @@ export function makeGraphicsMenu(
     restart();
   };
   actions.append(resume, restartRide, title);
-  const controls = [...inputs, herdSize, seed, resume, restartRide, title];
-  dialog.append(fields, pastureFields, stats, message, actions);
+  const controlsForTab = () => [activePage.tab, ...(activePage === graphicsPage
+    ? [...inputs, herdSize, seed] : [...tweakFields.map(({ input }) => input), resetTweaks]),
+    resume, restartRide, title];
+  graphicsPage.panel.append(stats);
+  dialog.append(tabs, graphicsPage.panel, tweaksPage.panel, message, actions);
   parent.append(dialog);
 
   const toggle = () => {
     if (dialog.open) dialog.close();
     else {
       dialog.showModal();
-      controls[0].focus();
+      controlsForTab()[1].focus();
     }
   };
   // Release a gear button's focus after closing so driving keys go back to the pasture.
@@ -104,6 +206,7 @@ export function makeGraphicsMenu(
         return;
       }
       if (!dialog.open || event.type !== 'action') return;
+      const controls = controlsForTab();
       const index = Math.max(0, controls.findIndex(control => control === document.activeElement));
       const control = controls[index];
       switch (event.action) {
@@ -113,7 +216,8 @@ export function makeGraphicsMenu(
         case 'left':
         case 'right': {
           const delta = event.action === 'left' ? -1 : 1;
-          if (control instanceof HTMLSelectElement) {
+          if (control === activePage.tab) focusTab(event.action);
+          else if (control instanceof HTMLSelectElement) {
             control.selectedIndex = (control.selectedIndex + delta + control.length) % control.length;
             control.dispatchEvent(new Event('change'));
           } else if (control instanceof HTMLInputElement) {

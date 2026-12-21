@@ -1,0 +1,44 @@
+.nr-catch-preview {
+  position: absolute;
+  z-index: 2;
+  inset: auto 4% 7% 4%;
+  height: 25%;
+  min-height: 90px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  overflow: hidden;
+  border: 2px solid #f1d58f;
+  border-radius: 12px;
+  color: #fff8df;
+  background: transparent;
+  pointer-events: none;
+}
+
+.nr-catch-preview[hidden] { display: none; }
+.nr-pasture:not(.nr-pasture-coop) .nr-catch-preview {
+  inset-inline: 50% auto;
+  width: min(84%, 760px);
+  transform: translateX(-50%);
+}
+.nr-pasture-coop .nr-catch-preview-0 { right: 52%; }
+.nr-pasture-coop .nr-catch-preview-1 { left: 52%; }
+.nr-catch-preview-visual { height: 100%; }
+.nr-catch-preview-copy {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+  background: linear-gradient(115deg, rgba(25,39,30,.97), rgba(48,67,42,.94));
+  text-shadow: 0 2px 2px #142319;
+}
+.nr-catch-preview-name { font: 800 clamp(18px, 2.2vw, 34px)/1.05 system-ui, sans-serif; }
+.nr-catch-preview-type { margin-top: 5px; font: 650 clamp(13px, 1.4vw, 21px)/1.15 system-ui, sans-serif; }
+
+.nr-pasture-touch .nr-catch-preview { bottom: 2%; min-height: 72px; }
+
+@media (max-width: 700px) {
+  .nr-catch-preview-copy { padding: 6px 8px; }
+}

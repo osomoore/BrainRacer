@@ -9,13 +9,14 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
 import { loadAdminSettings } from '../logic/adminSettings';
 import type { Horse } from '../logic/horse';
-import type { RopeThrow } from '../logic/lasso';
+import type { Tug } from '../logic/lasso';
+import { loadRideTweaks } from '../logic/rideTweaks';
 import { GEAR, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
 import { loadTownProgress, updateTownProgress } from '../logic/progressionSave';
 import { Ranch, type RanchCommand } from '../logic/ranch';
@@ -23,6 +24,7 @@ import { unproject } from '../logic/view';
 import { generateWorld } from '../logic/worldGen';
 import type { RideSceneData } from '../shell/types';
 import { HorseLabels } from './HorseLabels';
+import { makeCatchPreview } from './CatchPreview';
 import { PastureCamera } from './PastureCamera';
 import { addRanchWorld } from './RanchWorld';
 import { limitSharedMove } from './framing';
@@ -31,26 +33,6 @@ import { RideInput } from './input';
 import { loadNextPasture } from './pastureSettings';
 
 interface Pose { phase: number; frame: number; lift: number }
-interface MissRopeState { missSeenId: number; missElapsed: number | null }
-type MissRope = { originX: number; originY: number; dirX: number; dirY: number; length: number };
-
-/**
- * Drives the view-only miss animation (docs/NUMBER_RANCH.md, decision 21): a new `missId` (even
- * one that interrupts an animation still playing) restarts `missElapsed` at 0, so the rope always
- * snaps back to nothing and shoots out again rather than resuming a stale animation. Shoots out to
- * `missThrow.range` over the first half of `LASSO.missDurationSec` and back over the second half.
- */
-function missRope(state: MissRopeState, missId: number, missThrow: RopeThrow | null, dt: number): MissRope | null {
-  if (missId !== state.missSeenId) { state.missSeenId = missId; state.missElapsed = 0; }
-  if (state.missElapsed === null || !missThrow) return null;
-  state.missElapsed += dt;
-  if (state.missElapsed >= LASSO.missDurationSec) { state.missElapsed = null; return null; }
-  const half = LASSO.missDurationSec / 2;
-  const length = state.missElapsed <= half
-    ? missThrow.range * (state.missElapsed / half)
-    : missThrow.range * (1 - (state.missElapsed - half) / half);
-  return { originX: missThrow.originX, originY: missThrow.originY, dirX: missThrow.dirX, dirY: missThrow.dirY, length };
-}
 
 function advance(pose: Pose, speed: number, dt: number): void {
   const [walk, trot, gallop] = VIEW.gaitSpeed;
@@ -110,6 +92,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     return;
   }
   renderer.info.autoReset = false;
+  const catchPreview = makeCatchPreview(renderer, field, data.players.length);
 
   const scene = new Scene();
   scene.background = new Color(0xa0b56c);
@@ -118,13 +101,14 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   sun.position.set(-12, 18, 8);
   scene.add(sun);
   const savedSettings = loadNextPasture();
+  const tweaks = loadRideTweaks();
   const seed = data.seed ?? savedSettings.seed ?? (Date.now() >>> 0);
   const nextPasture = { seed, herdSize: savedSettings.herdSize };
   const world = generateWorld(new Rng(seed), WORLD);
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
     ...player.setup, score: progress[index].score,
-  })), loadAdminSettings().corralEquations, nextPasture.herdSize);
+  })), loadAdminSettings().corralEquations, nextPasture.herdSize, tweaks);
   // Per player: mount, current answer supply, and room for a retired horse on a rope.
   const capacity = nextPasture.herdSize + data.players.length * (3 + MATH.decoyOffsets.length);
   const ranchWorld = addRanchWorld(scene, world, ranch.town, data.players.length, capacity);
@@ -165,11 +149,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       close: () => closeTown(index),
     });
     return { hud, town, entry, townHost, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 },
-      distance: 0, look: riderHorseLooks[index],
-      // Miss-throw rope animation: missSeenId tracks the last missId this rider has already
-      // started animating, so a fresh miss (or one that interrupts a still-playing animation)
-      // is detected by the id changing and restarts missElapsed at 0 (an instant retract).
-      missSeenId: ranch.riders[index].missId, missElapsed: null as number | null };
+      distance: 0, look: riderHorseLooks[index], lastTug: null as Tug | null };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
@@ -186,7 +166,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let wasPaused = false;
 
   const menu = makeGraphicsMenu(field, graphics, applyGraphics, leave, nextPasture,
-    () => closeRide({ ...data, seed: nextPasture.seed }));
+    () => closeRide({ ...data, seed: nextPasture.seed }), tweaks);
   openGraphics = () => menu.toggle();
   const meter = makeRenderMeter(menu.metrics.update);
   const resize = new ResizeObserver(() => { dirtySize = true; });
@@ -292,6 +272,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         return;
       }
       const next = makeHorseBatch(asset, model, capacity);
+      catchPreview.setModel(asset, model);
       batch?.dispose();
       batch = next;
       scene.add(next.mesh);
@@ -327,7 +308,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     renderer.setSize(Math.max(1, Math.round(width * graphics.resolution)),
       Math.max(1, Math.round(height * graphics.resolution)), false);
     menu.size(canvas.width, canvas.height);
-    view.update(ranch.riders.map(rider => rider.state), width / height, 0, graphics);
+    view.update(ranch.riders.map(rider => rider.state), width / height, 0, { angle: graphics.angle, ...tweaks });
   }
 
   function place(index: number, x: number, y: number, angle: number, radius: number, pose: Pose,
@@ -344,16 +325,20 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     poseElapsed = graphics.animationHz ? poseElapsed + dt : 0;
     const poseStep = Math.floor(poseElapsed * graphics.animationHz) / (graphics.animationHz || 1);
     poseElapsed -= poseStep;
-    lariatAngle = (lariatAngle + RIDE.lariatSpinRad * dt) % (Math.PI * 2);
+    lariatAngle = (lariatAngle + tweaks.spinRad * dt) % (Math.PI * 2);
     let count = 0;
     const selected = ranch.riders.map(rider => ranch.horses.find(horse => horse.id === (rider.tug?.horseId ?? rider.targetId)));
-    ranch.riders.forEach(({ state, tug, missId, missThrow }, index) => {
-      const pose = riders[index].pose;
+    ranch.riders.forEach(({ state, tug, throwing }, index) => {
+      const rider = riders[index];
+      const horse = selected[index];
+      if (tug && tug !== rider.lastTug && horse) catchPreview.show(index, horse);
+      rider.lastTug = tug;
+      const pose = rider.pose;
       if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
-      const look = riders[index].look;
+      const look = rider.look;
       place(count++, state.x, state.y, state.angle, RIDE.radius, pose, look);
-      const miss = missRope(riders[index], missId, missThrow, dt);
-      ranchWorld.syncRider(index, state, selected[index], !!tug, modelHeight, look.height, lariatAngle, pose.lift, miss);
+      ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height, lariatAngle, pose.lift,
+        throwing, tweaks.loopRadius);
     });
     for (const horse of ranch.horses) {
       let pose = horsePoses.get(horse);
@@ -369,11 +354,12 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     pasture.shadows.count = count;
     if (pasture.shadows.visible) pasture.shadows.instanceMatrix.needsUpdate = true;
 
-    view.update(ranch.riders.map(rider => rider.state), labelCanvas.width / labelCanvas.height, dt, graphics);
+    view.update(ranch.riders.map(rider => rider.state), labelCanvas.width / labelCanvas.height, dt, { angle: graphics.angle, ...tweaks });
     if (regroup.hidden === view.regroup) regroup.hidden = !view.regroup;
     renderer.setViewport(0, 0, canvas.width, canvas.height);
     renderer.render(scene, view.camera);
-    labels.draw(view.camera, ranch.horses, modelHeight, selected, graphics.labels && !!batch);
+    const covered = catchPreview.draw(dt);
+    labels.draw(view.camera, ranch.horses, modelHeight, selected, graphics.labels && !!batch, covered);
 
     riders.forEach(({ hud, entry, town: townPanel }, index) => {
       const rider = ranch.riders[index];
@@ -406,7 +392,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const views = riders.map(() => view.viewport);
       const aspect = labelCanvas.width / labelCanvas.height;
       const deposits = ranch.step(commands, views, dt, riders.length > 1
-        ? (states, index, displacement) => limitSharedMove(states, index, displacement, aspect, graphics)
+        ? (states, index, displacement) => limitSharedMove(states, index, displacement, aspect, { angle: graphics.angle, zoom: tweaks.zoomAtSpeed })
         : undefined);
       riders.forEach((rider, index) => {
         if (!progress[index].mountId || rider.town.open) return;
@@ -423,7 +409,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     if (!contextLost) {
       // Keep drawing and animating in the graphics preview while settings own the controls.
       draw(dt);
-      meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0));
+      meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0) + catchPreview.bytes);
     }
     frameId = requestAnimationFrame(frame);
   }
@@ -443,6 +429,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       hud.destroy();
       town.destroy();
     });
+    catchPreview.dispose();
     batch?.dispose();
     ranchWorld.dispose();
     renderer.dispose();

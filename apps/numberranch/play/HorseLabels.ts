@@ -18,7 +18,7 @@ export class HorseLabels {
   }
 
   draw(camera: OrthographicCamera, horses: readonly Horse[], modelHeight: number,
-    selected: readonly (Horse | undefined)[], show: boolean): void {
+    selected: readonly (Horse | undefined)[], show: boolean, covered: readonly DOMRect[]): void {
     const { canvas, paint, point, hits, occupied } = this;
     const { width, height } = canvas;
     const font = this.mobile ? 14 : 17;
@@ -39,6 +39,13 @@ export class HorseLabels {
     }
     hits.length = horses.length;
     if (!show || !paint) return;
+    if (covered.length) {
+      const bounds = canvas.getBoundingClientRect();
+      for (const rect of covered) {
+        occupied.push({ x: rect.left - bounds.left, y: rect.top - bounds.top,
+          width: rect.width, height: rect.height });
+      }
+    }
 
     paint.font = 'bold ' + font + 'px system-ui';
     paint.textAlign = 'center';

@@ -98,7 +98,10 @@ capture. *(Aiming and the bar's exact thresholds were reworked 2026-12-20 — se
 - Independent per-player operation, difficulty, corral, score and equipment.
 - **Controller:** left stick moves in screen directions, A throws the rope straight ahead and then pulls on each further tap, and X releases the last horse from the unfinished equation. The right stick is unused since targeting was removed (decision 21).
 - **Touch:** tap a numbered horse to chase, then tap **Lasso** in range. Tap **Pull** repeatedly while the rider follows. Tap open ground to ride there. The sidebar shows the selected horse, current equation, corral and score.
-- **Graphics:** angle, zoom, model and render options apply live. Herd size and numeric seed apply on the next ride or **Restart ride**.
+- **Graphics** applies angle, model and render settings live. Herd size and numeric seed apply on the next ride or **Restart ride**.
+- **Tweaks** saves lasso toss duration, whirl speed, width, pull bar cost, mount speed and acceleration, and the two camera spans. Resting and top-speed zoom default to 20 and 24 horse lengths. The shared camera can widen further for two riders.
+- **Quaternius** is the default horse model. Lower-cost models are available in Graphics. Phones default to 15 Hz animation.
+- When the rope lands, the rider?s side shows a close-up of the same horse trotting in place, with its name and coat. Supported browsers also read the name and coat aloud.
 - The rider visibly spins a lariat while riding.
 
 ## World
@@ -180,7 +183,7 @@ The box was measured: KernelCAD horses, 100% render resolution, 30 Hz animation,
 holding 60 FPS (the panel maximum). The quality question is settled and the remaining work is
 presentation and feel.
 
-17. **Top settings are the defaults.** `INITIAL_GRAPHICS` ships `kernelcad` / `resolution 1` /
+17. **Top settings were the defaults for this playtest.** `INITIAL_GRAPHICS` ships `kernelcad` / `resolution 1` /
     `animationHz 30`. Lower models and rates stay selectable as headroom, not as the starting
     point. **Phones are not the measured box** and keep their own `PHONE_GRAPHICS` profile
     (`low`, 15 Hz) — the ONN result says nothing about a phone GPU.
@@ -247,34 +250,19 @@ flick; you aim by pointing your horse.
   horse is caught when its centre is within `19 + its radius` of the throw ray — a cone of
   roughly ±7.8° for the smallest horse and ±12° for the largest. Big horses are easier to rope
   and harder to tug, which is the right trade.
-- **The rope locks to its target when thrown.** Direction and origin are fixed in world space at
-  the moment of the press, so riding afterwards does not drag or re-aim the loop's end.
+- **The rope travels along a fixed line.** The origin and heading come from the instant of the
+  throw. Its loop whirls in flight. Full reach takes 0.55 seconds by default.
 - **The bar is purely distance-driven from riding.** It starts at **0.5**, fills while the rider
   is closer than **2 lengths**, holds between 2 and 4, drains past **4 lengths**, and the rope
   snaps at 0. Higher-numbered horses keep their existing fill/drain scaling, so the number still
   reads as difficulty.
-- **There is no throw or pull cooldown** (reversed 2026-12-20 from the first cut of this
-  decision, below, after the user played it). A press always acts immediately — including one
-  that interrupts a miss animation still playing, which retracts it on the spot and throws again
-  — because the cost below is now what stops mashing, not a cooldown.
-- **Tapping A again while roped triggers a "jerk":** the horse is hauled about **1 horse length**
-  (`LASSO.jerkDistancePx`, 96px) toward the rider, as a short animated drag over
-  `LASSO.jerkDurationSec` (not an instant jump), and knocked down in speed once at the start. A
-  jerk **subtracts a flat `LASSO.jerkCost` (0.2) from the bar directly** — pulling closes distance
-  fast but burns tension, so five jerks from a full bar empty it and snap the rope. This is the
-  trade-off that replaces the old cooldown: direct, cheap pull-progress would let a player mash A
-  to win a tug without riding at all, so the cost (not a rate limit) is what makes jerking a
-  choice rather than a free spam button. While a jerk is actively dragging a horse in, the horse
-  goes slack instead of fleeing (`Horse.jerking` in `logic/horse.ts`), so the drag reads as a
-  clean haul rather than fighting the horse's own resistance for those frames.
-- **A miss plays a throw-and-miss animation** — the rope shoots out along the locked ray to its
-  full range and back — so a throw that catches nothing reads as a miss instead of looking
-  identical to the idle lariat spin. `RanchRider.missId`/`missThrow` are the hook: the view layer
-  (`play/ride.ts`, `play/RanchWorld.ts`) watches `missId` and restarts the animation at 0 on any
-  change, including one that arrives mid-animation.
-- **Touch keeps tap-to-select** (user, 2026-12-20): a phone has no visible heading to aim with,
-  so `tappedHorse` stays and the Lasso button ropes the selected horse. Both inputs then share
-  the one distance-driven bar and the same jerk, including its cost.
+- **A fresh press can throw again immediately**, including during a miss. Escaped horses remain
+  eligible for the next cast while fleeing.
+- **Tapping A again while roped triggers a pull.** Each pull costs 30% of the tug bar by default
+  and drags the horse toward the rider over a fraction of a second. Pulls already in progress
+  cannot overlap.
+- **A miss** sends the loop to full reach and back. **Touch** keeps tap-to-select and casts
+  toward the selected horse. All inputs use the same distance-driven bar and pull cost.
 
 Superseded (2026-12-20, same day): the first cut of this decision gave pulls a per-press cooldown
 and a flat, small, instant position nudge, and had pulls deliberately **not** touch the bar
