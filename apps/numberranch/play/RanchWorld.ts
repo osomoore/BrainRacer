@@ -12,6 +12,7 @@ import type { RanchRider } from '../logic/ranch';
 import type { RiderState } from '../logic/rider';
 import type { Circle, Vec2 } from '../logic/types';
 import type { WorldLayout } from '../logic/worldGen';
+import { TownDistrict } from './TownDistrict';
 
 const units = VIEW.units;
 const riderSize = RIDE.radius * 2 / units;
@@ -70,6 +71,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
 
   const group = new Group();
   scene.add(group);
+  const townDistrict = new TownDistrict(scene, town);
   const transform = new Object3D();
   const border = new InstancedMesh(new BoxGeometry(), new MeshLambertMaterial({ color: 0xa58352 }), 4);
   const width = world.width / units;
@@ -179,6 +181,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   return {
     pasture,
     bytes,
+    setTownHorses(numbers: readonly number[]) { townDistrict.setTownHorses(numbers); },
     setRiderTack(index: number, tack: RiderTack) {
       const { hat, saddle, blanket, rope } = riderViews[index];
       hat.material.color.setHex(tack.hat ?? 0x68432f);
@@ -237,6 +240,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());
       group.removeFromParent();
+      townDistrict.dispose();
       pasture.dispose();
     },
   };
