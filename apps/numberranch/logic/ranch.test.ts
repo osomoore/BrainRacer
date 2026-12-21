@@ -709,7 +709,7 @@ describe('Number Ranch procedural world integration', () => {
 });
 
 it('uses mount stamina while swimming and lets an exhausted mount paddle out', () => {
-  const terrain = createExpandedTerrain(7, () => false);
+  const terrain = createExpandedTerrain(7, () => false, { regionSize: 50_000 });
   const spawn = { x: -22000, y: 1000 };
   expect(terrain.waterAt(spawn.x, spawn.y)).toBe('swim');
   const progress: WorldProgress = { checkpoint: 'scrubland', herd: emptyHerdLedger() };

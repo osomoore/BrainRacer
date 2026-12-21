@@ -70,7 +70,7 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
     for (const [i, { x, y, roll }] of endpoints.entries()) {
       if (roll >= .48) continue;
       const kind = roll < .08 ? 'deep' : roll < .26 ? 'swim' : 'stream';
-      const width = riverWidth * (kind === 'deep' ? 440 / 82 : kind === 'swim' ? 285 / 82 : 1);
+      const width = 82 * riverWidth * (kind === 'deep' ? 440 / 82 : kind === 'swim' ? 285 / 82 : 1);
       const bend = Math.sin(phase + i * 1.7) * 5600;
       const controlX = (x + hubX) * .5 + (i < 2 ? 0 : bend);
       const controlY = (y + hubY) * .5 + (i < 2 ? bend : 0);
@@ -106,7 +106,7 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
         px = qx;
         py = qy;
       }
-      const width = riverWidth * 2.1;
+      const width = 82 * riverWidth * 2.1;
       reaches.push({ segments, kind: 'swim', width,
         minX: Math.min(x, controlX, hubX) - width - MAX_BANK,
         minY: Math.min(y, controlY, hubY) - width - MAX_BANK,

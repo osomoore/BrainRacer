@@ -86,7 +86,7 @@ it('keeps only the most recently consumed herd slots across long trips', () => {
 });
 
 it('rides through streams, requires swimming in medium rivers, and blocks deep water', () => {
-  const world = createExpandedTerrain(7, () => false);
+  const world = createExpandedTerrain(7, () => false, { regionSize: 50_000 });
   const stream = { x: 23144, y: 16900 }, swim = { x: -22000, y: 1000 };
   const bank = { x: -76248, y: 118720 }, deep = { x: -76220, y: 118720 };
   const bridge = { x: 27456, y: 3900 };
@@ -105,5 +105,5 @@ it('rides through streams, requires swimming in medium rivers, and blocks deep w
 
 it('guarantees a substantial river near the starting Scrubland town', () => {
   const world = createExpandedTerrain(7, () => false);
-  expect(world.waterAt(28_437, 39_875)).toBe('swim');
+  expect(world.waterAt(2500 + span * .51875, 4000 + span * .7175)).toBe('swim');
 });

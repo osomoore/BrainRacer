@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WORLD_STREAM } from '../config';
 import { createWorldWater } from './worldWater';
 
 describe('world hydrology', () => {
@@ -25,7 +26,7 @@ describe('world hydrology', () => {
     for (let seed = 1; seed <= 12 && !found; seed++) {
       const water = createWorldWater(seed);
       for (let cell = -3; cell <= 3 && !found; cell++) {
-        const seamX = 2500 + cell * 50_000;
+        const seamX = 2500 + cell * WORLD_STREAM.regionSize;
         for (let y = 29_000; y < 79_000; y += 78) {
           const left = water.sample(seamX - 42, y), right = water.sample(seamX + 42, y);
           if (left !== 'dry' && right !== 'dry') { found = true; break; }
