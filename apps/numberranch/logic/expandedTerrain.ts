@@ -3,22 +3,21 @@ import { WORLD_STREAM } from '../config';
 import { buildCanyonlands, smoothStep as smooth } from './canyonlands';
 import { hash, noise, type Biome, type ProceduralTerrain, type RegionKey,
   type TerrainChunk, type TerrainTown } from './proceduralTerrain';
-import type { Segment, Vec2 } from './types';
-import { createWorldWater, REGION_ORIGIN as ORIGIN, type WorldWaterKind } from './worldWater';
+import type { Vec2 } from './types';
+import { createWorldWater, REGION_ORIGIN as ORIGIN, type WorldWaterKind, type WorldWaterSettings } from './worldWater';
 
-const SIZE = WORLD_STREAM.regionSize;
 const CHUNK = WORLD_STREAM.chunkSize;
 const SLOPE_LIMIT = .72;
 const ROAD_HALF_WIDTH = 205;
-const GATE_HALF_WIDTH = 410;
 const CANYON_SCALE = 1.25;
 const CANYON_TOWN = { x: 12400, y: 4000 };
-const UNFINISHED: readonly Biome[] = ['desert', 'grasslands', 'rolling hills', 'woodlands',
-  'pine forest', 'highlands', 'mountains', 'wetlands'];
+
+export interface WorldGeographySettings extends WorldWaterSettings {}
 
 interface Cell { col: number; row: number }
 export interface WorldRegion extends Cell { key: RegionKey; biome: Biome; populated: boolean }
 export interface ExpandedTerrain extends ProceduralTerrain {
+  regionSize: number;
   region(x: number, y: number): WorldRegion;
   townFor(key: RegionKey): TerrainTown;
   townAt(x: number, y: number): TerrainTown;
@@ -54,8 +53,13 @@ export function isRegionKey(value: unknown): value is RegionKey {
   return value.split(':').slice(1).every(part => Number.isSafeInteger(Number(part)) && Math.abs(Number(part)) <= 1e8);
 }
 
-export function createExpandedTerrain(seed: number, fencesEnabled: () => boolean): ExpandedTerrain {
-  const hydrology = createWorldWater(seed);
+export function createExpandedTerrain(seed: number, _fencesEnabled: () => boolean,
+  settings: WorldGeographySettings = {}): ExpandedTerrain {
+  const regionSize = Number.isFinite(settings.regionSize)
+    ? Math.max(WORLD_STREAM.regionSizeRange[0], Math.min(WORLD_STREAM.regionSizeRange[1], settings.regionSize!))
+    : WORLD_STREAM.regionSize;
+  const hydrology = createWorldWater(seed, { ...settings, regionSize });
+  const SIZE = regionSize;
   const chunks = new Map<string, TerrainChunk>();
   const canyons = new Map<string, Canyon>();
   const phase = hash(seed, 2, 3) * Math.PI * 2;
@@ -65,14 +69,9 @@ export function createExpandedTerrain(seed: number, fencesEnabled: () => boolean
     if (row === 0 && col === 1) return 'canyonlands';
     return `region:${col}:${row}`;
   };
-  // Even columns and every third row form an unbroken travel network. The pockets
-  // between them reserve space for the remaining biomes while the world grows.
-  const biomeFor = (col: number, row: number): Biome => {
-    if (mod(col, 2) === 0) return 'scrubland';
-    if (mod(row, 3) === 0 || hash(seed, col, row) < .42) return 'canyonlands';
-    return UNFINISHED[Math.floor(hash(seed ^ 0x2f9da3, col, row) * UNFINISHED.length)];
-  };
-  const populated = (biome: Biome) => biome === 'scrubland' || biome === 'canyonlands';
+  // Scrubland and Canyonlands are the only repeating regions in this world.
+  const biomeFor = (col: number, _row: number): Biome => mod(col, 2) === 0 ? 'scrubland' : 'canyonlands';
+  const populated = (_biome: Biome) => true;
   // Warp the edges in both axes. The amplitude is small relative to each cell,
   // so rounded shoulders and shallow bends leave every town well inside its region.
   const gridX = (x: number, y: number) => (x - ORIGIN.x + 3100 * Math.sin(y / 11300 + phase)
@@ -104,7 +103,6 @@ export function createExpandedTerrain(seed: number, fencesEnabled: () => boolean
   const roadDistance = (x: number, y: number) =>
     Math.min(Math.abs(x - ORIGIN.x - Math.round((x - ORIGIN.x) / SIZE) * SIZE),
       Math.abs(y - ORIGIN.y - Math.round((y - ORIGIN.y) / SIZE) * SIZE));
-  const isGate = (x: number, y: number) => roadDistance(x, y) < GATE_HALF_WIDTH;
   const canyonAt = (col: number, row: number) => cacheValue(canyons, keyFor(col, row), 3, () => {
     const key = (hash(seed ^ 0xe48aa, col, row) * 0x100000000) >>> 0;
     return buildCanyonlands(key, CANYON_TOWN.y, CANYON_TOWN, 15000, 8000,
@@ -283,58 +281,12 @@ export function createExpandedTerrain(seed: number, fencesEnabled: () => boolean
         });
       }
     }
-    // March only chunks near a warped boundary. The same region rule is used by
-    // movement and the rendered fence, independent of chunk load order.
-    const corners = [[left, top], [left + CHUNK, top], [left, top + CHUNK], [left + CHUNK, top + CHUNK]];
-    if (corners.some(([x, y]) => keyFor(cellAt(x, y).col, cellAt(x, y).row) !== keyFor(col, row))) {
-      const step = CHUNK / 10;
-      const vertex = (i: number, j: number) => {
-        const p = { x: left + i * step, y: top + j * step };
-        return { p, r: region(p.x, p.y) };
-      };
-      const grid = Array.from({ length: 11 }, (_, j) => Array.from({ length: 11 }, (_, i) => vertex(i, j)));
-      for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) {
-        const box = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]];
-        const compulsory: Vec2[] = [], optional: Vec2[] = [];
-        for (let side = 0; side < 4; side++) {
-          const a = box[side], b = box[(side + 1) % 4];
-          if (a.r.key === b.r.key || (!a.r.populated && !b.r.populated)) continue;
-          let lo = 0, hi = 1;
-          for (let n = 0; n < 7; n++) {
-            const t = (lo + hi) / 2, p = pointAt(a.p, b.p, t);
-            const cell = cellAt(p.x, p.y);
-            if (cell.col === a.r.col && cell.row === a.r.row) lo = t;
-            else hi = t;
-          }
-          (a.r.populated !== b.r.populated ? compulsory : optional).push(pointAt(a.p, b.p, (lo + hi) / 2));
-        }
-        const append = (points: Vec2[], segments: Segment[], gated: boolean) => {
-          for (let i = 1; i < points.length; i += 2) {
-            const a = points[i - 1], b = points[i], mid = pointAt(a, b, .5);
-            if (!gated || !isGate(mid.x, mid.y)) segments.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y });
-          }
-        };
-        append(compulsory, result.cliffs, false);
-        append(optional, result.populatedFences!, true);
-      }
-    }
     return props;
   });
 
   const openStep = (from: Vec2, to: Vec2, radius: number, swim: boolean): boolean => {
     const water = waterAt(to.x, to.y);
     if (water === 'deep' || (!swim && water === 'swim')) return false;
-    const gx = gridX(to.x, to.y), gy = gridY(to.x, to.y);
-    const col = Math.round(gx), row = Math.round(gy);
-    if (!populated(biomeFor(col, row))) return false;
-    if (.5 - Math.max(Math.abs(gx - col), Math.abs(gy - row)) < radius * 1.4 / SIZE) {
-      const start = cellAt(from.x, from.y);
-      for (const [dx, dy] of [[radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {
-        const edge = cellAt(to.x + dx, to.y + dy);
-        if (!populated(biomeFor(edge.col, edge.row))
-          || (fencesEnabled() && (edge.col !== start.col || edge.row !== start.row) && !isGate(to.x, to.y))) return false;
-      }
-    }
     const grade = slopeAt(to.x, to.y, radius);
     return grade <= SLOPE_LIMIT || grade <= slopeAt(from.x, from.y, radius) + .002;
   };
@@ -358,7 +310,7 @@ export function createExpandedTerrain(seed: number, fencesEnabled: () => boolean
   };
 
   return {
-    width: Infinity, height: Infinity, towns, trail, sideTrails,
+    width: Infinity, height: Infinity, regionSize, towns, trail, sideTrails,
     rocks: [], cacti: [], scenery: [], water: [], cliffs: [],
     region, townAt, townFor, chunkAt, habitatAt, heightAt, blendAt, colorAt, waterAt,
     trailTo(town) {

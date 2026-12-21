@@ -35,48 +35,32 @@ describe('expanded Number Ranch geography', () => {
     expect(a.chunkAt(-17, 220)).toEqual(sample);
   });
 
-  it.each(seeds)('keeps the populated road open and fences unfinished regions (%i)', seed => {
-    let fences = false;
-    const world = createExpandedTerrain(seed, () => fences);
-    const [roadFrom, roadTo] = crossing(world, { x: 2500, y: 4000 }, { x: 52500, y: 4000 });
-    roadFrom.x -= 160;
-    roadTo.x += 160;
-    expect(world.resolveMove(roadFrom, roadTo, 42, true)).toEqual(roadTo);
-    fences = true;
-    expect(world.resolveMove(roadFrom, roadTo, 42, true)).toEqual(roadTo);
-
-    let optionalBarrierFound = false;
-    for (const offset of [-5500, -3200, 3200, 5500]) {
-      fences = false;
-      const [before, after] = crossing(world, { x: 2500, y: 4000 + offset }, { x: 52500, y: 4000 + offset });
-      before.x -= 160;
-      after.x += 160;
-      if (world.resolveMove(before, after, 42, true).x !== after.x) continue;
-      fences = true;
-      const blocked = world.resolveMove(before, after, 42, true);
-      expect(world.region(blocked.x, blocked.y).key).toBe('scrubland');
-      optionalBarrierFound = true;
-      break;
+  it.each(seeds)('repeats only Scrubland and Canyonlands with open natural region boundaries (%i)', seed => {
+    const world = createExpandedTerrain(seed, () => true);
+    for (let col = -4; col <= 4; col++) for (let row = -3; row <= 3; row++) {
+      const point = { x: 2500 + col * span, y: 4000 + row * span };
+      const region = world.region(point.x, point.y);
+      expect(['scrubland', 'canyonlands']).toContain(region.biome);
+      expect(region.populated).toBe(true);
+      expect(world.townFor(region.key)).toEqual(world.townAt(point.x, point.y));
     }
-    expect(optionalBarrierFound).toBe(true);
-
-    let unfinished: [Vec2, Vec2] | undefined;
-    for (let row = 1; row < 14 && !unfinished; row++) {
-      const a = { x: 2500, y: 4000 + row * span }, b = { x: 52500, y: a.y };
-      if (!world.region(b.x, b.y).populated) unfinished = crossing(world, a, b);
-    }
-    expect(unfinished).toBeDefined();
-    const [from, to] = unfinished!;
-    from.x -= 400;
-    to.x += 400;
-    fences = false;
-    const stop = world.resolveMove(from, to, 42, true);
-    expect(stop.x).toBeLessThan(to.x);
-    expect(world.region(stop.x, stop.y).populated).toBe(true);
+    const [before, after] = crossing(world, { x: 2500, y: 4000 }, { x: 52500, y: 4000 });
+    before.x -= 160;
+    after.x += 160;
+    expect(world.resolveMove(before, after, 42, true)).toEqual(after);
     const size = WORLD_STREAM.chunkSize;
-    const fenceCount = [-1, 0, 1].reduce((n, dx) => n + world.chunkAt(Math.floor(stop.x / size) + dx,
-      Math.floor(stop.y / size)).cliffs.length, 0);
-    expect(fenceCount).toBeGreaterThan(0);
+    const fenceCount = [-1, 0, 1].reduce((n, dx) => n + world.chunkAt(Math.floor(2500 / size) + dx,
+      Math.floor(4000 / size)).cliffs.length, 0);
+    expect(fenceCount).toBe(0);
+  });
+
+  it('applies region size settings consistently to towns and water', () => {
+    const size = 70_000;
+    const world = createExpandedTerrain(7, () => false, { regionSize: size });
+    expect(world.townAt(2500 + size, 4000)).toMatchObject({ x: 2500 + size, y: 4000 });
+    expect(world.region(2500 + size, 4000).col).toBe(1);
+    expect(createExpandedTerrain(7, () => false, { regionSize: 20_000 })
+      .townAt(52_500, 4000).x).toBe(52_500);
   });
 
   it.each(seeds)('keeps the upper canyon ramp and most of the main route rideable (%i)', seed => {
@@ -117,4 +101,9 @@ it('rides through streams, requires swimming in medium rivers, and blocks deep w
   expect(world.resolveMove(swim, halfway)).toEqual(swim);
   expect(world.resolveMove(swim, halfway, 42, true)).toEqual(halfway);
   expect(world.resolveMove(bank, deep, 42, true).x).toBeLessThan(deep.x);
+});
+
+it('guarantees a substantial river near the starting Scrubland town', () => {
+  const world = createExpandedTerrain(7, () => false);
+  expect(world.waterAt(28_437, 39_875)).toBe('swim');
 });

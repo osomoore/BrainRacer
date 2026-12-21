@@ -3,8 +3,15 @@ import { WORLD_STREAM } from '../config';
 
 export type WorldWaterKind = 'dry' | 'stream' | 'swim' | 'deep' | 'bridge';
 
-const CELL = WORLD_STREAM.regionSize;
-const HALF = CELL / 2;
+export interface WorldWaterSettings {
+  regionSize?: number;
+  riverWidth?: number;
+  waterCoverage?: number;
+}
+
+const clamp = (value: number | undefined, fallback: number, min: number, max: number) =>
+  Number.isFinite(value) ? Math.max(min, Math.min(max, value!)) : fallback;
+
 const ROAD_HALF_WIDTH = 205;
 const MAX_BANK = 575;
 export const REGION_ORIGIN = { x: 2500, y: 4000 } as const;
@@ -28,7 +35,11 @@ function segmentDistanceSq(x: number, y: number, segment: Reach['segments'][numb
 }
 
 /** Each watershed shares exact tributary endpoints with its neighbors. */
-export function createWorldWater(seed: number) {
+export function createWorldWater(seed: number, settings: WorldWaterSettings = {}) {
+  const cell = clamp(settings.regionSize, WORLD_STREAM.regionSize, ...WORLD_STREAM.regionSizeRange);
+  const half = cell / 2;
+  const riverWidth = clamp(settings.riverWidth, WORLD_STREAM.riverWidth, ...WORLD_STREAM.riverWidthRange);
+  const waterCoverage = clamp(settings.waterCoverage, WORLD_STREAM.waterCoverage, ...WORLD_STREAM.waterCoverageRange);
   const cache = new Map<string, Watershed>();
   const hash = (x: number, y: number, salt: number): number => {
     const h = Math.imul(x, 0x1f123bb5) ^ Math.imul(y, 0x5f356495) ^ Math.imul(salt, 0x6c8e9cf5) ^ seed;
@@ -39,23 +50,27 @@ export function createWorldWater(seed: number) {
     const existing = cache.get(key);
     if (existing) return existing;
     const rng = new Rng((hash(ix, iy, 5) * 0xffffffff) >>> 0);
-    const lakeR = hash(ix, iy, 3) < 1 / 6 ? rng.range(2800, 5700) : 0;
-    const lakeX = HALF + rng.range(-HALF * .38, HALF * .38);
-    const lakeY = HALF + rng.range(-HALF * .38, HALF * .38);
+    const sea = waterCoverage > 0 && hash(ix, iy, 4) < Math.min(.12, waterCoverage / 40);
+    const lakeR = sea ? rng.range(cell * .28, cell * .38)
+      : waterCoverage > 0 && hash(ix, iy, 3) < Math.min(1, waterCoverage / 6)
+        ? rng.range(2800, 5700) * Math.sqrt(waterCoverage) : 0;
+    const centerSpread = half * (sea ? .12 : .38);
+    const lakeX = half + rng.range(-centerSpread, centerSpread);
+    const lakeY = half + rng.range(-centerSpread, centerSpread);
     const islandR = rng.chance(.36) ? rng.range(350, 850) : 0;
     const islandX = lakeX + rng.range(-1500, 1500), islandY = lakeY + rng.range(-1500, 1500);
     const phase = rng.range(0, Math.PI * 2);
-    const hubX = lakeR ? lakeX : HALF + Math.sin(phase) * 3500;
-    const hubY = lakeR ? lakeY : HALF + Math.cos(phase) * 3500;
+    const hubX = lakeR ? lakeX : half + Math.sin(phase) * 3500;
+    const hubY = lakeR ? lakeY : half + Math.cos(phase) * 3500;
     const endpoints = [
-      { x: 0, y: HALF, roll: hash(ix, iy, 1) }, { x: CELL, y: HALF, roll: hash(ix + 1, iy, 1) },
-      { x: HALF, y: 0, roll: hash(ix, iy, 2) }, { x: HALF, y: CELL, roll: hash(ix, iy + 1, 2) },
+      { x: 0, y: half, roll: hash(ix, iy, 1) }, { x: cell, y: half, roll: hash(ix + 1, iy, 1) },
+      { x: half, y: 0, roll: hash(ix, iy, 2) }, { x: half, y: cell, roll: hash(ix, iy + 1, 2) },
     ];
     const reaches: Reach[] = [];
     for (const [i, { x, y, roll }] of endpoints.entries()) {
       if (roll >= .48) continue;
       const kind = roll < .08 ? 'deep' : roll < .26 ? 'swim' : 'stream';
-      const width = kind === 'deep' ? 440 : kind === 'swim' ? 285 : 82;
+      const width = riverWidth * (kind === 'deep' ? 440 / 82 : kind === 'swim' ? 285 / 82 : 1);
       const bend = Math.sin(phase + i * 1.7) * 5600;
       const controlX = (x + hubX) * .5 + (i < 2 ? 0 : bend);
       const controlY = (y + hubY) * .5 + (i < 2 ? bend : 0);
@@ -75,6 +90,29 @@ export function createWorldWater(seed: number) {
         minX: Math.min(x, controlX, hubX) - pad, minY: Math.min(y, controlY, hubY) - pad,
         maxX: Math.max(x, controlX, hubX) + pad, maxY: Math.max(y, controlY, hubY) + pad });
     }
+    // A broad, shallow river is guaranteed in the starting watershed. It runs
+    // around the starting town pad and gives every seed a visible first river.
+    if (ix === 0 && iy === 0) {
+      const x = half * .30, y = half * 1.40, hubX = half * 1.65, hubY = half * .64;
+      const controlX = half * 1.10, controlY = half * 1.85;
+      const segments: Reach['segments'] = [];
+      let px = x, py = y;
+      for (let step = 1; step <= 16; step++) {
+        const t = step / 16, u = 1 - t;
+        const qx = u * u * x + 2 * u * t * controlX + t * t * hubX;
+        const qy = u * u * y + 2 * u * t * controlY + t * t * hubY;
+        const dx = qx - px, dy = qy - py;
+        segments.push({ ax: px, ay: py, dx, dy, inverseLengthSq: 1 / (dx * dx + dy * dy) });
+        px = qx;
+        py = qy;
+      }
+      const width = riverWidth * 2.1;
+      reaches.push({ segments, kind: 'swim', width,
+        minX: Math.min(x, controlX, hubX) - width - MAX_BANK,
+        minY: Math.min(y, controlY, hubY) - width - MAX_BANK,
+        maxX: Math.max(x, controlX, hubX) + width + MAX_BANK,
+        maxY: Math.max(y, controlY, hubY) + width + MAX_BANK });
+    }
     const result = { reaches, lakeX, lakeY, lakeR, islandX, islandY, islandR };
     cache.set(key, result);
     if (cache.size > 32) cache.delete(cache.keys().next().value!);
@@ -85,9 +123,9 @@ export function createWorldWater(seed: number) {
   function read(x: number, y: number, bank: boolean): number {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
     const worldX = x - REGION_ORIGIN.x, worldY = y - REGION_ORIGIN.y;
-    const ix = Math.floor(worldX / CELL), iy = Math.floor(worldY / CELL);
-    const px = worldX - ix * CELL, py = worldY - iy * CELL;
-    const roadX = Math.min(px, CELL - px), roadY = Math.min(py, CELL - py);
+    const ix = Math.floor(worldX / cell), iy = Math.floor(worldY / cell);
+    const px = worldX - ix * cell, py = worldY - iy * cell;
+    const roadX = Math.min(px, cell - px), roadY = Math.min(py, cell - py);
     if (roadX ** 2 + roadY ** 2 < 1500 ** 2) return 0;
     const region = watershed(ix, iy);
     const island = region.islandR > 0

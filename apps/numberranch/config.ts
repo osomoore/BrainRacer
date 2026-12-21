@@ -272,6 +272,13 @@ export const WORLD = {
 
 export const WORLD_STREAM = {
   regionSize: 50_000,
+  regionSizeRange: [50_000, 100_000] as const,
+  /** Width in world pixels of an ordinary stream. Swim/deep channels scale from this. */
+  riverWidth: 82,
+  riverWidthRange: [48, 240] as const,
+  /** Lake occurrence and radius multiplier; zero produces rivers without large lakes. */
+  waterCoverage: 1,
+  waterCoverageRange: [0, 2] as const,
   chunkSize: 1_250,
   renderRadius: 3,
   maxRenderRadius: 4,

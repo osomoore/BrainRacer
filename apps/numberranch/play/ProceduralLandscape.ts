@@ -174,7 +174,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
       const waterIndices: number[] = [];
       const colorFor = (kind: string, wx: number, wy: number) => {
         if (kind === 'bridge') {
-          const regionSize = WORLD_STREAM.regionSize;
+          const regionSize = terrain.regionSize;
           const roadX = Math.abs(wx - REGION_ORIGIN.x - Math.round((wx - REGION_ORIGIN.x) / regionSize) * regionSize);
           const roadY = Math.abs(wy - REGION_ORIGIN.y - Math.round((wy - REGION_ORIGIN.y) / regionSize) * regionSize);
           const plank = Math.floor((roadX < roadY ? wy : wx) / 52) % 2;

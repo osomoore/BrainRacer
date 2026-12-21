@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { loadWorldProgress, resolveWorldSeed, saveWorldProgress } from './worldSave';
+import { emptyHerdLedger } from './habitatHerd';
 import { removeShared, writeShared } from '../../../shared/storage';
 
 describe('Number Ranch world save', () => {
@@ -36,6 +37,13 @@ describe('Number Ranch world save', () => {
     expect(loadWorldProgress('p1', 77)).toEqual(progress);
     expect(loadWorldProgress('p1', 78)).toEqual({ checkpoint: 'scrubland', herd: { elapsed: 0, slots: {} } });
     expect(loadWorldProgress('p2', 77)).toEqual({ checkpoint: 'scrubland', herd: { elapsed: 0, slots: {} } });
+  });
+
+  it('stores the last entered generated region as a compact checkpoint', () => {
+    const progress = { checkpoint: 'region:-4:3' as const, herd: emptyHerdLedger() };
+    saveWorldProgress('p1', 77, progress);
+    expect(loadWorldProgress('p1', 77)).toEqual(progress);
+    expect(JSON.stringify(progress)).toBe('{"checkpoint":"region:-4:3","herd":{"elapsed":0,"slots":{}}}');
   });
 
   it('returns safe defaults for malformed progress records', () => {
