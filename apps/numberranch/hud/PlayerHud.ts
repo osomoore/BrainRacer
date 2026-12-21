@@ -28,7 +28,7 @@ const profiles: Profile[] = profileMeta.flatMap((profile) => {
   return key ? [{ ...profile, url: profileFiles[key] }] : [];
 });
 
-function profileFor(number: number | null): Profile | undefined {
+export function horseProfileFor(number: number | null): Profile | undefined {
   if (number === null) return undefined;
   // A subtraction answer of zero uses the smallest horse band.
   const value = Math.max(1, number);
@@ -48,12 +48,7 @@ function ensureStyle(): void {
     .nr-graphics-button.nr-hud-gear:hover, .nr-graphics-button.nr-hud-gear:focus-visible { opacity:.7; }
     .nr-hud-bottom { box-sizing:border-box; align-self:flex-start; display:flex; align-items:center; gap:calc(10px * var(--nr-scale,1)); }
     .nr-hud-line { box-sizing:border-box; padding:calc(3px * var(--nr-scale,1)) calc(8px * var(--nr-scale,1)); border-radius:calc(8px * var(--nr-scale,1)); background:rgba(21,52,77,.55); font-size:calc(40px * var(--nr-scale,1)); white-space:nowrap; }
-    .nr-caught { position:absolute; left:50%; bottom:calc(66px * var(--nr-scale,1)); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:calc(4px * var(--nr-scale,1)); pointer-events:none; }
-    .nr-caught[hidden] { display:none; }
-    .nr-caught img { width:calc(110px * var(--nr-scale,1)); height:calc(64px * var(--nr-scale,1)); object-fit:contain; filter:drop-shadow(0 2px 2px #17334a); }
-    .nr-caught img[hidden] { display:none; }
-    .nr-status { display:flex; align-items:center; gap:calc(6px * var(--nr-scale,1)); }
-    .nr-status[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
+    .nr-tug[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
     .nr-tug { width:min(calc(220px * var(--nr-scale,1)),22vw); height:calc(22px * var(--nr-scale,1)); border:calc(3px * var(--nr-scale,1)) solid #fff0c7; border-radius:calc(14px * var(--nr-scale,1)); overflow:hidden; background:#273449; }
     .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
     .nr-town { display:flex; align-items:center; font-size:calc(32px * var(--nr-scale,1)); white-space:nowrap; }
@@ -73,7 +68,6 @@ function ensureStyle(): void {
     .nr-touch .nr-hud-line { font-size:clamp(16px,6vw,24px); }
     .nr-touch .nr-tug { width:130px; height:18px; border-width:2px; }
     .nr-touch .nr-town { font-size:15px; }
-    .nr-touch .nr-caught img { width:76px; height:44px; }
     .nr-touch-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .nr-touch-actions button { min-width:0; min-height:44px; padding:5px 2px; color:#fff8df; background:#26392c; border:2px solid #e8c884; border-radius:9px; font:700 clamp(14px,5vw,18px)/1.1 Arial,sans-serif; touch-action:manipulation; }
     .nr-touch-actions button:disabled { opacity:.48; }
@@ -153,22 +147,12 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   const arrow = node('span', 'nr-town-arrow', '➤');
   const townText = node('span', '', 'TOWN');
   town.append(arrow, townText);
-  bottom.append(award, town);
-  root.append(top, bottom);
-  // The roped horse's portrait, shown only while a tug is in progress — knowing who you caught
-  // matters then, not on the always-visible bottom line (docs/NUMBER_RANCH.md decision 20).
-  const caught = node('div', 'nr-caught');
-  caught.hidden = true;
-  const caughtImage = document.createElement('img');
-  caughtImage.alt = '';
-  caughtImage.draggable = false;
-  const status = node('div', 'nr-status');
   const tug = node('div', 'nr-tug');
+  tug.hidden = true;
   const fill = node('div', 'nr-tug-fill');
   tug.append(fill);
-  status.append(tug);
-  caught.append(caughtImage, status);
-  root.append(caught);
+  bottom.append(tug, award, town);
+  root.append(top, bottom);
   parent.append(root);
 
   let lastEquation: EquationState | undefined;
@@ -177,7 +161,6 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   let lastScore = -1;
   let lastAwardId: number | null = null;
   let lastTug: number | null | undefined;
-  let lastCaughtHorseId: number | null = null;
   let lastTownAngle: number | null | undefined;
   let lastAwardVisible = false;
   let lastTouchHorseId: number | null | undefined;
@@ -191,7 +174,7 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
         const canUndoCatch = rider.caughtNumbers.length > 0;
         const touchMode = tugging ? 'tugging' : selected ? 'idle' : canUndoCatch ? 'undo' : 'idle';
         if (selected?.id !== lastTouchHorseId) {
-          const profile = profileFor(selected?.number ?? null);
+          const profile = horseProfileFor(selected?.number ?? null);
           selectedBlock.hidden = false;
           selectedImage.hidden = !selected;
           if (selected) {
@@ -240,23 +223,9 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
       }
       const tugProgress = rider.tug?.progress ?? null;
       if (tugProgress !== lastTug) {
-        const tugging = tugProgress !== null;
-        status.hidden = !tugging;
-        caught.hidden = !tugging;
+        tug.hidden = tugProgress === null;
         fill.style.transform = `scaleX(${Math.max(0, Math.min(1, tugProgress ?? 0))})`;
         lastTug = tugProgress;
-      }
-      const tugging = tugProgress !== null;
-      const caughtId = tugging ? selected?.id ?? null : null;
-      if (caughtId !== lastCaughtHorseId) {
-        if (caughtId !== null && selected) {
-          const profile = profileFor(selected.number);
-          caughtImage.hidden = !profile;
-          if (profile) { caughtImage.src = profile.url; caughtImage.alt = `${profile.name}, horse number ${selected.number}`; }
-        } else {
-          caughtImage.hidden = true;
-        }
-        lastCaughtHorseId = caughtId;
       }
       if (townAngle !== lastTownAngle) {
         town.hidden = townAngle === null;

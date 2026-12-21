@@ -25,16 +25,19 @@ export interface RopeThrow {
   dirX: number;
   dirY: number;
   range: number;
+  loopRadius?: number;
 }
 
 /** Cast a throw dead ahead of the rider's current heading, out to the reach-scaled range. */
-export function castThrow(rider: { x: number; y: number; angle: number }, reach = 1): RopeThrow {
+export function castThrow(rider: { x: number; y: number; angle: number }, reach = 1,
+  loopRadius: number = LASSO.loopRadius): RopeThrow {
   return {
     originX: rider.x,
     originY: rider.y,
     dirX: Math.cos(rider.angle),
     dirY: Math.sin(rider.angle),
     range: LASSO.rangePx * reach,
+    loopRadius,
   };
 }
 
@@ -49,7 +52,7 @@ export function caughtByThrow(rope: RopeThrow, horse: Circle): boolean {
   const along = dx * rope.dirX + dy * rope.dirY;
   if (along < 0 || along > rope.range) return false;
   const across = dx * rope.dirY - dy * rope.dirX;
-  return Math.abs(across) <= LASSO.loopRadius + horse.radius;
+  return Math.abs(across) <= (rope.loopRadius ?? LASSO.loopRadius) + horse.radius;
 }
 
 /** The nearest eligible horse along the ray, or undefined on a miss. */

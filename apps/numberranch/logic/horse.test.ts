@@ -32,13 +32,13 @@ describe('horse AI', () => {
     }
   });
 
-  it('fleeing from a rider stays targetable; escape is temporarily untargetable', () => {
+  it('fleeing and escaping horses stay targetable for immediate re-roping', () => {
     const h = createHorse(new Rng(1), 1, 4, { x: 100, y: 100 }, cfg);
     const grid = new SpatialGrid<typeof h>(100); grid.build([h]);
     stepHorse(new Rng(2), h, 0.1, { riders: [{ x: 90, y: 100, angle: 0, speed: 0, vx: 0, vy: 0 }], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
     expect(h.mode).toBe('flee'); expect(h.targetable).toBe(true);
     startEscape(h, { x: 100, y: 100 }, new Rng(3), cfg);
-    expect(h.mode).toBe('escape'); expect(h.targetable).toBe(false);
+    expect(h.mode).toBe('escape'); expect(h.targetable).toBe(true);
     stepHorse(new Rng(4), h, cfg.escapeSec + 0.1, { riders: [], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
     expect(h.targetable).toBe(true);
   });

@@ -8,12 +8,14 @@ import { geometryBytes } from '../../../shared/horse-renderer/horseAssets';
 import { addPasture } from '../../../shared/horse-renderer/pasture';
 import { PASTURE_VIEW as VIEW, RIDE, TOWN } from '../config';
 import type { Horse } from '../logic/horse';
+import type { RanchRider } from '../logic/ranch';
 import type { RiderState } from '../logic/rider';
 import type { Circle, Vec2 } from '../logic/types';
 import type { WorldLayout } from '../logic/worldGen';
 
 const units = VIEW.units;
 const riderSize = RIDE.radius * 2 / units;
+const hoopRadius = 0.19;
 type RiderTack = { saddle?: number; lasso?: number; blanket?: number; hat?: number };
 
 function paint(geometry: BufferGeometry, hex: number): BufferGeometry {
@@ -119,7 +121,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
 
   const actorMaterial = new MeshLambertMaterial({ vertexColors: true });
   const ropeGeometry = new CylinderGeometry(0.02, 0.02, 1, 5);
-  const hoopGeometry = new TorusGeometry(0.19, 0.021, 5, 16);
+  const hoopGeometry = new TorusGeometry(hoopRadius, 0.021, 5, 16);
   const targetGeometry = new TorusGeometry(1, 0.026, 4, 24).rotateX(-Math.PI / 2);
   const hatParts = [
     new CylinderGeometry(0.19, 0.19, 0.04, 8).translate(0, 0.31, 0),
@@ -188,7 +190,7 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
     },
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
       roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number,
-      miss: { originX: number; originY: number; dirX: number; dirY: number; length: number } | null) {
+      throwing: RanchRider['throwing'], loopRadius: number) {
       const { actor, rope, hoop, target } = riderViews[index];
       actor.position.set(rider.x / units, riderSize * (horseHeight * mountHeight * 0.62 + bob), rider.y / units);
       actor.rotation.y = Math.PI / 2 - rider.angle;
@@ -201,18 +203,25 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       }
       grip.copy(actor.position);
       grip.y += 0.21;
-      // A miss shoots the rope out along the locked throw ray and back, instead of the idle spin,
-      // so it reads as a miss rather than looking identical to riding with the rope just spinning.
-      const missing = !roped && !!miss && miss.length > 0.001;
-      hoop.visible = !roped && !missing;
+      hoop.visible = !roped;
       if (roped && selected) {
         end.set(selected.x / units, horseHeight * selected.radius * 1.6 / units, selected.y / units);
-      } else if (missing && miss) {
-        end.set((miss.originX + miss.dirX * miss.length) / units, grip.y, (miss.originY + miss.dirY * miss.length) / units);
       } else {
-        hoop.position.set(grip.x + Math.cos(lariatAngle) * RIDE.lariatRadius / units,
-          grip.y + 0.30, grip.z + Math.sin(lariatAngle) * RIDE.lariatRadius / units);
-        hoop.rotation.set(Math.PI / 2 + 0.24 * Math.sin(lariatAngle), 0, lariatAngle);
+        const spin = lariatAngle + index * Math.PI;
+        if (throwing) {
+          const { rope: cast, distance, progress } = throwing;
+          const extension = distance * progress;
+          const arc = Math.sin(progress * Math.PI) * 0.55;
+          hoop.position.set((cast.originX + cast.dirX * extension) / units,
+            grip.y + 0.30 + arc, (cast.originY + cast.dirY * extension) / units);
+        } else {
+          hoop.position.set(grip.x + Math.cos(spin) * RIDE.lariatRadius / units,
+            grip.y + 0.30, grip.z + Math.sin(spin) * RIDE.lariatRadius / units);
+        }
+        // An elliptical loop makes its rotation readable from above and along a shallow camera angle.
+        const scale = (throwing?.rope.loopRadius ?? loopRadius) / (units * hoopRadius);
+        hoop.scale.set(scale, scale * 0.78, Math.max(0.6, scale));
+        hoop.rotation.set(Math.PI / 2 + 0.46 * Math.sin(spin), 0.18 * Math.cos(spin), spin);
         end.copy(hoop.position);
       }
       direction.subVectors(end, grip);

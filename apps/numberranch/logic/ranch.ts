@@ -11,6 +11,7 @@ import { stepRider, stepRiderDirection, type RideCommand, type RiderState } from
 import type { PlayerSetup } from './save';
 import type { Circle, Vec2 } from './types';
 import { inView, project, type Viewport } from './view';
+import { DEFAULT_RIDE_TWEAKS, type RideTweaks } from './rideTweaks';
 import type { WorldLayout } from './worldGen';
 
 export interface RanchCommand {
@@ -29,6 +30,17 @@ export interface EquationAward {
   seconds: number;
 }
 
+export interface RiderThrow {
+  rope: RopeThrow;
+  /** World-space throw length to the intercept or the full ray length on a miss. */
+  distance: number;
+  /** Rope extension, from 0 at the rider to 1 at `distance`. */
+  progress: number;
+  returning: boolean;
+  /** Locked potential target; eligibility is checked again when the rope reaches it. */
+  targetId: number | null;
+}
+
 export interface RanchRider {
   state: RiderState;
   equation: EquationState;
@@ -37,14 +49,8 @@ export interface RanchRider {
   destination: Vec2 | null;
   touchControl: boolean;
   tug: Tug | null;
-  /** Increments on every miss; the view layer watches this to (re)start a throw-and-miss
-   *  animation along `missThrow`. There is no cooldown — a fresh press always throws again
-   *  immediately, interrupting any miss animation still playing (decision 21). */
-  missId: number;
-  /** The locked throw ray for the most recent miss (paired with `missId`), so the view can
-   *  animate the rope shooting out along it and back. Pads/keyboards only; touch never misses
-   *  a throw since it ropes a selected horse directly. */
-  missThrow: RopeThrow | null;
+  /** Locked lasso flight. `progress` extends the rope along `rope` by `distance`; returns after a miss. */
+  throwing: RiderThrow | null;
   score: number;
   award: EquationAward | null;
   readonly operandNumbers: ReadonlySet<number>;
@@ -78,15 +84,15 @@ export class Ranch {
   private readonly movingSeconds: number[];
 
   constructor(private readonly world: WorldLayout, seed: number, setups: readonly RiderSetup[], public capacity: number,
-    private readonly ambientCount: number = HORSE.ambientCount) {
+    private readonly ambientCount: number = HORSE.ambientCount, private readonly rideTweaks: RideTweaks = DEFAULT_RIDE_TWEAKS) {
     this.worldSeed = seed;
     this.rng = new Rng(seed).fork(2);
     const pools = setups.map(({ difficulty, op }) => operandPool(MATH.range[difficulty][op]));
     this.ambientPool = unionPools(...pools);
     this.riders = setups.map(({ op, score }, i) => ({
       state: { ...(world.spawns[i] ?? world.spawns[0]), angle: 0, speed: 0, vx: 0, vy: 0 },
-      equation: emptyEquation(op), targetId: null, destination: null, touchControl: false, tug: null,
-      missId: 0, missThrow: null, score, award: null,
+      equation: emptyEquation(op), targetId: null, destination: null, touchControl: false, tug: null, throwing: null,
+      score, award: null,
       operandNumbers: new Set(pools[i]), caughtNumbers: [],
       lassoHeld: true, releaseHeld: true,
     }));
@@ -133,8 +139,8 @@ export class Ranch {
         this.movingSeconds[i] = Math.max(0, this.movingSeconds[i] - dt * 0.5);
       }
       const staminaBoost = mods.stamina > 1 ? Math.min(0.15, (mods.stamina - 1) * Math.min(1, this.movingSeconds[i] / 10) * 0.1) : 0;
-      const tuning = { ...RIDE, maxSpeed: RIDE.maxSpeed * mods.speed * (1 + staminaBoost),
-        accel: RIDE.accel * mods.acceleration, turnRateRad: RIDE.turnRateRad * mods.turning,
+      const tuning = { ...RIDE, maxSpeed: this.rideTweaks.riderMaxSpeed * mods.speed * (1 + staminaBoost),
+        accel: this.rideTweaks.riderAccel * mods.acceleration, turnRateRad: RIDE.turnRateRad * mods.turning,
         stopDecel: RIDE.stopDecel * mods.braking };
       const candidate = direction ? stepRiderDirection(before, direction, dt, tuning) : stepRider(before, move, dt, tuning);
       const displacement = { x: candidate.x - before.x, y: candidate.y - before.y };
@@ -155,6 +161,7 @@ export class Ranch {
         if (rider.award.seconds <= 0) rider.award = null;
       }
       this.advanceTug(rider, i, dt);
+      this.advanceThrow(rider, i, dt);
       this.ensureSupply(rider, i, views[i]);
       if (corralFull(rider.equation, this.capacity)
         && Math.hypot(this.town.x - rider.state.x, this.town.y - rider.state.y) <= TOWN.radius) {
@@ -225,11 +232,11 @@ export class Ranch {
     const undoCatch = command.release && !rider.releaseHeld;
     rider.lassoHeld = command.lasso;
     rider.releaseHeld = command.release;
-    const eligible = (horse: Horse) => horse.ropeOwner === null && horse.targetable && this.horses.includes(horse)
-      && !this.retiredSupply.has(horse.id) && (rider.equation.answer !== null || rider.operandNumbers.has(horse.number));
+    const eligible = (horse: Horse) => this.canRope(rider, horse);
     if (command.touch && rider.targetId !== null) {
       const selected = this.horses.find((horse) => horse.id === rider.targetId);
-      if (!selected || !eligible(selected)) rider.targetId = null;
+      const heldByThisRider = rider.tug?.horseId === rider.targetId;
+      if (!selected || (!heldByThisRider && !eligible(selected))) rider.targetId = null;
     }
 
     if (command.touch) {
@@ -271,19 +278,24 @@ export class Ranch {
         const horse = this.horses.find(({ id }) => id === rider.tug?.horseId);
         if (horse) horse.jerking = true;
       }
-      rider.targetId = null;
+      if (!command.touch) rider.targetId = null;
       return;
     }
+    if (rider.throwing && ((!command.touch && throwPress) || command.touch?.action === 'lasso')) {
+      rider.throwing = null;
+    }
+    if (rider.throwing) return;
     if (corralFull(rider.equation, this.capacity)) { rider.targetId = null; return; }
 
     if (command.touch) {
       if (command.touch.action === 'lasso' && rider.targetId !== null) {
         const target = this.horses.find((horse) => horse.id === rider.targetId && eligible(horse));
         if (target && inThrowRange(rider.state, target, this.modifiers[index].reach)) {
-          target.ropeOwner = index;
-          target.mode = 'roped';
-          rider.tug = { horseId: target.id, progress: LASSO.initialProgress, pullRequested: false, jerkTimeLeft: 0, jerkRemainingPx: 0 };
-          rider.targetId = null;
+          const dx = target.x - rider.state.x, dy = target.y - rider.state.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          const rope = { originX: rider.state.x, originY: rider.state.y, dirX: dx / distance, dirY: dy / distance,
+            range: LASSO.rangePx * this.modifiers[index].reach, loopRadius: this.rideTweaks.loopRadius };
+          rider.throwing = { rope, distance, progress: 0, returning: false, targetId: target.id };
           rider.destination = null;
         }
       }
@@ -295,16 +307,41 @@ export class Ranch {
     // press — never re-aimed on later frames. There is no cooldown: a press always throws, even
     // one that interrupts a miss animation still playing in the view layer.
     if (throwPress) {
-      const rope = castThrow(rider.state, this.modifiers[index].reach);
+      const rope = castThrow(rider.state, this.modifiers[index].reach, this.rideTweaks.loopRadius);
       const caught = nearestOnThrow(rope, this.horses, eligible);
+      const distance = caught ? (caught.x - rope.originX) * rope.dirX + (caught.y - rope.originY) * rope.dirY : rope.range;
+      rider.throwing = { rope, distance: Math.max(1, distance), progress: 0, returning: false, targetId: caught?.id ?? null };
+    }
+  }
+
+  private canRope(rider: RanchRider, horse: Horse): boolean {
+    return horse.ropeOwner === null && horse.targetable && !this.retiredSupply.has(horse.id)
+      && (rider.equation.answer !== null || rider.operandNumbers.has(horse.number));
+  }
+
+  private advanceThrow(rider: RanchRider, index: number, dt: number): void {
+    const flight = rider.throwing;
+    if (!flight) return;
+    const duration = this.rideTweaks.throwDurationSec;
+    const segmentDuration = duration * Math.max(0.08, flight.distance / Math.max(1, flight.rope.range));
+    const step = dt / segmentDuration;
+    if (!flight.returning) {
+      flight.progress = Math.min(1, flight.progress + step);
+      if (flight.progress < 1) return;
+      const targetId = flight.targetId;
+      const caught = targetId === null ? undefined
+        : this.horses.find(horse => horse.id === targetId && this.canRope(rider, horse));
       if (caught) {
         caught.ropeOwner = index;
         caught.mode = 'roped';
         rider.tug = { horseId: caught.id, progress: LASSO.initialProgress, pullRequested: false, jerkTimeLeft: 0, jerkRemainingPx: 0 };
+        rider.throwing = null;
       } else {
-        rider.missThrow = rope;
-        rider.missId++;
+        flight.returning = true;
       }
+    } else {
+      flight.progress = Math.max(0, flight.progress - step);
+      if (flight.progress <= 0) rider.throwing = null;
     }
   }
 
@@ -337,7 +374,7 @@ export class Ranch {
       tug.jerkRemainingPx = LASSO.jerkDistancePx;
       // Snap float dust from repeated subtraction (e.g. 5 x 0.2) down to exactly 0, so the bar
       // reliably empties rather than parking a hair above zero.
-      const afterCost = tug.progress - LASSO.jerkCost;
+      const afterCost = tug.progress - this.rideTweaks.jerkCost;
       tug.progress = afterCost <= 1e-9 ? 0 : afterCost;
       horse.speed *= LASSO.pullSlowFactor;
     }
@@ -352,7 +389,8 @@ export class Ranch {
     // drag is still running, so the horse stays slack instead of fleeing mid-jerk.
     horse.jerking = tug.jerkTimeLeft > 0;
     const distance = Math.hypot(rider.state.x - horse.x, rider.state.y - horse.y);
-    const progress = tug.progress = stepTugBar(distance, horse.number, tug.progress, dt, this.modifiers[index].grip);
+    const progress = tug.progress = tug.progress <= 0 ? 0
+      : stepTugBar(distance, horse.number, tug.progress, dt, this.modifiers[index].grip);
     if (progress > 0 && progress < 1) return;
 
     rider.tug = null;

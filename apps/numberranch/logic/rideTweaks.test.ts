@@ -1,0 +1,24 @@
+import { afterEach, expect, test } from 'vitest';
+import { removeShared, writeShared } from '../../../shared/storage';
+import { DEFAULT_RIDE_TWEAKS, loadRideTweaks, saveRideTweaks } from './rideTweaks';
+
+const key = 'numberranch.ride-tweaks.v1';
+afterEach(() => removeShared(key));
+
+test('persists edited ride tweaks and keeps defaults intact', () => {
+  const tweaks = loadRideTweaks();
+  expect(tweaks.jerkCost).toBe(0.3);
+  tweaks.riderMaxSpeed = 750;
+  tweaks.riderAccel = 950;
+  saveRideTweaks(tweaks);
+  expect(loadRideTweaks()).toEqual(tweaks);
+  expect(DEFAULT_RIDE_TWEAKS.riderMaxSpeed).toBe(620);
+});
+
+test('validates saved ranges and orders the two zoom endpoints', () => {
+  writeShared(key, { throwDurationSec: -3, spinRad: 'fast', jerkCost: 100, zoomAtRest: 40, zoomAtSpeed: 10 });
+  expect(loadRideTweaks()).toMatchObject({
+    throwDurationSec: 0.15, spinRad: DEFAULT_RIDE_TWEAKS.spinRad, jerkCost: 0.75,
+    zoomAtRest: 40, zoomAtSpeed: 40,
+  });
+});

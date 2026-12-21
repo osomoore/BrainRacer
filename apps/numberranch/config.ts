@@ -77,13 +77,10 @@ export const LASSO = {
    *  (user, 2026-12-20) — there is no throw/pull cooldown any more. NEEDS FEEL-TUNING. */
   jerkDistancePx: 96,
   jerkDurationSec: 0.28,
-  jerkCost: 0.2,
+  jerkCost: 0.3,
   pullSlowFactor: 0.85,
-  /** View-only: how long a miss's rope takes to shoot out to `rangePx` and back (half each way),
-   *  so a throw that catches nothing reads as a miss instead of looking like the idle spin. A
-   *  press that interrupts a still-playing miss restarts this at 0 (an instant retract) rather
-   *  than waiting it out — see RanchWorld/ride's missId tracking. NEEDS FEEL-TUNING. */
-  missDurationSec: 0.3,
+  /** Outbound flight in seconds at full cast distance. A miss takes the same time to return. */
+  throwDurationSec: 0.55,
   returnSpawnOffset: 125,
 } as const;
 
@@ -99,22 +96,18 @@ export const PASTURE_VIEW = {
   /** Simulation pixels per normalized horse length. */
   units: 96,
   cameraDistance: 70,
-  speedZoomFraction: 0.18,
+  zoomAtRest: 20,
+  zoomAtSpeed: 24,
   zoomTau: 0.32,
   groundMargin: 1800,
   gaitSpeed: [12, 150, 330] as const,
   riderColors: [0xffd43b, 0x59c8ff] as const,
 } as const;
 
-/**
- * Measured on the ONN TV box (Mali-G310) 2026-12-20: KernelCAD horses at full render resolution
- * and 30 Hz animation held 60 FPS (the panel maximum) with two players, so the top settings are
- * the defaults. Lower models and rates stay selectable in the graphics menu as headroom.
- */
 export const INITIAL_GRAPHICS = {
-  model: 'kernelcad',
+  model: 'quaternius',
   angle: 55,
-  zoom: 20,
+  zoom: PASTURE_VIEW.zoomAtRest,
   scenery: 0.65,
   resolution: 1,
   animationHz: 30,
@@ -122,12 +115,8 @@ export const INITIAL_GRAPHICS = {
   labels: true,
 } as const;
 
-/** Phones are not the measured TV box: keep them on the cheap model and half the animation rate. */
-export const PHONE_GRAPHICS = {
-  model: 'low',
-  animationHz: 15,
-  zoom: 16,
-} as const;
+/** Keep phone animation updates at half the desktop rate. */
+export const PHONE_GRAPHICS = { animationHz: 15 } as const;
 
 export const PASTURE_SETTINGS = {
   saveKey: 'numberranch.pasture.v1',
@@ -157,7 +146,7 @@ export const RIDE = {
   radius: 42,
   mass: 3,
   /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
-  lariatSpinRad: 10,
+  lariatSpinRad: 14,
   lariatRadius: 52,
 } as const;
 

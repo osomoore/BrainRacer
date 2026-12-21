@@ -10,7 +10,7 @@ test.each([[16 / 9, 30], [16 / 9, 44], [16 / 9, 45], [16 / 9, 46], [8 / 9, 55], 
   'north-up projection matches ground targeting at aspect %f and tilt %i', (aspect, angle) => {
     const view = new PastureCamera();
     const riders = [rider(2800, 2900), rider(3200, 3300)];
-    view.update(riders, aspect, 0.016, { angle, zoom: 20 });
+    view.update(riders, aspect, 0.016, { angle, zoomAtRest: 20, zoomAtSpeed: 24, riderMaxSpeed: RIDE.maxSpeed });
     for (const point of [...riders, rider(3050, 3140)]) {
       const screen = project(view.viewport, point);
       const projected = new Vector3(point.x / PASTURE_VIEW.units, 0, point.y / PASTURE_VIEW.units).project(view.camera);
@@ -33,28 +33,28 @@ test.each([[16 / 9, 30], [16 / 9, 44], [16 / 9, 45], [16 / 9, 46], [8 / 9, 55], 
 test('centers the pair, sets regroup while zooming out, then smoothly zooms in', () => {
   const view = new PastureCamera();
   const pair = [rider(1000, 1000), rider(1000 + 38 * PASTURE_VIEW.units, 1000)];
-  view.update(pair, 16 / 9, 0.016, { angle: 55, zoom: 12 });
+  view.update(pair, 16 / 9, 0.016, { angle: 55, zoomAtRest: 12, zoomAtSpeed: 24, riderMaxSpeed: RIDE.maxSpeed });
   expect(view.viewport.center.x).toBe((pair[0].x + pair[1].x) / 2);
   expect(view.regroup).toBe(true);
   const wideZoom = NUMBERRANCH.height / (view.viewport.zoom * PASTURE_VIEW.units);
-  expect(wideZoom).toBeGreaterThan(12);
-  view.update([rider(1000, 1000)], 16 / 9, 0.1, { angle: 55, zoom: 12 });
+  expect(wideZoom).toBeGreaterThan(24);
+  view.update([rider(1000, 1000)], 16 / 9, 0.1, { angle: 55, zoomAtRest: 12, zoomAtSpeed: 24, riderMaxSpeed: RIDE.maxSpeed });
   expect(NUMBERRANCH.height / (view.viewport.zoom * PASTURE_VIEW.units)).toBeLessThan(wideZoom);
   view.update([rider(1000, 1000), rider(1000 + 2 * PASTURE_VIEW.units, 1000)], 16 / 9, 0.1,
-    { angle: 55, zoom: 12 });
+    { angle: 55, zoomAtRest: 12, zoomAtSpeed: 24, riderMaxSpeed: RIDE.maxSpeed });
   expect(view.regroup).toBe(false);
 });
 
 test('honors a user zoom of 50 and a straight-down tilt', () => {
   const view = new PastureCamera();
-  view.update([rider(1000, 1000)], 16 / 9, 0.016, { angle: 90, zoom: 50 });
+  view.update([rider(1000, 1000)], 16 / 9, 0.016, { angle: 90, zoomAtRest: 50, zoomAtSpeed: 50, riderMaxSpeed: RIDE.maxSpeed });
   expect(NUMBERRANCH.height / (view.viewport.zoom * PASTURE_VIEW.units)).toBe(50);
   expect(view.regroup).toBe(false);
 });
 
 test('honors a close solo zoom in a narrow portrait pasture', () => {
   const view = new PastureCamera();
-  view.update([rider(1000, 1000)], 0.3, 5, { angle: 55, zoom: 5 });
+  view.update([rider(1000, 1000)], 0.3, 5, { angle: 55, zoomAtRest: 5, zoomAtSpeed: 20, riderMaxSpeed: RIDE.maxSpeed });
   expect(NUMBERRANCH.height / (view.viewport.zoom * PASTURE_VIEW.units)).toBeCloseTo(5);
   expect(view.regroup).toBe(false);
 });
@@ -62,8 +62,8 @@ test('honors a close solo zoom in a narrow portrait pasture', () => {
 test('eases out with realized movement and eases back in as a rider slows', () => {
   const camera = new PastureCamera();
   const idle = rider(1000, 1000);
-  const moving = { ...idle, vx: RIDE.maxSpeed };
-  const settings = { angle: 55, zoom: 20 };
+  const settings = { angle: 55, zoomAtRest: 20, zoomAtSpeed: 32, riderMaxSpeed: 800 };
+  const moving = { ...idle, vx: settings.riderMaxSpeed };
   const span = () => NUMBERRANCH.height / (camera.viewport.zoom * PASTURE_VIEW.units);
   camera.update([idle], 16 / 9, 0, settings);
   expect(span()).toBeCloseTo(20);
@@ -73,7 +73,7 @@ test('eases out with realized movement and eases back in as a rider slows', () =
   expect(first).toBeLessThan(21);
   camera.update([moving], 16 / 9, 3, settings);
   const full = span();
-  expect(full).toBeCloseTo(20 * (1 + PASTURE_VIEW.speedZoomFraction), 2);
+  expect(full).toBeCloseTo(settings.zoomAtSpeed, 2);
   camera.update([idle], 16 / 9, 1 / 60, settings);
   expect(span()).toBeLessThan(full);
   expect(span()).toBeGreaterThan(first);

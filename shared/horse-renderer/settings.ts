@@ -55,7 +55,7 @@ function findOrCreate<K extends 'input' | 'select'>(
   return control;
 }
 
-export function makeRenderControls(parent: Document | HTMLElement, settings: RenderSettings, onChange: (key: ChangeKey) => void) {
+export function makeRenderControls(parent: Document | HTMLElement, settings: RenderSettings, onChange: (key: ChangeKey) => void, options: { includeZoom?: boolean } = {}) {
   const inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
   const model = findOrCreate(parent, 'model', 'select', 'Geometry model');
   if (!model.options.length) {
@@ -67,7 +67,7 @@ export function makeRenderControls(parent: Document | HTMLElement, settings: Ren
   model.addEventListener('change', () => { settings.model = model.value as ModelId; onChange('model'); });
   inputs.push(model);
 
-  for (const spec of numberControls) {
+  for (const spec of numberControls.filter(item => item.key !== 'zoom' || options.includeZoom !== false)) {
     const input = findOrCreate(parent, spec.id, 'input', spec.label, 'range');
     input.min = String(spec.min);
     input.max = String(spec.max);

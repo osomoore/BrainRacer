@@ -1,3 +1,9 @@
+## BrainRacer testing scope
+
+When asked to verify BrainRacer work, test only the game or feature being developed, in the checkout for that task. Use the task's branch, including a feature branch when applicable. Skip repo-wide suites and other games' tests. Apply the same scope to delegated work.
+
+For Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- tests/e2e/numberRanch.spec.ts tests/e2e/numberRanchTown.spec.ts`.
+
 # BrainRacer — instructions for Codex (and other non-Claude agents)
 
 Read `CLAUDE.md` first: it holds the project conventions and rules, and they apply to you too. Then `docs/STATUS.md` (current behavior, tunables, how to test) and `docs/NEXT.md` (backlog, follow-ups, playtest checklist). This file only covers what differs when Codex is the driver.
@@ -5,9 +11,9 @@ Read `CLAUDE.md` first: it holds the project conventions and rules, and they app
 ## Codex as the driver (replaces the "orchestrator + sub-agents" split)
 - Treat the Phaser-first rule in `CLAUDE.md` as an architecture requirement for new games. Verify an early playable scene in the browser on touch and controller before building out the full interface.
 - You are the orchestrator for this session, so the "contracts are orchestrator-owned" rule (`src/core/types.ts`, `events.ts`, `race.ts`, `services.ts`, `assetKeys.ts`) now means: you may edit them, but only deliberately and with tests/typecheck passing, since every system depends on them.
-- **Use your own branch for each task** (e.g. `feature/<task>` from `dev`). Do not work directly on `dev`, and do not edit or switch branches in a checkout another agent is using. Commit and test on that task branch. Get explicit user approval before merging it into another branch; push only with separate authorization. Do not merge into `main` unless the user asks.
+- **Use your own branch for each task** (e.g. `feature/<task>` from `dev`). Do not work directly on `dev`, and do not edit or switch branches in a checkout another agent is using. Commit and run scoped checks on that task branch. Get explicit user approval before merging it into another branch; push only with separate authorization. Do not merge into `main` unless the user asks.
 - Commit in small steps with clear messages. The user's CLAUDE-side sessions append a `Co-Authored-By` trailer; for Codex commits use your own trailer or none.
-- Before every commit: `npm run typecheck && npm test`. Before declaring a feature done: `npm run e2e` (it does a full production build, which also catches file-encoding problems that typecheck and tests miss).
+- Run typecheck before committing. For unit and browser tests, follow the active-game scope at the top of this file.
 - Files must be UTF-8. On Windows PowerShell, `Set-Content`/`Out-File` can write Windows-1252 and silently break `vite build` (this happened in session 2 with a "…" character). Prefer your editor's file writes, or pass `-Encoding utf8`.
 
 ## Delegation in Codex-led sessions
@@ -21,19 +27,16 @@ When Claude hands you a job (e.g. a `docs/CODEX_JOBS.md` entry), the user's Code
 - **Model choice:** Sol is for drawing art and shapes only (painted/code-drawn artwork, part silhouettes). Everything else goes to a
   lower-tier sub-agent: UI layout and screen code, moving or renaming files, import rewrites, test runs, builds, screenshots,
   searches. Keep the top model for design decisions and reviewing the helpers' work.
-- **Checks:** run typecheck, `npm test` and (outside a sandboxed worktree only) at most the one e2e spec your job touches, then commit. Don't loop on screenshots or the
-  full e2e suite; Claude runs those after your hand-back and sends fixes back to you. This replaces the "`npm run e2e` before
-  declaring done" rule above for delegated jobs.
+- **Checks:** run typecheck. Follow the active-game test scope at the top of this file.
 - **Budget:** stop at about 15% of the 5-hour window used by this job (or 90% of the whole window, whichever comes first): commit WIP
   (`WIP:` message), write a "Resume from here" note under the job, and stop.
 - **Report** which sub-agents/models you used for what, in your final hand-back.
 - **Worktree sandbox (Windows):** a job worktree's `node_modules` is a junction to the main checkout, so your sandbox cannot write
   into it (EPERM on `node_modules/.vite-temp`, `.vite` caches, Playwright output there). Known-good commands:
-  - `npm run typecheck`, and `npm test` (the wrapper already passes `--configLoader runner`; filter with a path, e.g.
-    `npm test -- apps/workshop/logic/board.test.ts`, while iterating, and run the full suite once at the end).
+  - `npm run typecheck` and `npm test -- <active-game-path>` (the wrapper passes `--configLoader runner`).
   - `npm run build:store` works (it uses the runner loader). The web build (`npm run build`, `npm run e2e`) does NOT work in the
     sandbox: the PWA plugin breaks under the runner loader. Do not write temporary Vite/Playwright configs to work around it;
-    skip e2e and say so in your hand-back. Claude runs the e2e suite after your hand-back.
+    skip e2e and say so in your hand-back so the driver can run the active game's browser tests.
   - Don't start dev/preview servers for checks unless the job is visual; if you must, use `--configLoader runner` and a free port.
 
 ## Environment quick facts

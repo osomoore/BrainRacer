@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PASTURE_VIEW } from '../../apps/numberranch/config';
 import type { Mount, TownProgress } from '../../apps/numberranch/logic/progression';
 import { seedProfiles } from './profiles';
 
@@ -37,7 +38,7 @@ test('on a phone, keep one trip horse and persist training, riding and upgraded 
     await expect(page.locator('.nr-notice')).toBeHidden();
     const field = (await pasture.boundingBox())!;
     // Tap the clear ground northwest of town in this seed, away from the nearby herd.
-    const pixelsPerUnit = field.height / (96 * 16);
+    const pixelsPerUnit = field.height / (PASTURE_VIEW.units * PASTURE_VIEW.zoomAtRest);
     await page.touchscreen.tap(field.x + field.width / 2 + 460 * pixelsPerUnit,
       field.y + field.height / 2 - 65 * pixelsPerUnit);
     await page.getByRole('button', { name: 'Town for Robin' }).tap({ timeout: 12000 });
