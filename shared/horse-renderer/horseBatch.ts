@@ -19,7 +19,7 @@ export interface HorseCoat {
 }
 
 export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number,
-  { sharePoseTexture = false, catalog = false } = {},
+  { sharePoseTexture = false, catalog = false, ghost = false } = {},
 ) {
   const { poses, rowCount } = asset;
   // Separate instance attributes for the preview; both batches sample the same pose atlas.
@@ -80,6 +80,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       marking: { value: marking },
       referenceLook: { value: false },
       vendor: { value: model === 'kernelcad' || model === 'quaternius' },
+      ghost: { value: ghost },
     },
     vertexShader: /* glsl */ `
       uniform highp sampler2D poses;
@@ -88,6 +89,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       uniform vec3 marking;
       uniform bool referenceLook;
       uniform bool vendor;
+      uniform bool ghost;
       attribute vec3 color;
       attribute float dye;
       attribute float poseFrame;
@@ -132,12 +134,13 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
           }
         }
         ${catalog ? catalogVertex : ''}
-        horseColor = albedo * light;
+        horseColor = ghost ? vec3(0.12, 0.62, 0.72) : albedo * light;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(posed, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 horseColor;
       uniform bool silhouette;
+      uniform bool ghost;
       ${catalog ? catalogVertexVariables + catalogFragment : ''}
       void main() {
         vec3 painted = horseColor;
@@ -151,10 +154,15 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
             }
             painted = mix(painted, markingData.rgb * 0.90, whiteMark(restPosition, markingData.a));
           }` : ''}
-        gl_FragColor = vec4(silhouette ? vec3(0.0) : painted, 1.0);
+        gl_FragColor = vec4(silhouette ? vec3(0.0) : painted, ghost ? 0.38 : 1.0);
         #include <colorspace_fragment>
       }`,
   });
+  if (ghost) {
+    material.transparent = true;
+    material.depthTest = false;
+    material.depthWrite = false;
+  }
   const mesh = new InstancedMesh(geometry, material, capacity);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;

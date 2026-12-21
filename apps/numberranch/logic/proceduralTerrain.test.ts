@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateTerrain } from './proceduralTerrain';
-import { HORSE, PASTURE_VIEW } from '../config';
+import { generateTerrain, landmarkRadius } from './proceduralTerrain';
+import { HORSE } from '../config';
 
 describe('procedural Number Ranch terrain', () => {
   it('is deterministic for a seed and varies with a different seed', () => {
@@ -17,7 +17,7 @@ describe('procedural Number Ranch terrain', () => {
       expect(t.width).toBeGreaterThanOrEqual(15000);
       expect(t.height).toBeGreaterThanOrEqual(8000);
       expect(t.towns.map(x => x.id)).toEqual(['scrubland', 'canyonlands']);
-      expect(t.sideTrails).toHaveLength(1);
+      expect(t.sideTrails).toHaveLength(7);
       for (const town of t.towns) {
         expect(town.spawns.map(p => p.x)).toEqual([town.x - 500, town.x + 500]);
         expect(town.spawns.every(p => p.y === town.y)).toBe(true);
@@ -26,7 +26,6 @@ describe('procedural Number Ranch terrain', () => {
       expect(t.regionAt(14900, 4000)).toBe('canyonlands');
       expect(t.blendAt(7500, 4000)).toBeGreaterThan(0);
       expect(t.blendAt(7500, 4000)).toBeLessThan(1);
-      expect(Math.abs(t.heightAt(12000, 1500) - t.heightAt(12000, 900))).toBeGreaterThan(220);
       expect(t.colorAt(1800, 2200)[1]).toBeGreaterThan(t.colorAt(1800, 2200)[0] * 0.65);
       expect(t.colorAt(12500, 2500)[0]).toBeGreaterThan(t.colorAt(12500, 2500)[1]);
       for (const town of t.towns) {
@@ -44,10 +43,12 @@ describe('procedural Number Ranch terrain', () => {
             { x: end.x, y: end.y + shoulder })).toBe(true);
         }
       }
-      for (const sideTrail of t.sideTrails) {
+      for (const [branch, sideTrail] of t.sideTrails.entries()) {
         for (let i = 1; i < sideTrail.length; i++) {
-          expect(t.traversable(sideTrail[i - 1], sideTrail[i])).toBe(true);
-          expect(t.resolveMove(sideTrail[i - 1], sideTrail[i], 42)).toEqual(sideTrail[i]);
+          const message = `seed ${seed}, branch ${branch}, segment ${i}`;
+          expect(t.traversable(sideTrail[i - 1], sideTrail[i]), message).toBe(true);
+          expect(t.resolveMove(sideTrail[i - 1], sideTrail[i], HORSE.maxRadius), message).toEqual(sideTrail[i]);
+          expect(t.resolveMove(sideTrail[i], sideTrail[i - 1], HORSE.maxRadius), message).toEqual(sideTrail[i - 1]);
         }
       }
       expect(t.scenery.some(p => p.kind === 'arch' && p.scale > 2)).toBe(true);
@@ -56,13 +57,22 @@ describe('procedural Number Ranch terrain', () => {
     }
   });
 
-  it('has gentle western rises and a higher canyon plateau reached by the side trail', () => {
+  it('connects two main loops, two cut-throughs, two blind branches and an upper saddle', () => {
     const terrain = generateTerrain(7);
+    const [north, south, northCut, southCut, box, pocket, upper] = terrain.sideTrails;
+    for (const route of [north, south]) expect(terrain.trail).toContainEqual(route[0]);
+    expect(north).toContainEqual(northCut[0]);
+    expect(terrain.trail).toContainEqual(northCut.at(-1));
+    expect(terrain.trail).toContainEqual(southCut[0]);
+    expect(south).toContainEqual(southCut.at(-1));
+    expect(south).toContainEqual(box[0]);
+    expect(north).toContainEqual(pocket[0]);
+    expect(north).toContainEqual(upper[0]);
+    expect(north).toContainEqual(upper.at(-1));
+    const [start, end] = [upper[0], upper.at(-1)!];
+    const high = Math.max(...upper.map(p => terrain.heightAt(p.x, p.y)));
+    expect(high - Math.max(terrain.heightAt(start.x, start.y), terrain.heightAt(end.x, end.y))).toBeGreaterThan(395);
     expect(terrain.heightAt(5200, 1500) - terrain.heightAt(6250, 5480)).toBeGreaterThan(120);
-    const [junction, entry, top] = terrain.sideTrails[0];
-    expect(terrain.heightAt(top.x, top.y) - terrain.heightAt(junction.x, junction.y)).toBeGreaterThan(240);
-    expect(terrain.traversable(junction, entry)).toBe(true);
-    expect(terrain.traversable(entry, top)).toBe(true);
   });
 
   it('keeps props and scenery away from towns and the trail', () => {
@@ -86,9 +96,8 @@ describe('procedural Number Ranch terrain', () => {
       const solids = [
         ...terrain.rocks,
         ...terrain.cacti,
-        ...terrain.scenery.filter(prop => prop.kind === 'pillar').map(prop => ({
-          x: prop.x, y: prop.y, radius: prop.scale * PASTURE_VIEW.units * .50,
-        })),
+        ...terrain.scenery.map(prop => ({ ...prop, radius: landmarkRadius(prop.kind, prop.scale) }))
+          .filter(prop => prop.radius > 0),
       ];
       for (let i = 0; i < solids.length; i++) {
         for (let j = i + 1; j < solids.length; j++) {
@@ -101,38 +110,32 @@ describe('procedural Number Ranch terrain', () => {
     }
   });
 
-  it('retreats a full rider footprint from both mesa rims and the east perimeter', () => {
-    const t = generateTerrain(7);
-    for (const [from, to] of [
-      [{ x: 9600, y: 1500 }, { x: 9600, y: 950 }],
-      [{ x: 9600, y: 6500 }, { x: 9600, y: 7150 }],
-      [{ x: t.width - 300, y: 4000 }, { x: t.width + 200, y: 4000 }],
-    ] as const) {
-      const resolved = t.resolveMove(from, to);
-      expect(resolved).not.toEqual(to);
-      expect(t.traversable(from, resolved)).toBe(true);
-      expect(resolved.x).toBeGreaterThanOrEqual(135);
-      expect(resolved.x).toBeLessThanOrEqual(t.width - 135);
-      expect(resolved.y).toBeGreaterThanOrEqual(135);
-      expect(resolved.y).toBeLessThanOrEqual(t.height - 135);
+  it('blocks steep cliff crossings from both sides and allows backing away', () => {
+    for (const seed of [7, 42, 77, 2026]) {
+      const t = generateTerrain(seed);
+      const floor = { x: 9450, y: 4340 };
+      const rim = { x: 9450, y: 3340 };
+      expect(t.heightAt(rim.x, rim.y) - t.heightAt(floor.x, floor.y)).toBeGreaterThan(660);
+      expect(t.traversable(floor, rim)).toBe(false);
+      for (const [from, to] of [[floor, rim], [rim, floor]]) {
+        const stop = t.resolveMove(from, to, HORSE.maxRadius);
+        expect(Math.abs(stop.y - from.y)).toBeGreaterThan(80);
+        expect(Math.abs(stop.y - to.y)).toBeGreaterThan(140);
+        const back = { x: from.x, y: (from.y + stop.y) / 2 };
+        expect(t.resolveMove(stop, back, HORSE.maxRadius)).toEqual(back);
+      }
+      const east = t.width - 80 - HORSE.maxRadius;
+      expect(t.resolveMove({ x: east - 100, y: 4100 }, { x: t.width + 100, y: 4100 }, HORSE.maxRadius))
+        .toEqual({ x: east, y: 4100 });
     }
   });
 
-  it('can back away after a glancing approach from the mesa top and the floor', () => {
-    const terrain = generateTerrain(7);
-    for (const [startY, direction] of [[1600, -1], [950, 1], [6500, 1], [7150, -1]]) {
-      const start = { x: 11600, y: startY };
-      let point = start;
-      for (let frame = 0; frame < 100; frame++) {
-        point = terrain.resolveMove(point, { x: point.x + 1, y: point.y + direction * 8 }, 42);
-      }
-      expect(Math.abs(point.y - startY)).toBeGreaterThan(50);
-      expect(Math.abs(point.y - startY)).toBeLessThan(650);
-      const edge = point;
-      for (let frame = 0; frame < 20; frame++) {
-        point = terrain.resolveMove(point, { x: point.x, y: point.y - direction * 8 }, 42);
-      }
-      expect((edge.y - point.y) * direction).toBeGreaterThan(125);
+  it('places distinct canyon landmarks and an oasis away from the town pads', () => {
+    for (const seed of [7, 42, 77, 2026]) {
+      const t = generateTerrain(seed);
+      expect(new Set(t.scenery.map(p => p.kind))).toEqual(
+        new Set(['spire', 'hoodoo', 'balanced', 'arch', 'scrub', 'grass', 'tree']));
+      expect(t.water.some(p => p.x > 7500)).toBe(true);
     }
   });
 

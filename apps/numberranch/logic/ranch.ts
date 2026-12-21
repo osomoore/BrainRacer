@@ -963,7 +963,8 @@ export class Ranch {
     for (let y = 0; y < terrain.height - HABITAT_SPACING; y += HABITAT_SPACING) {
       for (let x = 0; x < terrain.width - HABITAT_SPACING; x += HABITAT_SPACING) {
         const point = { x: x + rng.range(70, HABITAT_SPACING - 70), y: y + rng.range(70, HABITAT_SPACING - 70) };
-        if (!clearFromTown(point) || !validPosition(this.world, point, HORSE.maxRadius, [])) continue;
+        if (!clearFromTown(point) || !terrain.habitatAt(point.x, point.y)
+          || !validPosition(this.world, point, HORSE.maxRadius, [])) continue;
         if (!this.openSpawn(point, HORSE.maxRadius)) continue;
         this.habitat.push({ ...point, id: `${x}:${y}`, region: terrain.regionAt(point.x, point.y) });
       }

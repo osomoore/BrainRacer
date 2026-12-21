@@ -7,7 +7,7 @@ import { addPastureShadows } from '../../../shared/horse-renderer/pasture';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../../src/core/rng';
 import { PASTURE_VIEW } from '../config';
-import type { ProceduralTerrain } from '../logic/proceduralTerrain';
+import { landmarkRadius, type ProceduralTerrain } from '../logic/proceduralTerrain';
 import type { Circle, Vec2 } from '../logic/types';
 
 const units = PASTURE_VIEW.units;
@@ -31,7 +31,7 @@ function cactusGeometry() {
   ]);
 }
 
-function sandstone(geometry: CylinderGeometry | TorusGeometry) {
+function sandstone<T extends BufferGeometry>(geometry: T): T {
   const xyz = geometry.attributes.position;
   const colors = new Float32Array(xyz.count * 3);
   const bands = [0.62, 0.83, 0.72, 0.94, 0.78, 1];
@@ -83,12 +83,13 @@ function naturalArch() {
 export function landscapeObstacles(terrain: ProceduralTerrain): Circle[] {
   const obstacles = terrain.water.map(pond => ({ ...pond, radius: pond.radius * .68 }));
   for (const { x, y, kind, scale, angle } of terrain.scenery) {
-    if (kind === 'pillar') obstacles.push({ x, y, radius: scale * units * .50 });
+    const radius = landmarkRadius(kind, scale);
+    if (radius) obstacles.push({ x, y, radius });
     if (kind === 'arch') {
       for (const side of [-1, 1]) {
         const offset = side * scale * units * 1.30;
         obstacles.push({ x: x + Math.cos(angle) * offset, y: y - Math.sin(angle) * offset,
-          radius: scale * units * .25 });
+          radius: scale * units * .34 });
       }
     }
   }
@@ -101,6 +102,23 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
   const ground: Mesh[] = [];
   const gravel = gravelTexture();
   const material = new MeshLambertMaterial({ vertexColors: true, map: gravel });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 ranchGround;\nvarying float ranchFace;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ranchGround = (modelMatrix * vec4(position, 1.0)).xyz;
+        ranchFace = 1.0 - smoothstep(0.58, 0.82, normal.y);
+      `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 ranchGround;\nvarying float ranchFace;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float seam = ranchGround.y + sin(ranchGround.x * 0.48 + ranchGround.z * 0.28) * 0.13;
+        float lamina = smoothstep(0.39, 0.63, fract(seam * 1.56));
+        float shelf = smoothstep(0.43, 0.77, fract(seam * 0.43 + 0.25));
+        vec3 strata = mix(vec3(0.68, 0.61, 0.64), vec3(1.22, 1.23, 1.12), shelf);
+        diffuseColor.rgb *= mix(vec3(1.0), strata * (0.9 + 0.17 * lamina), ranchFace);
+      `);
+  };
   const color = new Color();
   const westHaze = new Color(0xc4c5a1);
   const eastHaze = new Color(0xe4b389);
@@ -158,8 +176,18 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     ]), props: natural.filter(p => p.kind === 'tree'), detail: true },
     { geometry: new CylinderGeometry(0.15, 0.23, 1.5, 5).translate(0, 0.75, 0),
       props: natural.filter(p => p.kind === 'tree').map(p => ({ ...p, tint: 0x765334 })), detail: true },
-    { geometry: sandstone(new CylinderGeometry(0.34, 0.65, 2.8, 7, 7).translate(0, 1.4, 0)),
-      props: natural.filter(p => p.kind === 'pillar'), detail: false },
+    { geometry: sandstone(new CylinderGeometry(0.06, 0.57, 4.3, 6, 9)
+      .rotateZ(-.075).translate(.17, 2.05, 0)),
+      props: natural.filter(p => p.kind === 'spire'), detail: false },
+    { geometry: combine([
+      sandstone(new CylinderGeometry(.21, .64, 2.3, 7, 7).toNonIndexed().translate(0, 1.05, 0)),
+      sandstone(new IcosahedronGeometry(.78, 0).scale(1, .53, .82).translate(.14, 2.32, .02)),
+    ]), props: natural.filter(p => p.kind === 'hoodoo'), detail: false },
+    { geometry: combine([
+      sandstone(new CylinderGeometry(.31, .60, 1.65, 6, 5).toNonIndexed().translate(0, .75, 0)),
+      sandstone(new IcosahedronGeometry(1.08, 1).scale(1.1, .71, .81)
+        .rotateZ(.28).translate(.28, 2.12, -.04)),
+    ]), props: natural.filter(p => p.kind === 'balanced'), detail: false },
     { geometry: naturalArch(),
       props: natural.filter(p => p.kind === 'arch'), detail: false },
     { geometry: new IcosahedronGeometry(1, 0).scale(0.95, 0.57, 0.8).translate(0, 0.26, 0),
@@ -172,8 +200,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
         x, y, scale: radius / units * 2.3, angle: y * 0.03, tint: 0x5b7746,
       })), detail: false },
   ];
-  const fallbacks = [0x789051, 0xae965b, 0x57764c, 0x765334, 0xb76e4a, 0xc37b4c, 0x998273, 0x5b7746];
-  const batches = shapes.map(({ geometry, props, detail }, shape) => {
+  const batches = shapes.map(({ geometry, props, detail }) => {
     const mesh = new InstancedMesh(geometry, geometry.hasAttribute('color') ? layeredPaint : paint, props.length);
     props.forEach(({ x, y, scale, angle, tint }, index) => {
       transform.position.set(x / units, terrain.heightAt(x, y) / units, y / units);
@@ -182,14 +209,14 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
       transform.scale.set(scale, scale * variation, scale * (2 - variation));
       transform.updateMatrix();
       mesh.setMatrixAt(index, transform.matrix);
-      mesh.setColorAt(index, color.setHex(tint >= 0x101010 && tint <= 0xffffff ? tint : fallbacks[shape]));
+      mesh.setColorAt(index, color.setHex(tint));
     });
     mesh.computeBoundingSphere();
     group.add(mesh);
     return { mesh, props, detail };
   });
 
-  const fixedAnchors = [...shapes[4].props, ...shapes[5].props, ...shapes[6].props, ...shapes[7].props];
+  const fixedAnchors = shapes.filter(shape => !shape.detail).flatMap(shape => shape.props);
   const anchored = [...fixedAnchors, ...shapes[2].props];
   const vegetationShadows = addPastureShadows(scene, anchored.length, 0.28);
   anchored.forEach(({ x, y, scale, angle }, index) => vegetationShadows.moveShadow(index,
