@@ -32,11 +32,24 @@ export const GEAR: readonly Gear[] = [
   { id: 'endurance-saddle', slot: 'saddle', name: 'Endurance saddle', description: 'Builds acceleration and sustained pace.', price: 5, maxLevel: 3, color: 0x6c4938 },
   { id: 'long-rope', slot: 'lasso', name: 'Long rope', description: 'Lassos from a little farther away.', price: 5, maxLevel: 3, color: 0xd9b56d },
   { id: 'braided-lasso', slot: 'lasso', name: 'Braided rope', description: 'Makes tugging more forgiving.', price: 5, maxLevel: 3, color: 0xc88749 },
+  { id: 'wide-loop', slot: 'lasso', name: 'Wide loop', description: 'A larger lasso loop.', price: 5, maxLevel: 3, color: 0xd2a84f },
+  { id: 'quick-throw', slot: 'lasso', name: 'Quick throw', description: 'Throws the lasso faster.', price: 5, maxLevel: 3, color: 0xe0c47c },
   { id: 'blue-blanket', slot: 'blanket', name: 'Blue blanket', description: 'A bright blue coat accent.', price: 2, maxLevel: 1, color: 0x438ac6 },
   { id: 'red-blanket', slot: 'blanket', name: 'Red blanket', description: 'A warm red coat accent.', price: 2, maxLevel: 1, color: 0xb84b3f },
   { id: 'sun-hat', slot: 'hat', name: 'Sun hat', description: 'A golden trail hat.', price: 3, maxLevel: 1, color: 0xe5b84c },
   { id: 'dark-hat', slot: 'hat', name: 'Dark hat', description: 'A midnight trail hat.', price: 3, maxLevel: 1, color: 0x554c47 },
 ];
+export interface GearEffects { loop: number; throwSpeed: number; reach: number; grip: number; saddleTurning: number }
+export function gearEffects(gear: Gear, level: number): GearEffects {
+  const scale = Math.max(0, Math.min(gear.maxLevel, Math.floor(level)));
+  const out: GearEffects = { loop: 1, throwSpeed: 1, reach: 1, grip: 1, saddleTurning: 1 };
+  if (gear.id === 'wide-loop') out.loop += 0.08 * scale;
+  if (gear.id === 'quick-throw') out.throwSpeed += 0.08 * scale;
+  if (gear.id === 'long-rope') out.reach += 0.08 * scale;
+  if (gear.id === 'braided-lasso') out.grip += 0.08 * scale;
+  if (gear.id === 'trail-saddle') out.saddleTurning += 0.04 * scale;
+  return out;
+}
 const stats: readonly StatKey[] = ['speed', 'acceleration', 'turning', 'stamina'];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const gearById = (id: string) => GEAR.find(g => g.id === id);
@@ -93,6 +106,11 @@ export function migrateMount(m: Mount): Mount {
 export function emptyTownProgress(): TownProgress {
   return { score: 0, points: 0, stable: [], mountId: null, gear: {}, equipped: {}, pending: [], nextId: 1 };
 }
+export function trainingPrice(mount: Mount, stat: StatKey): number | null {
+  if (mount.stats[stat] >= mount.maxStats[stat]) return null;
+  const tier = (mount.bonuses?.[stat] ?? 0) + 1;
+  return 2 * tier * Math.ceil(mount.number / 10);
+}
 const validPoints = (n: number) => Number.isSafeInteger(n) && n > 0;
 function trainMount(m: Mount, stat: StatKey, steps: number): Mount {
   const amount = Math.max(0, Math.floor(steps));
@@ -104,10 +122,6 @@ function trainMount(m: Mount, stat: StatKey, steps: number): Mount {
   const bonuses = { ...currentBonuses, [stat]: Math.min(Math.floor(m.number / 10) + 1, currentBonuses[stat] + amount) };
   return { ...m, training: m.training + amount, baseStats, bonuses, ...derivedStats(baseStats, bonuses, m.number) };
 }
-function mutateMount(p: TownProgress, id: string, fn: (m: Mount) => Mount): TownProgress {
-  if (!p.stable.some(m => m.id === id)) return p;
-  return { ...p, stable: p.stable.map(m => m.id === id ? fn(m) : m) };
-}
 export function reduceTownProgress(progress: TownProgress, action: TownAction): TownProgress {
   switch (action.type) {
     case 'deposit': {
@@ -115,25 +129,36 @@ export function reduceTownProgress(progress: TownProgress, action: TownAction): 
       let nextId = progress.nextId;
       const caught = action.horses.filter(h => h && Number.isSafeInteger(h.number) && h.number >= 1 && h.number <= 100 && Number.isSafeInteger(h.seed) && Number.isSafeInteger(h.lookId));
       const trip = caught.map(h => createMount(h, `mount-${nextId++}`));
-      return { ...progress, score: progress.score + action.points, points: progress.points + action.points, pending: trip.length ? [...progress.pending, trip] : progress.pending, nextId };
+      let wallet = progress.points;
+      const owned = new Set(progress.stable.filter(m => m.number >= 1 && m.number <= 100).map(m => m.number));
+      const stable = [...progress.stable];
+      for (const mount of trip) {
+        if (owned.has(mount.number)) wallet = Math.min(Number.MAX_SAFE_INTEGER, wallet + Math.ceil(mount.number / 10));
+        else { owned.add(mount.number); stable.push(mount); }
+      }
+      return { ...progress, score: Math.min(Number.MAX_SAFE_INTEGER, progress.score + action.points), points: wallet, stable, pending: progress.pending, nextId };
     }
     case 'keep': {
       const trip = progress.pending[0];
       if (!trip?.some(m => m.id === action.id)) return progress;
-      return { ...progress, stable: [...progress.stable, trip.find(m => m.id === action.id)!], pending: progress.pending.slice(1) };
+      const owned = new Set(progress.stable.filter(m => m.number >= 1 && m.number <= 100).map(m => m.number));
+      let points = progress.points;
+      const stable = [...progress.stable];
+      for (const mount of trip) if (owned.has(mount.number)) points = Math.min(Number.MAX_SAFE_INTEGER, points + Math.ceil(mount.number / 10)); else { owned.add(mount.number); stable.push(mount); }
+      return { ...progress, stable, points, pending: progress.pending.slice(1) };
     }
     case 'skip': return progress.pending[0]?.[0]?.id === action.id ? { ...progress, pending: progress.pending.slice(1) } : progress;
     case 'mount': return action.id === null || progress.stable.some(m => m.id === action.id) ? { ...progress, mountId: action.id } : progress;
     case 'ride': {
-      if (!Number.isFinite(action.distance) || action.distance <= 0) return progress;
-      return mutateMount(progress, action.id, m => {
-        const total = m.trainingDistance + action.distance;
-        const steps = Math.floor(total / 1400) - Math.floor(m.trainingDistance / 1400);
-        return { ...m, trainingDistance: total, training: m.training + steps };
-      });
+      return progress;
     }
-    case 'train': return mutateMount(progress, action.id, m => m.training > 0 && m.stats[action.stat] < m.maxStats[action.stat]
-      ? { ...trainMount(m, action.stat, 1), training: m.training - 1 } : m);
+    case 'train': {
+      const m = progress.stable.find(item => item.id === action.id), price = m && trainingPrice(m, action.stat);
+      if (!m || price === null || price === undefined || (m.training <= 0 && progress.points < price)) return progress;
+      const trained = trainMount(m, action.stat, 1);
+      return { ...progress, points: m.training > 0 ? progress.points : progress.points - price,
+        stable: progress.stable.map(item => item.id === action.id ? { ...trained, training: Math.max(0, m.training - 1) } : item) };
+    }
     case 'buy': {
       const gear = gearById(action.id);
       if (!gear || progress.gear[action.id] || progress.points < gear.price) return progress;
@@ -152,8 +177,8 @@ export function reduceTownProgress(progress: TownProgress, action: TownAction): 
     }
   }
 }
-export function mountModifiers(progress: TownProgress): { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number } {
-  const out = { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 };
+export function mountModifiers(progress: TownProgress): { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number } {
+  const out: { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number } = { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 };
   const active = progress.stable.find(m => m.id === progress.mountId);
   if (active) {
     if (catalogHorse(active.number)) {
@@ -170,14 +195,23 @@ export function mountModifiers(progress: TownProgress): { speed: number; acceler
       out.stamina = 1 + (active.stats.stamina - 6) * 0.04;
     }
   }
+  // Dexterity is the mount's natural/trained turning multiplier; saddle turning is layered on top.
+  out.dexterity = out.turning;
   for (const [slot, id] of Object.entries(progress.equipped)) {
     const level = progress.gear[id ?? ''] ?? 0;
     if (!level) continue;
-    const amount = 0.04 * level;
-    if (slot === 'saddle' && id === 'trail-saddle') { out.turning += amount; out.braking += amount; }
-    if (slot === 'saddle' && id === 'endurance-saddle') { out.acceleration += amount; out.stamina += amount; }
-    if (slot === 'lasso' && id === 'long-rope') out.reach += amount;
-    if (slot === 'lasso' && id === 'braided-lasso') out.grip += amount;
+    const gear = gearById(id ?? '');
+    if (gear) {
+      const effects = gearEffects(gear, level);
+      if (slot === 'lasso') {
+        out.loop = (out.loop ?? 1) * effects.loop;
+        out.throwSpeed = (out.throwSpeed ?? 1) * effects.throwSpeed;
+        out.reach *= effects.reach;
+        out.grip *= effects.grip;
+      }
+      if (slot === 'saddle' && id === 'trail-saddle') { out.turning *= effects.saddleTurning; out.braking *= 1 + 0.04 * level; }
+    }
+    if (slot === 'saddle' && id === 'endurance-saddle') { out.acceleration += 0.04 * level; out.stamina += 0.04 * level; }
   }
   return out;
 }

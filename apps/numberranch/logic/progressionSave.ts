@@ -30,10 +30,25 @@ function readProfile(profileId: string): { file: TownFile; progress: TownProgres
   const saved = file?.[profileId];
   if (isProgress(saved)) {
     const migrate = (m: TownProgress['stable'][number]) => migrateMount(m);
-    const stable = saved.stable.map(migrate);
+    const migratedStable = saved.stable.map(migrate);
+    const keepActive = migratedStable.findIndex(m => m.id === saved.mountId);
+    const seen = new Set<number>();
+    const stable: TownProgress['stable'] = [];
+    let points = saved.points;
+    for (let i = 0; i < migratedStable.length; i++) {
+      const mount = migratedStable[i];
+      if (mount.number < 1 || mount.number > 100) { stable.push(mount); continue; }
+      if (!seen.has(mount.number)) { seen.add(mount.number); stable.push(mount); continue; }
+      if (i === keepActive) {
+        const prior = stable.findIndex(m => m.number === mount.number);
+        if (prior >= 0) stable.splice(prior, 1);
+        stable.push(mount);
+      }
+      points = Math.min(Number.MAX_SAFE_INTEGER, points + Math.ceil(mount.number / 10));
+    }
     const pending = saved.pending.map(trip => trip.map(migrate));
-    const progress = stable.some((m, i) => m !== saved.stable[i]) || pending.some((trip, i) => trip.some((m, j) => m !== saved.pending[i][j]))
-      ? { ...saved, stable, pending } : saved;
+    const progress = points !== saved.points || stable.length !== saved.stable.length || stable.some((m, i) => m !== saved.stable[i]) || pending.some((trip, i) => trip.some((m, j) => m !== saved.pending[i][j]))
+      ? { ...saved, points, stable, pending } : saved;
     if (progress !== saved) writeShared(TOWN_KEY, { ...file, [profileId]: progress });
     return { file, progress };
   }

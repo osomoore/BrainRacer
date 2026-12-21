@@ -16,10 +16,17 @@ describe('town persistence', () => {
     globalThis.localStorage.setItem(key, JSON.stringify({ p1: 99 }));
     expect(loadTownProgress('p1').points).toBe(17);
   });
-  it('persists wallet and pending queue in one profile record', () => {
+  it('persists the wallet and automatically banked stable capture in one profile record', () => {
     updateTownProgress('p2', { type: 'deposit', points: 3, horses: [{ number: 4, lookId: 1, seed: 10 }] });
-    expect(loadTownProgress('p2')).toMatchObject({ score: 3, points: 3, pending: [[{ id: 'mount-1', number: 4 }]] });
-    expect(JSON.parse(globalThis.localStorage.getItem(townKey) ?? '{}').p2.points).toBe(3);
+    expect(loadTownProgress('p2')).toMatchObject({ score: 3, points: 0, stable: [{ id: 'mount-1', number: 4 }], pending: [] });
+    expect(JSON.parse(globalThis.localStorage.getItem(townKey) ?? '{}').p2.points).toBe(0);
+  });
+  it('leaves legacy wallet, gear and credits intact and resolves a pending duplicate once', () => {
+    const base = { id: 'mount-4', number: 21, lookId: 9, seed: 14, stats: { speed: 9, acceleration: 8, turning: 8, stamina: 9 }, maxStats: { speed: 12, acceleration: 12, turning: 12, stamina: 12 }, training: 2, trainingDistance: 1400 };
+    globalThis.localStorage.setItem(townKey, JSON.stringify({ p4: { score: 44, points: 12, stable: [base], mountId: 'mount-4', gear: { 'trail-saddle': 2 }, equipped: { saddle: 'trail-saddle' }, pending: [[{ ...base, id: 'mount-5' }]], nextId: 6 } }));
+    const resolved = updateTownProgress('p4', { type: 'keep', id: 'mount-5' });
+    expect(resolved).toMatchObject({ score: 44, points: 15, stable: [{ id: 'mount-4' }], pending: [], mountId: 'mount-4', gear: { 'trail-saddle': 2 } });
+    expect(updateTownProgress('p4', { type: 'keep', id: 'mount-5' })).toEqual(resolved);
   });
   it('migrates saved mounts once without changing profile progress or queued legacy catches', () => {
     const oldMount = { id: 'mount-4', number: 21, lookId: 9, seed: 14, stats: { speed: 9, acceleration: 8, turning: 8, stamina: 9 }, maxStats: { speed: 12, acceleration: 12, turning: 12, stamina: 12 }, training: 2, trainingDistance: 1400 };
