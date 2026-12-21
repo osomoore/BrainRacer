@@ -17,8 +17,12 @@ export function advanceRidePose(pose: RidePose, vx: number, vy: number, heading:
   const gait = GAITS[pose.gait];
   const forward = vx * Math.cos(heading) + vy * Math.sin(heading);
   const direction = forward < -0.5 ? -1 : 1;
-  // A shared distance based cadence stays in step when speed crosses a baked pose range.
-  const cadence = Math.min(CYCLES_PER_SECOND.gallop, CYCLES_PER_SECOND.gallop * speed / gallop);
+  // Keep the baked gait's natural rhythm while letting faster motion within that gait
+  // produce a modestly quicker stride. The bounds prevent slow walking from crawling.
+  const nominalSpeed = pose.gait === 0 ? 1 : pose.gait === 1
+    ? (walk + trot) / 2 : pose.gait === 2 ? (trot + gallop) / 2 : gallop * 1.5;
+  const speedFactor = pose.gait === 0 ? 1 : Math.max(0.85, Math.min(1.2, speed / nominalSpeed));
+  const cadence = CYCLES_PER_SECOND[gait] * speedFactor;
   pose.phase = (pose.phase + dt * cadence * direction) % 1;
   if (pose.phase < 0) pose.phase += 1;
   pose.frame = pose.gait * FRAME_STEPS + Math.floor(pose.phase * FRAME_STEPS);

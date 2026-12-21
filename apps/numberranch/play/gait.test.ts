@@ -19,22 +19,24 @@ describe('ride gait animation', () => {
     expect(moving.gait).toBe(1);
   });
 
-  it('scales cadence with velocity and reverses phase from world motion', () => {
+  it('scales cadence with velocity without making the walk sluggish and reverses phase', () => {
     const slow = pose();
     const fast = pose();
     advanceRidePose(slow, 50, 0, 0, thresholds, 0.1);
     advanceRidePose(fast, 100, 0, 0, thresholds, 0.1);
-    expect(fast.phase).toBeCloseTo(slow.phase * 2);
+    expect(fast.phase).toBeGreaterThan(slow.phase);
+    expect(slow.phase).toBeGreaterThan(0.1);
+    expect(fast.phase / slow.phase).toBeLessThan(1.5);
 
     const reverse = pose();
     advanceRidePose(reverse, -100, 0, 0, thresholds, 0.1);
-    expect(reverse.phase).toBeGreaterThan(0.9);
+    expect(reverse.phase).toBeGreaterThan(0.8);
   });
 
-  it('keeps the rider gait standing when movement is stopped despite speed input state', () => {
+  it('returns to the standing gait at a stop and keeps its idle animation', () => {
     const stopped = pose();
     advanceRidePose(stopped, 0, 0, Math.PI, thresholds, 0.2);
     expect(stopped.gait).toBe(0);
-    expect(stopped.phase).toBe(0);
+    expect(stopped.phase).toBeCloseTo(0.14);
   });
 });
