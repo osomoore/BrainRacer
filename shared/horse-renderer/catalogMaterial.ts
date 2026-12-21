@@ -109,6 +109,41 @@ export const catalogFragment = /* glsl */ `
     return fract((p.x + p.y) * p.z);
   }
 
+  vec2 spotInCell(vec3 grid, vec3 cell, float variant) {
+    float seed = catalogHash(cell + 13.13);
+    float probability = variant == 6.0 ? .18 : variant == 5.0 ? .64 : .94;
+    if (seed > probability) return vec2(10.0, seed);
+    vec3 jitter = vec3(catalogHash(cell + 1.27), catalogHash(cell - 6.72), catalogHash(cell + 19.41));
+    vec3 delta = grid - (cell + .10 + jitter * .80);
+    float size = .72 + .55 * jitter.x;
+    float distance = length(delta * vec3(1.0, .86 + .27 * jitter.y, .92 + .25 * jitter.z)) / size;
+    return vec2(distance, seed);
+  }
+
+  vec2 scatteredSpots(vec3 p, float scale, float variant) {
+    // Turn the sampling lattice off the horse's axes, then warp it gently
+    // along the coat. Each spot has an independent center, size, and shape.
+    vec3 grid = vec3(
+      dot(p, vec3(.87, .46, -.18)),
+      dot(p, vec3(-.35, .81, .47)),
+      dot(p, vec3(.36, -.34, .86))
+    );
+    grid += .021 * sin(p.yzx * 27.0 + p.zxy * 11.7);
+    grid *= scale;
+    vec3 cell = floor(grid);
+    vec2 nearest = spotInCell(grid, cell, variant);
+    if (DETAILED_MARKINGS) {
+      // Also sample across cell borders so the visible spots stay whole.
+      vec3 next = mix(vec3(-1.0), vec3(1.0), step(vec3(.5), fract(grid)));
+      for (int i = 1; i < 8; i++) {
+        vec3 offset = vec3(float(i & 1), float((i >> 1) & 1), float((i >> 2) & 1)) * next;
+        vec2 spot = spotInCell(grid, cell + offset, variant);
+        if (spot.x < nearest.x) nearest = spot;
+      }
+    }
+    return nearest;
+  }
+
   float coatMask(vec3 p, float pattern, float variant) {
     float lower = 1.0 - smoothstep(0.12, 0.43, p.y);
     float rump = 1.0 - smoothstep(-0.21, 0.04, p.z + 0.09 * sin(p.y * 22.0));
@@ -123,24 +158,24 @@ export const catalogFragment = /* glsl */ `
       return smoothstep(0.36, 0.49, patchMask + (variant == 2.0 ? lower * 0.9 : 0.0));
     }
     if (pattern < 6.5) {
-      float scale = pattern > 5.5 ? 118.0 : (variant == 7.0 ? 15.0 : (variant == 4.0 ? 85.0 : (variant == 5.0 ? 40.0 : 24.0)));
-      vec3 grid = p * scale;
-      vec3 cell = floor(grid);
-      float jitter = catalogHash(cell);
-      vec3 center = vec3(jitter, fract(jitter * 17.0), fract(jitter * 29.0)) * 0.45 + 0.275;
-      float distanceToCenter = length((fract(grid) - center) * vec3(1.0, 1.05, 0.91));
-      float spot = 1.0 - smoothstep(0.27, 0.39, distanceToCenter);
-      if (variant == 6.0) spot *= step(0.82, jitter);
-      if (variant == 8.0) spot *= 0.38 + 0.62 * smoothstep(0.13, 0.24, distanceToCenter);
       if (pattern > 5.5) {
+        vec3 grain = p * 118.0;
+        float fleck = catalogHash(floor(grain));
+        float hairs = (1.0 - smoothstep(.21, .49, length(fract(grain) - .5))) * fleck;
         float body = smoothstep(0.31, 0.51, p.y) * (1.0 - smoothstep(0.19, 0.33, p.z));
-        return body * (0.12 + spot * 0.4);
+        return body * (.12 + hairs * .53);
       }
+      float scale = variant == 7.0 ? 15.0 : (variant == 4.0 ? 85.0 : (variant == 5.0 ? 40.0 : 23.0));
+      vec2 mark = scatteredSpots(p, scale, variant);
+      float distanceToCenter = mark.x;
+      float spot = 1.0 - smoothstep(0.25, 0.41, distanceToCenter);
+      if (variant == 8.0) spot *= 0.26 + 0.74 * smoothstep(0.12, 0.28, distanceToCenter);
       if (pattern > 4.5) {
-        float rim = 0.26 + (jitter - .5) * .13;
-        float ring = smoothstep(.06, rim, distanceToCenter) * (1.0 - smoothstep(rim, .55, distanceToCenter));
+        float radius = distanceToCenter + .047 * sin(p.y * 124.0 + p.z * 189.0);
+        float rim = .21 + .13 * mark.y;
+        float ring = (1.0 - smoothstep(.12, .64, radius)) * (.40 + .60 * smoothstep(.05, rim, radius));
         float body = smoothstep(0.34, 0.5, p.y) * (1.0 - smoothstep(0.15, 0.32, p.z));
-        return ring * (0.31 + 0.36 * jitter) * body;
+        return ring * (.31 + .41 * mark.y) * body;
       }
       if (pattern > 3.5) return rump * (1.0 - spot * 0.92);
       return spot;
@@ -173,6 +208,9 @@ export const catalogFragment = /* glsl */ `
 
 /** A finer coat, gentle anatomical shading, and studio light for close-ups only. */
 export const profileFragment = /* glsl */ `
+  uniform sampler2D horseSurface;
+  uniform bool showSurface;
+
   vec3 finishProfile(vec3 albedo, vec3 p, vec3 surfaceNormal, float surface, float finish) {
     vec3 n = normalize(surfaceNormal);
     vec3 key = normalize(vec3(-0.72, 0.58, 0.48));
@@ -183,9 +221,18 @@ export const profileFragment = /* glsl */ `
       float belly = (1.0 - smoothstep(0.24, 0.42, p.y)) * (1.0 - smoothstep(0.12, 0.26, abs(p.z)));
       float muzzle = smoothstep(0.40, 0.50, p.z) * (1.0 - smoothstep(0.65, 0.71, p.y));
       float thigh = exp(-pow((p.z + 0.255) * 11.0, 2.0) - pow((p.y - 0.47) * 9.0, 2.0));
-      float strand = sin(p.z * 903.0 + p.y * 124.0 + 3.0 * sin(p.y * 257.0 + p.x * 497.0));
-      float grain = catalogHash(floor(p * vec3(660.0, 290.0, 580.0)));
-      albedo *= (0.94 + 0.022 * strand + 0.057 * grain + 0.13 * flank + 0.09 * thigh - 0.13 * belly);
+      albedo *= .94 + .13 * flank + .09 * thigh - .13 * belly;
+      if (showSurface) {
+        float shoulder = exp(-pow((p.z - .16) * 9.0, 2.0));
+        float jaw = smoothstep(.24, .45, p.z);
+        float wave = .038 * sin(p.z * 10.0 + p.y * 4.0) + .011 * sin(p.y * 21.0 + p.z * 15.0);
+        vec2 hairs = vec2(p.z * 1.92 - p.y * (.29 + shoulder * .52), p.y * 2.13 + wave + abs(p.x) * .094);
+        vec3 fiber = texture2D(horseSurface, hairs).rgb - .5;
+        vec3 tuft = texture2D(horseSurface, hairs * .59 + vec2(.44, .13)).rgb - .5;
+        albedo *= 1.0 + (.52 * fiber.r + .13 * tuft.g) * (1.0 - .38 * jaw);
+        float warmFiber = max(0.0, fiber.r + .22 * tuft.g);
+        albedo += warmFiber * vec3(.067, .043, .028) * (1.0 - .54 * jaw);
+      }
       float cheek = exp(-pow((p.z - 0.355) * 17.0, 2.0) - pow((p.y - 0.68) * 23.0, 2.0));
       float eyelid = exp(-pow((p.z - 0.404) * 52.0, 2.0) - pow((p.y - 0.735) * 65.0, 2.0));
       albedo *= 1.0 + .19 * cheek - .24 * eyelid;
@@ -196,10 +243,17 @@ export const profileFragment = /* glsl */ `
       // A satin muzzle with darker nostrils toward each side.
       float nostril = exp(-pow((abs(p.x) - .024) * 87.0, 2.0)
         - pow((p.y - .62) * 78.0, 2.0) - pow((p.z - .48) * 53.0, 2.0));
-      albedo *= .87 + .16 * catalogHash(floor(p * 685.0)) - .51 * nostril;
+      float pores = showSurface ? texture2D(horseSurface, p.zy * 4.4).g - .5 : 0.0;
+      albedo *= .96 + pores * .26 - .57 * nostril;
     } else if (surface > -2.0 && surface < -0.5) {
-      float strands = sin(p.x * 1200.0 + p.z * 150.0 + 3.0 * sin(p.y * 38.0 + p.z * 28.0));
-      albedo *= 1.02 + strands * 0.08;
+      if (showSurface) {
+        float tail = 1.0 - smoothstep(-.27, -.20, p.z);
+        float flow = mix(p.y * 1.25, p.z * 1.44 - p.y * .75, 1.0 - tail);
+        float crossFlow = p.z * (2.2 + tail * 1.9) + p.y * (1.0 - tail) * 2.4 + p.x * 1.4;
+        vec3 locks = texture2D(horseSurface, vec2(flow, crossFlow + .059 * sin(flow * 8.0))).rgb - .5;
+        albedo *= 1.0 + .52 * locks.b + .20 * locks.g;
+        albedo += max(locks.b, 0.0) * vec3(.083, .065, .043);
+      }
     }
     return albedo * light;
   }

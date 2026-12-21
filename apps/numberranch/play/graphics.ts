@@ -45,13 +45,20 @@ export function makeGraphicsMenu(
   const tweaksPage = makeTab('tweaks', 'Tweaks', 'nr-tweaks-panel');
   graphicsPage.panel.append(fields);
 
+  const worldStats = document.createElement('p');
+  worldStats.className = 'nr-graphics-stats';
+  worldStats.setAttribute('aria-label', 'World streaming metrics');
+  tweaksPage.panel.append(worldStats);
   const geography = document.createElement('fieldset');
   geography.className = 'nr-geography-fields';
   const legendGeography = document.createElement('legend');
   legendGeography.textContent = 'World geography · applies after Restart ride';
   geography.append(legendGeography);
   const geographyKeys = new Set<keyof RideTweaks>(['regionAreaPercent', 'riverWidth', 'waterCoverage']);
-  const tweakFields = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof typeof RIDE_TWEAK_FIELDS)[]).map(key => {
+  const streamingKeys = new Set<keyof RideTweaks>(['renderRadius', 'buildsPerFrame', 'horseRange']);
+  const ridingKeys = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof RideTweaks)[])
+    .filter(key => !streamingKeys.has(key) && !geographyKeys.has(key));
+  const tweakFields = [...streamingKeys, ...geographyKeys, ...ridingKeys].map(key => {
     const { label: title, min, max, step, format } = RIDE_TWEAK_FIELDS[key];
     const label = document.createElement('label');
     label.className = 'nr-tweaks-field';
@@ -82,10 +89,12 @@ export function makeGraphicsMenu(
       refreshTweaks();
     });
     label.append(caption, output, input);
-    (geographyKeys.has(key) ? geography : tweaksPage.panel).append(label);
+    if (geographyKeys.has(key)) {
+      if (!geography.parentElement) tweaksPage.panel.append(geography);
+      geography.append(label);
+    } else tweaksPage.panel.append(label);
     return { input, refresh };
   });
-  tweaksPage.panel.append(geography);
   function refreshTweaks(): void {
     tweakFields.forEach(({ refresh }) => refresh());
     saveRideTweaks(tweaks);
@@ -165,11 +174,6 @@ export function makeGraphicsMenu(
   const stats = document.createElement('div');
   stats.className = 'nr-graphics-stats';
   const metrics = makeRenderMetrics(stats);
-  const worldStats = document.createElement('p');
-  worldStats.className = 'nr-graphics-stats';
-  worldStats.setAttribute('aria-label', 'World streaming metrics');
-  tweaksPage.panel.append(worldStats);
-
   const message = document.createElement('output');
   message.className = 'nr-graphics-status';
   message.setAttribute('aria-live', 'polite');

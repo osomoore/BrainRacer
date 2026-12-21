@@ -94,7 +94,7 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
       const source = el('a', `Breed info: ${fact.source}`); source.href = fact.url;
       source.target = '_blank'; source.rel = 'noopener noreferrer';
       card.append(note, source);
-    } else card.append(el('p', `Coat and build notes: ${horse.recipe}.`));
+    }
   }
 
   function actionButton(label: string, key: string, action: TownAction, disabled = false, focusAfter?: string): HTMLButtonElement {
@@ -243,8 +243,14 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     }
   }
 
+  function focusTargets(): HTMLElement[] {
+    return [...root.querySelectorAll<HTMLElement>('button:not(:disabled), .nr-town-training-details > summary')]
+      .filter(item => item.tagName === 'SUMMARY' || !item.closest('details:not([open])'));
+  }
+
   function moveFocus(delta: number): void {
-    const items = [...root.querySelectorAll<HTMLElement>('button:not(:disabled), .nr-town-training-details > summary')]; if (!items.length) return;
+    const items = focusTargets();
+    if (!items.length) return;
     let index = items.findIndex(item => item.dataset.key === focusKey); index = (index + delta + items.length) % items.length;
     focusKey = items[index].dataset.key ?? ''; items.forEach((item, i) => item.classList.toggle('nr-focused', i === index));
     items[index].focus({ preventScroll: true }); items[index].scrollIntoView({ block: 'nearest' });
@@ -254,9 +260,9 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     get open() { return isOpen; },
     show(next, section) {
       progress = next; place = section ?? (next.stable.length ? 'corral' : 'outfitter'); bookOpen = false;
-      const active = next.stable.find(mount => mount.id === next.mountId);
+      const newest = next.stable.at(-1);
       gearTab = 'lasso';
-      focusKey = place === 'corral' ? (active ? `training:${active.id}` : 'ride:starter') : `gear-tab:${gearTab}`;
+      focusKey = place === 'corral' ? (newest ? `training:${newest.id}` : 'ride:starter') : `gear-tab:${gearTab}`;
       isOpen = true; root.hidden = false; render();
     },
     handle(event) {
@@ -269,7 +275,7 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
       }
       if (event.action === 'up' || event.action === 'left') moveFocus(-1);
       else if (event.action === 'down' || event.action === 'right') moveFocus(1);
-      else if (event.action === 'confirm') [...root.querySelectorAll<HTMLElement>('[data-key]')].find(item => item.dataset.key === focusKey)?.click();
+      else if (event.action === 'confirm') focusTargets().find(item => item.dataset.key === focusKey)?.click();
     },
     hide() { collectionPortraits?.disconnect(); collectionPortraits = undefined; previewId = null; callbacks.preview?.(null); isOpen = false; root.hidden = true; },
     destroy() { collectionPortraits?.disconnect(); collectionPortraits = undefined; previewId = null; callbacks.preview?.(null); isOpen = false; root.remove(); },

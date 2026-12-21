@@ -83,9 +83,11 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await expect(page.getByRole('slider', { name: 'Zoom at rest' })).toHaveValue('20');
   await expect(page.getByRole('slider', { name: 'Zoom at top speed' })).toHaveValue('24');
   await expect(page.getByRole('slider', { name: 'Pull bar cost' })).toHaveValue('0.3');
+  const radius = page.getByRole('slider', { name: 'Terrain streaming radius' });
   await tapPad(page, 0, 13); // Down to the first tweak.
-  await tapPad(page, 0, 15); // Increase toss duration.
-  await expect(page.getByRole('slider', { name: 'Lasso toss duration' })).toHaveValue('0.6');
+  await expect(radius).toBeFocused();
+  await tapPad(page, 0, 15);
+  await expect(radius).toHaveValue('4');
 });
 
 test('phone sidebar ropes a moving horse and banks the catch at the corral', async ({ browser, baseURL }) => {
@@ -188,7 +190,7 @@ test('phone sidebar ropes a moving horse and banks the catch at the corral', asy
     }, TOWN_LAYOUT.corral);
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^\?\+\?=\?.*0\/5/);
     await page.getByRole('button', { name: 'Open Corral', exact: true }).tap();
-    await expect(page.getByRole('option', { name: new RegExp(name) })).toBeVisible();
+    await expect(page.locator('.nr-town-owned-card').getByRole('heading', { name: new RegExp(name) })).toBeVisible();
   } finally {
     await context.close();
   }

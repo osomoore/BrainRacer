@@ -173,7 +173,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const town = makeTownPanel(townHost, player.profile.name, {
       dispatch: action => changeTownProgress(index, action),
       portrait: (number, silhouette) => portraits?.portrait(number, silhouette),
-      detailPortrait: (number: number) => detailedPortraits?.portrait(number),
+      detailPortrait: number => {
+        detailedPortraits ??= createDetailedPortraits?.();
+        return detailedPortraits?.portrait(number);
+      },
       preview: gear => showRiderTack(index, gear),
       close: () => closeTown(index),
     });
@@ -185,6 +188,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let ghostBatch: ReturnType<typeof makeHorseBatch> | undefined;
   let portraits: ReturnType<typeof makeHorsePortraits> | undefined;
   let detailedPortraits: ReturnType<typeof makeHorsePortraits> | undefined;
+  let createDetailedPortraits: (() => ReturnType<typeof makeHorsePortraits>) | undefined;
   let modelHeight = 1;
   let renderOriginX = 0;
   let renderOriginY = 0;
@@ -325,7 +329,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       portraits?.dispose();
       portraits = makeHorsePortraits(renderer, asset, model);
       detailedPortraits?.dispose();
-      detailedPortraits = makeHorsePortraits(renderer, asset, model, true);
+      detailedPortraits = undefined;
+      createDetailedPortraits = () => makeHorsePortraits(renderer, asset, model, true);
       batch?.dispose();
       ghostBatch?.dispose();
       batch = next;

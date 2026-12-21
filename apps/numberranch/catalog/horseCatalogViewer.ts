@@ -215,6 +215,7 @@ export async function showHorseCatalog(stage: HTMLElement, params: URLSearchPara
     camera.position.set(4 * Math.sin(radians), 1.0, 4 * Math.cos(radians));
     camera.lookAt(0, modelHeight * look.height * look.size * 0.48, 0);
     camera.updateProjectionMatrix();
+    batch?.setProfileTexture(angle.control.value === '90');
     batch?.setInstance(0, 0, 0, 0, look.width * look.size, look.height * look.size, look.length * look.size, frame, look);
     batch?.finish(1, false);
     renderer.render(scene, camera);

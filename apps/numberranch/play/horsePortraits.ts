@@ -10,6 +10,7 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
   const [width, height] = detailed ? [384, 288] : [160, 116];
   const target = new WebGLRenderTarget(width, height);
   target.texture.colorSpace = SRGBColorSpace;
+  if (detailed) target.samples = Math.min(2, renderer.capabilities.maxSamples);
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 15);
   const batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true, profile: detailed, profileStance: detailed });
@@ -32,14 +33,17 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
     const look = wildHorseLook(number);
     const horseHeight = asset.height * look.height;
     const scale = detailed ? look.size : 1;
-    const halfHeight = detailed ? .72 : Math.max((horseHeight + 0.27) * 0.5, look.length * 0.45);
+    const halfHeight = detailed
+      ? Math.max((horseHeight + .19) * .5, look.length * .48) * scale
+      : Math.max((horseHeight + .27) * .5, look.length * .45);
     camera.left = -halfHeight * width / height;
     camera.right = -camera.left;
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
     if (detailed) {
-      camera.position.set(-4, 1.02, -.86);
-      camera.lookAt(0, .63, 0);
+      const center = (horseHeight * .51 + .025) * scale;
+      camera.position.set(-4, center + .39, -.86);
+      camera.lookAt(0, center, 0);
     } else {
       camera.position.set(3.7, 1.04, .93);
       camera.lookAt(0, horseHeight * .52, 0);
@@ -89,7 +93,7 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
 
   return {
     portrait,
-    bytes: batch.bytes + width * height * 8,
+    bytes: batch.bytes + width * height * (8 + target.samples * 8),
     dispose() { target.dispose(); batch.dispose(); cache.clear(); },
   };
 }

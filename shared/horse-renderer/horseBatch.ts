@@ -4,6 +4,7 @@ import {
 import type { BakedHorse } from './horseAssets';
 import { catalogFragment, catalogVertex, catalogVertexVariables, profileFragment, type CatalogMaterial } from './catalogMaterial';
 import type { ModelId } from './types';
+import { makeHorseSurfaceTexture } from './horseSurfaceTexture';
 
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
 const manes = [0x362223, 0x543326, 0xbaa28f, 0x21191b, 0x432627, 0x76665b, 0x2b2022, 0xf1d2a1].map(hex => new Color(hex));
@@ -22,6 +23,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   { sharePoseTexture = false, catalog = false, ghost = false, profile = false, profileStance = false } = {},
 ) {
   const { poses, rowCount } = asset;
+  const surfaceTexture = profile ? makeHorseSurfaceTexture() : undefined;
   // Separate instance attributes for the preview; both batches sample the same pose atlas.
   const geometry = sharePoseTexture ? asset.geometry.clone() : asset.geometry;
   const modelBytes = sharePoseTexture
@@ -81,6 +83,8 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       referenceLook: { value: false },
       vendor: { value: model === 'kernelcad' || model === 'quaternius' },
       ghost: { value: ghost },
+      horseSurface: { value: surfaceTexture },
+      showSurface: { value: profile },
     },
     vertexShader: /* glsl */ `
       uniform highp sampler2D poses;
@@ -150,7 +154,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       varying vec3 horseColor;
       uniform bool silhouette;
       uniform bool ghost;
-      ${catalog ? catalogVertexVariables + catalogFragment : ''}
+      ${catalog ? 'const bool DETAILED_MARKINGS = ' + (profile ? 'true;' : 'false;') + catalogVertexVariables + catalogFragment : ''}
       ${profile ? 'varying vec3 profileNormal; varying float profileFinish; varying float profileSurface;' + profileFragment : ''}
       void main() {
         vec3 painted = horseColor;
@@ -183,7 +187,9 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   return {
     mesh,
     bytes: modelBytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
-      + variety.array.byteLength + mesh.instanceMatrix.array.byteLength + (packed?.byteLength ?? 0),
+      + variety.array.byteLength + mesh.instanceMatrix.array.byteLength + (packed?.byteLength ?? 0)
+      + Math.ceil((surfaceTexture?.image.data?.byteLength ?? 0) * 4 / 3),
+    setProfileTexture(enabled: boolean): void { material.uniforms.showSurface.value = enabled; },
     setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat, ground = 0) {
       transform.position.set(x, ground + 0.01, z);
       transform.rotation.y = angle;
@@ -219,6 +225,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       geometry.dispose();
       material.dispose();
       catalogLooks?.dispose();
+      surfaceTexture?.dispose();
       if (!sharePoseTexture) poses.dispose();
     },
   };
