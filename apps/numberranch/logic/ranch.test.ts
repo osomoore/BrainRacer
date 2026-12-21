@@ -212,11 +212,11 @@ describe('Number Ranch gameplay', () => {
     catchInRange(ranch, ambient(ranch, 3));
     catchInRange(ranch, ambient(ranch, 8));
     const ids = new Set(ranch.horses.map(({ id }) => id));
-    step(ranch, 0, { ...IDLE, release: true });
+    step(ranch, 0, { ...IDLE, drop: true });
     expect(ranch.riders[0].equation).toMatchObject({ a: 3, b: null, answer: null });
     expect(ranch.horses.find(({ id }) => !ids.has(id))).toMatchObject({ number: 8, mode: 'escape' });
     expect(ranch.horses.every((horse) => horse.supplyFor === null)).toBe(true);
-    step(ranch, 0, { ...IDLE, release: true });
+    step(ranch, 0, IDLE);
     expect(ranch.riders[0].equation.a).toBe(3);
   });
 
@@ -266,7 +266,7 @@ describe('Number Ranch gameplay', () => {
     expect(horse).toMatchObject({ ropeOwner: null, mode: 'escape', targetable: true });
     expect(rider.equation.a).toBeNull();
     // Put the rider back in reach without resetting the horse's escape state or advancing time.
-    rider.state.x = horse.x - 250;
+    rider.state.x = horse.x - 160;
     rider.state.y = horse.y;
     rider.state.angle = 0;
     step(ranch, 0, { ...IDLE, lasso: true });
@@ -297,6 +297,31 @@ describe('Number Ranch gameplay', () => {
     expect(ranch.riders[0].state.speed).toBeGreaterThan(0);
     ranch.setMountModifiers(0, undefined);
     expect(ranch.canLasso(0, horse)).toBe(false);
+  });
+
+  it('drains mount stamina on a sustained gallop and recovers it while resting', () => {
+    const ranch = new Ranch(WORLD, 993, [ADD], 5, 0);
+    ranch.setMountModifiers(0, { speed: 1, acceleration: 1, turning: 1, stamina: 0.7, braking: 1, reach: 1, grip: 1 });
+    const rider = ranch.riders[0];
+    const gallop = { ...IDLE, direction: { x: 1, y: 0 } };
+    for (let i = 0; i < 600; i++) step(ranch, 0, gallop);
+    const tiredSpeed = rider.state.speed;
+    expect(rider.stamina).toBeLessThan(0.35);
+    expect(tiredSpeed).toBeLessThan(500);
+    for (let i = 0; i < 120; i++) step(ranch);
+    expect(rider.stamina).toBeGreaterThan(0.35);
+  });
+
+  it('lets a high-dexterity gallop jump a small prop while a low-dexterity mount stays blocked', () => {
+    const propWorld: WorldLayout = { ...WORLD, rocks: [{ x: 2500, y: 3000, radius: 40 }] };
+    const high = new Ranch(propWorld, 994, [ADD], 5, 0);
+    const low = new Ranch(propWorld, 994, [ADD], 5, 0);
+    high.setMountModifiers(0, { speed: 1, acceleration: 1, turning: 1.2, stamina: 1, braking: 1, reach: 1, grip: 1 });
+    low.setMountModifiers(0, { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 });
+    const gallop = { ...IDLE, direction: { x: 1, y: 0 } };
+    for (let i = 0; i < 45; i++) { step(high, 0, gallop); step(low, 0, gallop); }
+    expect(high.riders[0].state.x).toBeGreaterThan(2500 + 40 + RIDE.radius);
+    expect(low.riders[0].state.x).toBeLessThan(2500);
   });
 
   it('applies live top speed and acceleration tweaks to the rider mount', () => {
@@ -331,6 +356,46 @@ describe('Number Ranch gameplay', () => {
     tweaks.throwDurationSec = 0.1;
     for (let i = 0; i < 5 && !rider.tug; i++) step(ranch);
     expect(rider.tug?.horseId).toBe(horse.id);
+  });
+
+  it('keeps the outbound loop on its world ray and B retracts continuously to the moving rider', () => {
+    const ranch = new Ranch(WORLD, 786, [ADD], 5, 0);
+    const rider = ranch.riders[0];
+    step(ranch);
+    step(ranch, 0, { ...IDLE, lasso: true });
+    const flight = rider.throwing!;
+    const origin = { x: rider.state.x, y: rider.state.y };
+    for (let i = 0; i < 5; i++) step(ranch);
+    const beforeTurn = { x: flight.tipX, y: flight.tipY };
+    rider.state.x += 180; rider.state.y += 90; rider.state.angle = Math.PI / 2;
+    step(ranch);
+    expect(flight.tipX).toBeCloseTo(origin.x + flight.rope.dirX * flight.distance * flight.progress);
+    expect(flight.tipY).toBeCloseTo(origin.y + flight.rope.dirY * flight.distance * flight.progress);
+    expect(Math.hypot(flight.tipX - beforeTurn.x, flight.tipY - beforeTurn.y)).toBeLessThan(40);
+
+    step(ranch, 0, { ...IDLE, release: true });
+    expect(flight.returning).toBe(true);
+    const beforeRetract = Math.hypot(flight.tipX - rider.state.x, flight.tipY - rider.state.y);
+    step(ranch, 0, { ...IDLE, release: true });
+    const afterRetract = Math.hypot(flight.tipX - rider.state.x, flight.tipY - rider.state.y);
+    expect(afterRetract).toBeLessThan(beforeRetract);
+    expect(beforeRetract - afterRetract).toBeLessThanOrEqual(flight.rope.range / DEFAULT_RIDE_TWEAKS.throwDurationSec * DT + 1);
+  });
+
+  it('starts a smooth return when rider motion pushes an unfinished cast past live rope reach', () => {
+    const ranch = new Ranch(WORLD, 787, [ADD], 5, 0);
+    const rider = ranch.riders[0];
+    step(ranch);
+    step(ranch, 0, { ...IDLE, lasso: true });
+    const flight = rider.throwing!;
+    for (let i = 0; i < 4; i++) step(ranch);
+    const before = { x: flight.tipX, y: flight.tipY, progress: flight.progress };
+    rider.state.x -= LASSO.rangePx + 100;
+    step(ranch);
+    expect(flight.returning).toBe(true);
+    expect(flight.progress).toBeLessThan(1);
+    expect(flight.tipX).toBeCloseTo(before.x);
+    expect(flight.tipY).toBeCloseTo(before.y);
   });
 
   it('a new throw replaces a pending miss animation immediately', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DeviceId } from '../../../shared/input/deviceInput';
 import { RideInput } from './input';
 
@@ -25,6 +25,22 @@ function makePad(axes: number[], pressed: number[] = [], connected = true): Game
 }
 
 describe('native Number Ranch input', () => {
+  it('taps B to release and emits one completed hold for dropping the last operand', () => {
+    vi.useFakeTimers();
+    try {
+      const target = new FakeWindow();
+      const input = new RideInput({ kind: 'kb', layout: 1 }, target as unknown as Window);
+      key(target, 'keydown', 'KeyB');
+      expect(input.read()).toMatchObject({ release: true, drop: false });
+      vi.advanceTimersByTime(701);
+      expect(input.read()).toMatchObject({ release: true, drop: true, releaseProgress: 1 });
+      expect(input.read().drop).toBe(false);
+      key(target, 'keyup', 'KeyB');
+      expect(input.read()).toMatchObject({ release: false, drop: false, releaseProgress: 0 });
+      input.destroy();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('keeps both keyboard seat bindings and clears held controls on keyup/blur', () => {
     const target = new FakeWindow();
     const one = new RideInput({ kind: 'kb', layout: 1 }, target as unknown as Window);
@@ -33,11 +49,12 @@ describe('native Number Ranch input', () => {
     key(target, 'keydown', 'KeyA');
     key(target, 'keydown', 'KeyW');
     key(target, 'keydown', 'Space');
+    key(target, 'keydown', 'KeyB');
     const oneCommand = one.read();
     expect(oneCommand.move).toEqual({ turn: 0, throttle: 0 });
     expect(oneCommand.direction?.x).toBeCloseTo(-Math.SQRT1_2);
     expect(oneCommand.direction?.y).toBeCloseTo(-Math.SQRT1_2);
-    expect(oneCommand).toMatchObject({ lasso: true });
+    expect(oneCommand).toMatchObject({ lasso: true, release: true });
     expect(two.read()).toMatchObject({ move: { turn: 0, throttle: 0 }, lasso: false });
 
     key(target, 'keyup', 'Space');
@@ -60,17 +77,17 @@ describe('native Number Ranch input', () => {
     two.destroy();
   });
 
-  it('requires release after a pad joins with A/X held and applies stick deadzones', () => {
+  it('requires release after a pad joins with A/B held and applies stick deadzones', () => {
     const target = new FakeWindow();
     const input = new RideInput({ kind: 'pad', index: 0 } satisfies DeviceId, target as unknown as Window);
-    target.pad = makePad([0.06, 0.06, 0.05, 0], [0, 2]);
+    target.pad = makePad([0.06, 0.06, 0.05, 0], [0, 1]);
     const joined = input.read();
     expect(joined).toMatchObject({ lasso: false, release: false, direction: { x: 0, y: 0 } });
     expect(joined.move.throttle).toBeCloseTo(0);
 
     target.pad = makePad([0.5, 0, 0, 0.8]);
     input.read(); // Observe release to arm each button.
-    target.pad = makePad([0.5, 0, 0, 0.8], [0, 2]);
+    target.pad = makePad([0.5, 0, 0, 0.8], [0, 1]);
     expect(input.read()).toMatchObject({ lasso: true, release: true });
     expect(input.read().direction?.x).toBeCloseTo((0.5 - 0.18) / 0.82);
 

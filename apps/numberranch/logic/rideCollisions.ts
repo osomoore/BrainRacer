@@ -12,6 +12,8 @@ export interface RideCollisionOptions {
   obstaclePadding: number;
   worldWidth: number;
   worldHeight: number;
+  /** Riders currently clearing a small prop with a dexterity jump. */
+  jumpingProps?: ReadonlyMap<number, Circle>;
 }
 
 /**
@@ -63,8 +65,9 @@ export function resolveRideCollisions(
   }
 
   // Rider terrain follows all rider pairs as before. Then all active horses resolve terrain.
-  const resolveTerrain = (circle: MovingCircle, isHorse: boolean): void => {
+  const resolveTerrain = (circle: MovingCircle, isHorse: boolean, jumpingProp?: Circle): void => {
     for (const obstacle of obstacleGrid.queryRadius(circle.x, circle.y, circle.radius + options.obstacleRadiusMax + options.obstaclePadding)) {
+      if (obstacle === jumpingProp) continue;
       const fixed: MovingCircle = { x: obstacle.x, y: obstacle.y, radius: obstacle.radius, vx: 0, vy: 0, mass: options.obstacleMass };
       resolveCircleCircle(circle, fixed);
     }
@@ -74,7 +77,9 @@ export function resolveRideCollisions(
       circle.y = Math.max(circle.radius, Math.min(options.worldHeight - circle.radius, circle.y));
     }
   };
-  for (const circle of riderCircles) resolveTerrain(circle, false);
+  for (const [index, circle] of riderCircles.entries()) {
+    resolveTerrain(circle, false, options.jumpingProps?.get(index));
+  }
   for (const horse of horses) resolveTerrain(horse, true);
 
   riders.forEach((rider, i) => {

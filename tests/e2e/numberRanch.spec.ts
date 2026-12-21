@@ -103,6 +103,7 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     const position = (await labels.boundingBox())!;
     await page.touchscreen.tap(position.x + badge.x, position.y + badge.y);
     await expect(sidebar.locator('.nr-touch-selected strong')).toHaveText(/^[0-9]+$/);
+    const selectedNumber = await sidebar.locator('.nr-touch-selected strong').innerText();
     await expect(sidebar.locator('.nr-touch-selected img')).toBeVisible();
     const lasso = sidebar.getByRole('button', { name: 'Lasso' });
     await expect(lasso).toBeEnabled({ timeout: 12000 });
@@ -110,6 +111,7 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     const pull = sidebar.getByRole('button', { name: 'Pull' });
     await expect(pull).toBeVisible();
     const card = page.locator('.nr-catch-preview-open');
+    await expect(card.locator('.nr-catch-preview-number')).toHaveText(selectedNumber);
     await expect(card.locator('.nr-catch-preview-name')).toHaveText(/\S+/);
     await expect(card.locator('.nr-catch-preview-type')).toHaveText(/\S+/);
     const name = await card.locator('.nr-catch-preview-name').innerText();

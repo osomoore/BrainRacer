@@ -45,12 +45,13 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     visual.setAttribute('aria-hidden', 'true');
     const copy = document.createElement('div');
     copy.className = 'nr-catch-preview-copy';
+    const number = document.createElement('div'); number.className = 'nr-catch-preview-number';
     const name = document.createElement('div'); name.className = 'nr-catch-preview-name';
     const type = document.createElement('div'); type.className = 'nr-catch-preview-type';
-    copy.append(name, type);
+    copy.append(number, name, type);
     panel.append(visual, copy);
     field.append(panel);
-    return { panel, visual, name, type, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
+    return { panel, visual, number, name, type, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
       closeTimer: undefined as ReturnType<typeof setTimeout> | undefined };
   });
 
@@ -75,6 +76,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     if (!panel) return;
     const look = wildHorseLook(horse.number);
     const name = horseName(horse.number);
+    panel.number.textContent = String(horse.number);
     panel.name.textContent = name;
     panel.type.textContent = look.description;
     panel.look = look;

@@ -6,7 +6,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { geometryBytes } from '../../../shared/horse-renderer/horseAssets';
 import { addPasture } from '../../../shared/horse-renderer/pasture';
-import { PASTURE_VIEW as VIEW, RIDE, TOWN } from '../config';
+import { DEXTERITY_JUMP, PASTURE_VIEW as VIEW, RIDE, TOWN } from '../config';
 import type { Horse } from '../logic/horse';
 import type { RanchRider } from '../logic/ranch';
 import type { RiderState } from '../logic/rider';
@@ -190,9 +190,10 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
     },
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
       roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number,
-      throwing: RanchRider['throwing'], loopRadius: number) {
+      throwing: RanchRider['throwing'], loopRadius: number, jumpTime = 0, jumpDuration: number = DEXTERITY_JUMP.flightSec) {
       const { actor, rope, hoop, target } = riderViews[index];
-      actor.position.set(rider.x / units, riderSize * (horseHeight * mountHeight * 0.62 + bob), rider.y / units);
+      const jumpLift = jumpTime > 0 ? Math.sin((1 - jumpTime / jumpDuration) * Math.PI) * 0.9 : 0;
+      actor.position.set(rider.x / units, riderSize * (horseHeight * mountHeight * 0.62 + bob + jumpLift), rider.y / units);
       actor.rotation.y = Math.PI / 2 - rider.angle;
       actor.scale.setScalar(riderSize);
 
@@ -209,11 +210,9 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
       } else {
         const spin = lariatAngle + index * Math.PI;
         if (throwing) {
-          const { rope: cast, distance, progress } = throwing;
-          const extension = distance * progress;
+          const { tipX, tipY, progress } = throwing;
           const arc = Math.sin(progress * Math.PI) * 0.55;
-          hoop.position.set((cast.originX + cast.dirX * extension) / units,
-            grip.y + 0.30 + arc, (cast.originY + cast.dirY * extension) / units);
+          hoop.position.set(tipX / units, grip.y + 0.30 + arc, tipY / units);
         } else {
           hoop.position.set(grip.x + Math.cos(spin) * RIDE.lariatRadius / units,
             grip.y + 0.30, grip.z + Math.sin(spin) * RIDE.lariatRadius / units);

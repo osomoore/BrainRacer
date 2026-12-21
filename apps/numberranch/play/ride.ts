@@ -9,7 +9,8 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { CATALOG_HORSE_MOVEMENT, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, TOWN, WORLD } from '../config';
+import { catalogHorse } from '../catalog/catalog';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
@@ -151,7 +152,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       close: () => closeTown(index),
     });
     return { hud, town, entry, townHost, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0 },
-      distance: 0, look: riderHorseLooks[index], lastTug: null as Tug | null };
+      distance: 0, look: riderHorseLooks[index], lastTug: null as Tug | null, releaseProgress: 0 };
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
@@ -181,9 +182,19 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const saved = progress[index];
     const rider = riders[index];
     const mount = saved.stable.find(horse => horse.id === saved.mountId);
-    rider.look = mount ? wildHorseLook(mount.number) : riderHorseLooks[index];
+    const starter = catalogHorse(index + 1);
+    rider.look = wildHorseLook(mount?.number ?? starter?.number ?? index + 1);
     ranch.riders[index].score = saved.score;
-    ranch.setMountModifiers(index, mountModifiers(saved));
+    const modifiers = mountModifiers(saved);
+    if (!mount && starter) {
+      const scale = (value: number) => CATALOG_HORSE_MOVEMENT.mountedBase
+        + value * CATALOG_HORSE_MOVEMENT.mountedPerPoint;
+      modifiers.speed = scale(starter.stats.speed);
+      modifiers.acceleration = scale(starter.stats.acceleration);
+      modifiers.turning = scale(starter.stats.turning);
+      modifiers.stamina = scale(starter.stats.stamina);
+    }
+    ranch.setMountModifiers(index, modifiers);
     showRiderTack(index, null);
   }
 
@@ -343,7 +354,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const look = rider.look;
       place(count++, state.x, state.y, state.angle, RIDE.radius * look.size, pose, look);
       ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height * look.size, lariatAngle, pose.lift,
-        throwing, tweaks.loopRadius);
+        throwing, tweaks.loopRadius, ranch.riders[index].jumpTime, ranch.riders[index].jumpDuration);
     });
     for (const horse of ranch.horses) {
       let pose = horsePoses.get(horse);
@@ -373,7 +384,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const hideEntry = townPanel.open || !ranch.atTown(index);
       if (entry.hidden !== hideEntry) entry.hidden = hideEntry;
       hud.update(rider, ranch.capacity, town && Math.atan2(town.y, town.x), horse,
-        !!horse && !rider.tug && ranch.canLasso(index, horse));
+        !!horse && !rider.tug && ranch.canLasso(index, horse), riders[index].releaseProgress);
     });
   }
 
@@ -388,6 +399,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     lastFrame = now;
     const commands = riders.map(({ input, town }, index): RanchCommand => {
       const command = input.read();
+      riders[index].releaseProgress = command.releaseProgress ?? 0;
       return { ...command, inTown: town.open, touch: index === touchIndex ? nextTouch : undefined };
     });
     nextTouch = {};

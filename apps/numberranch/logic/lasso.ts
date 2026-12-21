@@ -89,8 +89,10 @@ export function stepTugBar(distance: number, horseNumber: number, progress: numb
   const strength = stamina === undefined ? horseNumber / MATH.maxHorseNumber
     : stamina / 100 * CATALOG_HORSE_MOVEMENT.maxTugStrength;
   const scale = ([low, high]: readonly [number, number]) => low + (high - low) * strength;
-  const rate = distance <= LASSO.fillRangePx ? scale(LASSO.fillPerSec)
-    : distance >= LASSO.holdRangePx ? -scale(LASSO.drainPerSec) / Math.max(0.25, grip)
+  const fillDistanceScale = 0.35 + 0.65 * Math.max(0, 1 - distance / LASSO.fillRangePx);
+  const drainDistanceScale = 0.35 + 0.65 * Math.min(1, (distance - LASSO.holdRangePx) / LASSO.holdRangePx);
+  const rate = distance <= LASSO.fillRangePx ? scale(LASSO.fillPerSec) * fillDistanceScale
+    : distance >= LASSO.holdRangePx ? -scale(LASSO.drainPerSec) * drainDistanceScale / Math.max(0.25, grip)
     : 0;
   return Math.max(0, Math.min(1, progress + dt * rate));
 }

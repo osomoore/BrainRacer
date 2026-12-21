@@ -61,6 +61,16 @@ export const TOUCH = {
   brakingDistance: 135,
 } as const;
 
+export const DEXTERITY_JUMP = {
+  minDexterity: 1.12,
+  minSpeed: 260,
+  maxPropRadius: 48,
+  approachDistance: 72,
+  flightSec: 0.36,
+  maxFlightSec: 1.2,
+  forwardAlignment: 0.55,
+} as const;
+
 /**
  * Lasso: throw-ahead (docs/NUMBER_RANCH.md, decision 21, 2026-12-20). Targeting is gone for pads
  * and keyboards — A throws the rope straight ahead along the rider's current heading, and the tug
@@ -109,7 +119,7 @@ export const PASTURE_VIEW = {
   cameraDistance: 70,
   zoomAtRest: 20,
   zoomAtSpeed: 24,
-  zoomTau: 0.32,
+  zoomTau: 0.38,
   groundMargin: 1800,
   gaitSpeed: [12, 150, 330] as const,
   riderColors: [0xffd43b, 0x59c8ff] as const,
@@ -156,6 +166,9 @@ export const RIDE = {
   /** Collision radius (px) and mass (collision foundation). */
   radius: 42,
   mass: 3,
+  gallopStaminaDrain: 0.045,
+  staminaRecovery: 0.16,
+  exhaustedSpeed: 0.62,
   /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
   lariatSpinRad: 14,
   lariatRadius: 52,

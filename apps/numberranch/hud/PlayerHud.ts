@@ -21,6 +21,10 @@ function ensureStyle(): void {
     .nr-tug[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
     .nr-tug { width:min(calc(220px * var(--nr-scale,1)),22vw); height:calc(22px * var(--nr-scale,1)); border:calc(3px * var(--nr-scale,1)) solid #fff0c7; border-radius:calc(14px * var(--nr-scale,1)); overflow:hidden; background:#273449; }
     .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
+    .nr-stamina { position:absolute; right:calc(18px * var(--nr-scale,1)); bottom:calc(66px * var(--nr-scale,1)); width:calc(96px * var(--nr-scale,1)); height:calc(10px * var(--nr-scale,1)); border:2px solid #fff0c7; border-radius:10px; overflow:hidden; background:#273449; }
+    .nr-stamina-fill { height:100%; transform:scaleX(1); transform-origin:left; background:linear-gradient(90deg,#e6a83f,#a4f07c); }
+    .nr-release-ring { position:absolute; right:calc(18px * var(--nr-scale,1)); top:calc(62px * var(--nr-scale,1)); width:calc(34px * var(--nr-scale,1)); aspect-ratio:1; border-radius:50%; background:conic-gradient(#ffe36e calc(var(--progress,0) * 1turn),rgba(255,248,223,.25) 0); box-shadow:0 1px 4px #17334a; opacity:0; }
+    .nr-release-ring[aria-valuenow]:not([aria-valuenow="0"]) { opacity:1; }
     .nr-town { display:flex; align-items:center; font-size:calc(32px * var(--nr-scale,1)); white-space:nowrap; }
     .nr-town-arrow { display:inline-block; color:#ffe36e; margin-right:calc(6px * var(--nr-scale,1)); }
     .nr-award { color:#ffe36e; font-size:calc(36px * var(--nr-scale,1)); }
@@ -55,7 +59,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
 }
 
 export interface PlayerHud {
-  update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean): void;
+  update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean, releaseProgress?: number): void;
   destroy(): void;
 }
 
@@ -82,6 +86,19 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
     top.append(gear);
   }
   const bottom = node('div', 'nr-hud-bottom');
+  const stamina = node('div', 'nr-stamina');
+  stamina.setAttribute('aria-label', 'Horse stamina');
+  stamina.setAttribute('role', 'meter');
+  stamina.setAttribute('aria-valuemin', '0'); stamina.setAttribute('aria-valuemax', '100');
+  const staminaFill = node('div', 'nr-stamina-fill');
+  stamina.append(staminaFill);
+  root.append(stamina);
+  const releaseRing = node('div', 'nr-release-ring');
+  releaseRing.setAttribute('role', 'progressbar');
+  releaseRing.setAttribute('aria-label', 'Hold release to drop the last operand');
+  releaseRing.setAttribute('aria-valuemin', '0'); releaseRing.setAttribute('aria-valuemax', '100');
+  releaseRing.setAttribute('aria-valuenow', '0');
+  root.append(releaseRing);
   const line = node('div', 'nr-hud-line');
   const selectedBlock = node('div', 'nr-touch-selected');
   const selectedImage = document.createElement('img');
@@ -138,7 +155,11 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   let lastTouchMode: 'idle' | 'tugging' | 'undo' | undefined;
 
   return {
-    update(rider, capacity, townAngle, selected, canLasso = false) {
+    update(rider, capacity, townAngle, selected, canLasso = false, releaseProgress = 0) {
+      staminaFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rider.stamina))})`;
+      stamina.setAttribute('aria-valuenow', String(Math.round(rider.stamina * 100)));
+      releaseRing.style.setProperty('--progress', String(releaseProgress));
+      releaseRing.setAttribute('aria-valuenow', String(Math.round(releaseProgress * 100)));
       if (touch) {
         const tugging = rider.tug !== null;
         const canUndoCatch = rider.caughtNumbers.length > 0;
