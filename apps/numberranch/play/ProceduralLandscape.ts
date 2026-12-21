@@ -211,9 +211,9 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
   waterGeometry.setAttribute('color', new Float32BufferAttribute(waterColors, 3));
   const water = new InstancedMesh(waterGeometry, new MeshLambertMaterial({ vertexColors: true }), terrain.water.length);
   terrain.water.forEach(({ x, y, radius }, index) => {
-    transform.position.set(x / units, terrain.heightAt(x + radius * 0.62, y) / units + 0.03, y / units);
+    transform.position.set(x / units, (terrain.heightAt(x, y) + 17) / units, y / units);
     transform.rotation.set(0, 0, 0);
-    transform.scale.set(radius / units, 1, radius / units);
+    transform.scale.set(radius * .85 / units, 1, radius * .85 / units);
     transform.updateMatrix();
     water.setMatrixAt(index, transform.matrix);
   });

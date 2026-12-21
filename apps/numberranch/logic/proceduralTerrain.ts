@@ -192,6 +192,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     return broadNoise + westernRoll + valley + mesaHeight + ridge + ramp + dryWash;
   };
 
+  const pondBeds = water.map(pond => ({ pond, floor: rawHeight(pond.x, pond.y) - 28 }));
   const grades = trailSegments.map(({ start, end }) => ({
     start,
     dx: end.x - start.x,
@@ -234,13 +235,14 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       }
     }
 
-    for (const pond of water) {
+    for (const { pond, floor } of pondBeds) {
       const dx = worldX - pond.x;
       const dy = worldY - pond.y;
-      const basinRadius = pond.radius * .78;
+      const basinRadius = pond.radius;
       const distanceSq = dx * dx + dy * dy;
       if (distanceSq < basinRadius * basinRadius) {
-        height -= 28 * (1 - smooth(0, basinRadius, Math.sqrt(distanceSq)));
+        const bank = smooth(basinRadius * .35, basinRadius, Math.sqrt(distanceSq));
+        height = floor * (1 - bank) + height * bank;
       }
     }
     return height;
@@ -315,6 +317,10 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       || water.some(pond => distance(point, pond) < pond.radius + radius * .4);
   };
 
+  const levelEnoughForProps = ({ x, y }: Vec2) => Math.hypot(
+    rawHeight(x + 45, y) - rawHeight(x - 45, y),
+    rawHeight(x, y + 45) - rawHeight(x, y - 45),
+  ) < 49;
   const rocks: Circle[] = [];
   const cacti: Circle[] = [];
   const cliffs: Segment[] = [];
@@ -368,6 +374,12 @@ export function generateTerrain(seed: number): ProceduralTerrain {
         angle: rng.range(0, TAU),
         tint: rng.pick(canyonBlend > .58 ? canyonColors : scrubColors),
       });
+    }
+  }
+  // Keep tall props off sheer faces so the rock strata remain visible.
+  for (const props of [rocks, cacti, scenery]) {
+    for (let index = props.length - 1; index >= 0; index--) {
+      if (!levelEnoughForProps(props[index])) props.splice(index, 1);
     }
   }
   scenery.push(...arches);
