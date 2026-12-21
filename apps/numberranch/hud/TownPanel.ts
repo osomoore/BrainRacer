@@ -1,5 +1,5 @@
 import type { DeviceEvent } from '../../../shared/input/deviceInput';
-import { GEAR, upgradePrice, type Gear, type GearSlot, type Mount, type StatKey, type TownAction, type TownProgress } from '../logic/progression';
+import { GEAR, gearEffects, trainingPrice, upgradePrice, type Gear, type GearSlot, type Mount, type StatKey, type TownAction, type TownProgress } from '../logic/progression';
 import { catalogHorse, horseCatalog } from '../catalog/catalog';
 import './TownPanel.css';
 
@@ -10,7 +10,7 @@ export interface TownPanelCallbacks {
   portrait?: (number: number, silhouette?: boolean) => string | undefined;
 }
 export interface TownPanel {
-  show(progress: TownProgress): void;
+  show(progress: TownProgress, place?: 'corral' | 'outfitter'): void;
   readonly open: boolean;
   handle(event: DeviceEvent): void;
   hide(): void;
@@ -22,6 +22,8 @@ const statName: Record<StatKey, string> = { speed: 'Speed', acceleration: 'Accel
 const slotName: Record<GearSlot, string> = { saddle: 'Saddle', lasso: 'Lasso', blanket: 'Blanket', hat: 'Hat' };
 const BOOK_PAGE_SIZE = 10;
 const BOOK_HORSES = horseCatalog.slice(0, 100);
+const gearTabs: readonly GearSlot[] = ['lasso', 'saddle', 'blanket', 'hat'];
+const effectName = { loop: 'Larger loop', throwSpeed: 'Faster throw', reach: 'Longer throw', grip: 'Better tugging' } as const;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] {
   const n = document.createElement(tag); n.textContent = text; return n;
@@ -34,34 +36,20 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
   parent.append(root);
   let isOpen = false;
   let progress: TownProgress | undefined;
-  let tab: 'trip' | 'stable' | 'book' | 'outfitters' = 'trip';
+  let place: 'corral' | 'outfitter' = 'corral';
+  let gearTab: GearSlot = 'lasso';
+  let bookOpen = false;
   let bookPage = 0;
   let inspectId: string | undefined;
   let focusKey = '';
   let previewId: string | null = null;
 
-  const mountCard = (mount: Mount, buttons: boolean): HTMLElement => {
-    const card = el('article'); card.className = 'nr-town-card';
-    const title = el('h3', `#${mount.number} ${catalogHorse(mount.number)?.name ?? `Horse #${mount.number}`}`); card.append(title);
-    const row = el('div'); row.className = 'nr-town-choice';
-    const image = el('img'); image.className = 'nr-town-horse'; image.alt = catalogHorse(mount.number)?.name ?? `Horse number ${mount.number}`;
-    const portrait = callbacks.portrait?.(mount.number);
-    if (portrait) image.src = portrait;
-    else image.hidden = true;
-    const table = el('div'); table.className = 'nr-town-stats';
-    for (const stat of stats) table.append(el('span', `${statName[stat]}  ${mount.stats[stat]} / ${mount.maxStats[stat]}`));
-    row.append(image, table); card.append(row);
-    if (buttons) {
-      const action = el('button', 'Keep horse'); action.type = 'button'; action.dataset.key = `keep:${mount.id}`;
-      action.addEventListener('click', () => {
-        const before = progress!.pending.length;
-        progress = callbacks.dispatch({ type: 'keep', id: mount.id });
-        if (progress.pending.length < before && progress.pending.length === 0) { tab = 'stable'; inspectId = mount.id; }
-        render();
-      });
-      card.append(action);
-    }
-    return card;
+  const activeMount = (): Mount | undefined => progress?.stable.find(mount => mount.id === progress!.mountId);
+  const mountTitle = (mount: Mount) => `#${mount.number} ${catalogHorse(mount.number)?.name ?? `Horse #${mount.number}`}`;
+  const portrait = (number: number, alt: string, silhouette = false): HTMLImageElement | undefined => {
+    const src = callbacks.portrait?.(number, silhouette);
+    if (!src) return undefined;
+    const image = el('img'); image.className = 'nr-town-horse'; image.src = src; image.alt = alt; return image;
   };
 
   function actionButton(label: string, key: string, action: TownAction, disabled = false): HTMLButtonElement {
@@ -74,142 +62,158 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     if (!progress) return;
     const beforeFocus = focusKey || (root.querySelector<HTMLButtonElement>(':focus')?.dataset.key ?? '');
     const lastContent = root.querySelector<HTMLElement>('.nr-town-grid');
-    const scroll = lastContent?.dataset.tab === tab ? lastContent.scrollTop : 0;
+    const scroll = lastContent?.dataset.section === `${place}:${bookOpen}:${gearTab}` ? lastContent.scrollTop : 0;
     root.replaceChildren();
     const head = el('header'); head.className = 'nr-town-head';
-    head.append(el('h2', `${playerName} · Town`), el('div', `Points: ${progress.points}`));
-    head.lastElementChild!.classList.add('nr-town-wallet');
+    const title = el('h2', `${playerName} · ${place === 'corral' ? 'Corral' : 'Outfitter'}`);
+    const balances = el('div'); balances.className = 'nr-town-balances';
+    balances.append(el('span', `Wallet: ${progress.points} coins`), el('span', `Score: ${progress.score}`));
     const close = el('button', 'Close'); close.className = 'nr-town-close'; close.type = 'button'; close.dataset.key = 'close'; close.addEventListener('click', callbacks.close);
-    head.append(close); root.append(head);
+    head.append(title, balances, close); root.append(head);
 
-    const tabs = el('nav'); tabs.className = 'nr-town-tabs'; tabs.setAttribute('aria-label', 'Town places');
-    for (const [key, label] of [['trip', 'Trip picks'], ['stable', 'Stable'], ['book', 'Collection Book'], ['outfitters', 'Outfitters']] as const) {
-      const button = el('button', label); button.type = 'button'; button.dataset.key = `tab:${key}`; button.setAttribute('aria-pressed', String(tab === key));
-      button.addEventListener('click', () => { focusKey = button.dataset.key!; tab = key; previewId = null; callbacks.preview?.(null); render(); }); tabs.append(button);
-    }
-    root.append(tabs);
-    const content = el('div');
-    content.className = 'nr-town-grid';
-    content.dataset.tab = tab;
-    root.append(content);
-    if (tab === 'trip') {
-      const picks = progress.pending[0] ?? [];
-      if (!picks.length) { content.append(el('p', 'No trip picks right now. Your points are ready for the Stable or Outfitters.')); }
-      else {
-        content.append(el('p', 'Choose one horse from this trip. Skip still banks your points.'));
-        for (const mount of picks) content.append(mountCard(mount, true));
-        const firstPick = picks[0];
-        const skip = actionButton('Skip this trip', 'skip', { type: 'skip', id: firstPick.id } as TownAction); content.append(skip);
-      }
-    } else if (tab === 'stable') {
-      const chosen = progress.stable.find((mount) => mount.id === (inspectId ?? progress!.mountId));
-      for (const mount of progress.stable) {
-        const card = mountCard(mount, false);
-        const inspect = el('button', chosen?.id === mount.id ? 'Selected' : 'Inspect'); inspect.type = 'button'; inspect.dataset.key = `inspect:${mount.id}`;
-        inspect.addEventListener('click', () => { inspectId = mount.id; focusKey = inspect.dataset.key!; callbacks.preview?.(null); render(); });
-        card.append(inspect);
-        content.append(card);
-      }
-      if (chosen) {
-        const detail = el('article'); detail.className = 'nr-town-card'; detail.append(el('h3', `Training credit: ${chosen.training}`));
-        for (const stat of stats) detail.append(actionButton(`Train ${statName[stat]} · ${chosen.stats[stat]}/${chosen.maxStats[stat]}`, `train:${chosen.id}:${stat}`, { type: 'train', id: chosen.id, stat }, chosen.stats[stat] >= chosen.maxStats[stat] || chosen.training <= 0));
-        const ride = actionButton('Ride this horse', `ride:${chosen.id}`, { type: 'mount', id: chosen.id }, chosen.id === progress.mountId);
-        detail.append(ride); content.append(detail);
-      }
-      const starter = actionButton('Ride starter horse', 'ride:starter', { type: 'mount', id: null }, progress.mountId === null);
-      const starterCard = el('article'); starterCard.className = 'nr-town-card'; starterCard.append(starter); content.append(starterCard);
-    } else if (tab === 'book') {
-      const owned = new Set(progress.stable.map(mount => mount.number));
-      const pageCount = Math.ceil(BOOK_HORSES.length / BOOK_PAGE_SIZE);
-      const pageNav = el('div'); pageNav.className = 'nr-town-book-nav';
-      const previous = el('button', 'Previous page'); previous.type = 'button'; previous.dataset.key = 'book:previous';
-      previous.disabled = bookPage <= 0;
-      previous.addEventListener('click', () => { bookPage = Math.max(0, bookPage - 1); focusKey = 'book:previous'; render(); });
-      const pageLabel = el('span', `Page ${bookPage + 1} of ${pageCount}`); pageLabel.setAttribute('aria-live', 'polite');
-      const next = el('button', 'Next page'); next.type = 'button'; next.dataset.key = 'book:next';
-      next.disabled = bookPage >= pageCount - 1;
-      next.addEventListener('click', () => { bookPage = Math.min(pageCount - 1, bookPage + 1); focusKey = 'book:next'; render(); });
-      pageNav.append(previous, pageLabel, next);
-      const ownedCount = BOOK_HORSES.filter(horse => owned.has(horse.number)).length;
-      content.append(el('p', `${ownedCount} / ${BOOK_HORSES.length} collected`), pageNav);
-      const entries = BOOK_HORSES.slice(bookPage * BOOK_PAGE_SIZE, (bookPage + 1) * BOOK_PAGE_SIZE);
-      for (const horse of entries) {
-        const collected = owned.has(horse.number);
-        const card = el('article'); card.className = `nr-town-book-card${collected ? ' is-collected' : ' is-unknown'}`;
-        const title = el('h3', collected ? `#${horse.number} ${horse.name}` : horse.name); card.append(title);
-        if (collected) {
-          const portrait = callbacks.portrait?.(horse.number);
-          if (portrait) {
-            const image = el('img'); image.className = 'nr-town-book-portrait'; image.src = portrait; image.alt = horse.name; card.append(image);
-          } else {
-            const outline = el('div'); outline.className = 'nr-town-book-outline'; outline.setAttribute('role', 'img'); outline.setAttribute('aria-label', `${horse.name} collected portrait`); card.append(outline);
-          }
-          const labels = Object.entries(horse.stats).map(([key, value]) => `${key}: ${value}`).join(' · ');
-          card.append(el('p', labels));
-        } else {
-          const silhouette = callbacks.portrait?.(horse.number, true);
-          if (silhouette) {
-            const image = el('img'); image.className = 'nr-town-book-outline'; image.src = silhouette; image.alt = '';
-            image.setAttribute('aria-hidden', 'true'); card.append(image);
-          } else {
-            const outline = el('div'); outline.className = 'nr-town-book-outline'; outline.setAttribute('aria-hidden', 'true'); card.append(outline);
-          }
-        }
-        content.append(card);
-      }
-    } else {
-      const active = progress.stable.find((mount) => mount.id === progress!.mountId);
-      const gearCard = el('article'); gearCard.className = 'nr-town-card'; gearCard.append(el('h3', 'Your gear'));
-      for (const slot of ['saddle', 'lasso', 'blanket', 'hat'] as const) {
-        const id = progress.equipped[slot]; const item = GEAR.find((gear) => gear.id === id);
-        const line = el('p', `${slotName[slot]}: ${item?.name ?? 'None'}`);
-        line.append(actionButton('Unequip', `unequip:${slot}`, { type: 'unequip', slot } as TownAction, !id)); gearCard.append(line);
-      }
-      if (active) gearCard.append(el('p', `Riding #${active.number}`));
-      content.append(gearCard);
-      for (const gear of GEAR) {
-        const level = progress.gear[gear.id] ?? 0;
-        const card = el('article'); card.className = 'nr-town-card';
-        const title = el('h3', gear.name); const swatch = el('span'); swatch.className = 'nr-town-color'; swatch.style.backgroundColor = `#${gear.color.toString(16).padStart(6, '0')}`; title.append(' ', swatch);
-        card.append(title, el('p', gear.description), el('p', `${slotName[gear.slot]} · Level ${level}/${gear.maxLevel}`));
-        const preview = el('button', `Preview ${gear.name}`); preview.type = 'button'; preview.dataset.key = `preview:${gear.id}`;
-        preview.setAttribute('aria-pressed', String(previewId === gear.id));
-        preview.addEventListener('click', () => { previewId = previewId === gear.id ? null : gear.id; callbacks.preview?.(previewId ? gear : null); focusKey = preview.dataset.key!; render(); });
-        if (previewId === gear.id) swatch.classList.add('nr-town-color-selected');
-        card.append(preview);
-        const has = level > 0;
-        if (!has) card.append(actionButton(`Buy · ${gear.price} points`, `buy:${gear.id}`, { type: 'buy', id: gear.id }, progress.points < gear.price));
-        else {
-          const price = upgradePrice(gear, level);
-          card.append(actionButton(`Equip ${gear.name}`, `equip:${gear.id}`, { type: 'equip', id: gear.id }, progress.equipped[gear.slot] === gear.id));
-          if (level < gear.maxLevel) card.append(actionButton(`Upgrade · ${price} points`, `upgrade:${gear.id}`, { type: 'upgrade', id: gear.id }, progress.points < price));
-        }
-        content.append(card);
-      }
-    }
+    const content = el('div'); content.className = 'nr-town-grid'; content.dataset.section = `${place}:${bookOpen}:${gearTab}`; root.append(content);
+
+    if (place === 'corral') renderCorral(content);
+    else renderOutfitter(content);
     content.scrollTop = scroll;
-    const candidate = [...root.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.dataset.key === beforeFocus && !button.disabled)
+    const candidate = [...root.querySelectorAll<HTMLButtonElement>('button')].find(button => button.dataset.key === beforeFocus && !button.disabled)
       ?? root.querySelector<HTMLButtonElement>('button:not(:disabled)');
     if (candidate) { candidate.classList.add('nr-focused'); candidate.focus({ preventScroll: true }); focusKey = candidate.dataset.key ?? ''; }
   }
 
+  function renderCorral(content: HTMLElement): void {
+    if (bookOpen) { renderBook(content); return; }
+    content.append(el('p', 'Choose a horse to train and ride. New horses appear here after a trip banks.'));
+    const stable = [...progress!.stable].reverse();
+    const chosen = stable.find(mount => mount.id === (inspectId ?? progress!.mountId)) ?? stable[0];
+    const picker = el('div'); picker.className = 'nr-town-horse-list'; picker.setAttribute('role', 'listbox'); picker.setAttribute('aria-label', 'Your horses');
+    for (const mount of stable) {
+      const selected = chosen?.id === mount.id;
+      const button = el('button'); button.type = 'button'; button.className = `nr-town-horse-choice${selected ? ' is-selected' : ''}`; button.dataset.key = `horse:${mount.id}`;
+      button.setAttribute('role', 'option'); button.setAttribute('aria-selected', String(selected));
+      const image = portrait(mount.number, ''); if (image) { image.classList.add('nr-town-thumb'); image.alt = ''; button.append(image); }
+      button.append(el('span', mountTitle(mount)), el('small', mount.id === progress!.mountId ? 'Mounted' : ''));
+      button.addEventListener('click', () => { inspectId = mount.id; focusKey = button.dataset.key!; render(); }); picker.append(button);
+    }
+    if (!stable.length) picker.append(el('p', 'No horses yet. Ride to the Corral after your next trip to start your stable.'));
+    content.append(picker);
+    const detail = el('article'); detail.className = 'nr-town-card nr-town-horse-detail';
+    if (chosen) {
+      const heading = el('h3', mountTitle(chosen));
+      const image = portrait(chosen.number, catalogHorse(chosen.number)?.name ?? `Horse ${chosen.number}`); if (image) image.classList.add('nr-town-detail-image');
+      detail.append(heading); if (image) detail.append(image);
+      const bars = el('div'); bars.className = 'nr-town-training-bars';
+      for (const stat of stats) {
+        const current = chosen.stats[stat], max = chosen.maxStats[stat];
+        const line = el('div'); line.className = 'nr-town-training-row';
+        const label = el('span', `${statName[stat]} ${current}/${max}`);
+        const track = el('span'); track.className = 'nr-town-bar'; track.setAttribute('role', 'meter'); track.setAttribute('aria-label', `${statName[stat]} training`); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', String(max)); track.setAttribute('aria-valuenow', String(current));
+        const fill = el('span'); fill.style.width = `${max > 0 ? Math.min(100, current / max * 100) : 0}%`; track.append(fill);
+        const price = trainingPrice(chosen, stat);
+        const legacy = chosen.training > 0;
+        const button = actionButton(price === null ? 'Maxed' : `Train · ${legacy ? 'legacy credit first · ' : ''}${price} coins`, `train:${chosen.id}:${stat}`, { type: 'train', id: chosen.id, stat }, price === null || (!legacy && progress!.points < price));
+        button.setAttribute('aria-label', `Train ${statName[stat]}`);
+        if (price !== null) button.setAttribute('aria-description', `Next tier costs ${price} coins${legacy ? '; legacy training credit is applied first' : ''}`);
+        line.append(label, track, button); bars.append(line);
+      }
+      detail.append(bars);
+      detail.append(el('p', `${chosen.training} legacy training credit${chosen.training === 1 ? '' : 's'} available`));
+      detail.append(actionButton(chosen.id === progress!.mountId ? 'This is your horse' : 'Ride this horse', `ride:${chosen.id}`, { type: 'mount', id: chosen.id }, chosen.id === progress!.mountId));
+    } else {
+      detail.append(el('h3', 'Starter horse'));
+      detail.append(el('p', 'Ride the starter while you collect your first catalog horse.'));
+      detail.append(actionButton(progress!.mountId === null ? 'Starter is mounted' : 'Ride starter horse', 'ride:starter', { type: 'mount', id: null }, progress!.mountId === null));
+    }
+    if (chosen) detail.append(actionButton('Ride starter horse', 'ride:starter', { type: 'mount', id: null }, progress!.mountId === null));
+    content.append(detail);
+    const book = el('button', 'Open Collection Book'); book.type = 'button'; book.dataset.key = 'book:open';
+    book.addEventListener('click', () => { bookOpen = true; bookPage = 0; focusKey = 'book:back'; render(); }); content.append(book);
+  }
+
+  function renderBook(content: HTMLElement): void {
+    const owned = new Set(progress!.stable.map(mount => mount.number));
+    const pageCount = Math.ceil(BOOK_HORSES.length / BOOK_PAGE_SIZE);
+    const back = el('button', 'Back to Corral'); back.type = 'button'; back.dataset.key = 'book:back'; back.addEventListener('click', () => { bookOpen = false; focusKey = 'book:open'; render(); }); content.append(back);
+    const pageNav = el('div'); pageNav.className = 'nr-town-book-nav';
+    const previous = el('button', 'Previous page'); previous.type = 'button'; previous.dataset.key = 'book:previous'; previous.disabled = bookPage <= 0;
+    previous.addEventListener('click', () => { bookPage = Math.max(0, bookPage - 1); focusKey = 'book:previous'; render(); });
+    const pageLabel = el('span', `Page ${bookPage + 1} of ${pageCount}`); pageLabel.setAttribute('aria-live', 'polite');
+    const next = el('button', 'Next page'); next.type = 'button'; next.dataset.key = 'book:next'; next.disabled = bookPage >= pageCount - 1;
+    next.addEventListener('click', () => { bookPage = Math.min(pageCount - 1, bookPage + 1); focusKey = 'book:next'; render(); }); pageNav.append(previous, pageLabel, next);
+    const ownedCount = BOOK_HORSES.filter(horse => owned.has(horse.number)).length;
+    content.append(el('p', `${ownedCount} / ${BOOK_HORSES.length} collected`), pageNav);
+    for (const horse of BOOK_HORSES.slice(bookPage * BOOK_PAGE_SIZE, (bookPage + 1) * BOOK_PAGE_SIZE)) {
+      const collected = owned.has(horse.number); const card = el('article'); card.className = `nr-town-book-card${collected ? ' is-collected' : ' is-unknown'}`;
+      card.append(el('h3', collected ? `#${horse.number} ${horse.name}` : horse.name));
+      const image = portrait(horse.number, collected ? horse.name : '', !collected);
+      if (image) { image.className = collected ? 'nr-town-book-portrait' : 'nr-town-book-outline'; if (!collected) image.setAttribute('aria-hidden', 'true'); card.append(image); }
+      if (collected) card.append(el('p', Object.entries(horse.stats).map(([key, value]) => `${key}: ${value}`).join(' · ')));
+      content.append(card);
+    }
+  }
+
+  function renderOutfitter(content: HTMLElement): void {
+    const active = activeMount();
+    content.append(el('p', active ? `Previewing tack on ${mountTitle(active)}. Blankets and hats are cosmetic.` : 'Blankets and hats are cosmetic. Your starter horse is ready for tack.'));
+    const activeView = el('article'); activeView.className = 'nr-town-card nr-town-active-horse';
+    const activeImage = active ? portrait(active.number, catalogHorse(active.number)?.name ?? `Horse ${active.number}`) : undefined;
+    if (activeImage) activeImage.classList.add('nr-town-detail-image');
+    activeView.append(el('h3', active ? mountTitle(active) : 'Starter horse'));
+    if (activeImage) activeView.append(activeImage);
+    const previewColor = el('span'); previewColor.className = 'nr-town-preview-swatch'; previewColor.style.backgroundColor = `#${(GEAR.find(item => item.id === (previewId ?? progress!.equipped[gearTab]))?.color ?? 0xe9c97f).toString(16).padStart(6, '0')}`;
+    previewColor.setAttribute('aria-label', previewId ? `Previewing ${GEAR.find(item => item.id === previewId)?.name ?? 'item'}` : `Equipped ${slotName[gearTab]}`);
+    activeView.append(previewColor); content.append(activeView);
+    const tabs = el('nav'); tabs.className = 'nr-town-gear-tabs'; tabs.setAttribute('aria-label', 'Outfitter categories');
+    for (const slot of gearTabs) {
+      const button = el('button', slotName[slot]); button.type = 'button'; button.dataset.key = `gear-tab:${slot}`; button.setAttribute('aria-pressed', String(slot === gearTab));
+      button.addEventListener('click', () => { gearTab = slot; focusKey = button.dataset.key!; previewId = null; callbacks.preview?.(null); render(); }); tabs.append(button);
+    }
+    content.append(tabs);
+    const equippedId = progress!.equipped[gearTab]; const equipped = GEAR.find(item => item.id === equippedId);
+    const card = el('article'); card.className = 'nr-town-card nr-town-equipped'; card.append(el('h3', `Equipped ${slotName[gearTab]}`));
+    card.append(el('p', equipped?.name ?? 'None'));
+    card.append(actionButton(`Unequip ${slotName[gearTab]}`, `unequip:${gearTab}`, { type: 'unequip', slot: gearTab }, !equippedId));
+    content.append(card);
+    for (const gear of GEAR.filter(item => item.slot === gearTab)) {
+      const level = progress!.gear[gear.id] ?? 0; const itemCard = el('article'); itemCard.className = 'nr-town-card';
+      const title = el('h3', gear.name); const swatch = el('span'); swatch.className = 'nr-town-color'; swatch.style.backgroundColor = `#${gear.color.toString(16).padStart(6, '0')}`; title.append(' ', swatch);
+      itemCard.append(title, el('p', gear.description), el('p', `${level ? `Level ${level}/${gear.maxLevel}` : 'Not owned'} · ${level && progress!.equipped[gear.slot] === gear.id ? 'Equipped' : level ? 'Owned' : 'Not owned'}`));
+      if (gear.slot === 'lasso') {
+        const effects = gearEffects(gear, Math.max(1, level)); const meters = el('div'); meters.className = 'nr-town-effect-meters';
+        for (const key of ['loop', 'throwSpeed', 'reach', 'grip'] as const) {
+          const row = el('div'); row.className = 'nr-town-effect-row'; row.append(el('span', effectName[key]));
+          const meter = el('span'); meter.className = 'nr-town-bar'; meter.setAttribute('role', 'meter'); meter.setAttribute('aria-label', effectName[key]); meter.setAttribute('aria-valuemin', '1'); meter.setAttribute('aria-valuemax', '2'); meter.setAttribute('aria-valuenow', String(effects[key]));
+          const fill = el('span'); fill.style.width = `${Math.max(0, Math.min(100, (effects[key] - 1) * 100))}%`; meter.append(fill); row.append(meter, el('b', `${effects[key].toFixed(2)}×`)); meters.append(row);
+        }
+        itemCard.append(meters);
+      } else if (gear.slot === 'saddle') itemCard.append(el('p', 'Improves turning and riding control.'));
+      else itemCard.append(el('p', 'Cosmetic only · no stat or lasso effect'));
+      const preview = el('button', `Preview ${gear.name}`); preview.type = 'button'; preview.dataset.key = `preview:${gear.id}`; preview.setAttribute('aria-pressed', String(previewId === gear.id));
+      preview.addEventListener('click', () => { previewId = previewId === gear.id ? null : gear.id; callbacks.preview?.(previewId ? gear : null); focusKey = preview.dataset.key!; render(); });
+      if (previewId === gear.id) swatch.classList.add('nr-town-color-selected'); itemCard.append(preview);
+      if (!level) itemCard.append(actionButton(`Buy · ${gear.price} coins`, `buy:${gear.id}`, { type: 'buy', id: gear.id }, progress!.points < gear.price));
+      else {
+        itemCard.append(actionButton(`Equip ${gear.name}`, `equip:${gear.id}`, { type: 'equip', id: gear.id }, progress!.equipped[gear.slot] === gear.id));
+        if (level < gear.maxLevel) { const price = upgradePrice(gear, level); itemCard.append(actionButton(`Upgrade · ${price} coins`, `upgrade:${gear.id}`, { type: 'upgrade', id: gear.id }, progress!.points < price)); }
+      }
+      content.append(itemCard);
+    }
+  }
+
   function moveFocus(delta: number): void {
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]; if (!buttons.length) return;
-    let index = buttons.findIndex((button) => button.dataset.key === focusKey);
-    index = (index + delta + buttons.length) % buttons.length;
+    let index = buttons.findIndex(button => button.dataset.key === focusKey); index = (index + delta + buttons.length) % buttons.length;
     focusKey = buttons[index].dataset.key ?? ''; buttons.forEach((button, i) => button.classList.toggle('nr-focused', i === index));
     buttons[index].focus({ preventScroll: true }); buttons[index].scrollIntoView({ block: 'nearest' });
   }
 
   return {
     get open() { return isOpen; },
-    show(next) {
-      progress = next;
-      tab = next.pending.length ? 'trip' : next.stable.length ? 'stable' : 'outfitters';
-      focusKey = `tab:${tab}`;
-      isOpen = true;
-      root.hidden = false;
-      render();
+    show(next, section) {
+      progress = next; place = section ?? (next.stable.length ? 'corral' : 'outfitter'); bookOpen = false;
+      inspectId = next.mountId ?? next.stable.at(-1)?.id; gearTab = 'lasso';
+      focusKey = place === 'corral' ? (inspectId ? `horse:${inspectId}` : 'book:open') : `gear-tab:${gearTab}`;
+      isOpen = true; root.hidden = false; render();
     },
     handle(event) {
       if (!isOpen || event.type !== 'action') return;

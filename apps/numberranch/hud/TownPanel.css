@@ -1,25 +1,47 @@
-.nr-town-panel { position:absolute; z-index:30; inset:3% 2%; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; padding:clamp(12px,2vw,30px); color:#fff5d6; background:rgba(28,54,43,.97); border:4px solid #f0cf87; border-radius:22px; box-shadow:0 12px 36px #10251dcc; font:700 clamp(16px,1.55vw,27px)/1.25 Arial,sans-serif; pointer-events:auto; }
+.nr-town-panel { position:absolute; z-index:30; inset:0; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; padding:clamp(12px,1.7vw,28px); color:#fff5d6; background:rgba(28,54,43,.98); border:4px solid #f0cf87; border-radius:18px; box-shadow:0 12px 36px #10251dcc; font:700 clamp(16px,1.45vw,26px)/1.25 Arial,sans-serif; pointer-events:auto; }
 .nr-town-panel[hidden] { display:none; }
 .nr-town-panel * { box-sizing:border-box; }
-.nr-town-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-.nr-town-panel h2 { margin:0; color:#ffe29c; font-size:clamp(26px,2.3vw,40px); }
-.nr-town-wallet { padding:7px 12px; border-radius:12px; background:#132f28; color:#ffe29c; }
-.nr-town-tabs,.nr-town-grid { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
-.nr-town-grid { align-items:stretch; align-content:flex-start; min-height:0; overflow:auto; padding:5px; margin-bottom:0; }
-.nr-town-card { flex:1 1 230px; min-width:0; padding:12px; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
+.nr-town-head { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+.nr-town-panel h2 { margin:0; color:#ffe29c; font-size:clamp(25px,2vw,38px); }
+.nr-town-balances { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.nr-town-balances span { padding:7px 12px; border-radius:12px; background:#132f28; color:#ffe29c; }
+.nr-town-gear-tabs { flex:none; display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+.nr-town-grid { display:flex; flex-wrap:wrap; align-content:flex-start; align-items:stretch; gap:10px; min-height:0; flex:1; overflow:auto; padding:5px 5px 12px; }
+.nr-town-grid > p { flex:1 0 100%; margin:0 0 2px; }
+.nr-town-card { flex:1 1 260px; min-width:0; padding:12px; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
 .nr-town-card h3 { margin:0 0 6px; color:#ffe29c; font-size:1.08em; }
-.nr-town-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 12px; margin:8px 0; }
-.nr-town-stats span { display:flex; justify-content:space-between; gap:8px; }
-.nr-pasture .nr-town-panel button { min-height:48px; padding:8px 15px; color:#193b31; background:#f1d38e; border:3px solid #fff0bd; border-radius:12px; font:inherit; cursor:pointer; touch-action:manipulation; }
+.nr-town-panel button { min-height:48px; padding:8px 15px; color:#193b31; background:#f1d38e; border:3px solid #fff0bd; border-radius:12px; font:inherit; cursor:pointer; touch-action:manipulation; }
 .nr-town-panel button:hover { background:#ffe6a6; }
 .nr-town-panel button:focus-visible,.nr-town-panel button.nr-focused { outline:4px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px #e8a83a; }
 .nr-town-panel button:disabled { opacity:.5; cursor:default; }
 .nr-town-close { min-width:90px; }
-.nr-town-choice { display:flex; align-items:center; gap:12px; }
-.nr-town-horse { width:88px; height:58px; flex:none; object-fit:contain; background:#e9c97f; border:2px solid #fff0bd; border-radius:12px; }
+.nr-town-horse-list { flex:1 0 100%; display:flex; gap:8px; min-width:0; max-height:156px; overflow:auto; padding:6px; border:2px solid #a9b88b; border-radius:14px; background:#18392d; }
+.nr-town-horse-choice { flex:0 0 142px; min-height:0!important; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:8px!important; text-align:center; }
+.nr-town-horse-choice.is-selected { background:#ffe6a6; box-shadow:inset 0 0 0 3px #d68c28; }
+.nr-town-horse-choice small { min-height:1em; }
+.nr-town-thumb { width:108px!important; height:70px!important; }
+.nr-town-horse-detail { flex:1 1 440px; display:flex; flex-direction:column; gap:8px; }
+.nr-town-horse-detail > h3 { font-size:1.2em; }
+.nr-town-horse { width:116px; height:78px; flex:none; object-fit:contain; background:#e9c97f; border:2px solid #fff0bd; border-radius:12px; }
+.nr-town-detail-image { width:min(100%,250px); height:120px; align-self:center; }
+.nr-town-training-bars { display:grid; gap:6px; }
+.nr-town-training-row { display:grid; grid-template-columns:minmax(100px,1fr) minmax(60px,1.4fr) auto; align-items:center; gap:10px; }
+.nr-town-training-row button { min-width:200px; }
+.nr-town-bar { position:relative; display:block; height:19px; overflow:hidden; border:2px solid #fff0bd; border-radius:10px; background:#132f28; }
+.nr-town-bar > span { display:block; height:100%; border-radius:8px; background:#f2c548; }
+.nr-town-gear-tabs button[aria-pressed="true"] { color:#fff; background:#946534; }
+.nr-town-equipped { flex:1 0 100%; display:flex; align-items:center; gap:12px; }
+.nr-town-equipped h3 { margin:0 auto 0 0; }
+.nr-town-active-horse { flex:1 0 100%; display:flex; align-items:center; gap:14px; }
+.nr-town-active-horse h3 { margin:0 auto 0 0; }
+.nr-town-preview-swatch { width:46px; height:46px; flex:none; border:4px solid #fff0bd; border-radius:50%; box-shadow:0 0 0 3px #16382d; }
+.nr-town-effect-meters { display:grid; gap:7px; margin:10px 0; }
+.nr-town-effect-row { display:grid; grid-template-columns:minmax(118px,1fr) minmax(65px,1.3fr) 56px; align-items:center; gap:8px; font-size:.82em; }
+.nr-town-effect-row .nr-town-bar { height:16px; }
+.nr-town-effect-row b { text-align:right; }
 .nr-town-book-nav { flex:1 0 100%; display:flex; align-items:center; justify-content:center; gap:14px; padding:4px 0; }
 .nr-town-book-nav span { min-width:130px; text-align:center; color:#ffe29c; }
-.nr-town-book-card { flex:1 1 160px; min-width:0; max-width:230px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px; text-align:center; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
+.nr-town-book-card { flex:1 1 150px; min-width:0; max-width:220px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px; text-align:center; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
 .nr-town-book-card h3 { margin:0; font-size:.92em; }
 .nr-town-book-card p { margin:0; font-size:.7em; }
 .nr-town-book-portrait,.nr-town-book-outline { width:100%; height:92px; object-fit:contain; border-radius:10px; }
@@ -27,7 +49,16 @@
 .nr-town-book-outline { background:#e8d6ad; }
 .nr-town-color { display:inline-block; width:22px; height:22px; vertical-align:middle; border:2px solid #fff; border-radius:50%; }
 .nr-town-color-selected { outline:4px solid #ffe36e; outline-offset:3px; }
-@media (max-width:650px) { .nr-town-panel { inset:2% 2%; padding:12px; border-width:3px; border-radius:16px; font-size:17px; } .nr-town-card { flex-basis:100%; padding:10px; } .nr-town-tabs button { flex:1 1 30%; } .nr-town-horse { width:62px; height:46px; } .nr-town-book-card { flex-basis:calc(50% - 10px); max-width:none; } .nr-town-book-portrait,.nr-town-book-outline { height:72px; } .nr-town-book-nav { flex-wrap:wrap; } }
-@media (max-height:520px) { .nr-town-panel { inset:2%; padding:10px 14px; } .nr-town-card { padding:8px; } .nr-pasture .nr-town-panel button { min-height:44px; } }
-
-.nr-town-grid > p { flex-basis: 100%; margin: 0 0 4px; }
+@media (max-width:760px) {
+  .nr-town-panel { padding:10px; border-width:3px; border-radius:14px; font-size:16px; }
+  .nr-town-head { flex-wrap:wrap; }
+  .nr-town-card { flex-basis:100%; padding:9px; }
+  .nr-town-horse-list { max-height:124px; }
+  .nr-town-horse-choice { flex-basis:112px; }
+  .nr-town-thumb { width:84px!important; height:54px!important; }
+  .nr-town-training-row { grid-template-columns:1fr; gap:4px; }
+  .nr-town-training-row button { min-width:0; }
+  .nr-town-book-card { flex-basis:calc(50% - 10px); max-width:none; }
+  .nr-town-book-portrait,.nr-town-book-outline { height:72px; }
+  .nr-town-book-nav { flex-wrap:wrap; }
+}
