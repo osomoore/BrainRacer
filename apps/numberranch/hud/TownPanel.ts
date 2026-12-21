@@ -105,15 +105,18 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
       const bars = el('div'); bars.className = 'nr-town-training-bars';
       for (const stat of stats) {
         const current = chosen.stats[stat], max = chosen.maxStats[stat];
+        const hasTrainingData = Boolean(chosen.baseStats && chosen.bonuses);
+        const cap = hasTrainingData ? Math.max(0, max - chosen.baseStats![stat]) : max;
+        const earned = hasTrainingData ? Math.max(0, Math.min(cap, chosen.bonuses![stat])) : current;
         const line = el('div'); line.className = 'nr-town-training-row';
-        const label = el('span', `${statName[stat]} ${current}/${max}`);
-        const track = el('span'); track.className = 'nr-town-bar'; track.setAttribute('role', 'meter'); track.setAttribute('aria-label', `${statName[stat]} training`); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', String(max)); track.setAttribute('aria-valuenow', String(current));
-        const fill = el('span'); fill.style.width = `${max > 0 ? Math.min(100, current / max * 100) : 0}%`; track.append(fill);
+        const label = el('span', `${statName[stat]} ${current}/${max}${hasTrainingData ? ` · +${earned}/${cap} trained` : ''}`);
+        const track = el('span'); track.className = 'nr-town-bar'; track.setAttribute('role', 'meter'); track.setAttribute('aria-label', `${statName[stat]} training bonus`); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', String(cap)); track.setAttribute('aria-valuenow', String(earned));
+        const fill = el('span'); fill.style.width = `${cap > 0 ? Math.min(100, earned / cap * 100) : 0}%`; track.append(fill);
         const price = trainingPrice(chosen, stat);
         const legacy = chosen.training > 0;
-        const button = actionButton(price === null ? 'Maxed' : `Train · ${legacy ? 'legacy credit first · ' : ''}${price} coins`, `train:${chosen.id}:${stat}`, { type: 'train', id: chosen.id, stat }, price === null || (!legacy && progress!.points < price));
+        const button = actionButton(price === null ? `Train ${statName[stat]} · Maxed` : legacy ? `Train ${statName[stat]} · Use 1 legacy credit` : `Train ${statName[stat]} · ${price} coins`, `train:${chosen.id}:${stat}`, { type: 'train', id: chosen.id, stat }, price === null || (!legacy && progress!.points < price));
         button.setAttribute('aria-label', `Train ${statName[stat]}`);
-        if (price !== null) button.setAttribute('aria-description', `Next tier costs ${price} coins${legacy ? '; legacy training credit is applied first' : ''}`);
+        if (price !== null) button.setAttribute('aria-description', legacy ? `Uses one legacy training credit now. The next paid tier costs ${price} coins.` : `Next tier costs ${price} coins.`);
         line.append(label, track, button); bars.append(line);
       }
       detail.append(bars);
