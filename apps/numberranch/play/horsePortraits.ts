@@ -6,23 +6,21 @@ import type { BakedHorse } from '../../../shared/horse-renderer/horseAssets';
 import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 
-const WIDTH = 160;
-const HEIGHT = 116;
-
-export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, model: ModelId) {
-  const target = new WebGLRenderTarget(WIDTH, HEIGHT);
+export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, model: ModelId, detailed = false) {
+  const [width, height] = detailed ? [384, 288] : [160, 116];
+  const target = new WebGLRenderTarget(width, height);
   target.texture.colorSpace = SRGBColorSpace;
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 15);
-  const batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true });
+  const batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true, profile: detailed, profileStance: detailed });
   scene.add(batch.mesh);
 
   const canvas = document.createElement('canvas');
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d');
-  const image = context?.createImageData(WIDTH, HEIGHT);
-  const pixels = new Uint8Array(WIDTH * HEIGHT * 4);
+  const image = context?.createImageData(width, height);
+  const pixels = new Uint8Array(width * height * 4);
   const cache = new Map<number, string>();
   const clear = new Color();
   const viewport = new Vector4();
@@ -32,14 +30,20 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
     const existing = cache.get(key);
     if (existing || !context || !image || renderer.getContext().isContextLost()) return existing;
     const look = wildHorseLook(number);
-    const height = asset.height * look.height;
-    const halfHeight = Math.max((height + 0.27) * 0.5, look.length * 0.45);
-    camera.left = -halfHeight * WIDTH / HEIGHT;
+    const horseHeight = asset.height * look.height;
+    const scale = detailed ? look.size : 1;
+    const halfHeight = detailed ? .72 : Math.max((horseHeight + 0.27) * 0.5, look.length * 0.45);
+    camera.left = -halfHeight * width / height;
     camera.right = -camera.left;
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
-    camera.position.set(3.7, 1.04, 0.93);
-    camera.lookAt(0, height * 0.52, 0);
+    if (detailed) {
+      camera.position.set(-4, 1.02, -.86);
+      camera.lookAt(0, .63, 0);
+    } else {
+      camera.position.set(3.7, 1.04, .93);
+      camera.lookAt(0, horseHeight * .52, 0);
+    }
     camera.updateProjectionMatrix();
 
     const previous = renderer.getRenderTarget();
@@ -49,13 +53,13 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
     renderer.getViewport(viewport);
     renderer.getScissor(scissor);
     try {
-      batch.setInstance(0, 0, 0, 0, look.width, look.height, look.length, 0, look);
+      batch.setInstance(0, 0, 0, 0, look.width * scale, look.height * scale, look.length * scale, 0, look);
       batch.finish(1, false, silhouette);
       renderer.setRenderTarget(target);
       renderer.setClearColor(0, 0);
       renderer.clear();
       renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(target, 0, 0, WIDTH, HEIGHT, pixels);
+      renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
     } finally {
       renderer.setRenderTarget(previous);
       renderer.setViewport(viewport);
@@ -63,28 +67,29 @@ export function makeHorsePortraits(renderer: WebGLRenderer, asset: BakedHorse, m
       renderer.setScissorTest(scissorTest);
       renderer.setClearColor(clear, alpha);
     }
-    for (let y = 0; y < HEIGHT; y++) {
-      const start = (HEIGHT - 1 - y) * WIDTH * 4;
-      image.data.set(pixels.subarray(start, start + WIDTH * 4), y * WIDTH * 4);
+    for (let y = 0; y < height; y++) {
+      const start = (height - 1 - y) * width * 4;
+      image.data.set(pixels.subarray(start, start + width * 4), y * width * 4);
     }
     if (silhouette) {
       const alphaAt = (x: number, y: number): number =>
-        x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT ? 0 : pixels[((HEIGHT - 1 - y) * WIDTH + x) * 4 + 3];
-      for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+        x < 0 || y < 0 || x >= width || y >= height ? 0 : pixels[((height - 1 - y) * width + x) * 4 + 3];
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const inside = Math.min(alphaAt(x - 2, y), alphaAt(x + 2, y), alphaAt(x, y - 2), alphaAt(x, y + 2));
-        const index = (y * WIDTH + x) * 4 + 3;
+        const index = (y * width + x) * 4 + 3;
         image.data[index] = Math.max(0, image.data[index] - inside);
       }
     }
     context.putImageData(image, 0, 0);
     const url = canvas.toDataURL();
+    if (detailed && cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(key, url);
     return url;
   }
 
   return {
     portrait,
-    bytes: batch.bytes + WIDTH * HEIGHT * 8,
+    bytes: batch.bytes + width * height * 8,
     dispose() { target.dispose(); batch.dispose(); cache.clear(); },
   };
 }

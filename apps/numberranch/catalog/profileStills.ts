@@ -12,13 +12,13 @@ export async function makeProfileStillRenderer() {
   renderer.setSize(width, height);
   renderer.setClearColor(0, 0);
   const scene = new Scene();
-  const halfHeight = 0.86;
+  const halfHeight = 0.72;
   const halfWidth = halfHeight * width / height;
   const camera = new OrthographicCamera(-halfWidth, halfWidth, halfHeight, -halfHeight, 0.1, 10);
-  camera.position.set(-4, 0.65, 0);
-  camera.lookAt(0, 0.65, 0);
+  camera.position.set(-4, 1.02, -0.86);
+  camera.lookAt(0, 0.63, 0);
   const asset = await loadHorse('quaternius');
-  const batch = makeHorseBatch(asset, 'quaternius', 1, { catalog: true });
+  const batch = makeHorseBatch(asset, 'quaternius', 1, { catalog: true, profile: true, profileStance: true });
   scene.add(batch.mesh);
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -35,10 +35,16 @@ export async function makeProfileStillRenderer() {
       paint.drawImage(renderer.domElement, 0, 0);
       const { data } = paint.getImageData(0, 0, width, height);
       let opaque = 0;
+      let cropped = false;
       for (let pixel = 3; pixel < data.length; pixel += 4) {
-        if (data[pixel] > 128) opaque++;
+        if (data[pixel] > 128) {
+          opaque++;
+          const offset = (pixel - 3) / 4;
+          const x = offset % width, y = Math.floor(offset / width);
+          cropped ||= x <= 6 || x >= width - 7 || y <= 6 || y >= height - 7;
+        }
       }
-      if (opaque < 2500 || opaque > width * height * 0.65) throw new Error(`Invalid transparency or framing for horse ${number}`);
+      if (cropped || opaque < 2500 || opaque > width * height * 0.65) throw new Error(`Invalid transparency or framing for horse ${number}`);
       return canvas.toDataURL('image/png');
     },
     dispose() {

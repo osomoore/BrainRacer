@@ -29,6 +29,7 @@ export function geometryBytes(geometry: BufferGeometry) {
 function bake(
   geometry: BufferGeometry, height: number,
   sample: (gait: typeof GAITS[number], cycle: number, emit: (index: number, position: Vector3, normal: Vector3) => void) => void,
+  normalSeams: readonly number[][] = [],
 ): BakedHorse {
   const count = geometry.attributes.position.count;
   const width = Math.min(count, 1024);
@@ -36,6 +37,7 @@ function bake(
   const texHeight = rowCount * GAITS.length * FRAME_STEPS * 2;
   const pixels = new Uint16Array(width * texHeight * 4);
   const pack = DataUtils.toHalfFloat;
+  const normalSum = new Vector3();
   for (const [gaitIndex, gait] of GAITS.entries()) {
     for (let frame = 0; frame < FRAME_STEPS; frame++) {
       const offset = (gaitIndex * FRAME_STEPS + frame) * rowCount * width * 8;
@@ -49,6 +51,23 @@ function bake(
         pixels[norm + 1] = pack(normal.y);
         pixels[norm + 2] = pack(normal.z);
       });
+      const normalOffset = offset + rowCount * width * 4;
+      for (const seam of normalSeams) {
+        normalSum.set(0, 0, 0);
+        for (const vertex of seam) {
+          const at = normalOffset + vertex * 4;
+          normalSum.x += DataUtils.fromHalfFloat(pixels[at]);
+          normalSum.y += DataUtils.fromHalfFloat(pixels[at + 1]);
+          normalSum.z += DataUtils.fromHalfFloat(pixels[at + 2]);
+        }
+        normalSum.normalize();
+        for (const vertex of seam) {
+          const at = normalOffset + vertex * 4;
+          pixels[at] = pack(normalSum.x);
+          pixels[at + 1] = pack(normalSum.y);
+          pixels[at + 2] = pack(normalSum.z);
+        }
+      }
     }
   }
   // Rendering reads animated normals and part transforms exclusively from the pose atlas.
@@ -102,6 +121,8 @@ const KERNEL_JOINT_NAMES: Record<string, string> = {
 };
 
 function colorRole(name: string) {
+  if (/muzzle|nostril/.test(name)) return 4;
+  if (/eye/.test(name)) return 5;
   if (/mane|tail|hair|forelock/.test(name)) return 1;
   if (/blaze|mark|sock/.test(name)) return 2;
   if (/coat|fur|body|skin|^main|^head|^neck|shin|thigh/.test(name)) return 0;
@@ -217,6 +238,19 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
   const n = new Vector3();
   const tip = new Vector3();
   const rig = new Set(meshes.flatMap(({ object }) => object instanceof SkinnedMesh ? [object.skeleton] : []));
+  // The catalog model duplicates face vertices for flat normals. Weld their lighting
+  // across the coat and hair, while preserving separate hooves and facial details.
+  const seams = new Map<string, number[]>();
+  if (source === 'quaternius') {
+    dyes.forEach((dye, index) => {
+      if (dye > 2) return;
+      const at = index * 3;
+      const key = [dye, ...positions.slice(at, at + 3).map(value => Math.round(value * 100_000))].join(',');
+      const vertices = seams.get(key);
+      if (vertices) vertices.push(index);
+      else seams.set(key, [index]);
+    });
+  }
   const result = bake(geometry, size.y / length, (gait, cycle, emit) => {
     mixer.stopAllAction();
     // Procedural poses and authored clips do not animate exactly the same nodes.
@@ -263,7 +297,7 @@ async function loadVendor(source: 'quaternius' | 'kernelcad'): Promise<BakedHors
         emit(start + index, p, n);
       }
     }
-  });
+  }, [...seams.values()].filter(vertices => vertices.length > 1));
   mixer.uncacheRoot(gltf.scene);
   for (const { object } of meshes) object.geometry.dispose();
   for (const material of sourceMaterials) material.dispose();

@@ -72,7 +72,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     if (disposed) return;
     batch?.dispose();
     horseHeight = asset.height;
-    batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true });
+    batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true, profile: true });
     scene.add(batch.mesh);
   }
 

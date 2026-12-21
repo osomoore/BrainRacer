@@ -2,7 +2,7 @@ import {
   Color, DataTexture, FloatType, RGBAFormat, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial,
 } from 'three';
 import type { BakedHorse } from './horseAssets';
-import { catalogFragment, catalogVertex, catalogVertexVariables, type CatalogMaterial } from './catalogMaterial';
+import { catalogFragment, catalogVertex, catalogVertexVariables, profileFragment, type CatalogMaterial } from './catalogMaterial';
 import type { ModelId } from './types';
 
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
@@ -19,7 +19,7 @@ export interface HorseCoat {
 }
 
 export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number,
-  { sharePoseTexture = false, catalog = false, ghost = false } = {},
+  { sharePoseTexture = false, catalog = false, ghost = false, profile = false, profileStance = false } = {},
 ) {
   const { poses, rowCount } = asset;
   // Separate instance attributes for the preview; both batches sample the same pose atlas.
@@ -97,7 +97,9 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       attribute vec3 maneTint;
       attribute vec2 variety;
       varying vec3 horseColor;
-      ${catalog ? catalogVertexVariables : ''}
+      const bool QUATERNIUS = ${model === 'quaternius'};
+      ${catalog ? 'const bool PROFILE_DETAIL = ' + (profile ? 'true;' : 'false;') + catalogVertexVariables : ''}
+      ${profile ? 'varying vec3 profileNormal; varying float profileFinish; varying float profileSurface;' : ''}
 
       void main() {
         int x = gl_VertexID % atlasWidth;
@@ -105,6 +107,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
         vec3 posed = texelFetch(poses, ivec2(x, row), 0).xyz;
         vec3 normal = texelFetch(poses, ivec2(x, row + rowCount), 0).xyz;
         vec3 worldNormal = normalize(mat3(instanceMatrix) * normal);
+        ${profile ? 'worldNormal = normalize(transpose(inverse(mat3(instanceMatrix))) * normal);' : ''}
         float sky = max(0.0, worldNormal.y);
         float sun = max(0.0, dot(worldNormal, normalize(vec3(-0.65, 0.85, 0.40))));
         float light = 0.59 + 0.24 * sky + 0.36 * sun;
@@ -134,7 +137,13 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
           }
         }
         ${catalog ? catalogVertex : ''}
-        horseColor = ghost ? vec3(0.12, 0.62, 0.72) : albedo * light;
+        ${profileStance ? `
+        float farLeg = smoothstep(0.014, 0.058, position.x) * (1.0 - smoothstep(0.26, 0.48, position.y));
+        posed.z -= farLeg * (position.z > 0.0 ? .058 : .046);
+        albedo *= 1.0 - farLeg * 0.23;
+        ` : ''}
+        horseColor = ghost ? vec3(0.12, 0.62, 0.72) : albedo * ${profile ? '1.0' : 'light'};
+        ${profile ? 'profileNormal = worldNormal; profileFinish = texelFetch(catalogLooks, ivec2(6, gl_InstanceID), 0).z; profileSurface = dye == 1.0 || dye > 3.5 ? -dye : coatSurface;' : ''}
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(posed, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -142,18 +151,20 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       uniform bool silhouette;
       uniform bool ghost;
       ${catalog ? catalogVertexVariables + catalogFragment : ''}
+      ${profile ? 'varying vec3 profileNormal; varying float profileFinish; varying float profileSurface;' + profileFragment : ''}
       void main() {
         vec3 painted = horseColor;
         ${catalog ? `
           if (coatSurface > 0.5 && !silhouette) {
             float pattern = floor(patternData.a + 0.0001);
             float variant = floor(fract(patternData.a) * 32.0 + 0.5);
-            painted = mix(painted, patternData.rgb * 0.84, coatMask(restPosition, pattern, variant));
+            painted = mix(painted, patternData.rgb * ${profile ? '1.0' : '0.84'}, coatMask(restPosition, pattern, variant));
             if (pattern == 2.0 && variant == 10.0) {
               painted *= 1.0 - 0.12 * coatMask(restPosition, 9.0, 0.0) / 0.16;
             }
-            painted = mix(painted, markingData.rgb * 0.90, whiteMark(restPosition, markingData.a));
+            painted = mix(painted, markingData.rgb * ${profile ? '1.0' : '0.90'}, whiteMark(restPosition, markingData.a));
           }` : ''}
+        ${profile ? 'painted = finishProfile(painted, restPosition, profileNormal, profileSurface, profileFinish);' : ''}
         gl_FragColor = vec4(silhouette ? vec3(0.0) : painted, ghost ? 0.38 : 1.0);
         #include <colorspace_fragment>
       }`,

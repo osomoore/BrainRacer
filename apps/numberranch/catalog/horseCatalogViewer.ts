@@ -194,7 +194,7 @@ export async function showHorseCatalog(stage: HTMLElement, params: URLSearchPara
       return;
     }
     batch?.dispose();
-    batch = makeHorseBatch(asset, next, 1, { catalog: true });
+    batch = makeHorseBatch(asset, next, 1, { catalog: true, profile: true });
     loadedModel = next;
     modelHeight = asset.height;
     scene.add(batch.mesh);
