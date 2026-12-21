@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
-import { HORSE, LASSO, MATH, RIDE } from '../config';
+import { HORSE, LASSO, MATH, PASTURE_VIEW, RIDE } from '../config';
 import { decoysFor } from './arithmetic';
 import { createHorse, type Horse } from './horse';
 import { inThrowRange } from './lasso';
@@ -320,12 +320,12 @@ describe('Number Ranch gameplay', () => {
     expect(rider.state.speed).toBe(RIDE.maxSpeed);
     for (let i = 0; i < 217 && rider.galloping; i++) step(ranch, 0, partial);
     expect(rider.galloping).toBe(false);
-    expect(rider.stamina).toBeGreaterThanOrEqual(RIDE.minimumGallopStamina);
-    expect(rider.stamina).toBeLessThan(0.2);
+    expect(rider.stamina).toBe(0);
     for (let i = 0; i < 120; i++) step(ranch, 0, { ...full, gallop: true });
     expect(rider.stamina).toBeGreaterThan(0.5);
     expect(rider.galloping).toBe(false);
     expect(rider.state.speed).toBe(RIDE.maxSpeed * 0.7);
+    rider.stamina = 0.1;
     step(ranch, 0, full);
     step(ranch, 0, { ...full, gallop: true });
     expect(rider.galloping).toBe(true);
@@ -593,6 +593,26 @@ describe('Number Ranch procedural world integration', () => {
     expect(ranch.horses.some(horse => horse.number === 17 && horse.supplyFor === 0)).toBe(true);
   });
 
+  it('allows any seat to rope a supplied horse before answering, and only needed numbers while answering', () => {
+    const terrain = generateTerrain(seed);
+    const [town] = terrain.towns;
+    const progress = { checkpoint: town.id, herd: emptyHerdLedger() };
+    const ranch = new Ranch({ ...terrain, spawns: [...town.spawns] }, seed,
+      [ADD, { ...ADD, difficulty: 'hard' }], 1, 0, DEFAULT_RIDE_TWEAKS, [], { terrain, progress });
+    const easy = ranch.riders[0];
+    const hard = ranch.riders[1];
+    const shared = ambient(ranch, 19);
+    shared.supplyFor = 1;
+    expect(ranch.canTarget(0, shared)).toBe(true);
+    expect(ranch.canTarget(1, shared)).toBe(true);
+    easy.equation = { ...easy.equation, a: 2, b: 4, answer: 6 };
+    expect(ranch.canTarget(0, shared)).toBe(false);
+    expect(ranch.canTarget(1, shared)).toBe(true);
+    expect(ranch.canTarget(0, ambient(ranch, 6))).toBe(true);
+    hard.equation = { ...hard.equation, a: 8, b: 11, answer: 19 };
+    expect(ranch.canTarget(0, shared)).toBe(true);
+  });
+
   it('stops the catcher, brings the horse alongside, and unloads a partial trip in the corral', () => {
     const { ranch, terrain } = newWorld('easy', 5, 0);
     const rider = ranch.riders[0];
@@ -612,6 +632,42 @@ describe('Number Ranch procedural world integration', () => {
     expect(step(ranch)[0]).toMatchObject({ rider: 0, points: 0, horses: [{ number: 6 }] });
     expect(rider.equation).toMatchObject({ a: null, b: null, banked: [] });
     expect(step(ranch)).toEqual([]);
+  });
+
+  it('lets a fleeing horse gallop down the actual eastern perimeter instead of running into it', () => {
+    const { ranch, terrain } = newWorld('easy', 5, 0);
+    const horse = ambient(ranch, 19);
+    const fenceX = terrain.width - 80;
+    const y = 4150;
+    Object.assign(horse, { x: fenceX - horse.radius - 18, y, tx: terrain.width + 500, ty: y,
+      angle: 0, mode: 'escape', timer: 4, speed: 290 });
+    Object.assign(ranch.riders[0].state, { x: fenceX - 400, y });
+    for (let i = 0; i < 32; i++) step(ranch);
+    expect(horse.x).toBeLessThanOrEqual(fenceX - horse.radius);
+    expect(Math.abs(horse.y - y)).toBeGreaterThan(120);
+    expect(Math.hypot(horse.vx, horse.vy)).toBeGreaterThan(200);
+  });
+
+  it('uses the live herd setting at gallop zoom and trims offscreen horses at closer zoom', () => {
+    const terrain = generateTerrain(seed);
+    const [town] = terrain.towns;
+    const progress = { checkpoint: town.id, herd: emptyHerdLedger() };
+    let preferred = 12;
+    const ranch = new Ranch({ ...terrain, spawns: [...town.spawns] }, seed, [ADD], 5, preferred,
+      DEFAULT_RIDE_TWEAKS, [], { terrain, progress, herdTarget: () => preferred });
+    const view: Viewport = { center: { x: 6500, y: 1100 }, rotation: 0, width: 1600, height: 900,
+      zoom: 900 / (PASTURE_VIEW.units * DEFAULT_RIDE_TWEAKS.zoomAtSpeed) };
+    const advance = () => { for (let i = 0; i < 12; i++) ranch.step([IDLE], [view], DT); };
+    advance();
+    const gallopCount = ranch.horses.length;
+    expect(gallopCount).toBeGreaterThan(9);
+    expect(gallopCount).toBeLessThanOrEqual(preferred);
+    view.zoom *= 1.5;
+    advance();
+    expect(ranch.horses.length).toBeLessThan(gallopCount);
+    preferred = 5;
+    advance();
+    expect(ranch.horses.length).toBeLessThanOrEqual(3);
   });
 
   it('retains deterministic habitat occupants when reopening the same world', () => {

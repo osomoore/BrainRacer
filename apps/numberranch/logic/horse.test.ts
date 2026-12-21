@@ -48,6 +48,23 @@ describe('horse AI', () => {
     expect(horse.ropeOwner).toBe(0);
   });
 
+  it.each(['escape', 'roped'] as const)('takes a clear lane beside a fence when %s', mode => {
+    const rng = new Rng(71);
+    const horse = createHorse(rng, 1, 19, { x: 750, y: 450 }, PROCEDURAL_HORSE);
+    const owner = { x: 620, y: 450, angle: 0, speed: 0, vx: 0, vy: 0 };
+    Object.assign(horse, { mode, angle: 0, timer: 6, tx: 1900, ty: 450, ropeOwner: mode === 'roped' ? 0 : null });
+    const horseGrid = new SpatialGrid<typeof horse>(100);
+    for (let i = 0; i < 26; i++) {
+      stepHorse(rng, horse, 1 / 30, {
+        riders: [owner], horseGrid, worldWidth: 1400, worldHeight: 1400,
+        openEscapePath: (_, point) => point.x <= 755,
+      }, PROCEDURAL_HORSE);
+      horse.x = Math.min(horse.x, 755);
+    }
+    expect(Math.abs(horse.y - 450)).toBeGreaterThan(100);
+    expect(horse.speed).toBeGreaterThan(200);
+  });
+
   it('is reproducible for matching seeds', () => {
     const a = createHorse(new Rng(7), 1, 8, { x: 100, y: 100 }, cfg);
     const b = createHorse(new Rng(7), 1, 8, { x: 100, y: 100 }, cfg);

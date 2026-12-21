@@ -122,7 +122,7 @@ export function makeGraphicsMenu(
   const legend = document.createElement('legend');
   legend.textContent = 'Next ride';
   pastureFields.append(legend);
-  const numberField = (caption: string, value: number, min: number, max: number) => {
+  const numberField = (caption: string, value: number, min: number, max: number, inTweaks = false) => {
     const label = document.createElement('label');
     label.textContent = caption;
     const input = document.createElement('input');
@@ -133,10 +133,13 @@ export function makeGraphicsMenu(
     input.step = '1';
     input.value = String(value);
     label.append(input);
-    pastureFields.append(label);
+    if (inTweaks) {
+      label.className = 'nr-tweaks-field';
+      tweaksPage.panel.insertBefore(label, resetTweaks);
+    } else pastureFields.append(label);
     return input;
   };
-  const herdSize = numberField('Wild horses', nextPasture.herdSize, ...PASTURE_SETTINGS.herdRange);
+  const herdSize = numberField('Horses at gallop zoom', nextPasture.herdSize, ...PASTURE_SETTINGS.herdRange, true);
   const seed = numberField('World seed', nextPasture.seed, 0, PASTURE_SETTINGS.maxSeed);
   const updateNextPasture = () => {
     if (herdSize.checkValidity() && Number.isInteger(herdSize.valueAsNumber)
@@ -176,7 +179,7 @@ export function makeGraphicsMenu(
   };
   actions.append(resume, restartRide, title);
   const controlsForTab = () => [activePage.tab, ...(activePage === graphicsPage
-    ? [...inputs, herdSize, seed] : [...tweakFields.map(({ input }) => input), resetTweaks]),
+    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), herdSize, resetTweaks]),
     resume, restartRide, title];
   graphicsPage.panel.append(stats);
   dialog.append(tabs, graphicsPage.panel, tweaksPage.panel, message, actions);

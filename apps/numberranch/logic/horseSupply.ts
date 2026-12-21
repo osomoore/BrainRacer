@@ -32,7 +32,7 @@ export function ambientPosition(rng: Rng, world: WorldLayout, number: number, oc
     } else {
       point = { x: rng.range(radius, world.width - radius), y: rng.range(radius, world.height - radius) };
     }
-    if (accept(point) && validPosition(world, point, radius, occupied)) return point;
+    if (validPosition(world, point, radius, occupied) && accept(point)) return point;
   }
 }
 
@@ -46,7 +46,7 @@ export function supplyPosition(rng: Rng, world: WorldLayout, number: number, occ
       const angle = rng.range(-Math.PI, Math.PI);
       const distance = rng.range(radius + HORSE.spawnClear, HORSE.answerRingSpacing * HORSE.answerRingAttempts);
       const point = { x: near.x + Math.cos(angle) * distance, y: near.y + Math.sin(angle) * distance };
-      if (accept(point) && validPosition(world, point, radius, occupied) && !inView(view, { ...point, radius }, HORSE.spawnViewMargin)) return point;
+      if (validPosition(world, point, radius, occupied) && accept(point) && !inView(view, { ...point, radius }, HORSE.spawnViewMargin)) return point;
     }
   }
   const halfW = view.width / 2;
@@ -63,13 +63,13 @@ export function supplyPosition(rng: Rng, world: WorldLayout, number: number, occ
         + ring * HORSE.answerRingSpacing * view.zoom;
       const point = unproject(view, { x: halfW + dx * distance, y: halfH + dy * distance });
       const horse = { ...point, radius };
-      if (accept(point) && validPosition(world, point, radius, occupied) && !inView(view, horse)) return point;
+      if (validPosition(world, point, radius, occupied) && accept(point) && !inView(view, horse)) return point;
     }
   }
   // A corner or obstacle can block the nearest edge. Keep the fallback offscreen too.
   for (let i = 0; i < HORSE.spawnAttempts; i++) {
     const point = { x: rng.range(radius, world.width - radius), y: rng.range(radius, world.height - radius) };
-    if (accept(point) && validPosition(world, point, radius, occupied) && !inView(view, { ...point, radius })) return point;
+    if (validPosition(world, point, radius, occupied) && accept(point) && !inView(view, { ...point, radius })) return point;
   }
 }
 

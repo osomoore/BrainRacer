@@ -88,7 +88,7 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await expect(page.getByRole('slider', { name: 'Lasso toss duration' })).toHaveValue('0.6');
 });
 
-test('phone sidebar handles a seeded chase and shows the roped horse preview', async ({ browser, baseURL }) => {
+test('phone sidebar ropes a moving horse and banks the catch at the corral', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
@@ -118,20 +118,31 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await expect(normalSpeed).toHaveValue('70');
     await normalSpeed.fill('80');
     await lassoWidth.fill('25');
+    await page.getByLabel('Horses at gallop zoom').fill('25');
     await page.getByRole('tab', { name: 'Graphics' }).tap();
-    await page.getByLabel('Wild horses').fill('25');
     await page.getByLabel('World seed').fill('7');
     await page.getByRole('button', { name: 'Restart ride' }).tap();
     await page.getByRole('button', { name: 'Graphics' }).tap();
-    await expect(page.getByLabel('Wild horses')).toHaveValue('25');
     await expect(page.getByLabel('World seed')).toHaveValue('7');
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
+    await expect(page.getByLabel('Horses at gallop zoom')).toHaveValue('25');
     await expect(lassoWidth).toHaveValue('25');
     await expect(normalSpeed).toHaveValue('80');
     await expect(wildSpeed).toHaveValue('100');
     await wildSpeed.fill('90');
     await page.getByRole('button', { name: 'Resume' }).tap();
 
+    // Approach a starter horse along the road, within a deliberate casting distance.
+    await page.evaluate(() => {
+      const world = (window as Window & { __numberRanchWorld?: {
+        ranch: { riders: { state: { x: number; y: number } }[]; horses: { number: number }[] };
+      } }).__numberRanchWorld!;
+      const horse = world.ranch.horses.find(item => item.number === 1);
+      if (!horse) throw new Error('Seed 7 should provide a starter horse');
+      const { x, y } = world.ranch.riders[0].state;
+      Object.assign(horse, { x: x + 210, y, tx: x + 1050, ty: y,
+        angle: 0, mode: 'walk', timer: 4, speed: 130, vx: 130, vy: 0 });
+    });
     const gallop = sidebar.getByRole('button', { name: 'Gallop' });
     await gallop.tap();
     await expect(gallop).toHaveAttribute('aria-pressed', 'true');
@@ -156,8 +167,7 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     const name = await card.locator('.nr-catch-preview-name').innerText();
     const type = await card.locator('.nr-catch-preview-type').innerText();
     await expect(page.locator('html')).toHaveAttribute('data-utterance', `${name}, ${type}`);
-    // One pull closes the gap before the starter mount runs out of gallop stamina.
-    await pull.tap();
+    // From lasso range the rider can follow the roped horse to finish the catch.
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
     await expect(page.getByText(`You caught ${name}`, { exact: true })).toBeVisible();
     await expect(page.getByText('New horse', { exact: true })).toBeVisible();

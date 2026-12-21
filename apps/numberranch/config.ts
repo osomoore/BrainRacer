@@ -53,7 +53,7 @@ export const HORSE = {
   escapeSec: 2.2,
   /** 40 ambient horses + up to five answer horses and decoys per rider. */
   ambientCount: 40,
-  sharedHerdBudget: [10, 15] as const,
+  sharedHerdBudget: [8, 12] as const,
   nearbyMountLevels: 10,
   encounterBandWeights: [15, 80, 5] as const,
   initialNearRider: 6,
@@ -79,6 +79,10 @@ export const PROCEDURAL_HORSE = {
   cutAngle: [0.55, 0.95] as const,
   cutCooldown: 1.45,
   cutDuration: 0.32,
+  escapeLookAheadSec: 0.42,
+  escapeProbeDistance: 135,
+  escapeRecheckSec: 0.16,
+  escapeDetourSec: 0.45,
 } as const;
 
 export const TOUCH = {
@@ -202,8 +206,6 @@ export const RIDE = {
   normalSpeedPercent: 70,
   gallopStaminaDrain: 1 / 8,
   staminaRecovery: 0.16,
-  minimumGallopStamina: 0.15,
-  rearmGallopStamina: 0.25,
   /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
   lariatSpinRad: 14,
   lariatRadius: 52,

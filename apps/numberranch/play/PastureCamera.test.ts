@@ -80,3 +80,11 @@ test('eases out with realized movement and eases back in as a rider slows', () =
   camera.update([idle], 16 / 9, 3, settings);
   expect(span()).toBeCloseTo(20, 2);
 });
+
+test('a starter mount at its rated gallop speed reaches the configured gallop zoom', () => {
+  const view = new PastureCamera();
+  const starter = { ...rider(1000, 1000), speed: 345, vx: 345 };
+  view.update([starter], 16 / 9, .016, { angle: 55, zoomAtRest: 20, zoomAtSpeed: 24, riderMaxSpeed: 620,
+    mountGallopSpeeds: [345] });
+  expect(view.viewport.height / view.viewport.zoom / PASTURE_VIEW.units).toBeCloseTo(24);
+});

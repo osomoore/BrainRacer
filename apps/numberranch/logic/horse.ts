@@ -23,6 +23,10 @@ export interface HorseTuning {
   cutAngle?: readonly [number, number];
   cutCooldown?: number;
   cutDuration?: number;
+  escapeLookAheadSec?: number;
+  escapeProbeDistance?: number;
+  escapeRecheckSec?: number;
+  escapeDetourSec?: number;
   separationRadius: number; separationStrength: number; escapeSec: number; mass: number;
 }
 
@@ -38,6 +42,7 @@ export interface Horse extends MovingCircle {
   mode: HorseMode;
   cutCooldown: number;
   cutTime: number;
+  escapeLane?: { angle: number; time: number; detour: boolean };
   timer: number;
   tx: number;
   ty: number;
@@ -59,6 +64,7 @@ export interface HorseStepContext {
   horseGrid: SpatialGrid<Horse>;
   worldWidth: number;
   worldHeight: number;
+  openEscapePath?: (horse: Horse, point: Vec2) => boolean;
 }
 
 export function radiusForHorse(number: number, cfg: HorseTuning): number {
@@ -115,6 +121,7 @@ function beginWalk(rng: Rng, h: Horse, cfg: HorseTuning): void {
 }
 
 function beginGraze(rng: Rng, h: Horse, cfg: HorseTuning): void {
+  h.escapeLane = undefined;
   h.mode = 'graze'; h.timer = rng.range(cfg.grazeSec[0], cfg.grazeSec[1]);
   h.tx = h.x; h.ty = h.y;
 }
@@ -125,9 +132,51 @@ export function startEscape(h: Horse, threat: Vec2, rng: Rng, cfg: HorseTuning):
   const jitter = rng.range(-0.35, 0.35), c = Math.cos(jitter), s = Math.sin(jitter);
   const ux = dx / len, uy = dy / len;
   const fx = ux * c - uy * s, fy = ux * s + uy * c;
+  h.escapeLane = undefined;
   h.mode = 'escape'; h.timer = cfg.escapeSec; h.targetable = true;
   h.tx = h.x + fx * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
   h.ty = h.y + fy * speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * cfg.escapeSec;
+}
+
+/** Commit briefly to a clear lane so obstacle avoidance cannot alternate between two sides each tick. */
+function escapeHeading(horse: Horse, desired: number, targetSpeed: number, dt: number,
+  context: HorseStepContext, tuning: HorseTuning): number {
+  const open = context.openEscapePath;
+  if (!open) return desired;
+
+  const lane = horse.escapeLane;
+  if (lane && lane.time > 0) {
+    lane.time -= dt;
+    return lane.detour ? lane.angle : desired;
+  }
+
+  const distance = Math.max(tuning.escapeProbeDistance ?? 135, targetSpeed * (tuning.escapeLookAheadSec ?? .42));
+  const reaches = (angle: number, length: number) => open(horse, {
+    x: horse.x + Math.cos(angle) * length, y: horse.y + Math.sin(angle) * length,
+  });
+  const angles = [desired];
+  for (const turn of [Math.PI / 6, Math.PI / 3, Math.PI / 2, 2 * Math.PI / 3, 5 * Math.PI / 6]) {
+    const left = desired - turn;
+    const right = desired + turn;
+    const leftFirst = Math.abs(wrap(left - horse.angle)) <= Math.abs(wrap(right - horse.angle));
+    angles.push(leftFirst ? left : right, leftFirst ? right : left);
+  }
+  angles.push(desired + Math.PI);
+  // Continue along the same side of a barrier when the desired escape is still blocked.
+  const clear = reaches(desired, distance) ? desired
+    : lane?.detour && reaches(lane.angle, distance) ? lane.angle
+    : angles.slice(1).find(angle => reaches(angle, distance))
+      ?? angles.find(angle => reaches(angle, distance * .45));
+  const detour = clear !== undefined && clear !== desired;
+  horse.escapeLane = { angle: clear ?? desired,
+    time: detour ? tuning.escapeDetourSec ?? .45 : tuning.escapeRecheckSec ?? .16, detour };
+  return horse.escapeLane.angle;
+}
+
+function steer(horse: Horse, desired: number, turnRate: number, dt: number): number {
+  const difference = wrap(desired - horse.angle);
+  horse.angle = wrap(horse.angle + clamp(difference, -turnRate * dt, turnRate * dt));
+  return Math.max(.35, Math.cos(difference));
 }
 
 /** Advance one horse. Rebuild `horseGrid` before stepping a batch to get deterministic separation. */
@@ -145,7 +194,7 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     if (owner && !h.jerking) {
       const ax = h.x - owner.x;
       const ay = h.y - owner.y;
-      h.angle = Math.atan2(ay, ax);
+      const away = Math.atan2(ay, ax);
       const blockRange = cfg.partnerBlockRange ?? 0;
       const blocked = blockRange > 0 && context.riders.some(rider => {
         if (rider === owner) return false;
@@ -155,7 +204,11 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
         return distance <= blockRange && ax * dx + ay * dy > 0.6 * Math.hypot(ax, ay) * distance;
       });
       const pace = blocked ? cfg.partnerEscapeScale ?? 1 : 1;
-      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * pace, acceleration * dt);
+      const speed = speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * pace;
+      const heading = escapeHeading(h, away, speed, dt, context, cfg);
+      if (context.openEscapePath) steer(h, heading, turnRate, dt);
+      else h.angle = heading;
+      h.speed = moveToward(h.speed, speed, acceleration * dt);
       h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
       h.x += h.vx * dt; h.y += h.vy * dt;
     } else { h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; }
@@ -235,11 +288,13 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
       }
     }
     const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
-    const want = Math.atan2(ay, ax), diff = wrap(want - h.angle);
-    h.angle = wrap(h.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+    const want = Math.atan2(ay, ax);
     const fast = h.mode === 'flee' || h.mode === 'escape';
     const targetSpeed = speedForHorse(h.number, cfg) * (fast ? cfg.fleeSpeedMult : 1);
-    h.speed = moveToward(h.speed, targetSpeed, acceleration * dt);
+    const heading = fast ? escapeHeading(h, want, targetSpeed, dt, context, cfg) : want;
+    const turnPace = steer(h, heading, turnRate, dt);
+    // On an obstacle detour, collect the gait during the turn and gallop once aligned.
+    h.speed = moveToward(h.speed, targetSpeed * (h.escapeLane?.detour ? turnPace : 1), acceleration * dt);
     h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
     h.x += h.vx * dt; h.y += h.vy * dt;
     h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));

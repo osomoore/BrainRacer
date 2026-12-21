@@ -4,7 +4,7 @@ import type { RiderState } from '../logic/rider';
 import type { Viewport } from '../logic/view';
 import { HARD_SHARED_ZOOM_MAX, requiredSharedZoom, USER_ZOOM_MAX } from './framing';
 
-export interface CameraSettings { angle: number; zoomAtRest: number; zoomAtSpeed: number; riderMaxSpeed: number }
+export interface CameraSettings { angle: number; zoomAtRest: number; zoomAtSpeed: number; riderMaxSpeed: number; mountGallopSpeeds?: readonly number[] }
 
 /** North-up shared pasture view. World +x is screen right and world +y is screen down. */
 export class PastureCamera {
@@ -17,7 +17,7 @@ export class PastureCamera {
   /** True when the rider pair is approaching the hard shared-span limit. */
   regroup = false;
 
-  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed }: CameraSettings, ground = 0): void {
+  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed, mountGallopSpeeds }: CameraSettings, ground = 0): void {
     if (riders.length === 0) return;
     const { camera, viewport } = this;
     const bounds = riders.reduce((b, r) => ({
@@ -32,8 +32,8 @@ export class PastureCamera {
     const fit = shared ? requiredSharedZoom(riders, aspect, 0, Infinity) : 0;
     this.regroup = shared && fit > Math.max(HARD_SHARED_ZOOM_MAX, speedZoom) * 0.9;
 
-    const speed = Math.max(...riders.map(({ vx, vy }) => Math.hypot(vx, vy)));
-    const pace = Math.min(1, speed / riderMaxSpeed);
+    const pace = Math.min(1, Math.max(...riders.map(({ vx, vy }, index) =>
+      Math.hypot(vx, vy) / (mountGallopSpeeds?.[index] ?? riderMaxSpeed))));
     const blendBySpeed = pace * pace * (3 - 2 * pace);
     const target = restingZoom + (speedZoom - restingZoom) * blendBySpeed;
     const previous = this.currentZoom ?? target;

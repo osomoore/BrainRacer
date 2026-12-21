@@ -8,7 +8,7 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { HORSE, LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, STARTER_HORSE_NUMBER } from '../config';
+import { HORSE, LASSO, MAX_FRAME_SEC, PASTURE_SETTINGS, PASTURE_VIEW as VIEW, RIDE, STARTER_HORSE_NUMBER } from '../config';
 import { catalogHorse } from '../catalog/catalog';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
@@ -126,12 +126,12 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     ...player.setup, score: progress[index].score,
     mountNumber: progress[index].stable.find(horse => horse.id === progress[index].mountId)?.number,
   })), loadAdminSettings().corralEquations, nextPasture.herdSize, tweaks, terrain.towns.flatMap(townBarriers),
-  { terrain, progress: worldProgress, onCatch: (index, number) => {
+  { terrain, progress: worldProgress, herdTarget: () => nextPasture.herdSize, onCatch: (index, number) => {
     if (hasCaughtNumber(progress[index], number)) return false;
     progress[index] = updateTownProgress(data.players[index].profile.id, { type: 'recordCatch', number });
     return true;
   } });
-  const capacity = nextPasture.herdSize + data.players.length * (5 + MATH.decoyOffsets.length)
+  const capacity = PASTURE_SETTINGS.herdRange[1] + data.players.length * 5
     + townSpots.reduce((count, spots) => count + spots.length, 0);
   const ranchWorld = addRanchWorld(scene, terrain, data.players.length, capacity);
   const { pasture, landscape } = ranchWorld;
@@ -367,7 +367,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const states = ranch.riders.map(rider => rider.state);
     const ground = states.reduce((height, rider) => height + terrain.heightAt(rider.x, rider.y), 0)
       / states.length / VIEW.units;
-    view.update(states, aspect, dt, { angle: graphics.angle, ...tweaks }, ground);
+    const mountGallopSpeeds = states.map((_, index) => ranch.mountGallopSpeed(index));
+    view.update(states, aspect, dt, { angle: graphics.angle, ...tweaks, mountGallopSpeeds }, ground);
   }
 
   function horseVisible(horse: Horse): boolean {
