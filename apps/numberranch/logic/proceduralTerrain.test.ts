@@ -16,6 +16,7 @@ describe('procedural Number Ranch terrain', () => {
       expect(t.width).toBeGreaterThanOrEqual(15000);
       expect(t.height).toBeGreaterThanOrEqual(8000);
       expect(t.towns.map(x => x.id)).toEqual(['scrubland', 'canyonlands']);
+      expect(t.sideTrails).toHaveLength(1);
       for (const town of t.towns) {
         expect(town.spawns.map(p => p.x)).toEqual([town.x - 500, town.x + 500]);
         expect(town.spawns.every(p => p.y === town.y)).toBe(true);
@@ -34,6 +35,11 @@ describe('procedural Number Ranch terrain', () => {
         }
       }
       for (let i = 1; i < t.trail.length; i++) expect(t.traversable(t.trail[i - 1], t.trail[i])).toBe(true);
+      for (const sideTrail of t.sideTrails) {
+        for (let i = 1; i < sideTrail.length; i++) {
+          expect(t.traversable(sideTrail[i - 1], sideTrail[i])).toBe(true);
+        }
+      }
       expect(t.scenery.some(p => p.kind === 'arch' && p.scale > 2)).toBe(true);
       expect(t.scenery.every(p => Number.isInteger(p.tint) && p.tint >= 0 && p.tint <= 0xffffff)).toBe(true);
       expect(t.water.some(p => Math.abs(p.x-5200)<1 && Math.abs(p.y-2200)<1)).toBe(true);
