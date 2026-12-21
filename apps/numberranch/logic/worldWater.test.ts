@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_STREAM } from '../config';
+import { RIDE, STARTER_HORSE_NUMBER, WORLD_STREAM } from '../config';
 import { createWorldWater } from './worldWater';
+import { catalogHorse } from '../catalog/catalog';
+import { catalogLocomotion } from './rider';
 
 describe('world hydrology', () => {
   it('is reproducible for a seed and changes when the seed changes', () => {
@@ -26,6 +28,25 @@ describe('world hydrology', () => {
     expect(water.sample(9700, 4000)).toBe('bridge');
     expect(water.sample(9730, 4250)).not.toBe('dry');
     expect(water.sample(9730, 3750)).not.toBe('dry');
+  });
+
+  it.each([7, 2468, 4294967295])('shows water within a minute from varied positions and headings (%i)', seed => {
+    const starter = catalogHorse(STARTER_HORSE_NUMBER)!;
+    const normalSpeed = RIDE.maxSpeed * (RIDE.normalSpeedPercent / 100) * catalogLocomotion(starter.number, starter.stats).speed;
+    for (const regionSize of [WORLD_STREAM.regionSizeRange[0], WORLD_STREAM.regionSize, WORLD_STREAM.regionSizeRange[1]]) {
+      const water = createWorldWater(seed, { regionSize, riverWidth: .5, waterCoverage: 0 });
+      const places = [[2500, 4000], [-395_439, 178_010], [12_252, 48_010], [1515, 10_108],
+        [69_110, -79_198], [241_510, 907_395], [-108_463, -292_081], [2538, -16_991]];
+      for (const [x, y] of places) for (let heading = 0; heading < 24; heading++) {
+        const angle = heading * Math.PI / 12;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        let distance = 0;
+        for (; distance < normalSpeed * 54; distance += 32) {
+          if (water.sample(x + distance * dx, y + distance * dy) !== 'dry') break;
+        }
+        expect(distance, `size ${regionSize}, position ${x},${y}, heading ${heading}`).toBeLessThan(normalSpeed * 54);
+      }
+    }
   });
 
   it('keeps a connected edge port wet on both sides of a region seam', () => {

@@ -54,6 +54,24 @@ describe('expanded Number Ranch geography', () => {
     expect(fenceCount).toBe(0);
   });
 
+  it.each(seeds)('reaches a bridge then a different biome on every road out of the ranch (%i)', seed => {
+    const world = createExpandedTerrain(seed, () => false);
+    const origin = world.townFor('scrubland');
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const point = (d: number) => ({ x: origin.x + dx * d, y: origin.y + dy * d });
+      const bridge = Array.from({ length: 64 }, (_, i) => 1000 + i * 125)
+        .find(distance => { const at = point(distance); return world.waterAt(at.x, at.y) === 'bridge'; });
+      expect(bridge, `bridge heading ${dx},${dy}`).toBeDefined();
+      const before = point(bridge! - 380), after = point(bridge! + 680);
+      expect(world.resolveMove(before, after, 42)).toEqual(after);
+      const neighbor = point(span);
+      expect(world.regionAt(neighbor.x, neighbor.y)).toBe('canyonlands');
+      const scrub = world.colorAt(origin.x + 1400, origin.y + 1400, 0, 0);
+      const canyon = world.colorAt(neighbor.x + 1400, neighbor.y + 1400, 0, 0);
+      expect(canyon[0] - scrub[0]).toBeGreaterThan(.22);
+    }
+  });
+
   it('applies region size settings consistently to towns and water', () => {
     const size = 70_000;
     const world = createExpandedTerrain(7, () => false, { regionSize: size });

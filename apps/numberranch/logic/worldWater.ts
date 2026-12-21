@@ -14,6 +14,11 @@ const clamp = (value: number | undefined, fallback: number, min: number, max: nu
 
 export const WATER_BRIDGE_HALF_WIDTH = 205;
 const MAX_BANK = 575;
+// A straight ride sees a creek before the normal starter reaches a minute,
+// even along directions that take longer to reach the next major biome.
+const MAX_CREEK_SPACING = 8_000;
+const CREEK_HALF_WIDTH = 84;
+const CREEK_BANK_WIDTH = 270;
 export const REGION_ORIGIN = { x: 2500, y: 4000 } as const;
 
 interface Reach {
@@ -46,6 +51,21 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
     const h = Math.imul(x, 0x1f123bb5) ^ Math.imul(y, 0x5f356495) ^ Math.imul(salt, 0x6c8e9cf5) ^ seed;
     return new Rng(h >>> 0).next();
   };
+  const creekSpacing = cell / Math.ceil(cell / MAX_CREEK_SPACING);
+  const eastPhase = hash(0, 0, 83) * Math.PI * 2;
+  const northPhase = hash(0, 0, 97) * Math.PI * 2;
+  const creekWidth = CREEK_HALF_WIDTH * riverWidth;
+  const nextCreek = (position: number) =>
+    Math.abs(position - (Math.floor(position / creekSpacing) + .5) * creekSpacing);
+
+  function creekDistance(x: number, y: number): number {
+    const east = x + 500 * Math.sin(y / 3700 + eastPhase)
+      + 230 * Math.sin((y + x * .13) / 1430 + northPhase);
+    const north = y + 545 * Math.sin(x / 4300 + northPhase)
+      + 205 * Math.sin((x - y * .16) / 1780 + eastPhase);
+    return Math.min(nextCreek(east), nextCreek(north));
+  }
+
   const watershed = (ix: number, iy: number): Watershed => {
     const key = `${ix},${iy}`;
     const existing = cache.get(key);
@@ -153,14 +173,15 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
     const roadX = Math.min(px, cell - px), roadY = Math.min(py, cell - py);
     if (roadX ** 2 + roadY ** 2 < 1500 ** 2) return 0;
     const region = watershed(ix, iy);
-    const island = region.islandR > 0
-      && (px - region.islandX) ** 2 + (py - region.islandY) ** 2 < region.islandR ** 2;
-    if (island) return 0;
     const lx = px - region.lakeX, ly = py - region.lakeY;
     let margin = region.lakeR ? Math.hypot(lx, ly) - region.lakeR : Infinity;
     if (region.seaPhase !== undefined && Math.abs(margin) < region.lakeR * .24) {
       const angle = Math.atan2(ly, lx) + region.seaPhase;
       margin -= region.lakeR * (.12 * Math.sin(angle * 3) + .064 * Math.cos(angle * 5) + .038 * Math.sin(angle * 9));
+    }
+    if (region.lakeR > 0 && region.islandR > 0) {
+      const islandMargin = region.islandR - Math.hypot(px - region.islandX, py - region.islandY);
+      margin = Math.max(margin, islandMargin);
     }
     let rank = margin < 0 ? 3 : 0;
     for (const reach of region.reaches) {
@@ -170,7 +191,9 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
       if (bank) margin = Math.min(margin, Math.sqrt(distanceSq) - reach.width);
       else if (distanceSq < reach.width * reach.width) rank = Math.max(rank, ranks[reach.kind]);
     }
-    if (bank) return 1 - Math.max(0, Math.min(1, margin / MAX_BANK));
+    const creek = creekDistance(worldX, worldY) - creekWidth;
+    if (bank) return 1 - Math.max(0, Math.min(1, margin / MAX_BANK, creek / CREEK_BANK_WIDTH));
+    if (creek < 0) rank = Math.max(rank, ranks.stream);
     return rank && Math.min(roadX, roadY) <= WATER_BRIDGE_HALF_WIDTH ? 4 : rank;
   }
   const kinds = ['dry', 'stream', 'swim', 'deep', 'bridge'] as const;

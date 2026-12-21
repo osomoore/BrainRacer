@@ -96,6 +96,20 @@
 }
 .nr-graphics-status:not(:empty) { display: block; margin-top: 8px; }
 .nr-graphics :focus-visible { outline: 4px solid #fff8df; outline-offset: 2px; }
+.nr-region-label {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .25em .65em;
+  border-radius: 7px;
+  background: #19271ed9;
+  color: #fff3ce;
+  font: 750 clamp(14px, 1.25vw, 21px)/1.2 system-ui, sans-serif;
+  pointer-events: none;
+}
+.nr-region-label:empty { display: none; }
+
 .nr-notice {
   position: absolute;
   inset: 50% auto auto 50%;

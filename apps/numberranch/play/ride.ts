@@ -58,12 +58,16 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const notice = document.createElement('div');
   notice.className = 'nr-notice';
   notice.setAttribute('role', 'status');
+  const regionLabel = document.createElement('div');
+  regionLabel.className = 'nr-region-label';
+  regionLabel.setAttribute('role', 'status');
+  regionLabel.setAttribute('aria-label', 'Current region');
   const regroup = document.createElement('p');
   regroup.className = 'nr-regroup';
   regroup.textContent = 'Ride closer together';
   regroup.setAttribute('role', 'status');
   regroup.hidden = true;
-  field.append(canvas, labelCanvas, panes, regroup, notice);
+  field.append(canvas, labelCanvas, panes, regionLabel, regroup, notice);
   root.append(field);
   if (mobile) root.append(sidebar);
 
@@ -211,7 +215,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     menu.metrics.update(metrics);
     const { activeChunks, queuedChunks, meshCount, physicsChunks, horses, savedSlots } = worldDebug.streaming;
     const { x, y } = ranch.riders[0].state;
-    const biome = terrain.regionAt(x, y) === 'canyonlands' ? 'Canyonlands' : 'Scrubland';
+    const biome = biomeNameAt(x, y);
     menu.worldStats(`${biome} · ${activeChunks} terrain chunks · ${queuedChunks} queued · ${meshCount} terrain meshes · ${physicsChunks} collision chunks · ${horses} wild horses · ${savedSlots} saved herd slots`);
   });
   const resize = new ResizeObserver(() => { dirtySize = true; });
@@ -420,9 +424,16 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     return false;
   }
 
+  function biomeNameAt(x: number, y: number): string {
+    return terrain.regionAt(x, y) === 'canyonlands' ? 'Canyonlands' : 'Scrubland';
+  }
+
   function draw(dt: number): void {
     updateCamera(labelCanvas.width / labelCanvas.height, dt);
     const { x, y } = view.viewport.center;
+    const hostPosition = ranch.riders[0].state;
+    const biome = biomeNameAt(hostPosition.x, hostPosition.y);
+    if (regionLabel.textContent !== biome) regionLabel.textContent = biome;
     renderOriginX = x;
     renderOriginY = y;
     batch?.mesh.position.set(x / VIEW.units, 0, y / VIEW.units);

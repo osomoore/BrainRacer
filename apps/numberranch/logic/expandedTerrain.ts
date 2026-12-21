@@ -70,7 +70,7 @@ export function createExpandedTerrain(seed: number, _fencesEnabled: () => boolea
     return `region:${col}:${row}`;
   };
   // Scrubland and Canyonlands are the only repeating regions in this world.
-  const biomeFor = (col: number, _row: number): Biome => mod(col, 2) === 0 ? 'scrubland' : 'canyonlands';
+  const biomeFor = (col: number, row: number): Biome => mod(col + row, 2) === 0 ? 'scrubland' : 'canyonlands';
   const populated = (_biome: Biome) => true;
   // Warp the edges in both axes. The amplitude is small relative to each cell,
   // so rounded shoulders and shallow bends leave every town well inside its region.
@@ -192,7 +192,7 @@ export function createExpandedTerrain(seed: number, _fencesEnabled: () => boolea
   const blendAt = (x: number, y: number): number => {
     const u = gridX(x, y), v = gridY(x, y), col = Math.round(u), row = Math.round(v);
     if (biomeFor(col, row) !== 'canyonlands') return 0;
-    return smooth(0, .055, .5 - Math.max(Math.abs(u - col), Math.abs(v - row)));
+    return smooth(0, .027, .5 - Math.max(Math.abs(u - col), Math.abs(v - row)));
   };
   const colorAt = (x: number, y: number, slopeHint?: number, heightHint?: number): [number, number, number] => {
     const canyon = blendAt(x, y);
@@ -204,8 +204,8 @@ export function createExpandedTerrain(seed: number, _fencesEnabled: () => boolea
     const elevation = heightHint ?? heightAt(x, y);
     const stratum = Math.sin(elevation / 32) * .026 + grain * .035;
     const bedding = Math.sin(elevation / 62 + grain * .8) * .058 + grain * .028;
-    const grass = [.57 - green * .17, .48 + green * .04, .31 - green * .03];
-    const sandstone = [.76, .56, .40];
+    const grass = [.49 - green * .13, .50 + green * .065, .30 - green * .03];
+    const sandstone = [.80, .47, .31];
     const face = [.48 + bedding, .28 + bedding, .218 + bedding];
     const dirt = [.73, .56, .37];
     return grass.map((value, i) => {

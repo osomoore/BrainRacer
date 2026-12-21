@@ -255,3 +255,41 @@ test('Number Ranch eases the camera into Canyonlands and honors the steep terrai
   await page.getByRole('button', { name: 'Restart ride' }).click();
   await expect.poll(regionSize).toBe(50_000);
 });
+
+
+test('Number Ranch crosses a north-road bridge and shows the next biome', async ({ page }) => {
+  await startSoloRide(page);
+  const regionName = page.getByRole('status', { name: 'Current region' });
+  await expect(regionName).toHaveText('Scrubland');
+
+  const bridgeY = await page.evaluate(() => {
+    const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
+    const { x, y } = terrain.townFor('scrubland');
+    const bridgeY = Array.from({ length: 100 }, (_, i) => y - 2000 - i * 60)
+      .find(at => terrain.waterAt(x, at) === 'bridge');
+    if (bridgeY === undefined) throw new Error('No north-road bridge near the ranch');
+    // Line up with the northbound road at the center of town. From here the
+    // horse travels the entire approach under normal controller input.
+    Object.assign(ranch.riders[0].state, { x, y, angle: -Math.PI / 2, speed: 0, vx: 0, vy: 0 });
+    return bridgeY;
+  });
+  const rideNorthPast = async (y: number, timeout = 5000) => {
+    await setPad(page, 0, { axes: { 1: -1 } });
+    await expect.poll(() => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.ranch.riders[0].state.y), { timeout })
+      .toBeLessThan(y);
+    await setPad(page, 0, { axes: { 1: 0 } });
+  };
+  await rideNorthPast(bridgeY - 510, 55_000);
+
+  const edge = await page.evaluate(() => {
+    const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
+    const { x, y } = terrain.townFor('scrubland');
+    let edge = y - terrain.regionSize * .35;
+    while (edge > y - terrain.regionSize && terrain.regionAt(x, edge) === 'scrubland') edge -= 30;
+    if (edge <= y - terrain.regionSize) throw new Error('No Canyonlands north of the starting ranch');
+    Object.assign(ranch.riders[0].state, { x, y: edge + 370, angle: -Math.PI / 2, speed: 0, vx: 0, vy: 0 });
+    return edge;
+  });
+  await rideNorthPast(edge);
+  await expect(regionName).toHaveText('Canyonlands');
+});
