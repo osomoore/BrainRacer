@@ -1,5 +1,5 @@
 ﻿import {
-  CircleGeometry, Color, ConeGeometry, CylinderGeometry, DataTexture, Float32BufferAttribute, Group,
+  BoxGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DataTexture, Float32BufferAttribute, Group,
   IcosahedronGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry,
   Raycaster, RepeatWrapping, SRGBColorSpace, TorusGeometry, Vector2, type BufferGeometry, type Camera, type Scene,
 } from 'three';
@@ -219,6 +219,59 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
   });
   water.computeBoundingSphere();
   group.add(water);
+
+  // Ranch perimeter rails sit on the exact terrain collision inset and follow its sampled grade.
+  const fencePosts: Vec2[] = [];
+  const fenceRails: { a: Vec2; b: Vec2; level: number }[] = [];
+  const inset = 80;
+  const spacing = 180;
+  const edges: [Vec2, Vec2][] = [
+    [{ x: inset, y: inset }, { x: terrain.width - inset, y: inset }],
+    [{ x: terrain.width - inset, y: inset }, { x: terrain.width - inset, y: terrain.height - inset }],
+    [{ x: terrain.width - inset, y: terrain.height - inset }, { x: inset, y: terrain.height - inset }],
+    [{ x: inset, y: terrain.height - inset }, { x: inset, y: inset }],
+  ];
+  for (const [a, b] of edges) {
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const count = Math.ceil(length / spacing);
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      const point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      fencePosts.push(point);
+      if (i > 0) {
+        const prevT = (i - 1) / count;
+        const prev = { x: a.x + (b.x - a.x) * prevT, y: a.y + (b.y - a.y) * prevT };
+        fenceRails.push({ a: prev, b: point, level: 0.52 }, { a: prev, b: point, level: 1.12 });
+      }
+    }
+  }
+  const fenceWood = new MeshLambertMaterial({ color: 0x76502f });
+  const postGeometry = new CylinderGeometry(0.075, 0.095, 1.25, 5).translate(0, 0.625, 0);
+  const posts = new InstancedMesh(postGeometry, fenceWood, fencePosts.length);
+  fencePosts.forEach(({ x, y }, index) => {
+    transform.position.set(x / units, terrain.heightAt(x, y) / units, y / units);
+    transform.rotation.set(0, 0, 0);
+    transform.scale.set(1, 1, 1);
+    transform.updateMatrix();
+    posts.setMatrixAt(index, transform.matrix);
+  });
+  posts.computeBoundingSphere();
+  group.add(posts);
+  const railGeometry = new BoxGeometry(1, 0.09, 0.13);
+  const rails = new InstancedMesh(railGeometry, fenceWood, fenceRails.length);
+  fenceRails.forEach(({ a, b, level }, index) => {
+    const ax = a.x / units, az = a.y / units;
+    const bx = b.x / units, bz = b.y / units;
+    const ay = terrain.heightAt(a.x, a.y) / units + level;
+    const by = terrain.heightAt(b.x, b.y) / units + level;
+    transform.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    transform.rotation.set(0, -Math.atan2(bz - az, bx - ax), Math.atan2(by - ay, Math.hypot(bx - ax, bz - az)));
+    transform.scale.set(Math.hypot(bx - ax, bz - az), 1, 1);
+    transform.updateMatrix();
+    rails.setMatrixAt(index, transform.matrix);
+  });
+  rails.computeBoundingSphere();
+  group.add(rails);
 
   const pointer = new Vector2();
   const raycaster = new Raycaster();

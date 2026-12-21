@@ -26,6 +26,8 @@ export interface ProceduralTerrain {
   blendAt(x: number, y: number): number;
   colorAt(x: number, y: number): readonly [number, number, number];
   traversable(from: Vec2, to: Vec2): boolean;
+  /** Moves a rider footprint along the requested direction, stopping cleanly at steep edges. */
+  resolveMove(from: Vec2, to: Vec2, radius?: number): Vec2;
   water: readonly { x: number; y: number; radius: number }[];
   scenery: readonly {
     x: number;
@@ -335,20 +337,14 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     else cacti.push({ ...point, radius: rng.range(30, 62) });
   }
 
-  // Visible cliff batches follow the upper and lower mesa rims; no random invisible wall fragments.
-  for (const rimY of [1180, 6860]) {
-    for (let batch = 0; batch < 5; batch++) {
-      const batchX = 9700 + batch * 930 + rng.range(-100, 100);
-      if (Math.abs(batchX - junctionX) < 1250) continue;
-      const segmentCount = rng.int(2, 4);
-      for (let index = 0; index < segmentCount; index++) {
-        const y = rimY + rimCurve(batchX) + rng.range(-90, 90);
-        const length = rng.range(210, 390);
-        const x = batchX + index * length * .72;
-        cliffs.push({ ax: x, ay: y, bx: x + length, by: y + rng.range(-50, 50) });
-      }
-    }
-  }
+  // The playable acreage has a continuous fence on every side. Its segments are also
+  // the authoritative collision boundary consumed by Ranch's solid-edge handling.
+  cliffs.push(
+    { ax: 80, ay: 80, bx: W - 80, by: 80 },
+    { ax: W - 80, ay: 80, bx: W - 80, by: H - 80 },
+    { ax: W - 80, ay: H - 80, bx: 80, by: H - 80 },
+    { ax: 80, ay: H - 80, bx: 80, by: 80 },
+  );
 
   const scenery: ProceduralTerrain['scenery'][number][] = [];
   const scrubColors = [0x356b35, 0x568743, 0x9a824d, 0x7b6a3f];
@@ -404,6 +400,34 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     return true;
   };
 
+  const resolveMove = (from: Vec2, to: Vec2, radius = 55): Vec2 => {
+    const offsets: Vec2[] = [{ x: 0, y: 0 }];
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      offsets.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+    }
+    const fits = (a: Vec2, b: Vec2): boolean => offsets.every(offset =>
+      traversable({ x: a.x + offset.x, y: a.y + offset.y },
+        { x: b.x + offset.x, y: b.y + offset.y }));
+    if (fits(from, to)) return to;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    // Retreat along the rider's actual approach vector to the last safe footprint position.
+    let low = 0, high = 1;
+    for (let i = 0; i < 18; i++) {
+      const mid = (low + high) / 2;
+      if (fits(from, { x: from.x + dx * mid, y: from.y + dy * mid })) low = mid;
+      else high = mid;
+    }
+    const stopped = { x: from.x + dx * low, y: from.y + dy * low };
+    // Preserve the component parallel to the edge where it is safe; this prevents a
+    // diagonal approach from pinning the rider against a mesa face or perimeter rail.
+    const across = { x: to.x, y: stopped.y };
+    if (fits(stopped, across)) return across;
+    const along = { x: stopped.x, y: to.y };
+    if (fits(stopped, along)) return along;
+    return stopped;
+  };
+
   return {
     width: W,
     height: H,
@@ -418,6 +442,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     blendAt,
     colorAt,
     traversable,
+    resolveMove,
     water,
     scenery,
   };

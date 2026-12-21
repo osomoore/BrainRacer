@@ -72,6 +72,31 @@ describe('procedural Number Ranch terrain', () => {
     }
     expect(t.scenery.length).toBeGreaterThan(200);
     expect(t.water.length).toBeGreaterThan(0);
-    expect(t.cliffs.length).toBeGreaterThan(10);
+    expect(t.cliffs).toHaveLength(4);
+  });
+
+  it('retreats a full rider footprint from both mesa rims and the east perimeter', () => {
+    const t = generateTerrain(7);
+    for (const [from, to] of [
+      [{ x: 9600, y: 1500 }, { x: 9600, y: 950 }],
+      [{ x: 9600, y: 6500 }, { x: 9600, y: 7150 }],
+      [{ x: t.width - 300, y: 4000 }, { x: t.width + 200, y: 4000 }],
+    ] as const) {
+      const resolved = t.resolveMove(from, to);
+      expect(resolved).not.toEqual(to);
+      expect(t.traversable(from, resolved)).toBe(true);
+      expect(resolved.x).toBeGreaterThanOrEqual(135);
+      expect(resolved.x).toBeLessThanOrEqual(t.width - 135);
+      expect(resolved.y).toBeGreaterThanOrEqual(135);
+      expect(resolved.y).toBeLessThanOrEqual(t.height - 135);
+    }
+  });
+
+  it('includes all four exact perimeter rails in the collision edge list', () => {
+    const t = generateTerrain(7);
+    expect(t.cliffs).toContainEqual({ ax: 80, ay: 80, bx: t.width - 80, by: 80 });
+    expect(t.cliffs).toContainEqual({ ax: t.width - 80, ay: 80, bx: t.width - 80, by: t.height - 80 });
+    expect(t.cliffs).toContainEqual({ ax: t.width - 80, ay: t.height - 80, bx: 80, by: t.height - 80 });
+    expect(t.cliffs).toContainEqual({ ax: 80, ay: t.height - 80, bx: 80, by: 80 });
   });
 });
