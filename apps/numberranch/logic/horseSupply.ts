@@ -8,8 +8,8 @@ import type { WorldLayout } from './worldGen';
 
 export function validPosition(world: WorldLayout, point: Vec2, radius: number, occupied: readonly Circle[]): boolean {
   const circle = { ...point, radius: radius + HORSE.spawnClear };
-  if (point.x < circle.radius || point.y < circle.radius
-    || point.x > world.width - circle.radius || point.y > world.height - circle.radius) return false;
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || (!world.unbounded && (point.x < circle.radius || point.y < circle.radius
+    || point.x > world.width - circle.radius || point.y > world.height - circle.radius))) return false;
   if (occupied.some((other) => circlesOverlap(circle, other))
     || world.rocks.some((other) => circlesOverlap(circle, other))
     || world.cacti.some((other) => circlesOverlap(circle, other))) return false;
@@ -22,6 +22,7 @@ export function validPosition(world: WorldLayout, point: Vec2, radius: number, o
 export function ambientPosition(rng: Rng, world: WorldLayout, number: number, occupied: readonly Circle[],
   near?: Vec2, spread: readonly [number, number] = HORSE.initialSpread,
   accept: (point: Vec2) => boolean = () => true): Vec2 | undefined {
+  if (world.unbounded && !near) return undefined;
   const radius = radiusForHorse(number, HORSE);
   for (let i = 0; i < HORSE.spawnAttempts; i++) {
     let point: Vec2;
@@ -66,6 +67,7 @@ export function supplyPosition(rng: Rng, world: WorldLayout, number: number, occ
       if (validPosition(world, point, radius, occupied) && accept(point) && !inView(view, horse)) return point;
     }
   }
+  if (world.unbounded) return undefined;
   // A corner or obstacle can block the nearest edge. Keep the fallback offscreen too.
   for (let i = 0; i < HORSE.spawnAttempts; i++) {
     const point = { x: rng.range(radius, world.width - radius), y: rng.range(radius, world.height - radius) };

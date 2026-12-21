@@ -67,6 +67,7 @@ export interface Horse extends MovingCircle {
 export interface HorseStepContext {
   riders: readonly RiderState[];
   horseGrid: SpatialGrid<Horse>;
+  unbounded?: boolean;
   worldWidth: number;
   worldHeight: number;
   openEscapePath?: (horse: Horse, point: Vec2) => boolean;
@@ -303,7 +304,9 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     const targetSpeed = fast ? fleeSpeed * (gallop ? 1 : normalPace) : cruiseSpeed;
     const heading = fast ? escapeHeading(h, want, targetSpeed, dt, context, cfg) : want;
     Object.assign(h, stepLocomotion(h, heading, targetSpeed, dt, motion, sharedLocomotion));
-    h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));
-    h.y = clamp(h.y, h.radius, Math.max(h.radius, context.worldHeight - h.radius));
+    if (!context.unbounded) {
+      h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));
+      h.y = clamp(h.y, h.radius, Math.max(h.radius, context.worldHeight - h.radius));
+    }
   }
 }

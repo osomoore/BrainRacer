@@ -10,7 +10,8 @@ import { DEXTERITY_JUMP, PASTURE_VIEW as VIEW, RIDE, TOWN } from '../config';
 import type { Horse } from '../logic/horse';
 import type { RanchRider } from '../logic/ranch';
 import type { RiderState } from '../logic/rider';
-import type { ProceduralTerrain } from '../logic/proceduralTerrain';
+import type { TerrainTown } from '../logic/proceduralTerrain';
+import type { ExpandedTerrain } from '../logic/expandedTerrain';
 import { addProceduralLandscape } from './ProceduralLandscape';
 import { TownDistrict } from './TownDistrict';
 
@@ -27,31 +28,46 @@ function paint(geometry: BufferGeometry, hex: number): BufferGeometry {
   return geometry;
 }
 
-export function addRanchWorld(scene: Scene, world: ProceduralTerrain, riders: number, capacity: number) {
+export function addRanchWorld(scene: Scene, world: ExpandedTerrain, riders: number, capacity: number) {
   const pasture = addPastureShadows(scene, capacity);
   const landscape = addProceduralLandscape(scene, world);
-  const group = landscape.group;
+  const group = new Group();
+  scene.add(group);
   const groundAt = (x: number, y: number) => world.heightAt(x, y) / units;
-  const districts = world.towns.map(town => new TownDistrict(scene, town, groundAt(town.x, town.y)));
+
   const plazaGeometry = new RingGeometry(TOWN.radius / units - .075, TOWN.radius / units, 48).rotateX(-Math.PI / 2);
   const plazaMaterial = new MeshBasicMaterial({ color: 0xeed7a2, transparent: true, opacity: .8 });
   const depotWalls = new BoxGeometry(0.88, 0.48, 0.67);
   const depotRoof = new ConeGeometry(0.75, 0.33, 4);
   const wallPaint = new MeshLambertMaterial({ color: 0xc28c59 });
   const roofPaint = new MeshLambertMaterial({ color: 0x804637 });
-  for (const town of world.towns) {
-    const plaza = new Mesh(plazaGeometry, plazaMaterial);
-    plaza.position.set(town.x / units, groundAt(town.x, town.y) + 0.015, town.y / units);
-    const depot = new Group();
-    depot.position.copy(plaza.position);
-    depot.position.z -= TOWN.radius / units * 0.62;
-    const walls = new Mesh(depotWalls, wallPaint);
-    walls.position.y = 0.24;
-    const roof = new Mesh(depotRoof, roofPaint);
-    roof.position.y = 0.64;
-    roof.rotation.y = Math.PI / 4;
-    depot.add(walls, roof);
-    group.add(plaza, depot);
+  const districts = new Map<TerrainTown['id'], { district: TownDistrict; markers: Group }>();
+  function syncTowns(towns: readonly TerrainTown[]): void {
+    for (const [id, { district, markers }] of districts) {
+      if (towns.some(town => town.id === id)) continue;
+      district.dispose();
+      markers.removeFromParent();
+      districts.delete(id);
+    }
+    for (const town of towns) {
+      if (districts.has(town.id)) continue;
+      const district = new TownDistrict(scene, town, groundAt(town.x, town.y));
+      const markers = new Group();
+      const plaza = new Mesh(plazaGeometry, plazaMaterial);
+      plaza.position.set(town.x / units, groundAt(town.x, town.y) + 0.015, town.y / units);
+      const depot = new Group();
+      depot.position.copy(plaza.position);
+      depot.position.z -= TOWN.radius / units * 0.62;
+      const walls = new Mesh(depotWalls, wallPaint);
+      walls.position.y = 0.24;
+      const roof = new Mesh(depotRoof, roofPaint);
+      roof.position.y = 0.64;
+      roof.rotation.y = Math.PI / 4;
+      depot.add(walls, roof);
+      markers.add(plaza, depot);
+      group.add(markers);
+      districts.set(town.id, { district, markers });
+    }
   }
 
   const actorMaterial = new MeshLambertMaterial({ vertexColors: true });
@@ -114,7 +130,8 @@ export function addRanchWorld(scene: Scene, world: ProceduralTerrain, riders: nu
   return {
     pasture,
     landscape,
-    bytes,
+    get bytes() { return bytes + landscape.diagnostics.bytes; },
+    syncTowns,
     setRiderTack(index: number, tack: RiderTack) {
       const { hat, saddle, blanket, rope } = riderViews[index];
       hat.material.color.setHex(tack.hat ?? 0x68432f);
@@ -126,10 +143,10 @@ export function addRanchWorld(scene: Scene, world: ProceduralTerrain, riders: nu
     },
     syncRider(index: number, rider: RiderState, selected: Horse | undefined,
       roped: boolean, horseHeight: number, mountHeight: number, lariatAngle: number, bob: number,
-      throwing: RanchRider['throwing'], loopRadius: number, jumpTime = 0, jumpDuration: number = DEXTERITY_JUMP.flightSec) {
+      throwing: RanchRider['throwing'], loopRadius: number, jumpTime = 0, jumpDuration: number = DEXTERITY_JUMP.flightSec, swimSink = 0) {
       const { actor, rope, hoop, target } = riderViews[index];
       const jumpLift = jumpTime > 0 ? Math.sin((1 - jumpTime / jumpDuration) * Math.PI) * 0.9 : 0;
-      actor.position.set(rider.x / units, groundAt(rider.x, rider.y) + riderSize * (horseHeight * mountHeight * 0.62 + bob + jumpLift), rider.y / units);
+      actor.position.set(rider.x / units, groundAt(rider.x, rider.y) - swimSink + riderSize * (horseHeight * mountHeight * 0.62 + bob + jumpLift), rider.y / units);
       actor.rotation.y = Math.PI / 2 - rider.angle;
       actor.scale.setScalar(riderSize);
 
@@ -173,7 +190,9 @@ export function addRanchWorld(scene: Scene, world: ProceduralTerrain, riders: nu
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());
       group.removeFromParent();
-      districts.forEach(district => district.dispose());
+      syncTowns([]);
+      [plazaGeometry, depotWalls, depotRoof].forEach(geometry => geometry.dispose());
+      [plazaMaterial, wallPaint, roofPaint].forEach(material => material.dispose());
       landscape.dispose();
       pasture.dispose();
     },

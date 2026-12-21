@@ -1,9 +1,11 @@
 import { readShared, writeShared } from '../../../shared/storage';
 import { emptyHerdLedger, type HerdLedger } from './habitatHerd';
+import { isRegionKey } from './expandedTerrain';
+import type { RegionKey } from './proceduralTerrain';
 
 /** Checkpoint and herd data belong to one generated world, independently of town progression. */
 export interface WorldProgress {
-  checkpoint: 'scrubland' | 'canyonlands';
+  checkpoint: RegionKey;
   herd: HerdLedger;
 }
 
@@ -56,7 +58,7 @@ function progressKey(profileId: string, seed: number): string {
 }
 
 function isWorldProgress(value: unknown): value is WorldProgress {
-  if (!isRecord(value) || (value.checkpoint !== 'scrubland' && value.checkpoint !== 'canyonlands') || !isRecord(value.herd)) return false;
+  if (!isRecord(value) || !isRegionKey(value.checkpoint) || !isRecord(value.herd)) return false;
   if (!Number.isFinite(value.herd.elapsed) || (value.herd.elapsed as number) < 0 || !isRecord(value.herd.slots)) return false;
   return Object.values(value.herd.slots).every(entry => isRecord(entry)
     && Number.isSafeInteger(entry.generation) && (entry.generation as number) >= 0

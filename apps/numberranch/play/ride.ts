@@ -13,22 +13,20 @@ import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
 import { makeTownPanel } from '../hud/TownPanel';
 import { loadAdminSettings } from '../logic/adminSettings';
-import { CANYON_MAX_HEIGHT } from '../logic/canyonlands';
 import { radiusForHorse, type Horse } from '../logic/horse';
 import type { Tug } from '../logic/lasso';
 import { loadRideTweaks } from '../logic/rideTweaks';
 import { GEAR, hasCaughtNumber, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
 import { loadTownProgress, updateTownProgress } from '../logic/progressionSave';
 import { Ranch, type CatchStop, type RanchCommand } from '../logic/ranch';
-import { townBarriers, townHorseSpots, townPlaceAt } from '../logic/townLayout';
-import { generateTerrain } from '../logic/proceduralTerrain';
+import { townHorseSpots, townPlaceAt } from '../logic/townLayout';
+import { createExpandedTerrain } from '../logic/expandedTerrain';
 import { loadWorldProgress, resolveWorldSeed, saveWorldProgress } from '../logic/worldSave';
 import type { RideSceneData } from '../shell/types';
 import { makeHorsePortraits } from './horsePortraits';
 import { HorseLabels } from './HorseLabels';
 import { makeCatchPreview } from './CatchPreview';
 import { PastureCamera } from './PastureCamera';
-import { landscapeObstacles } from './ProceduralLandscape';
 import { addRanchWorld } from './RanchWorld';
 import { limitSharedMove } from './framing';
 import { desktopGraphics, makeGraphicsMenu, phoneGraphics } from './graphics';
@@ -103,26 +101,32 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const host = data.players[0].profile.id;
   const seed = resolveWorldSeed(host, data.seed, savedSettings.seed);
   const nextPasture = { seed, herdSize: savedSettings.herdSize };
-  const terrain = generateTerrain(seed);
+  const terrain = createExpandedTerrain(seed, () => tweaks.populatedFences);
   const worldProgress = loadWorldProgress(host, seed);
-  const restartTown = terrain.towns.find(town => town.id === worldProgress.checkpoint) ?? terrain.towns[0];
-  const world = { ...terrain, rocks: [...terrain.rocks, ...landscapeObstacles(terrain)], spawns: [...restartTown.spawns] };
+  // Old saves carry slot entries from the finite pasture. Region checkpoints
+  // keep their original names and the new world uses coordinate-based slot IDs.
+  for (const id of Object.keys(worldProgress.herd.slots)) {
+    if (!id.startsWith('h:')) delete worldProgress.herd.slots[id];
+  }
+  const savedTown = terrain.townFor(worldProgress.checkpoint);
+  const restartTown = terrain.region(savedTown.x, savedTown.y).populated ? savedTown : terrain.towns[0];
+  const world = { ...terrain, unbounded: true, spawns: [...restartTown.spawns] };
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
-  const townSpots = terrain.towns.map(town => townHorseSpots(town)
-    .map(spot => ({ ...spot, horseNumber: undefined as number | undefined })));
+  const stableSpots = townHorseSpots(restartTown).length;
+  let recentHorses: number[] = [];
   const parkedPose: Pose = { phase: 0, frame: 0, lift: 0, gait: 0 };
   let shownStable: readonly TownProgress['stable'][] = [];
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
     ...player.setup, score: progress[index].score,
     mountNumber: progress[index].stable.find(horse => horse.id === progress[index].mountId)?.number,
-  })), loadAdminSettings().corralEquations, nextPasture.herdSize, tweaks, terrain.towns.flatMap(townBarriers),
-  { terrain, progress: worldProgress, herdTarget: () => nextPasture.herdSize, onCatch: (index, number) => {
+  })), loadAdminSettings().corralEquations, nextPasture.herdSize, tweaks, [],
+  { terrain, stream: terrain, progress: worldProgress, herdTarget: () => nextPasture.herdSize, onCatch: (index, number) => {
     if (hasCaughtNumber(progress[index], number)) return false;
     progress[index] = updateTownProgress(data.players[index].profile.id, { type: 'recordCatch', number });
     return true;
   } });
   const capacity = PASTURE_SETTINGS.herdRange[1] + data.players.length * 5
-    + townSpots.reduce((count, spots) => count + spots.length, 0);
+    + stableSpots * data.players.length;
   const ranchWorld = addRanchWorld(scene, terrain, data.players.length, capacity);
   const { pasture, landscape } = ranchWorld;
   let lastWorldSave = worldProgress.herd.elapsed;
@@ -133,7 +137,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const labels = new HorseLabels(labelCanvas, mobile);
   const view = new PastureCamera();
   const worldDebug = { ranch, terrain, progress: worldProgress, landscape: landscape.group, camera: view.camera,
-    get effectiveCameraAngle() { return view.effectiveAngle; } };
+    get effectiveCameraAngle() { return view.effectiveAngle; },
+    get streaming() { return { ...landscape.diagnostics, ...ranch.streamDiagnostics }; } };
   const debugHost = window as Window & { __numberRanchWorld?: typeof worldDebug };
   if (import.meta.env.DEV || import.meta.env.VITE_QA_QUICK_MAPS === '1') debugHost.__numberRanchWorld = worldDebug;
   data.players.forEach((_, index) => view.camera.layers.enable(index + 1));
@@ -177,6 +182,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let ghostBatch: ReturnType<typeof makeHorseBatch> | undefined;
   let portraits: ReturnType<typeof makeHorsePortraits> | undefined;
   let modelHeight = 1;
+  let renderOriginX = 0;
+  let renderOriginY = 0;
   let requestedModel: ModelId | undefined;
   let modelVersion = 0;
   let frameId = 0;
@@ -191,7 +198,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const menu = makeGraphicsMenu(field, graphics, applyGraphics, leave, nextPasture,
     () => closeRide({ ...data, seed: nextPasture.seed }), tweaks, selected => resolveWorldSeed(host, selected));
   openGraphics = () => menu.toggle();
-  const meter = makeRenderMeter(menu.metrics.update);
+  const meter = makeRenderMeter(metrics => {
+    menu.metrics.update(metrics);
+    const { activeChunks, queuedChunks, physicsChunks, horses, savedSlots } = worldDebug.streaming;
+    menu.worldStats(`${activeChunks} terrain chunks ? ${queuedChunks} queued ? ${physicsChunks} collision chunks ? ${horses} wild horses ? ${savedSlots} saved herd slots`);
+  });
   const resize = new ResizeObserver(() => { dirtySize = true; });
   resize.observe(field);
   stage.append(root);
@@ -211,14 +222,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const stables = progress.map(item => item.stable);
     if (stables.some((stable, player) => stable !== shownStable[player])) {
       shownStable = stables;
-      const recent: number[] = [];
-      for (let depth = 1; depth <= townSpots[0].length; depth++) {
+      recentHorses = [];
+      for (let depth = 1; depth <= stableSpots; depth++) {
         for (const stable of stables) {
           const horse = stable.at(-depth);
-          if (horse && catalogHorse(horse.number)) recent.push(horse.number);
+          if (horse && catalogHorse(horse.number)) recentHorses.push(horse.number);
         }
       }
-      townSpots.forEach(spots => spots.forEach((spot, i) => { spot.horseNumber = recent[i]; }));
     }
   }
 
@@ -328,7 +338,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   function applyGraphics(key?: keyof RenderSettings): void {
     if (!key || key === 'scenery') landscape.setScenery(graphics.scenery);
     if (!key || key === 'shadows') landscape.setShadows(graphics.shadows);
-    if ((!key || key === 'model') && graphics.model !== requestedModel) void switchModel(graphics.model);
+      if ((!key || key === 'model') && graphics.model !== requestedModel) void switchModel(graphics.model);
     if (!key || key === 'resolution') dirtySize = true;
     meter.reset();
   }
@@ -355,9 +365,12 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const heading = Math.PI / 2 - angle;
     const width = size * look.width;
     const length = size * look.length;
-    const ground = terrain.heightAt(x, y) / VIEW.units;
-    target?.setInstance(index, x / VIEW.units, y / VIEW.units, heading, width, size * look.height, length, pose.frame, look, ground);
-    if (target === batch && graphics.shadows) pasture.moveShadow(index, x / VIEW.units, y / VIEW.units, heading, width, length, ground);
+    const swimming = terrain.waterAt(x, y) === 'swim';
+    const ground = (terrain.heightAt(x, y) - (swimming ? radius * .46 : 0)) / VIEW.units;
+    const localX = (x - renderOriginX) / VIEW.units, localY = (y - renderOriginY) / VIEW.units;
+    target?.setInstance(index, localX, localY, heading, width, size * look.height, length, pose.frame, look, ground);
+    if (target === batch && graphics.shadows) pasture.moveShadow(index, localX, localY,
+      heading, swimming ? 0 : width, swimming ? 0 : length, ground);
   }
 
   function updateCamera(aspect: number, dt: number): void {
@@ -380,21 +393,31 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   }
 
   function terrainObscures(x: number, y: number, radius: number): boolean {
-    if (x < 7600) return false;
-    const tilt = view.effectiveAngle * Math.PI / 180;
-    if (tilt >= Math.PI / 2 - 0.01) return false;
-    const slope = Math.tan(tilt);
+    if (terrain.blendAt(x, y) <= 0) return false;
+    const dx = view.camera.position.x * VIEW.units - x;
+    const dy = view.camera.position.z * VIEW.units - y;
+    const reach = Math.hypot(dx, dy);
     const head = terrain.heightAt(x, y) + radius;
-    // Sample toward the camera. At shallow camera angles distant rims can hide
-    // horses too, so stop once the sightline clears the tallest canyon terrain.
-    for (let dz = 36; head + dz * slope < CANYON_MAX_HEIGHT && y + dz < terrain.height; dz += dz < 1200 ? 36 : 72) {
-      if (terrain.heightAt(x, y + dz) > head + dz * slope) return true;
+    const rise = view.camera.position.y * VIEW.units - head;
+    for (let distance = 45; distance < reach; distance += distance < 800 ? 45 : 90) {
+      const t = distance / reach;
+      if (terrain.heightAt(x + dx * t, y + dy * t) > head + rise * t) return true;
     }
     return false;
   }
 
   function draw(dt: number): void {
     updateCamera(labelCanvas.width / labelCanvas.height, dt);
+    const { x, y } = view.viewport.center;
+    renderOriginX = x;
+    renderOriginY = y;
+    batch?.mesh.position.set(x / VIEW.units, 0, y / VIEW.units);
+    ghostBatch?.mesh.position.set(x / VIEW.units, 0, y / VIEW.units);
+    pasture.shadows.position.set(x / VIEW.units, 0, y / VIEW.units);
+    landscape.update(x, y, { budget: tweaks.buildsPerFrame, radius: tweaks.renderRadius, fences: tweaks.populatedFences });
+    const town = terrain.townAt(x, y);
+    const visibleTowns = Math.hypot(town.x - x, town.y - y) < 5300 ? [town] : [];
+    ranchWorld.syncTowns(visibleTowns);
     poseElapsed = graphics.animationHz ? poseElapsed + dt : 0;
     const poseStep = Math.floor(poseElapsed * graphics.animationHz) / (graphics.animationHz || 1);
     poseElapsed -= poseStep;
@@ -419,7 +442,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         place(ghostCount++, state.x, state.y, state.angle, RIDE.radius * look.size, pose, look, ghostBatch);
       }
       ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height * look.size, lariatAngle, pose.lift,
-        throwing, rider.loopRadius, ranch.riders[index].jumpTime, ranch.riders[index].jumpDuration);
+        throwing, rider.loopRadius, ranch.riders[index].jumpTime, ranch.riders[index].jumpDuration,
+        terrain.waterAt(state.x, state.y) === 'swim' ? RIDE.radius * look.size * .46 / VIEW.units : 0);
     });
     const drawHorse = (horse: Horse): void => {
       let pose = horsePoses.get(horse);
@@ -436,10 +460,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     };
     for (const horse of ranch.horses) drawHorse(horse);
     for (const { catchStop } of ranch.riders) if (catchStop) drawHorse(catchStop.horse);
-    for (const spot of townSpots.flat()) {
-      const number = spot.horseNumber;
-      if (number === undefined) continue;
-      place(count++, spot.x, spot.y, spot.angle, radiusForHorse(number, HORSE), parkedPose, wildHorseLook(number));
+    for (const visibleTown of visibleTowns) {
+      townHorseSpots(visibleTown).forEach((spot, i) => {
+        const number = recentHorses[i];
+        if (number !== undefined) {
+          place(count++, spot.x, spot.y, spot.angle, radiusForHorse(number, HORSE), parkedPose, wildHorseLook(number));
+        }
+      });
     }
     batch?.finish(count, false);
     if (ghostBatch) {

@@ -1,6 +1,6 @@
 import { catalogHorse } from '../catalog/catalog';
 import { Rng } from '../../../src/core/rng';
-import { COLLISION, DEXTERITY_JUMP, HORSE, LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW, PROCEDURAL_HORSE, RIDE, STARTER_HORSE_NUMBER, TOUCH, TOWN, WORLD } from '../config';
+import { COLLISION, DEXTERITY_JUMP, HORSE, LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW, PROCEDURAL_HORSE, RIDE, STARTER_HORSE_NUMBER, TOUCH, TOWN, WORLD, WORLD_STREAM } from '../config';
 import { decoysFor, operandPool, unionPools } from './arithmetic';
 import { closestPointOnSegment, SpatialGrid } from './collision';
 import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, type EquationState } from './equation';
@@ -15,10 +15,11 @@ import type { Circle, Segment, Vec2 } from './types';
 import { inView, project, type Viewport } from './view';
 import { DEFAULT_RIDE_TWEAKS, type RideTweaks } from './rideTweaks';
 import { consumeHabitatSlot, habitatHorse, settleHabitatSlots, type HabitatSlot } from './habitatHerd';
-import type { ProceduralTerrain } from './proceduralTerrain';
+import type { ExpandedTerrain } from './expandedTerrain';
+import { landmarkFootprints, type ProceduralTerrain } from './proceduralTerrain';
 import type { WorldLayout } from './worldGen';
 import type { WorldProgress } from './worldSave';
-import { TOWN_LAYOUT, townGroundContains, townPlaceAt } from './townLayout';
+import { TOWN_LAYOUT, townBarriers, townGroundContains, townPlaceAt } from './townLayout';
 
 export interface RanchCommand {
   move: RideCommand;
@@ -109,6 +110,7 @@ const BASE_MOUNT: MountModifiers = { speed: 1, acceleration: 1, turning: 1, stam
 
 interface Expansion {
   terrain: ProceduralTerrain;
+  stream?: ExpandedTerrain;
   progress: WorldProgress;
   herdTarget?: () => number;
   onCatch?: (rider: number, number: number) => boolean | void;
@@ -127,7 +129,7 @@ export class Ranch {
   readonly riders: RanchRider[];
   readonly town: Vec2;
   private readonly habitat: HabitatSlot[] = [];
-  private readonly resident = new Map<HabitatSlot, Horse>();
+  private readonly resident = new Map<string, Horse>();
   private readonly slotFor = new Map<Horse, HabitatSlot>();
   private readonly heldSlots: (HabitatSlot | undefined)[][];
   private readonly operandSupply = new Set<Horse>();
@@ -136,13 +138,20 @@ export class Ranch {
   private readonly rng: Rng;
   private readonly ambientPool: number[];
   private readonly horseGrid = new SpatialGrid<Horse>(COLLISION.gridCell);
-  private readonly obstacleRadiusMax: number;
+  private obstacleRadiusMax: number;
   private readonly obstacleGrid = new SpatialGrid<Circle>(COLLISION.gridCell);
   private readonly retiredSupply = new Set<number>();
   private nextHorseId = 0;
   private nextAwardId = 0;
   private readonly worldSeed: number;
-  private readonly solidEdges: readonly Segment[];
+  private solidEdges: readonly Segment[];
+  private physicsWindow = '';
+  private physicsChunks = 0;
+
+  get streamDiagnostics() {
+    return { physicsChunks: this.physicsChunks, horses: this.horses.length,
+      savedSlots: Object.keys(this.expansion?.progress.herd.slots ?? {}).length };
+  }
   private readonly modifiers: MountModifiers[];
   private readonly trips: CaughtMount[][];
   private readonly extraCatches: CaughtMount[][];
@@ -176,7 +185,8 @@ export class Ranch {
     const obstacles = [...world.rocks, ...world.cacti];
     this.obstacleRadiusMax = obstacles.reduce((largest, obstacle) => Math.max(largest, obstacle.radius), 0);
     this.obstacleGrid.build(obstacles);
-    if (expansion) this.createHabitats(expansion.terrain, seed);
+    if (expansion?.stream) this.refreshPhysics();
+    else if (expansion) this.createHabitats(expansion.terrain, seed);
     this.refillAmbient(true);
   }
 
@@ -185,7 +195,10 @@ export class Ranch {
     const dt = Math.min(MAX_FRAME_SEC, elapsed);
     const expansion = this.expansion;
     if (expansion && commands.some(command => !command.inTown)) {
-      expansion.progress.herd = settleHabitatSlots(expansion.progress.herd, dt);
+      if (expansion.stream) {
+        expansion.progress.herd.elapsed += dt;
+        this.refreshPhysics();
+      } else expansion.progress.herd = settleHabitatSlots(expansion.progress.herd, dt);
     }
     this.riders.forEach(rider => {
       this.advanceCatchStop(rider, dt);
@@ -219,20 +232,27 @@ export class Ranch {
       }
       const mods = this.modifiers[i];
       const moving = Math.hypot(before.vx, before.vy) > 1;
-      rider.stamina = stepStamina(rider.stamina, rider.galloping, moving, dt, mods.stamina, this.rideTweaks);
+      const swimming = expansion?.stream?.waterAt(before.x, before.y) === 'swim';
+      if (swimming) {
+        if (moving) rider.stamina = Math.max(0, rider.stamina - dt / this.rideTweaks.swimStaminaSeconds / mods.stamina);
+        rider.galloping = false;
+      } else rider.stamina = stepStamina(rider.stamina, rider.galloping, moving, dt, mods.stamina, this.rideTweaks);
       if (rider.stamina === 0) rider.galloping = false;
       const magnitude = direction && Math.hypot(direction.x, direction.y);
       if (rider.galloping && !rider.touchControl && direction && magnitude) {
         direction = { x: direction.x / magnitude, y: direction.y / magnitude };
       }
-      const pace = rider.galloping ? 1 : this.rideTweaks.normalSpeedPercent / 100;
+      // An exhausted mount can still paddle slowly to land.
+      const pace = swimming ? this.rideTweaks.swimSpeedPercent / 100 * (.45 + rider.stamina * .55)
+        : rider.galloping ? 1 : this.rideTweaks.normalSpeedPercent / 100;
       const tuning = { ...RIDE, maxSpeed: this.mountGallopSpeed(i) * pace,
         accel: this.rideTweaks.riderAccel * mods.acceleration, turnRateRad: this.rideTweaks.turnRateRad * mods.turning,
         stopDecel: this.rideTweaks.riderBrake * mods.braking, cornerSpeedFloorPercent: this.rideTweaks.cornerSpeedFloorPercent };
       const candidate = direction ? stepRiderDirection(before, direction, dt, tuning) : stepRider(before, move, dt, tuning);
       const displacement = { x: candidate.x - before.x, y: candidate.y - before.y };
       const limited = limitMove?.(this.riders.map((r) => r.state), i, displacement) ?? displacement;
-      const moved = this.terrainMove(before, { x: before.x + limited.x, y: before.y + limited.y });
+      const canSwim = swimming || rider.stamina > 0;
+      const moved = this.terrainMove(before, { x: before.x + limited.x, y: before.y + limited.y }, RIDE.radius, canSwim);
       const accepted = { x: moved.x - before.x, y: moved.y - before.y };
       rider.state = { ...candidate, x: before.x + accepted.x, y: before.y + accepted.y,
         vx: Math.abs(accepted.x - displacement.x) + Math.abs(accepted.y - displacement.y) > 1e-6
@@ -243,14 +263,23 @@ export class Ranch {
     const beforeCollision = this.riders.map(({ state }) => ({ x: state.x, y: state.y }));
     this.advanceHerd(dt);
     if (expansion) {
-      this.riders.forEach(({ state, catchStop }, index) => {
-        if (catchStop) Object.assign(state, beforeCollision[index], { speed: 0, vx: 0, vy: 0 });
-        else this.keepOnTerrain(state, beforeCollision[index], RIDE.radius);
+      this.riders.forEach(({ state, catchStop, stamina }, index) => {
+        const from = beforeCollision[index];
+        if (catchStop) Object.assign(state, from, { speed: 0, vx: 0, vy: 0 });
+        else {
+          const canSwim = stamina > 0 || expansion.stream?.waterAt(from.x, from.y) === 'swim';
+          this.keepOnTerrain(state, from, RIDE.radius, canSwim);
+        }
       });
       const playerOne = this.riders[0].state;
-      const arrival = expansion.terrain.towns.find(town => Math.hypot(town.x - playerOne.x, town.y - playerOne.y)
-        <= TOWN_ARRIVAL_RADIUS || townGroundContains(town, playerOne) || townPlaceAt(town, playerOne));
-      if (arrival) expansion.progress.checkpoint = arrival.id;
+      if (expansion.stream) {
+        const region = expansion.stream.region(playerOne.x, playerOne.y);
+        if (region.populated) expansion.progress.checkpoint = region.key;
+      } else {
+        const arrival = expansion.terrain.towns.find(town => Math.hypot(town.x - playerOne.x, town.y - playerOne.y)
+          <= TOWN_ARRIVAL_RADIUS || townGroundContains(town, playerOne) || townPlaceAt(town, playerOne));
+        if (arrival) expansion.progress.checkpoint = arrival.id;
+      }
     }
 
     const deposits: TownDeposit[] = [];
@@ -289,6 +318,7 @@ export class Ranch {
   }
 
   nearestTown(point: Vec2): Vec2 {
+    if (this.expansion?.stream) return this.expansion.stream.townAt(point.x, point.y);
     const towns = this.expansion?.terrain.towns ?? [this.town];
     return towns.reduce((nearest, town) => Math.hypot(town.x - point.x, town.y - point.y)
       < Math.hypot(nearest.x - point.x, nearest.y - point.y) ? town : nearest);
@@ -327,12 +357,13 @@ export class Ranch {
     return { rider: index, points, horses: deposited.filter(horse => catalogHorse(horse.number)) };
   }
 
-  private terrainMove(from: Vec2, to: Vec2, radius: number = RIDE.radius): Vec2 {
-    return this.expansion?.terrain.resolveMove(from, to, radius) ?? to;
+  private terrainMove(from: Vec2, to: Vec2, radius: number = RIDE.radius, swim = false): Vec2 {
+    return this.expansion?.stream?.resolveMove(from, to, radius, swim)
+      ?? this.expansion?.terrain.resolveMove(from, to, radius) ?? to;
   }
 
-  private keepOnTerrain(body: Vec2 & { vx: number; vy: number }, from: Vec2, radius: number): void {
-    const safe = this.terrainMove(from, body, radius);
+  private keepOnTerrain(body: Vec2 & { vx: number; vy: number }, from: Vec2, radius: number, swim = false): void {
+    const safe = this.terrainMove(from, body, radius, swim);
     if (safe.x !== body.x) body.vx = 0;
     if (safe.y !== body.y) body.vy = 0;
     body.x = safe.x;
@@ -418,12 +449,14 @@ export class Ranch {
     if (!full && (!this.expansion || (!this.trips[index].length && !this.extraCatches[index].length))) return null;
     const origin = project(view, rider.state);
     const nearest = this.nearestTown(rider.state);
-    const trail = this.expansion?.terrain.trail ?? [];
+    const stream = this.expansion?.stream;
+    const nearTown = Math.hypot(rider.state.x - nearest.x, rider.state.y - nearest.y);
+    const trail = stream ? (nearTown < 8000 ? stream.trailTo(nearest) : []) : this.expansion?.terrain.trail ?? [];
     const corral = TOWN_LAYOUT.corral;
     let destination = this.expansion && !full
       ? { x: nearest.x + corral.x, y: nearest.y + corral.y + corral.depth / 2 + RIDE.radius }
       : nearest;
-    if (trail.length && !this.ropePath(rider.state, nearest)) {
+    if (trail.length && ((stream && nearTown >= 1900) || !this.ropePath(rider.state, nearest))) {
       const nearestWaypoint = trail.reduce((best, point, i) =>
         Math.hypot(point.x - rider.state.x, point.y - rider.state.y)
           < Math.hypot(trail[best].x - rider.state.x, trail[best].y - rider.state.y) ? i : best, 0);
@@ -463,8 +496,8 @@ export class Ranch {
       rider.touchControl = true;
       if (command.touch.destination !== undefined) {
         const destination = command.touch.destination;
-        rider.destination = destination && destination.x >= 0 && destination.x <= this.world.width
-          && destination.y >= 0 && destination.y <= this.world.height ? destination : null;
+        rider.destination = destination && (this.world.unbounded || (destination.x >= 0 && destination.x <= this.world.width
+          && destination.y >= 0 && destination.y <= this.world.height)) ? destination : null;
         if (rider.destination) rider.targetId = null;
       }
       if (command.touch.targetId !== undefined) {
@@ -620,7 +653,7 @@ export class Ranch {
       || states.some((rider) => Math.hypot(horse.x - rider.x, horse.y - rider.y) <= HORSE.activeDistance));
     this.horseGrid.build(active);
     const context: HorseStepContext = { riders: states, horseGrid: this.horseGrid,
-      worldWidth: this.world.width, worldHeight: this.world.height,
+      worldWidth: this.world.width, worldHeight: this.world.height, unbounded: this.world.unbounded,
       openEscapePath: this.expansion ? (horse, point) => this.escapePathOpen(horse, point, horse.radius) : undefined };
     const tuning = this.wildHorseTuning();
     const safeStarts = active.map(horse => {
@@ -659,7 +692,7 @@ export class Ranch {
     resolveRideCollisions(states, active, this.horseGrid, this.obstacleGrid, this.solidEdges, dt, {
       riderRadius: RIDE.radius, riderMass: RIDE.mass, obstacleMass: WORLD.obstacleMass,
       obstacleRadiusMax: this.obstacleRadiusMax, obstaclePadding: COLLISION.obstaclePadding,
-      worldWidth: this.world.width, worldHeight: this.world.height,
+      worldWidth: this.world.width, worldHeight: this.world.height, unbounded: this.world.unbounded,
       jumpingProps,
     });
     active.forEach((horse, index) => this.keepOnTerrain(horse, safeStarts[index], horse.radius));
@@ -728,7 +761,7 @@ export class Ranch {
         this.escapeHorse(horse, rider.state);
         return;
       }
-      if (slot) this.expansion.progress.herd = consumeHabitatSlot(this.expansion.progress.herd, slot.id, RESPAWN_BASE_SEC);
+      if (slot) this.expansion.progress.herd = consumeHabitatSlot(this.expansion.progress.herd, slot.id, RESPAWN_BASE_SEC, this.expansion.stream ? WORLD_STREAM.maxSavedVacancies : undefined);
       this.removeHorse(horse);
       this.extraCatches[index].push(mount);
       this.beginCatchStop(index, index, horse, 0, true);
@@ -760,7 +793,7 @@ export class Ranch {
   private consumeHeldSlots(index: number): void {
     const { progress } = this.expansion!;
     for (const held of this.heldSlots[index]) {
-      if (held) progress.herd = consumeHabitatSlot(progress.herd, held.id, RESPAWN_BASE_SEC);
+      if (held) progress.herd = consumeHabitatSlot(progress.herd, held.id, RESPAWN_BASE_SEC, this.expansion!.stream ? WORLD_STREAM.maxSavedVacancies : undefined);
     }
     this.heldSlots[index].length = 0;
   }
@@ -957,6 +990,60 @@ export class Ranch {
     if (position) this.operandSupply.add(this.addHorse(number, position, owner));
   }
 
+  private refreshPhysics(): void {
+    const terrain = this.expansion!.stream!;
+    const size = WORLD_STREAM.chunkSize;
+    const cells = this.riders.map(({ state }) => ({ x: Math.floor(state.x / size), y: Math.floor(state.y / size) }));
+    const key = cells.map(({ x, y }) => `${x}:${y}`).join('|');
+    if (key === this.physicsWindow) return;
+    this.physicsWindow = key;
+    const towns = new Map(this.riders.map(({ state }) => {
+      const town = terrain.townAt(state.x, state.y);
+      return [town.id, town] as const;
+    }));
+    this.solidEdges = [...towns.values()].flatMap(townBarriers);
+    const visited = new Set<string>();
+    const rocks: Circle[] = [], cacti: Circle[] = [];
+    for (const cell of cells) {
+      for (let dy = -WORLD_STREAM.physicsRadius; dy <= WORLD_STREAM.physicsRadius; dy++) {
+        for (let dx = -WORLD_STREAM.physicsRadius; dx <= WORLD_STREAM.physicsRadius; dx++) {
+          const x = cell.x + dx, y = cell.y + dy, id = `${x}:${y}`;
+          if (visited.has(id)) continue;
+          visited.add(id);
+          const chunk = terrain.chunkAt(x, y);
+          rocks.push(...chunk.rocks);
+          cacti.push(...chunk.cacti);
+          for (const prop of chunk.scenery) rocks.push(...landmarkFootprints(prop));
+        }
+      }
+    }
+    this.physicsChunks = visited.size;
+    this.world.rocks = rocks;
+    this.world.cacti = cacti;
+    const obstacles = [...rocks, ...cacti];
+    this.obstacleRadiusMax = obstacles.reduce((largest, obstacle) => Math.max(largest, obstacle.radius), 0);
+    this.obstacleGrid.build(obstacles);
+  }
+
+  private nearbyHabitats(terrain: ExpandedTerrain, range: number): HabitatSlot[] {
+    const visited = new Set<string>();
+    const slots: HabitatSlot[] = [];
+    for (const { state } of this.riders) {
+      for (let y = Math.floor((state.y - range) / HABITAT_SPACING); y <= Math.floor((state.y + range) / HABITAT_SPACING); y++) {
+        for (let x = Math.floor((state.x - range) / HABITAT_SPACING); x <= Math.floor((state.x + range) / HABITAT_SPACING); x++) {
+          const id = `h:${x}:${y}`;
+          if (visited.has(id)) continue;
+          visited.add(id);
+          const rng = new Rng(this.worldSeed ^ Math.imul(x, 0x53ac2b) ^ Math.imul(y, 0x1f123bb5));
+          const px = x * HABITAT_SPACING + rng.range(70, HABITAT_SPACING - 70);
+          const py = y * HABITAT_SPACING + rng.range(70, HABITAT_SPACING - 70);
+          slots.push({ x: px, y: py, id, region: terrain.regionAt(px, py) });
+        }
+      }
+    }
+    return slots;
+  }
+
   private createHabitats(terrain: ProceduralTerrain, seed: number): void {
     const rng = new Rng(seed).fork(14);
     const clearFromTown = (point: Vec2) => terrain.towns.every(town => Math.hypot(town.x - point.x, town.y - point.y) > 825);
@@ -981,15 +1068,18 @@ export class Ranch {
 
   private refreshHabitats(views: readonly Viewport[]): void {
     const expansion = this.expansion!;
+    if (expansion.stream) expansion.progress.herd = settleHabitatSlots(expansion.progress.herd, 0);
     const ledger = expansion.progress.herd;
-    this.nextRefresh = ledger.elapsed + HERD_REFRESH_SEC;
+    const range = expansion.stream ? this.rideTweaks.horseRange : HABITAT_RANGE;
+    this.nextRefresh = ledger.elapsed + (expansion.stream ? WORLD_STREAM.horseRefreshSeconds : HERD_REFRESH_SEC);
     const distance = (point: Vec2) => Math.min(...this.riders.map(({ state }) => Math.hypot(point.x - state.x, point.y - state.y)));
     const pinned = (horse: Horse): boolean => horse.ropeOwner !== null
-      || ((horse.mode === 'flee' || horse.mode === 'escape') && distance(horse) <= HABITAT_RANGE)
+      || ((horse.mode === 'flee' || horse.mode === 'escape') && distance(horse) <= range)
       || this.riders.some(rider => rider.targetId === horse.id || rider.throwing?.targetId === horse.id);
-    for (const [slot, horse] of this.resident) {
+    for (const horse of this.resident.values()) {
+      const slot = this.slotFor.get(horse)!;
       if (!pinned(horse) && !views.some(view => inView(view, horse, 140))
-        && (distance(slot) > HABITAT_RANGE + 300 || distance(horse) > HABITAT_RANGE + 600)) this.removeHorse(horse);
+        && (distance(slot) > range + 300 || distance(horse) > range + 600)) this.removeHorse(horse);
     }
     const budget = this.herdBudget(views[0]);
     const replaceable = this.horses
@@ -1003,10 +1093,11 @@ export class Ranch {
     }
     const supplyCount = this.horses.filter(horse => horse.supplyFor !== null).length;
     const available = budget - Math.max(this.riders.length, supplyCount);
-    const held = new Set(this.heldSlots.flat());
-    const candidates = this.habitat.filter(slot => !held.has(slot) && !this.resident.has(slot))
+    const held = new Set(this.heldSlots.flat().map(slot => slot?.id));
+    const habitat = expansion.stream ? this.nearbyHabitats(expansion.stream, range) : this.habitat;
+    const candidates = habitat.filter(slot => !held.has(slot.id) && !this.resident.has(slot.id))
       .map(slot => ({ slot, distance: distance(slot) }))
-      .filter(candidate => candidate.distance <= HABITAT_RANGE)
+      .filter(candidate => candidate.distance <= range)
       .sort((a, b) => a.distance - b.distance);
     const occupied = this.occupied();
     let slots = ledger.slots;
@@ -1020,16 +1111,18 @@ export class Ranch {
       if (entry && entry.readyAt > ledger.elapsed) continue;
       if (views.some(view => inView(view, { ...slot, radius: HORSE.maxRadius }, 95))) continue;
       const number = entry?.number ?? habitatHorse(this.worldSeed, slot, entry?.generation ?? 0, this.mountNumbers);
-      if (!validPosition(this.world, slot, radiusForHorse(number, HORSE), occupied)) continue;
+      const radius = radiusForHorse(number, HORSE);
+      if (!validPosition(this.world, slot, radius, occupied)
+        || (expansion.stream && (!expansion.stream.habitatAt(slot.x, slot.y) || !this.openSpawn(slot, radius)))) continue;
       if (replacement) {
         replaceable.pop();
         this.removeHorse(replacement.horse);
         occupied.splice(occupied.indexOf(replacement.horse), 1);
       }
       const horse = this.addHorse(number, slot, null);
-      this.resident.set(slot, horse);
+      this.resident.set(slot.id, horse);
       this.slotFor.set(horse, slot);
-      if (entry?.number === undefined) {
+      if (!expansion.stream && entry?.number === undefined) {
         if (slots === ledger.slots) slots = { ...slots };
         slots[slot.id] = { generation: entry?.generation ?? 0, readyAt: 0, number };
       }
@@ -1073,7 +1166,7 @@ export class Ranch {
     const slot = this.slotFor.get(horse);
     if (slot) {
       this.slotFor.delete(horse);
-      this.resident.delete(slot);
+      this.resident.delete(slot.id);
     }
     const index = this.horses.indexOf(horse);
     if (index >= 0) this.horses.splice(index, 1);

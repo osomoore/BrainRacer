@@ -22,6 +22,7 @@ export interface WorldGenCfg {
 export interface CanyonLayout { centerX: number; centerY: number; halfLength: number; halfWidth: number; segmentsPerWall: number }
 
 export interface WorldLayout {
+  unbounded?: boolean;
   width: number;
   height: number;
   rocks: Circle[];

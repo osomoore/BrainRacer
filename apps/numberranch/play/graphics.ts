@@ -45,7 +45,7 @@ export function makeGraphicsMenu(
   const tweaksPage = makeTab('tweaks', 'Tweaks', 'nr-tweaks-panel');
   graphicsPage.panel.append(fields);
 
-  const tweakFields = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof RideTweaks)[]).map(key => {
+  const tweakFields = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof typeof RIDE_TWEAK_FIELDS)[]).map(key => {
     const { label: title, min, max, step, format } = RIDE_TWEAK_FIELDS[key];
     const label = document.createElement('label');
     label.className = 'nr-tweaks-field';
@@ -79,7 +79,19 @@ export function makeGraphicsMenu(
     tweaksPage.panel.append(label);
     return { input, refresh };
   });
+  const fenceLabel = document.createElement('label');
+  fenceLabel.className = 'nr-tweaks-field';
+  const fences = document.createElement('input');
+  fences.type = 'checkbox';
+  fences.checked = tweaks.populatedFences;
+  fences.onchange = () => {
+    tweaks.populatedFences = fences.checked;
+    saveRideTweaks(tweaks);
+  };
+  fenceLabel.append('Fence populated regions', fences);
+  tweaksPage.panel.append(fenceLabel);
   function refreshTweaks(): void {
+    fences.checked = tweaks.populatedFences;
     tweakFields.forEach(({ refresh }) => refresh());
     saveRideTweaks(tweaks);
   }
@@ -158,6 +170,10 @@ export function makeGraphicsMenu(
   const stats = document.createElement('div');
   stats.className = 'nr-graphics-stats';
   const metrics = makeRenderMetrics(stats);
+  const worldStats = document.createElement('p');
+  worldStats.className = 'nr-graphics-stats';
+  worldStats.setAttribute('aria-label', 'World streaming metrics');
+  tweaksPage.panel.append(worldStats);
 
   const message = document.createElement('output');
   message.className = 'nr-graphics-status';
@@ -179,9 +195,9 @@ export function makeGraphicsMenu(
   };
   actions.append(resume, restartRide, title);
   const controlsForTab = () => [activePage.tab, ...(activePage === graphicsPage
-    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), herdSize, resetTweaks]),
+    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), fences, herdSize, resetTweaks]),
     resume, restartRide, title];
-  graphicsPage.panel.append(stats);
+  tweaksPage.panel.append(stats);
   dialog.append(tabs, graphicsPage.panel, tweaksPage.panel, message, actions);
   parent.append(dialog);
 
@@ -202,6 +218,7 @@ export function makeGraphicsMenu(
     get open() { return dialog.open; },
     toggle,
     metrics,
+    worldStats(text: string) { worldStats.textContent = text; },
     size,
     status(text: string) { message.textContent = text; },
     handle(event: DeviceEvent): void {

@@ -6,9 +6,12 @@ import { HORSE, PASTURE_VIEW } from '../config';
 import type { Circle, Segment, Vec2 } from './types';
 
 export type RegionId = 'scrubland' | 'canyonlands';
+export type RegionKey = RegionId | `region:${number}:${number}`;
+export type Biome = RegionId | 'desert' | 'grasslands' | 'rolling hills' | 'woodlands'
+  | 'pine forest' | 'highlands' | 'mountains' | 'wetlands';
 
 export interface TerrainTown extends Vec2 {
-  id: RegionId;
+  id: RegionKey;
   spawns: readonly Vec2[];
 }
 
@@ -43,9 +46,25 @@ export interface ProceduralTerrain {
   }[];
 }
 
+export interface TerrainChunk extends Pick<ProceduralTerrain, 'rocks' | 'cacti' | 'scenery' | 'water' | 'cliffs'> {
+  populatedFences?: Segment[];
+}
+
 export function landmarkRadius(kind: ProceduralTerrain['scenery'][number]['kind'], scale: number): number {
   const radius = kind === 'spire' ? .56 : kind === 'hoodoo' ? .63 : kind === 'balanced' ? .60 : 0;
   return radius * scale * PASTURE_VIEW.units;
+}
+
+/** Keep the opening of a natural arch clear while blocking its supports. */
+export function landmarkFootprints({ x, y, kind, scale, angle }: ProceduralTerrain['scenery'][number]): Circle[] {
+  if (kind === 'arch') {
+    return [-1, 1].map(side => {
+      const offset = side * scale * PASTURE_VIEW.units * 1.3;
+      return { x: x + Math.cos(angle) * offset, y: y - Math.sin(angle) * offset, radius: scale * PASTURE_VIEW.units * .34 };
+    });
+  }
+  const radius = landmarkRadius(kind, scale);
+  return radius ? [{ x, y, radius }] : [];
 }
 
 const W = 15000;
@@ -60,14 +79,14 @@ const clamp = (n: number, min: number, max: number): number =>
 
 const distance = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-function hash(seed: number, x: number, y: number): number {
+export function hash(seed: number, x: number, y: number): number {
   let n = (seed ^ Math.imul(x, 0x45d9f3b) ^ Math.imul(y, 0x119de1f3)) | 0;
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-function noise(seed: number, x: number, y: number, scale: number): number {
+export function noise(seed: number, x: number, y: number, scale: number): number {
   const gridX = x / scale;
   const gridY = y / scale;
   const cellX = Math.floor(gridX);

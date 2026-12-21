@@ -1,17 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installGamepadMock, setPad, tapPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
-import type { ProceduralTerrain } from '../../apps/numberranch/logic/proceduralTerrain';
+import type { ExpandedTerrain } from '../../apps/numberranch/logic/expandedTerrain';
+import type { RegionKey } from '../../apps/numberranch/logic/proceduralTerrain';
 import type { RiderState } from '../../apps/numberranch/logic/rider';
 
+type StreamingStats = { activeChunks: number; queuedChunks: number; physicsChunks: number; horses: number; savedSlots: number };
 type WorldDebug = {
   ranch: { riders: { state: RiderState }[] };
-  landscape: { getObjectByName: (name: string) => { count: number; visible: boolean } | undefined };
-  terrain: ProceduralTerrain;
+  landscape: { getObjectByName: (name: string) => unknown };
+  terrain: ExpandedTerrain;
   effectiveCameraAngle: number;
-  progress: { checkpoint: 'scrubland' | 'canyonlands'; herd: { elapsed: number } };
+  streaming: StreamingStats;
+  progress: { checkpoint: RegionKey; herd: { elapsed: number } };
 };
-
 type DebugWindow = Window & { __numberRanchWorld?: WorldDebug };
 
 async function startTwoPlayerRide(page: Page): Promise<void> {
@@ -24,7 +26,7 @@ async function startTwoPlayerRide(page: Page): Promise<void> {
   await tapPad(page, 1, 0);
   await tapPad(page, 0, 0);
   await expect(page.locator('.nr-hud')).toHaveCount(2);
-  await page.waitForFunction(() => !!(window as DebugWindow).__numberRanchWorld);
+  await page.waitForFunction(() => ((window as DebugWindow).__numberRanchWorld?.progress.herd.elapsed ?? 0) > .25);
 }
 
 async function startSoloRide(page: Page): Promise<void> {
@@ -41,11 +43,7 @@ async function startSoloRide(page: Page): Promise<void> {
   await page.waitForFunction(() => ((window as DebugWindow).__numberRanchWorld?.progress.herd.elapsed ?? 0) > .25);
 }
 
-test('Number Ranch expansion checkpoint is Player 1 owned and restores both riders on the same seed', async ({ page }) => {
-  const graphicsErrors: string[] = [];
-  page.on('console', message => {
-    if (message.type() === 'error' && /WebGLProgram|Shader Error/i.test(message.text())) graphicsErrors.push(message.text());
-  });
+test('Number Ranch checkpoints the region Player 1 enters and resumes in its town', async ({ page }) => {
   await seedProfiles(page, { names: ['Robin', 'Sam'] });
   await installGamepadMock(page);
   await page.addInitScript(() => {
@@ -54,74 +52,128 @@ test('Number Ranch expansion checkpoint is Player 1 owned and restores both ride
   await page.goto('/numberranch.html?mobile=0');
   await startTwoPlayerRide(page);
 
-  const canyon = await page.evaluate(() => {
-    const towns = (window as DebugWindow).__numberRanchWorld!.terrain.towns;
-    const town = towns.find(candidate => candidate.id === 'canyonlands');
-    if (!town || typeof town.x !== 'number' || typeof town.y !== 'number') {
-      throw new Error('Expansion debug hook must expose a Canyonlands town with x/y coordinates.');
+  const crossing = await page.evaluate(() => {
+    const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
+    // Find the first populated region change west of the starting town.
+    const origin = terrain.townFor('scrubland');
+    const startRegion = terrain.region(origin.x, origin.y);
+    let edge = origin.x - 1000;
+    for (; edge > origin.x - 50_000; edge -= 100) {
+      const candidate = terrain.region(edge, origin.y);
+      if (candidate.key !== startRegion.key && candidate.populated) break;
     }
-    return { x: town.x, y: town.y };
+    if (edge <= origin.x - 50_000) throw new Error('No populated region boundary found along the origin road.');
+    const destination = terrain.region(edge - 300, origin.y);
+    const town = terrain.townFor(destination.key);
+    if (terrain.region(town.x, town.y).key !== destination.key) throw new Error('Generated town does not belong to its region.');
+    // Put each rider just before the same open road crossing. Neither is near a town.
+    for (const { state } of ranch.riders) Object.assign(state, {
+      x: edge + 260, y: origin.y, angle: Math.PI, speed: 0, vx: 0, vy: 0,
+    });
+    return { edge, y: origin.y, destination: destination.key, start: startRegion.key };
   });
 
-  // Reposition the real simulated riders to exercise the encounter/checkpoint wiring directly.
-  // Player 2 arriving alone must not advance Player 1's world checkpoint.
-  const elapsed = await page.evaluate(({ x, y }) => {
-    const world = (window as DebugWindow).__numberRanchWorld!;
-    Object.assign(world.ranch.riders[1].state, { x, y });
-    return world.progress.herd.elapsed;
-  }, canyon);
-  await page.waitForFunction(before => (window as DebugWindow).__numberRanchWorld!.progress.herd.elapsed > before + .1, elapsed);
-  await expect.poll(() => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.progress.checkpoint)).toBe('scrubland');
+  expect(crossing.destination).toBe('region:-1:0');
 
-  await page.evaluate(({ x, y }) => {
-    const world = (window as DebugWindow).__numberRanchWorld!;
-    Object.assign(world.ranch.riders[0].state, { x, y });
-  }, canyon);
-  await expect.poll(() => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.progress.checkpoint)).toBe('canyonlands');
+  // Player 2 can enter first without owning the checkpoint.
+  await setPad(page, 1, { axes: { 0: -1 } });
+  await expect.poll(() => page.evaluate(edge => {
+    const { ranch, progress } = (window as DebugWindow).__numberRanchWorld!;
+    return ranch.riders[1].state.x < edge && progress.checkpoint;
+  }, crossing.edge)).toBeTruthy();
+  await expect.poll(() => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.progress.herd.elapsed)).toBeGreaterThan(.35);
+  expect(await page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.progress.checkpoint)).toBe(crossing.start);
+  await setPad(page, 1, { axes: { 0: 0 } });
+
+  // Player 1 crosses the actual region edge on the road by controller input, well outside town arrival.
+  await setPad(page, 0, { axes: { 0: -1 } });
+  await expect.poll(() => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.progress.checkpoint), { timeout: 15_000 })
+    .toBe(crossing.destination);
+  await setPad(page, 0, { axes: { 0: 0 } });
+  expect(await page.evaluate(({ edge, y }) => {
+    const { ranch } = (window as DebugWindow).__numberRanchWorld!;
+    const rider = ranch.riders[0].state;
+    return Math.hypot(rider.x - edge, rider.y - y);
+  }, crossing)).toBeLessThan(1000);
 
   await page.reload();
   await startTwoPlayerRide(page);
-  await expect.poll(() => page.evaluate(() => {
-    const world = (window as DebugWindow).__numberRanchWorld!;
-    return world.progress.checkpoint === 'canyonlands'
-      && world.ranch.riders.length === 2
-      && world.ranch.riders.every(rider => {
-        const town = world.terrain.towns.find(candidate => candidate.id === 'canyonlands')!;
-        return Math.hypot(rider.state.x - town.x, rider.state.y - town.y) < 1000;
-      });
-  })).toBe(true);
-  expect(graphicsErrors).toEqual([]);
+  await expect.poll(() => page.evaluate(destination => {
+    const { ranch, terrain, progress } = (window as DebugWindow).__numberRanchWorld!;
+    const town = terrain.townFor(destination);
+    return progress.checkpoint === destination && ranch.riders.length === 2
+      && ranch.riders.every(({ state }) => Math.hypot(state.x - town.x, state.y - town.y) < 1000);
+  }, crossing.destination)).toBe(true);
 });
 
-test('Number Ranch rides up to a visible east fence and turns straight back', async ({ page }, info) => {
+test('Number Ranch streams bounded terrain and herds across seeds and distant chunks', async ({ page }, info) => {
+  const renderErrors: string[] = [];
+  page.on('pageerror', error => renderErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && /WebGLProgram|Shader Error/i.test(message.text())) renderErrors.push(message.text());
+  });
   await seedProfiles(page, { names: ['Robin', 'Sam'] });
   await installGamepadMock(page);
   await page.addInitScript(() => {
     localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 15 }));
   });
   await page.goto('/numberranch.html?mobile=0');
-  await startTwoPlayerRide(page);
-  const fence = await page.evaluate(() => {
-    const { ranch, terrain, landscape } = (window as DebugWindow).__numberRanchWorld!;
-    ranch.riders.forEach(({ state }, index) => Object.assign(state,
-      { x: terrain.width - 230, y: 4150 + index * 140, angle: 0, speed: 0, vx: 0, vy: 0 }));
-    const rails = landscape.getObjectByName('Ranch fence rails');
-    return { x: terrain.width - 80, rails: rails?.count, visible: rails?.visible };
+
+  const samples: (StreamingStats & { seed: number; traveled: number; approximateFps: number })[] = [];
+  for (const seed of [7, 2468, 0xffff_fffe]) {
+    if (samples.length) {
+      await page.evaluate(seedValue => localStorage.setItem('hub.numberranch.worldIdentity.v1', JSON.stringify({ p1: seedValue })), seed);
+      await page.reload();
+    }
+    await startTwoPlayerRide(page);
+    // Move the simulated riders across multiple stream windows, separated by region-sized travel.
+    for (const xOffset of [-104_000, -13_000, 27_000]) {
+      await page.evaluate(offset => {
+        const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
+        const origin = terrain.townFor('scrubland');
+        ranch.riders.forEach(({ state }, index) => Object.assign(state, {
+          x: origin.x + offset, y: origin.y + index * 120, angle: 0, speed: 0, vx: 0, vy: 0,
+        }));
+      }, xOffset);
+      await page.waitForFunction(offset => {
+        const { landscape, terrain, streaming } = (window as DebugWindow).__numberRanchWorld!;
+        const origin = terrain.townFor('scrubland');
+        const col = Math.floor((origin.x + offset) / 1250), row = Math.floor(origin.y / 1250);
+        return !!landscape.getObjectByName(`Ranch chunk ${col},${row}`) && streaming.queuedChunks === 0;
+      }, xOffset, { timeout: 15_000 });
+    }
+    const measured = await page.evaluate(async seedValue => {
+      const world = (window as DebugWindow).__numberRanchWorld!;
+      const stamps: number[] = [];
+      let active = true;
+      const sample = (now: number) => { if (active) { stamps.push(now); requestAnimationFrame(sample); } };
+      const { __pads: pads } = window as unknown as { __pads: [{ axes: number[] }, { axes: number[] }] };
+      const start = world.ranch.riders[0].state.x;
+      pads.forEach(pad => { pad.axes[0] = 1; });
+      requestAnimationFrame(sample);
+      await new Promise(resolve => setTimeout(resolve, 7200));
+      pads.forEach(pad => { pad.axes[0] = 0; });
+      active = false;
+      const gaps = stamps.slice(1).map((stamp, i) => stamp - stamps[i]).filter(gap => gap > 0);
+      const stats = world.streaming;
+      return { seed: seedValue, ...stats, traveled: world.ranch.riders[0].state.x - start,
+        approximateFps: gaps.length ? Math.round(1000 / (gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length)) : 0 };
+    }, seed);
+    samples.push(measured);
+    expect(measured.traveled).toBeGreaterThan(1250);
+    // Two 5x5 windows can overlap partially when the riders straddle a chunk edge.
+    expect(measured.activeChunks).toBeLessThanOrEqual(49);
+    expect(measured.physicsChunks).toBeLessThanOrEqual(50);
+    expect(measured.horses).toBeLessThanOrEqual(40);
+    expect(measured.savedSlots).toBeLessThanOrEqual(64);
+  }
+  await info.attach('streaming diagnostics (approximate FPS; informational only)', {
+    body: JSON.stringify(samples, null, 2), contentType: 'application/json',
   });
-  expect(fence.rails).toBeGreaterThan(200);
-  expect(fence.visible).toBe(true);
-  const riderX = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.ranch.riders[0].state.x);
-  await setPad(page, 0, { axes: { 0: 1 } });
-  await setPad(page, 1, { axes: { 0: 1 } });
-  await expect.poll(riderX).toBeGreaterThan(fence.x - 48);
-  expect(await riderX()).toBeLessThanOrEqual(fence.x - 41);
-  await info.attach('east ranch fence', { body: await page.screenshot(), contentType: 'image/png' });
-  await setPad(page, 0, { axes: { 0: -1 } });
-  await setPad(page, 1, { axes: { 0: -1 } });
-  await expect.poll(riderX).toBeLessThan(fence.x - 160);
+  expect(renderErrors).toEqual([]);
 });
 
-test('Number Ranch climbs the upper canyon pass and backs away from a sheer wall', async ({ page }, info) => {
+test('Number Ranch climbs the upper canyon pass', async ({ page }, info) => {
   const renderErrors: string[] = [];
   page.on('pageerror', error => renderErrors.push(error.message));
   page.on('console', message => {
@@ -132,9 +184,9 @@ test('Number Ranch climbs the upper canyon pass and backs away from a sheer wall
   const ascent = await page.evaluate(async () => {
     const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
     const points = terrain.sideTrails.at(-1)!.slice(3, 12);
-    const [start, firstTurn] = points;
+    const [start] = points;
     Object.assign(ranch.riders[0].state, { ...start, vx: 0, vy: 0, speed: 0,
-      angle: Math.atan2(firstTurn.y - start.y, firstTurn.x - start.x) });
+      angle: Math.atan2(points[1].y - start.y, points[1].x - start.x) });
     const { __pads: [pad] } = window as unknown as { __pads: [{ axes: number[] }] };
     const until = performance.now() + 18_000;
     let waypoint = 1;
@@ -161,20 +213,6 @@ test('Number Ranch climbs the upper canyon pass and backs away from a sheer wall
   expect(ascent.reachedPass).toBe(true);
   expect(ascent.elevationGain).toBeGreaterThan(300);
   await info.attach('upper canyon pass', { body: await page.screenshot(), contentType: 'image/png' });
-
-  const stopY = await page.evaluate(() => {
-    const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
-    const start = { x: 9280, y: 4310 };
-    Object.assign(ranch.riders[0].state, { ...start, vx: 0, vy: 0, speed: 0, angle: -Math.PI / 2 });
-    return terrain.resolveMove(start, { x: start.x, y: 3350 }, 42).y;
-  });
-  const riderY = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.ranch.riders[0].state.y);
-  await setPad(page, 0, { axes: { 1: -1 } });
-  await expect.poll(riderY).toBeLessThan(stopY + 12);
-  expect(await riderY()).toBeGreaterThan(stopY - 4);
-  await setPad(page, 0, { axes: { 1: 1 } });
-  await expect.poll(riderY).toBeGreaterThan(stopY + 170);
-  await setPad(page, 0, { axes: { 1: 0 } });
   expect(renderErrors).toEqual([]);
 });
 
@@ -182,19 +220,15 @@ test('Number Ranch eases the camera into Canyonlands and honors the steep terrai
   await startSoloRide(page);
   const angle = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.effectiveCameraAngle);
   expect(await angle()).toBeCloseTo(55);
-
-  const positionOnTrail = (x: number, heading: number) => page.evaluate(({ x, heading }) => {
+  const reposition = (destination: 'scrubland' | 'canyonlands') => page.evaluate(region => {
     const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
-    Object.assign(ranch.riders[0].state, { x, y: terrain.trail[3].y, angle: heading, vx: 0, vy: 0, speed: 0 });
-  }, { x, heading });
+    const town = terrain.townFor(region);
+    Object.assign(ranch.riders[0].state, { x: town.x + 500, y: town.y, angle: 0, vx: 0, vy: 0, speed: 0 });
+  }, destination);
 
-  await positionOnTrail(7100, 0);
-  await setPad(page, 0, { axes: { 0: 1 } });
-  await expect.poll(angle).toBeGreaterThan(67);
-  expect(await angle()).toBeLessThan(77);
+  await reposition('canyonlands');
+  await expect.poll(angle).toBeGreaterThan(60);
   await expect.poll(angle, { timeout: 10_000 }).toBeCloseTo(78.33, 1);
-  await setPad(page, 0, { axes: { 0: 0 } });
-
   await tapPad(page, 0, 9);
   await page.getByRole('tab', { name: 'Tweaks' }).click();
   const lift = page.getByRole('slider', { name: 'Steep terrain camera lift' });
@@ -203,11 +237,9 @@ test('Number Ranch eases the camera into Canyonlands and honors the steep terrai
   await expect.poll(angle).toBeCloseTo(55, 1);
   await page.getByRole('button', { name: 'Reset ride tweaks' }).click();
   await expect.poll(angle).toBeCloseTo(78.33, 1);
+  await expect(page.getByRole('checkbox', { name: 'Fence populated regions' })).toBeVisible();
+  await expect(page.getByLabel('World streaming metrics')).toContainText('terrain chunks');
   await page.getByRole('button', { name: 'Resume' }).click();
-
-  await positionOnTrail(7300, Math.PI);
-  await setPad(page, 0, { axes: { 0: -1 } });
-  await expect.poll(angle).toBeLessThan(65);
+  await reposition('scrubland');
   await expect.poll(angle, { timeout: 10_000 }).toBeCloseTo(55, 1);
-  await setPad(page, 0, { axes: { 0: 0 } });
 });

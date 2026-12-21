@@ -9,6 +9,7 @@ import { Ranch, type RanchCommand } from './ranch';
 import { inView, type Viewport } from './view';
 import type { WorldLayout } from './worldGen';
 import { emptyHerdLedger, habitatHorse } from './habitatHerd';
+import { createExpandedTerrain } from './expandedTerrain';
 import { generateTerrain } from './proceduralTerrain';
 import type { WorldProgress } from './worldSave';
 import { TOWN_LAYOUT } from './townLayout';
@@ -705,4 +706,24 @@ describe('Number Ranch procedural world integration', () => {
     expect(habitatHorse(seed, { ...location, id, region: first.terrain.regionAt(location.x, location.y) }, 0))
       .toBe(location.number);
   });
+});
+
+it('uses mount stamina while swimming and lets an exhausted mount paddle out', () => {
+  const terrain = createExpandedTerrain(7, () => false);
+  const spawn = { x: -22000, y: 1000 };
+  expect(terrain.waterAt(spawn.x, spawn.y)).toBe('swim');
+  const progress: WorldProgress = { checkpoint: 'scrubland', herd: emptyHerdLedger() };
+  const ranch = new Ranch({ ...terrain, unbounded: true, spawns: [spawn] }, 7, [ADD], 5, 0, DEFAULT_RIDE_TWEAKS, [],
+    { terrain, stream: terrain, progress });
+  const command = { ...IDLE, direction: { x: 1, y: 0 } };
+  for (let i = 0; i < 12; i++) step(ranch, 0, command);
+  const rider = ranch.riders[0];
+  expect(rider.state.x).toBeGreaterThan(spawn.x);
+  expect(rider.stamina).toBeLessThan(1);
+  expect(rider.galloping).toBe(false);
+  rider.stamina = 0;
+  const before = rider.state.x;
+  for (let i = 0; i < 12; i++) step(ranch, 0, command);
+  expect(rider.state.x).toBeGreaterThan(before);
+  expect(rider.stamina).toBe(0);
 });

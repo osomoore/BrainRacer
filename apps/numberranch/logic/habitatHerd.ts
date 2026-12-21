@@ -67,12 +67,14 @@ export function habitatHorse(seed: number, slot: HabitatSlot, generation: number
 export function emptyHerdLedger(): HerdLedger { return { elapsed: 0, slots: {} }; }
 
 /** Persist a vacancy until its active-play cooldown expires. */
-export function consumeHabitatSlot(ledger: HerdLedger, slotId: string, cooldown: number): HerdLedger {
+export function consumeHabitatSlot(ledger: HerdLedger, slotId: string, cooldown: number, limit = Infinity): HerdLedger {
   const prior = ledger.slots[slotId] ?? { generation: 0, readyAt: 0 };
-  return {
-    elapsed: ledger.elapsed,
-    slots: { ...ledger.slots, [slotId]: { ...prior, readyAt: ledger.elapsed + Math.max(0, finite(cooldown)) } },
-  };
+  const slots = { ...ledger.slots };
+  delete slots[slotId];
+  slots[slotId] = { ...prior, readyAt: ledger.elapsed + Math.max(0, finite(cooldown)) };
+  const keys = Object.keys(slots);
+  for (let i = 0; i < keys.length - limit; i++) delete slots[keys[i]];
+  return { elapsed: ledger.elapsed, slots };
 }
 
 /** Advance active-play time and increment generations only for elapsed vacancies. */

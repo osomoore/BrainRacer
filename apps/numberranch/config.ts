@@ -269,3 +269,17 @@ export const WORLD = {
   grasslandRadius: 1900,
   canyon: { centerX: 4620, centerY: 3000, halfLength: 1320, halfWidth: 430, segmentsPerWall: 5 },
 } as const;
+
+export const WORLD_STREAM = {
+  regionSize: 50_000,
+  chunkSize: 1_250,
+  renderRadius: 3,
+  maxRenderRadius: 4,
+  buildsPerFrame: 2,
+  physicsRadius: 2,
+  horseRange: 2_350,
+  horseRefreshSeconds: .25,
+  maxSavedVacancies: 64,
+  swimSpeedPercent: 43,
+  swimStaminaSeconds: 5,
+} as const;

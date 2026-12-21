@@ -1,0 +1,113 @@
+﻿import { Rng } from '../../../src/core/rng';
+import { WORLD_STREAM } from '../config';
+
+export type WorldWaterKind = 'dry' | 'stream' | 'swim' | 'deep' | 'bridge';
+
+const CELL = WORLD_STREAM.regionSize;
+const HALF = CELL / 2;
+const ROAD_HALF_WIDTH = 205;
+const MAX_BANK = 575;
+export const REGION_ORIGIN = { x: 2500, y: 4000 } as const;
+
+interface Reach {
+  segments: { ax: number; ay: number; dx: number; dy: number; inverseLengthSq: number }[];
+  minX: number; minY: number; maxX: number; maxY: number;
+  width: number;
+  kind: 'stream' | 'swim' | 'deep';
+}
+interface Watershed {
+  reaches: Reach[];
+  lakeX: number; lakeY: number; lakeR: number;
+  islandX: number; islandY: number; islandR: number;
+}
+
+function segmentDistanceSq(x: number, y: number, segment: Reach['segments'][number]): number {
+  const ox = x - segment.ax, oy = y - segment.ay;
+  const t = Math.max(0, Math.min(1, (ox * segment.dx + oy * segment.dy) * segment.inverseLengthSq));
+  return (ox - t * segment.dx) ** 2 + (oy - t * segment.dy) ** 2;
+}
+
+/** Each watershed shares exact tributary endpoints with its neighbors. */
+export function createWorldWater(seed: number) {
+  const cache = new Map<string, Watershed>();
+  const hash = (x: number, y: number, salt: number): number => {
+    const h = Math.imul(x, 0x1f123bb5) ^ Math.imul(y, 0x5f356495) ^ Math.imul(salt, 0x6c8e9cf5) ^ seed;
+    return new Rng(h >>> 0).next();
+  };
+  const watershed = (ix: number, iy: number): Watershed => {
+    const key = `${ix},${iy}`;
+    const existing = cache.get(key);
+    if (existing) return existing;
+    const rng = new Rng((hash(ix, iy, 5) * 0xffffffff) >>> 0);
+    const lakeR = hash(ix, iy, 3) < 1 / 6 ? rng.range(2800, 5700) : 0;
+    const lakeX = HALF + rng.range(-HALF * .38, HALF * .38);
+    const lakeY = HALF + rng.range(-HALF * .38, HALF * .38);
+    const islandR = rng.chance(.36) ? rng.range(350, 850) : 0;
+    const islandX = lakeX + rng.range(-1500, 1500), islandY = lakeY + rng.range(-1500, 1500);
+    const phase = rng.range(0, Math.PI * 2);
+    const hubX = lakeR ? lakeX : HALF + Math.sin(phase) * 3500;
+    const hubY = lakeR ? lakeY : HALF + Math.cos(phase) * 3500;
+    const endpoints = [
+      { x: 0, y: HALF, roll: hash(ix, iy, 1) }, { x: CELL, y: HALF, roll: hash(ix + 1, iy, 1) },
+      { x: HALF, y: 0, roll: hash(ix, iy, 2) }, { x: HALF, y: CELL, roll: hash(ix, iy + 1, 2) },
+    ];
+    const reaches: Reach[] = [];
+    for (const [i, { x, y, roll }] of endpoints.entries()) {
+      if (roll >= .48) continue;
+      const kind = roll < .08 ? 'deep' : roll < .26 ? 'swim' : 'stream';
+      const width = kind === 'deep' ? 440 : kind === 'swim' ? 285 : 82;
+      const bend = Math.sin(phase + i * 1.7) * 5600;
+      const controlX = (x + hubX) * .5 + (i < 2 ? 0 : bend);
+      const controlY = (y + hubY) * .5 + (i < 2 ? bend : 0);
+      const segments: Reach['segments'] = [];
+      let px = x, py = y;
+      for (let step = 1; step <= 10; step++) {
+        const t = step / 10, u = 1 - t;
+        const qx = u * u * x + 2 * u * t * controlX + t * t * hubX;
+        const qy = u * u * y + 2 * u * t * controlY + t * t * hubY;
+        const dx = qx - px, dy = qy - py;
+        segments.push({ ax: px, ay: py, dx, dy, inverseLengthSq: 1 / (dx * dx + dy * dy) });
+        px = qx;
+        py = qy;
+      }
+      const pad = width + MAX_BANK;
+      reaches.push({ segments, kind, width,
+        minX: Math.min(x, controlX, hubX) - pad, minY: Math.min(y, controlY, hubY) - pad,
+        maxX: Math.max(x, controlX, hubX) + pad, maxY: Math.max(y, controlY, hubY) + pad });
+    }
+    const result = { reaches, lakeX, lakeY, lakeR, islandX, islandY, islandR };
+    cache.set(key, result);
+    if (cache.size > 32) cache.delete(cache.keys().next().value!);
+    return result;
+  };
+
+  const ranks = { stream: 1, swim: 2, deep: 3 } as const;
+  function read(x: number, y: number, bank: boolean): number {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    const worldX = x - REGION_ORIGIN.x, worldY = y - REGION_ORIGIN.y;
+    const ix = Math.floor(worldX / CELL), iy = Math.floor(worldY / CELL);
+    const px = worldX - ix * CELL, py = worldY - iy * CELL;
+    const roadX = Math.min(px, CELL - px), roadY = Math.min(py, CELL - py);
+    if (roadX ** 2 + roadY ** 2 < 1500 ** 2) return 0;
+    const region = watershed(ix, iy);
+    const island = region.islandR > 0
+      && (px - region.islandX) ** 2 + (py - region.islandY) ** 2 < region.islandR ** 2;
+    if (island) return 0;
+    let margin = region.lakeR ? Math.hypot(px - region.lakeX, py - region.lakeY) - region.lakeR : Infinity;
+    let rank = margin < 0 ? 3 : 0;
+    for (const reach of region.reaches) {
+      if (px < reach.minX || px > reach.maxX || py < reach.minY || py > reach.maxY) continue;
+      let distanceSq = Infinity;
+      for (const segment of reach.segments) distanceSq = Math.min(distanceSq, segmentDistanceSq(px, py, segment));
+      if (bank) margin = Math.min(margin, Math.sqrt(distanceSq) - reach.width);
+      else if (distanceSq < reach.width * reach.width) rank = Math.max(rank, ranks[reach.kind]);
+    }
+    if (bank) return 1 - Math.max(0, Math.min(1, margin / MAX_BANK));
+    return rank && Math.min(roadX, roadY) <= ROAD_HALF_WIDTH ? 4 : rank;
+  }
+  const kinds = ['dry', 'stream', 'swim', 'deep', 'bridge'] as const;
+  return {
+    sample: (x: number, y: number): WorldWaterKind => kinds[read(x, y, false)],
+    bankWeight: (x: number, y: number): number => read(x, y, true),
+  };
+}

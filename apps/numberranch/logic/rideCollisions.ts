@@ -10,6 +10,7 @@ export interface RideCollisionOptions {
   obstacleMass: number;
   obstacleRadiusMax: number;
   obstaclePadding: number;
+  unbounded?: boolean;
   worldWidth: number;
   worldHeight: number;
   /** Riders currently clearing a small prop with a dexterity jump. */
@@ -72,7 +73,7 @@ export function resolveRideCollisions(
       resolveCircleCircle(circle, fixed);
     }
     for (const cliff of cliffs) resolveCircleSegment(circle, cliff);
-    if (isHorse) {
+    if (isHorse && !options.unbounded) {
       circle.x = Math.max(circle.radius, Math.min(options.worldWidth - circle.radius, circle.x));
       circle.y = Math.max(circle.radius, Math.min(options.worldHeight - circle.radius, circle.y));
     }
