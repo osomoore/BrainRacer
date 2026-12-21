@@ -1,7 +1,7 @@
 /** Per-profile town save. A single JSON record keeps score, wallet and queued trips together. */
 import { readShared, writeShared } from '../../../shared/storage';
 import { NUMBERRANCH } from '../config';
-import { emptyTownProgress, reduceTownProgress, type TownAction, type TownProgress } from './progression';
+import { emptyTownProgress, migrateMount, reduceTownProgress, type TownAction, type TownProgress } from './progression';
 
 const TOWN_KEY = 'numberranch.town.v1';
 type TownFile = Record<string, TownProgress>;
@@ -28,7 +28,15 @@ function readProfile(profileId: string): { file: TownFile; progress: TownProgres
   const rawFile: unknown = readShared<unknown>(TOWN_KEY, {});
   const file = rawFile && typeof rawFile === 'object' && !Array.isArray(rawFile) ? rawFile as TownFile : {};
   const saved = file?.[profileId];
-  if (isProgress(saved)) return { file, progress: saved };
+  if (isProgress(saved)) {
+    const migrate = (m: TownProgress['stable'][number]) => migrateMount(m);
+    const stable = saved.stable.map(migrate);
+    const pending = saved.pending.map(trip => trip.map(migrate));
+    const progress = stable.some((m, i) => m !== saved.stable[i]) || pending.some((trip, i) => trip.some((m, j) => m !== saved.pending[i][j]))
+      ? { ...saved, stable, pending } : saved;
+    if (progress !== saved) writeShared(TOWN_KEY, { ...file, [profileId]: progress });
+    return { file, progress };
+  }
   // Legacy score is copied into lifetime score and wallet once, on the first town read.
   const rawLegacy: unknown = readShared<unknown>(NUMBERRANCH.scoreKey, {});
   const legacy = rawLegacy && typeof rawLegacy === 'object' && !Array.isArray(rawLegacy) ? rawLegacy as LegacyScoreFile : {};

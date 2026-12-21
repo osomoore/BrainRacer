@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { catalogHorse } from '../catalog/catalog';
+import { CATALOG_HORSE_MOVEMENT } from '../config';
 import { Rng } from '../../../src/core/rng';
 import { SpatialGrid } from './collision';
 import { createHorse, radiusForHorse, speedForHorse, startEscape, stepHorse, type HorseTuning } from './horse';
@@ -12,10 +14,12 @@ const cfg: HorseTuning = {
 };
 
 describe('horse AI', () => {
-  it('scales radius and speed with number and respects caps', () => {
-    expect(radiusForHorse(10, cfg)).toBe(26);
+  it('uses catalog body size and speed and keeps the mathematical fallback bounded', () => {
+    expect(radiusForHorse(77, cfg)).toBeLessThan(radiusForHorse(10, cfg));
+    expect(radiusForHorse(88, cfg)).toBeGreaterThan(radiusForHorse(10, cfg));
     expect(radiusForHorse(999, cfg)).toBe(60);
-    expect(speedForHorse(10, cfg)).toBe(240);
+    expect(speedForHorse(10, cfg)).toBe(cfg.speedBase + 20 * cfg.speedPerNumber);
+    expect(speedForHorse(19, cfg)).toBeGreaterThan(speedForHorse(20, cfg));
     expect(speedForHorse(999, cfg)).toBe(440);
   });
 
@@ -48,7 +52,9 @@ describe('horse AI', () => {
     h.mode = 'walk'; h.timer = 5; h.tx = 500; h.ty = 100;
     const grid = new SpatialGrid<typeof h>(100); grid.build([h]);
     stepHorse(new Rng(7), h, 0.1, { riders: [], horseGrid: grid, worldWidth: 1000, worldHeight: 1000 }, cfg);
-    expect(h.speed).toBeCloseTo(cfg.accel * 0.1);
+    const [low, high] = CATALOG_HORSE_MOVEMENT.acceleration;
+    const rank = catalogHorse(4)!.stats.acceleration;
+    expect(h.speed).toBeCloseTo(cfg.accel * 0.1 * (low + (high - low) * rank / 100));
     expect(h.vx).toBeCloseTo(h.speed * Math.cos(h.angle));
   });
 });

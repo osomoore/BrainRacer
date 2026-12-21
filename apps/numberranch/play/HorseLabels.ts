@@ -28,7 +28,7 @@ export class HorseLabels {
     occupied.length = 0;
     for (let i = 0; i < horses.length; i++) {
       const horse = horses[i];
-      const horseHeight = modelHeight * wildHorseLook(horse.number, horse.appearanceId ?? horse.id).height * horse.radius * 2 / PASTURE_VIEW.units;
+      const horseHeight = modelHeight * wildHorseLook(horse.number).height * horse.radius * 2 / PASTURE_VIEW.units;
       point.set(horse.x / PASTURE_VIEW.units, horseHeight * 0.55, horse.y / PASTURE_VIEW.units).project(camera);
       const hit = hits[i] ?? (hits[i] = { horse, x: 0, y: 0, radius: 0 });
       hit.horse = horse;

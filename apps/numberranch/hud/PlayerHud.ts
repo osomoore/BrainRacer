@@ -4,37 +4,7 @@ import type { Horse } from '../logic/horse';
 import type { RidePlayer } from '../shell/types';
 import { formatBottomLine } from './hudText';
 
-type Profile = { id: string; name: string; min: number; max: number; url: string };
-
-// Provisional profiles from the art-pick candidate set. Art identity is documented in
-// apps/numberranch/art/profiles/README.md; the HUD does not modify the user's picks file.
-const profileFiles = import.meta.glob('../art/profiles/*-profile.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const profileMeta: Array<Omit<Profile, 'url'>> = [
-  { id: 'button', name: 'Button', min: 1, max: 9 }, { id: 'pippin', name: 'Pippin', min: 1, max: 9 },
-  { id: 'biscuit', name: 'Biscuit', min: 1, max: 9 }, { id: 'pepper', name: 'Pepper', min: 1, max: 9 },
-  { id: 'mesquite', name: 'Mesquite', min: 10, max: 19 }, { id: 'dapple', name: 'Dapple', min: 10, max: 19 },
-  { id: 'marbles', name: 'Marbles', min: 10, max: 19 }, { id: 'sundrop', name: 'Sundrop', min: 10, max: 19 },
-  { id: 'copper-kite', name: 'Copper Kite', min: 20, max: 39 }, { id: 'moonbeam', name: 'Moonbeam', min: 20, max: 39 },
-  { id: 'clover', name: 'Clover', min: 20, max: 39 }, { id: 'blue-quill', name: 'Blue Quill', min: 20, max: 39 },
-  { id: 'rose-comet', name: 'Rose Comet', min: 40, max: 69 }, { id: 'ember-fan', name: 'Ember Fan', min: 40, max: 69 },
-  { id: 'silver-sage', name: 'Silver Sage', min: 40, max: 69 }, { id: 'storm-bell', name: 'Storm Bell', min: 40, max: 69 },
-  { id: 'thunder-oak', name: 'Thunder Oak', min: 70, max: 109 }, { id: 'velvet-night', name: 'Velvet Night', min: 70, max: 109 },
-  { id: 'golden-dune', name: 'Golden Dune', min: 70, max: 109 }, { id: 'frost-banner', name: 'Frost Banner', min: 70, max: 109 },
-  { id: 'canyon-king', name: 'Canyon King', min: 110, max: 144 }, { id: 'marigold', name: 'Marigold', min: 110, max: 144 },
-  { id: 'pearl-mesa', name: 'Pearl Mesa', min: 110, max: 144 }, { id: 'wildfire', name: 'Wildfire', min: 110, max: 144 },
-];
-const profiles: Profile[] = profileMeta.flatMap((profile) => {
-  const key = Object.keys(profileFiles).find((path) => path.endsWith(`/${profile.id}-profile.png`));
-  return key ? [{ ...profile, url: profileFiles[key] }] : [];
-});
-
-export function horseProfileFor(number: number | null): Profile | undefined {
-  if (number === null) return undefined;
-  // A subtraction answer of zero uses the smallest horse band.
-  const value = Math.max(1, number);
-  const band = profiles.filter(({ min, max }) => value >= min && value <= max);
-  return band.length ? band[number % band.length] : undefined;
-}
+import { horseName } from '../art/horseLooks';
 
 function ensureStyle(): void {
   if (document.getElementById('nr-player-hud-style')) return;
@@ -92,7 +62,8 @@ export interface PlayerHud {
 /** DOM HUD contained by the full-size element corresponding to one split-screen viewport. */
 export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   touch?: { action: (action: 'lasso' | 'pull' | 'release') => void },
-  onOpenGraphics?: () => void): PlayerHud {
+  onOpenGraphics?: () => void,
+  portrait?: (number: number) => string | undefined): PlayerHud {
   ensureStyle();
   const root = node('section', 'nr-hud');
   root.setAttribute('aria-label', `${player.profile.name} game status`);
@@ -164,7 +135,6 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   let lastTownAngle: number | null | undefined;
   let lastAwardVisible = false;
   let lastTouchHorseId: number | null | undefined;
-  let lastTouchRoped: boolean | undefined;
   let lastTouchMode: 'idle' | 'tugging' | 'undo' | undefined;
 
   return {
@@ -174,13 +144,15 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
         const canUndoCatch = rider.caughtNumbers.length > 0;
         const touchMode = tugging ? 'tugging' : selected ? 'idle' : canUndoCatch ? 'undo' : 'idle';
         if (selected?.id !== lastTouchHorseId) {
-          const profile = horseProfileFor(selected?.number ?? null);
+          const name = selected ? horseName(selected.number) : '';
+          const url = selected && portrait?.(selected.number);
           selectedBlock.hidden = false;
-          selectedImage.hidden = !selected;
+          selectedImage.hidden = !url;
           if (selected) {
             selectedNumber.textContent = String(selected.number);
-            selectedImage.alt = profile ? `${profile.name}, horse number ${selected.number}` : `Horse number ${selected.number}`;
-            if (profile && selectedImage.src !== profile.url) selectedImage.src = profile.url;
+            selectedLabel.textContent = name;
+            selectedImage.alt = `${name}, horse number ${selected.number}`;
+            if (url && selectedImage.src !== url) selectedImage.src = url;
           } else {
             selectedNumber.textContent = '';
             selectedLabel.textContent = 'Tap a horse';
@@ -197,10 +169,7 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
         }
         const canLassoNow = !tugging && !!selected && canLasso;
         if (lassoButton.disabled === canLassoNow) lassoButton.disabled = !canLassoNow;
-        if (selected && (selected.ropeOwner !== null) !== lastTouchRoped) {
-          selectedLabel.textContent = selected.ropeOwner !== null ? 'Roped horse' : 'Nearby horse';
-          lastTouchRoped = selected.ropeOwner !== null;
-        }
+
       }
       const eq: EquationState = rider.equation;
       const equationChanged = eq !== lastEquation;

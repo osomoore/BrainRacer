@@ -16,7 +16,15 @@ On PC, the left stick moves in the direction it points on screen. The right stic
 
 Open **Graphics** by tapping the button, pressing controller Start, or pressing F9. Camera angle, zoom distance, and horse model apply during play. **Wild horses** and **World seed** apply on **Restart ride** or the next ride. The same seed, herd size, and rider setups reproduce the starting pasture. The performance readout and the original graphics controls remain available.
 
-The 24 corral portraits are provisional art-picker candidates selected by number. See [the portrait notes](../apps/numberranch/art/profiles/README.md). The pasture draws its horses with 3D models.
+### Horse catalog
+
+Numbers 1?100 identify fixed horse types. The pasture, riding, capture preview, and Town use the same look for each number. In Town, open **Collection Book** to see your owned types. An unowned horse shows its name and a black outline. A horse counts toward the book when you keep it in the Stable.
+
+Keep one horse from the trip as usual. A correct addition answer above 100 leaves the two catalog operands eligible as separate picks. The current addition range tops out at 100, so the overflow rule is covered by a test fixture. Zero and above-100 answer horses keep their exact numbers and award the usual points. They use catalog visuals and stay out of new trip picks. In-range operands stay eligible for subtraction and multiplication, too. Existing out-of-range stable horses and pending picks remain in the save.
+
+Each stat starts at its natural catalog value. Each training credit adds +1 in the chosen stat, up to `floor(horse number / 10) + 1` per stat. For example, #21 can gain up to +3 in each stat. Older saved mounts carry forward the increases they earned from their original starting stats. Increases above the new cap become available training credits.
+
+Open `/numberranch.html?dev=HorseCatalog&horse=59` for the animated viewer. Choose a horse, gait, angle, or model. Edit the [catalog CSV](../apps/numberranch/catalog/horse_catalog.csv) directly to tune colors, size, patterns, and markings. Vite reloads the preview on a source edit. The original text recipe stays alongside its structured appearance fields.
 
 ## Town, stable, and outfitting
 
@@ -30,14 +38,13 @@ In **Stable**, compare Speed, Acceleration, Turning, and Stamina as current valu
 
 ## World and herd
 
-Wild horse appearance uses the displayed number and horse ID. The herd has six bands of increasing height and mane and tail length, with four coat choices per band. The renderer retains one instanced horse batch and keeps number badges above the new silhouettes.
+The catalog adds one small material texture to the instanced herd batch and shares the existing pose atlas with the capture preview and Town portraits. At 120 wild horses and two riders, desktop Edge at 1280 ? 720 reported 19 draw calls and 16.7 ms per frame with either the old or new herd shader. Both reported 6.2 MB of estimated asset memory at the meter's display precision. The catalog texture adds 15,008 bytes to that herd batch. The comparison kept the rest of the game the same. ONN measurements are still pending. The models still share their meshes and gaits. Body shapes, hair volume, and feathering use deformation of the existing meshes, with procedural coat and marking layers. The degree of detail varies with the selected model. The catalog adds no third-party assets.
 
 The seeded map has central grassland around town and a dry outer biome. The east canyon has two open ends and continuous segment walls. The layered sandstone meshes share the existing cliff batch. An Edge split-screen check entered by the north opening, reached the passage, and stopped at the east wall. Graphics showed 26 to 29 draw calls at the two measured views, compared with 30 at the original split-screen spawn.
 
 ## Work ahead
 
-The next world slice is rivers and fords, then oasis landmarks, day/night lighting, bison, and stagecoaches. Matching the provisional portraits to the 3D herd is a separate art review.
-
+The next world slice is rivers and fords, then oasis landmarks, day/night lighting, bison, and stagecoaches.
 Audio is a separate follow-up. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game with one and two riders on the ONN before picking device defaults.
 
 ## Verification

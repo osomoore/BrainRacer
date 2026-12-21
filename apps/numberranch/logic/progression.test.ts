@@ -7,7 +7,8 @@ describe('town progression', () => {
     const p = reduceTownProgress(emptyTownProgress(), { type: 'deposit', points: 4, horses });
     expect(p).toMatchObject({ score: 4, points: 4, pending: [[{ id: 'mount-1' }, { id: 'mount-2' }]], nextId: 3 });
     expect(p.pending[0][0].stats).toEqual(createMount(horses[0], 'mount-1').stats);
-    expect(p.pending[0][0].stats).not.toEqual(p.pending[0][1].stats);
+    expect(p.pending[0][0].stats).toEqual(p.pending[0][1].stats);
+    expect(p.pending[0][0].bonuses).toEqual({ speed: 0, acceleration: 0, turning: 0, stamina: 0 });
   });
   it('keeps or skips exactly the first pending trip', () => {
     let p = reduceTownProgress(emptyTownProgress(), { type: 'deposit', points: 3, horses });
@@ -53,10 +54,15 @@ describe('town progression', () => {
     const capped = p;
     expect(reduceTownProgress(p, { type: 'train', id: start.id, stat: 'speed' }).stable[0].training).toBe(capped.stable[0].training);
   });
-  it('keeps zero-valued catches and banks valid points with no candidates', () => {
-    let p = reduceTownProgress(emptyTownProgress(), { type: 'deposit', points: 5, horses: [{ number: 0, lookId: 0, seed: 1 }] });
-    expect(p.pending[0][0].number).toBe(0);
-    p = reduceTownProgress(p, { type: 'deposit', points: 2, horses: [{ number: -1, lookId: 0, seed: 1 }] });
-    expect(p).toMatchObject({ score: 7, points: 7, pending: [[{ number: 0 }]] });
+  it('filters new deposits to catalog values while banking valid points', () => {
+    const p = reduceTownProgress(emptyTownProgress(), { type: 'deposit', points: 5, horses: [{ number: 0, lookId: 0, seed: 1 }, { number: 101, lookId: 1, seed: 2 }, { number: 100, lookId: 3, seed: 4 }] });
+    expect(p).toMatchObject({ score: 5, points: 5, pending: [[{ number: 100 }]] });
+  });
+
+  it('uses the number based bonus cap independently for every stat', () => {
+    const m = createMount({ number: 21, lookId: 0, seed: 0 }, 'm');
+    expect(m.maxStats.speed).toBe(m.stats.speed + 3);
+    expect(createMount({ number: 3, lookId: 0, seed: 0 }, 'm').maxStats.speed - createMount({ number: 3, lookId: 0, seed: 0 }, 'm').stats.speed).toBe(1);
+    expect(createMount({ number: 100, lookId: 0, seed: 0 }, 'm').maxStats.speed - createMount({ number: 100, lookId: 0, seed: 0 }, 'm').stats.speed).toBe(11);
   });
 });

@@ -1,3 +1,4 @@
+import { catalogHorse } from '../catalog/catalog';
 import { Rng } from '../../../src/core/rng';
 import { COLLISION, HORSE, LASSO, MATH, MAX_FRAME_SEC, RIDE, TOUCH, TOWN, WORLD } from '../config';
 import { decoysFor, operandPool, unionPools } from './arithmetic';
@@ -168,7 +169,7 @@ export class Ranch {
         const points = bankedPoints(rider.equation);
         rider.score += points;
         rider.equation = unloadCorral(rider.equation);
-        deposits.push({ rider: i, points, horses: this.trips[i].splice(0) });
+        deposits.push({ rider: i, points, horses: this.trips[i].splice(0).filter(horse => catalogHorse(horse.number)) });
         rider.targetId = null; rider.destination = null; rider.state = { ...rider.state, speed: 0, vx: 0, vy: 0 };
       }
     });
@@ -408,7 +409,7 @@ export class Ranch {
       return;
     }
     this.removeHorse(horse);
-    this.trips[index].push({ number: horse.number, lookId: horse.id, seed: (this.worldSeed ^ Math.imul(horse.id, 0x9e3779b1)) >>> 0 });
+    this.trips[index].push({ number: horse.number, lookId: horse.appearanceId ?? horse.id, seed: horse.potentialSeed ?? (this.worldSeed ^ Math.imul(horse.id, 0x9e3779b1)) >>> 0 });
     if (outcome.kind === 'completed') {
       rider.caughtNumbers.length = 0;
       rider.award = { id: ++this.nextAwardId, points: outcome.banked.points, seconds: TOWN.awardSec };

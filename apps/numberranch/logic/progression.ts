@@ -1,9 +1,14 @@
 /** Pure town progression rules. No rendering or storage dependencies. */
+import { catalogHorse } from '../catalog/catalog';
+import { CATALOG_HORSE_MOVEMENT } from '../config';
 export type StatKey = 'speed' | 'acceleration' | 'turning' | 'stamina';
 export type GearSlot = 'saddle' | 'lasso' | 'blanket' | 'hat';
 export interface CaughtMount { number: number; lookId: number; seed: number }
 export interface Mount extends CaughtMount {
   id: string;
+  /** Natural catalog values are immutable; training is stored separately as bonuses. */
+  baseStats?: Record<StatKey, number>;
+  bonuses?: Record<StatKey, number>;
   stats: Record<StatKey, number>;
   maxStats: Record<StatKey, number>;
   training: number;
@@ -37,20 +42,53 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const gearById = (id: string) => GEAR.find(g => g.id === id);
 export function upgradePrice(gear: Gear, currentLevel: number): number { return gear.price * (currentLevel + 1); }
 
-/** Soft number scaling keeps large catches special without making low numbers unviable. */
-export function createMount(caught: CaughtMount, id: string): Mount {
-  const n = Math.max(0, Math.min(144, Math.floor(caught.number)));
-  const seed = Math.abs(Math.floor(caught.seed)) >>> 0;
-  const bases = [6, 6, 6, 6];
+function derivedStats(baseStats: Record<StatKey, number>, bonuses: Record<StatKey, number>, number: number) {
+  const cap = Math.floor(number / 10) + 1;
   const maxStats = {} as Record<StatKey, number>;
   const current = {} as Record<StatKey, number>;
+  for (const key of stats) {
+    maxStats[key] = baseStats[key] + cap;
+    current[key] = baseStats[key] + Math.min(cap, bonuses[key]);
+  }
+  return { maxStats, stats: current };
+}
+
+/** New mounts start at their catalog's natural values, with no training bonuses. */
+export function createMount(caught: CaughtMount, id: string): Mount {
+  const n = caught.number;
+  const seed = Math.abs(Math.floor(caught.seed)) >>> 0;
+  const natural = catalogHorse(n)?.stats;
+  if (!natural) throw new RangeError(`No catalog horse for number ${n}`);
+  const baseStats = Object.fromEntries(stats.map(key => [key, natural[key]])) as Record<StatKey, number>;
+  const bonuses = { speed: 0, acceleration: 0, turning: 0, stamina: 0 };
+  return { number: n, lookId: caught.lookId, seed, id, baseStats, bonuses, ...derivedStats(baseStats, bonuses, n), training: 0, trainingDistance: 0 };
+}
+
+/** Convert an old saved mount, preserving earned increases and turning capped overflow into credits. */
+export function migrateMount(m: Mount): Mount {
+  const natural = catalogHorse(m.number)?.stats;
+  if (!natural) return m;
+  const baseStats = { ...natural };
+  if (m.bonuses && stats.every(key => Number.isInteger(m.bonuses?.[key]) && m.bonuses![key] >= 0)) {
+    const values = derivedStats(baseStats, m.bonuses, m.number);
+    if (stats.every(key => m.baseStats?.[key] === baseStats[key] && m.stats[key] === values.stats[key]
+      && m.maxStats[key] === values.maxStats[key])) return m;
+    return { ...m, baseStats, ...values };
+  }
+  const legacyBase: Record<StatKey, number> = {} as Record<StatKey, number>;
   stats.forEach((key, i) => {
-    const variation = ((seed >>> (i * 5)) + n * (i + 3)) % 3;
-    const ceiling = clamp(9 + Math.floor(Math.log2(n + 1)) + variation, 10, 17);
-    maxStats[key] = ceiling;
-    current[key] = Math.min(ceiling, bases[i] + Math.floor(Math.log2(n + 1) / 2) + (variation === 2 ? 1 : 0));
+    const variation = ((m.seed >>> (i * 5)) + m.number * (i + 3)) % 3;
+    legacyBase[key] = 6 + Math.floor(Math.log2(m.number + 1) / 2) + (variation === 2 ? 1 : 0);
   });
-  return { number: n, lookId: caught.lookId, seed, id, stats: current, maxStats, training: 0, trainingDistance: 0 };
+  const cap = Math.floor(m.number / 10) + 1;
+  const bonuses = {} as Record<StatKey, number>;
+  let overflow = 0;
+  stats.forEach(key => {
+    const earned = Math.max(0, Math.round(m.stats[key] - legacyBase[key]));
+    bonuses[key] = Math.min(cap, earned);
+    overflow += Math.max(0, earned - cap);
+  });
+  return { ...m, baseStats, bonuses, ...derivedStats(baseStats, bonuses, m.number), training: m.training + overflow };
 }
 export function emptyTownProgress(): TownProgress {
   return { score: 0, points: 0, stable: [], mountId: null, gear: {}, equipped: {}, pending: [], nextId: 1 };
@@ -58,7 +96,13 @@ export function emptyTownProgress(): TownProgress {
 const validPoints = (n: number) => Number.isSafeInteger(n) && n > 0;
 function trainMount(m: Mount, stat: StatKey, steps: number): Mount {
   const amount = Math.max(0, Math.floor(steps));
-  return { ...m, training: m.training + amount, stats: { ...m.stats, [stat]: Math.min(m.maxStats[stat], m.stats[stat] + amount) } };
+  if (m.number < 1 || m.number > 100) {
+    return { ...m, training: m.training + amount, stats: { ...m.stats, [stat]: Math.min(m.maxStats[stat], m.stats[stat] + amount) } };
+  }
+  const baseStats = m.baseStats ?? { ...m.stats };
+  const currentBonuses = m.bonuses ?? { speed: 0, acceleration: 0, turning: 0, stamina: 0 };
+  const bonuses = { ...currentBonuses, [stat]: Math.min(Math.floor(m.number / 10) + 1, currentBonuses[stat] + amount) };
+  return { ...m, training: m.training + amount, baseStats, bonuses, ...derivedStats(baseStats, bonuses, m.number) };
 }
 function mutateMount(p: TownProgress, id: string, fn: (m: Mount) => Mount): TownProgress {
   if (!p.stable.some(m => m.id === id)) return p;
@@ -69,7 +113,7 @@ export function reduceTownProgress(progress: TownProgress, action: TownAction): 
     case 'deposit': {
       if (!validPoints(action.points)) return progress;
       let nextId = progress.nextId;
-      const caught = action.horses.filter(h => h && Number.isSafeInteger(h.number) && h.number >= 0 && h.number <= 144 && Number.isSafeInteger(h.seed) && Number.isSafeInteger(h.lookId));
+      const caught = action.horses.filter(h => h && Number.isSafeInteger(h.number) && h.number >= 1 && h.number <= 100 && Number.isSafeInteger(h.seed) && Number.isSafeInteger(h.lookId));
       const trip = caught.map(h => createMount(h, `mount-${nextId++}`));
       return { ...progress, score: progress.score + action.points, points: progress.points + action.points, pending: trip.length ? [...progress.pending, trip] : progress.pending, nextId };
     }
@@ -112,10 +156,19 @@ export function mountModifiers(progress: TownProgress): { speed: number; acceler
   const out = { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 };
   const active = progress.stable.find(m => m.id === progress.mountId);
   if (active) {
-    out.speed *= 1 + (active.stats.speed - 6) * 0.025;
-    out.acceleration *= 1 + (active.stats.acceleration - 6) * 0.025;
-    out.turning *= 1 + (active.stats.turning - 6) * 0.025;
-    out.stamina *= 1 + (active.stats.stamina - 6) * 0.04;
+    if (catalogHorse(active.number)) {
+      const { mountedBase, mountedPerPoint, mountedMaxStat } = CATALOG_HORSE_MOVEMENT;
+      const scale = (value: number) => mountedBase + clamp(value, 0, mountedMaxStat) * mountedPerPoint;
+      out.speed = scale(active.stats.speed);
+      out.acceleration = scale(active.stats.acceleration);
+      out.turning = scale(active.stats.turning);
+      out.stamina = scale(active.stats.stamina);
+    } else {
+      out.speed = 1 + (active.stats.speed - 6) * 0.025;
+      out.acceleration = 1 + (active.stats.acceleration - 6) * 0.025;
+      out.turning = 1 + (active.stats.turning - 6) * 0.025;
+      out.stamina = 1 + (active.stats.stamina - 6) * 0.04;
+    }
   }
   for (const [slot, id] of Object.entries(progress.equipped)) {
     const level = progress.gear[id ?? ''] ?? 0;

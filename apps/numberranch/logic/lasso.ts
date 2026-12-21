@@ -1,5 +1,6 @@
 /** Throw-ahead lassoing and the distance-driven tug bar (docs/NUMBER_RANCH.md, decision 21). */
-import { LASSO, MATH } from '../config';
+import { catalogHorse } from '../catalog/catalog';
+import { CATALOG_HORSE_MOVEMENT, LASSO, MATH } from '../config';
 import type { Circle, Vec2 } from './types';
 
 export interface Tug {
@@ -79,12 +80,14 @@ export function inThrowRange(rider: Vec2, horse: Circle, reach = 1): boolean {
 
 /**
  * The tug bar is purely distance-driven from riding: it fills under `fillRangePx`, holds in the
- * dead band up to `holdRangePx`, and drains beyond that, scaled by the horse's number so bigger
- * numbers fill slower and drain faster. A jerk (see `Ranch.advanceTug`) subtracts a flat
+ * dead band up to `holdRangePx`, and drains beyond that, scaled by the horse's stamina so stronger
+ * horses fill slower and drain faster. A jerk (see `Ranch.advanceTug`) subtracts a flat
  * `LASSO.jerkCost` from this directly on top, as the cost of hauling the horse in fast.
  */
 export function stepTugBar(distance: number, horseNumber: number, progress: number, dt: number, grip = 1): number {
-  const strength = horseNumber / MATH.maxHorseNumber;
+  const stamina = catalogHorse(horseNumber)?.stats.stamina;
+  const strength = stamina === undefined ? horseNumber / MATH.maxHorseNumber
+    : stamina / 100 * CATALOG_HORSE_MOVEMENT.maxTugStrength;
   const scale = ([low, high]: readonly [number, number]) => low + (high - low) * strength;
   const rate = distance <= LASSO.fillRangePx ? scale(LASSO.fillPerSec)
     : distance >= LASSO.holdRangePx ? -scale(LASSO.drainPerSec) / Math.max(0.25, grip)

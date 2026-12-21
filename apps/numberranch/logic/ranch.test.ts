@@ -186,6 +186,27 @@ describe('Number Ranch gameplay', () => {
     expect(step(ranch)).toEqual([]);
   });
 
+  it.each([
+    { op: 'add', a: 62, b: 59, answer: 121, points: 7 },
+    { op: 'multiply', a: 11, b: 11, answer: 121, points: 2 },
+    { op: 'subtract', a: 4, b: 4, answer: 0, points: 1 },
+  ] as const)('banks $a $op $b while keeping only catalog numbers as trip picks', ({ op, a, b, answer, points }) => {
+    const ranch = new Ranch(WORLD, 23, [{ ...ADD, op, difficulty: 'hard' }], 1, 0);
+    // Future addition ranges can generate operands above 50. Exercise that rule directly.
+    const allowed = ranch.riders[0].operandNumbers as Set<number>;
+    allowed.add(a);
+    allowed.add(b);
+    catchInRange(ranch, ambient(ranch, a));
+    catchInRange(ranch, ambient(ranch, b));
+    expect(ranch.riders[0].equation.answer).toBe(answer);
+    const answerHorse = ranch.horses.find(horse => horse.supplyFor === 0 && horse.number === answer)!;
+    catchInRange(ranch, answerHorse);
+    Object.assign(ranch.riders[0].state, ranch.town, { speed: 0 });
+    const deposit = step(ranch)[0];
+    expect(deposit.points).toBe(points);
+    expect(deposit.horses.map(horse => horse.number)).toEqual([a, b]);
+  });
+
   it('releases the most recent subtraction catch and preserves the first pick', () => {
     const ranch = new Ranch(WORLD, 21, [SUBTRACT], 5);
     catchInRange(ranch, ambient(ranch, 3));

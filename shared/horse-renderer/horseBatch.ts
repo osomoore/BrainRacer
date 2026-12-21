@@ -1,7 +1,8 @@
 import {
-  Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial,
+  Color, DataTexture, FloatType, RGBAFormat, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial,
 } from 'three';
 import type { BakedHorse } from './horseAssets';
+import { catalogFragment, catalogVertex, catalogVertexVariables, type CatalogMaterial } from './catalogMaterial';
 import type { ModelId } from './types';
 
 const coats = [0x9e522b, 0xc7884d, 0xe6d9c1, 0x3d3335, 0x754c3f, 0xa79c99, 0x55312a, 0xdab16c].map(hex => new Color(hex));
@@ -14,10 +15,11 @@ export interface HorseCoat {
   mane: number;
   markings: keyof typeof markingIndex;
   flow: number;
+  catalog?: CatalogMaterial;
 }
 
 export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: number,
-  { sharePoseTexture = false } = {},
+  { sharePoseTexture = false, catalog = false } = {},
 ) {
   const { poses, rowCount } = asset;
   // Separate instance attributes for the preview; both batches sample the same pose atlas.
@@ -28,6 +30,8 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   const coat = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const mane = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const variety = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const packed = catalog ? new Float32Array(capacity * 28) : undefined;
+  const catalogLooks = packed ? new DataTexture(packed, 7, capacity, RGBAFormat, FloatType) : undefined;
   const appearances: Array<HorseCoat | undefined> = new Array(capacity);
   const dirtyAppearanceSlots = new Set<number>();
   const customCoat = new Color();
@@ -36,6 +40,25 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   geometry.setAttribute('coatTint', coat);
   geometry.setAttribute('maneTint', mane);
   geometry.setAttribute('variety', variety);
+  function packCatalog(index: number, look?: CatalogMaterial): void {
+    if (!packed) return;
+    const start = index * 28;
+    if (!look) {
+      packed[start + 3] = 0;
+      return;
+    }
+    const packColor = (column: number, color: number, value: number) => {
+      const { r, g, b } = customCoat.setHex(color);
+      packed.set([r, g, b, value], start + column * 4);
+    };
+    packColor(0, look.tail, 1);
+    packColor(1, look.maneAccent < 0 ? 0 : look.maneAccent, Number(look.maneAccent >= 0));
+    packColor(2, look.tailAccent < 0 ? 0 : look.tailAccent, Number(look.tailAccent >= 0));
+    packColor(3, look.feather, look.feathers);
+    packColor(4, look.patternColor, look.pattern + look.variant / 32);
+    packColor(5, look.markingColor, look.face + look.legs * 4);
+    packed.set([look.maneStyle, look.tailStyle, look.finish, look.neck], start + 24);
+  }
   function setAppearance(index: number, appearance?: HorseCoat): void {
     const palette = (index * 5) % coats.length;
     const c = appearance ? customCoat.setHex(appearance.coat) : coats[palette];
@@ -44,11 +67,14 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
     mane.setXYZ(index, m.r, m.g, m.b);
     variety.setXY(index, appearance ? markingIndex[appearance.markings] : index % 4,
       appearance ? appearance.flow : ((index * 5) % 13) / 12 - 0.5);
+    packCatalog(index, appearance?.catalog);
   }
   for (let index = 0; index < capacity; index++) setAppearance(index);
   const material = new ShaderMaterial({
     uniforms: {
       poses: { value: poses },
+      catalogLooks: { value: catalogLooks },
+      silhouette: { value: false },
       rowCount: { value: rowCount },
       atlasWidth: { value: poses.image.width },
       marking: { value: marking },
@@ -69,6 +95,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
       attribute vec3 maneTint;
       attribute vec2 variety;
       varying vec3 horseColor;
+      ${catalog ? catalogVertexVariables : ''}
 
       void main() {
         int x = gl_VertexID % atlasWidth;
@@ -104,13 +131,24 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
             albedo = mix(coatTint, marking, variety.x == 0.0 ? 0.15 : 1.0) * shade;
           }
         }
+        ${catalog ? catalogVertex : ''}
         horseColor = albedo * light;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(posed, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 horseColor;
+      uniform bool silhouette;
+      ${catalog ? catalogVertexVariables + catalogFragment : ''}
       void main() {
-        gl_FragColor = vec4(horseColor, 1.0);
+        vec3 painted = horseColor;
+        ${catalog ? `
+          if (coatSurface > 0.5 && !silhouette) {
+            float pattern = floor(patternData.a + 0.0001);
+            float variant = floor(fract(patternData.a) * 32.0 + 0.5);
+            painted = mix(painted, patternData.rgb * 0.84, coatMask(restPosition, pattern, variant));
+            painted = mix(painted, markingData.rgb * 0.90, whiteMark(restPosition, markingData.a));
+          }` : ''}
+        gl_FragColor = vec4(silhouette ? vec3(0.0) : painted, 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -123,7 +161,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
   return {
     mesh,
     bytes: modelBytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
-      + variety.array.byteLength + mesh.instanceMatrix.array.byteLength,
+      + variety.array.byteLength + mesh.instanceMatrix.array.byteLength + (packed?.byteLength ?? 0),
     setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat) {
       transform.position.set(x, 0.01, z);
       transform.rotation.y = angle;
@@ -137,7 +175,7 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
         dirtyAppearanceSlots.add(index);
       }
     },
-    finish(count: number, inspect: boolean) {
+    finish(count: number, inspect: boolean, silhouette = false) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       frame.needsUpdate = true;
@@ -147,15 +185,18 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
           for (const index of dirtyAppearanceSlots) attribute.addUpdateRange(index * attribute.itemSize, attribute.itemSize);
           attribute.needsUpdate = true;
         }
+        if (catalogLooks) catalogLooks.needsUpdate = true;
         dirtyAppearanceSlots.clear();
       }
       material.uniforms.referenceLook.value = inspect;
+      material.uniforms.silhouette.value = silhouette;
     },
     dispose() {
       mesh.removeFromParent();
       mesh.dispose();
       geometry.dispose();
       material.dispose();
+      catalogLooks?.dispose();
       if (!sharePoseTexture) poses.dispose();
     },
   };

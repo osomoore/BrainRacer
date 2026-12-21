@@ -21,4 +21,13 @@ describe('town persistence', () => {
     expect(loadTownProgress('p2')).toMatchObject({ score: 3, points: 3, pending: [[{ id: 'mount-1', number: 4 }]] });
     expect(JSON.parse(globalThis.localStorage.getItem(townKey) ?? '{}').p2.points).toBe(3);
   });
+  it('migrates saved mounts once without changing profile progress or queued legacy catches', () => {
+    const oldMount = { id: 'mount-4', number: 21, lookId: 9, seed: 14, stats: { speed: 9, acceleration: 8, turning: 8, stamina: 9 }, maxStats: { speed: 12, acceleration: 12, turning: 12, stamina: 12 }, training: 2, trainingDistance: 1400 };
+    globalThis.localStorage.setItem(townKey, JSON.stringify({ p3: { score: 44, points: 12, stable: [oldMount], mountId: 'mount-4', gear: { 'trail-saddle': 2 }, equipped: { saddle: 'trail-saddle' }, pending: [[{ ...oldMount, id: 'mount-5', number: 144 }]], nextId: 6 } }));
+    const migrated = loadTownProgress('p3');
+    expect(migrated).toMatchObject({ score: 44, points: 12, mountId: 'mount-4', gear: { 'trail-saddle': 2 }, pending: [[{ id: 'mount-5', number: 144 }]], nextId: 6 });
+    expect(migrated.stable[0].bonuses?.speed).toBeLessThanOrEqual(3);
+    const afterFirst = JSON.stringify(migrated);
+    expect(loadTownProgress('p3')).toEqual(JSON.parse(afterFirst));
+  });
 });

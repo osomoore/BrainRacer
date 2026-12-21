@@ -23,6 +23,7 @@ import { Ranch, type RanchCommand } from '../logic/ranch';
 import { unproject } from '../logic/view';
 import { generateWorld } from '../logic/worldGen';
 import type { RideSceneData } from '../shell/types';
+import { makeHorsePortraits } from './horsePortraits';
 import { HorseLabels } from './HorseLabels';
 import { makeCatchPreview } from './CatchPreview';
 import { PastureCamera } from './PastureCamera';
@@ -128,7 +129,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     pane.className = 'nr-view';
     if (index !== touchIndex) panes.append(pane);
     const hud = index === touchIndex
-      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } }, () => openGraphics())
+      ? makePlayerHud(sidebar, player, { action: action => { nextTouch.action = action; } }, () => openGraphics(), number => portraits?.portrait(number))
       : makePlayerHud(pane, player, undefined, () => openGraphics());
     const townHost = document.createElement('div');
     townHost.className = 'nr-town-host';
@@ -145,6 +146,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     root.append(townHost);
     const town = makeTownPanel(townHost, player.profile.name, {
       dispatch: action => changeTownProgress(index, action),
+      portrait: (number, silhouette) => portraits?.portrait(number, silhouette),
       preview: gear => showRiderTack(index, gear),
       close: () => closeTown(index),
     });
@@ -153,6 +155,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   });
   const horsePoses = new WeakMap<Horse, Pose>();
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
+  let portraits: ReturnType<typeof makeHorsePortraits> | undefined;
   let modelHeight = 1;
   let requestedModel: ModelId | undefined;
   let modelVersion = 0;
@@ -178,7 +181,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const saved = progress[index];
     const rider = riders[index];
     const mount = saved.stable.find(horse => horse.id === saved.mountId);
-    rider.look = mount ? wildHorseLook(mount.number, mount.lookId) : riderHorseLooks[index];
+    rider.look = mount ? wildHorseLook(mount.number) : riderHorseLooks[index];
     ranch.riders[index].score = saved.score;
     ranch.setMountModifiers(index, mountModifiers(saved));
     showRiderTack(index, null);
@@ -271,8 +274,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         asset.poses.dispose();
         return;
       }
-      const next = makeHorseBatch(asset, model, capacity);
+      const next = makeHorseBatch(asset, model, capacity, { catalog: true });
       catchPreview.setModel(asset, model);
+      portraits?.dispose();
+      portraits = makeHorsePortraits(renderer, asset, model);
       batch?.dispose();
       batch = next;
       scene.add(next.mesh);
@@ -336,8 +341,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const pose = rider.pose;
       if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);
       const look = rider.look;
-      place(count++, state.x, state.y, state.angle, RIDE.radius, pose, look);
-      ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height, lariatAngle, pose.lift,
+      place(count++, state.x, state.y, state.angle, RIDE.radius * look.size, pose, look);
+      ranchWorld.syncRider(index, state, horse, !!tug, modelHeight, look.height * look.size, lariatAngle, pose.lift,
         throwing, tweaks.loopRadius);
     });
     for (const horse of ranch.horses) {
@@ -347,7 +352,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         horsePoses.set(horse, pose);
       }
       if (poseStep) advance(pose, Math.hypot(horse.vx, horse.vy), poseStep);
-      place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, wildHorseLook(horse.number, horse.appearanceId ?? horse.id));
+      place(count++, horse.x, horse.y, horse.angle, horse.radius, pose, wildHorseLook(horse.number));
     }
     batch?.finish(count, false);
     pasture.shadows.visible = graphics.shadows && !!batch;
@@ -409,7 +414,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     if (!contextLost) {
       // Keep drawing and animating in the graphics preview while settings own the controls.
       draw(dt);
-      meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0) + catchPreview.bytes);
+      meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0) + catchPreview.bytes + (portraits?.bytes ?? 0));
     }
     frameId = requestAnimationFrame(frame);
   }
@@ -429,6 +434,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       hud.destroy();
       town.destroy();
     });
+    portraits?.dispose();
     catchPreview.dispose();
     batch?.dispose();
     ranchWorld.dispose();

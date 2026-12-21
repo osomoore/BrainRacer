@@ -4,8 +4,7 @@ import { FRAME_STEPS, type BakedHorse } from '../../../shared/horse-renderer/hor
 import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
 import { CYCLES_PER_SECOND, GAITS } from '../../../shared/horse-renderer/poses';
 import type { ModelId } from '../../../shared/horse-renderer/types';
-import { wildHorseLook } from '../art/horseLooks';
-import { horseProfileFor } from '../hud/PlayerHud';
+import { horseName, wildHorseLook } from '../art/horseLooks';
 import type { Horse } from '../logic/horse';
 
 export interface CatchPreview {
@@ -59,7 +58,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     if (disposed) return;
     batch?.dispose();
     horseHeight = asset.height;
-    batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true });
+    batch = makeHorseBatch(asset, model, 1, { sharePoseTexture: true, catalog: true });
     scene.add(batch.mesh);
   }
 
@@ -74,8 +73,8 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     if (disposed) return;
     const panel = panels[player];
     if (!panel) return;
-    const look = wildHorseLook(horse.number, horse.appearanceId ?? horse.id);
-    const name = horseProfileFor(horse.number)?.name ?? `Horse ${horse.number}`;
+    const look = wildHorseLook(horse.number);
+    const name = horseName(horse.number);
     panel.name.textContent = name;
     panel.type.textContent = look.description;
     panel.look = look;

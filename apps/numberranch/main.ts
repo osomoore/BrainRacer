@@ -24,8 +24,11 @@ async function showPasture(data: RideSceneData): Promise<void> {
 }
 
 async function boot(): Promise<void> {
-  if (devName) {
-    const sessions = import.meta.glob<{ default: RideSceneData }>('./dev/*.ts');
+  if (devName === 'HorseCatalog') {
+    const { showHorseCatalog } = await import('./dev/horseCatalogViewer');
+    await showHorseCatalog(stage, new URLSearchParams(location.search));
+  } else if (devName) {
+    const sessions = import.meta.glob<{ default: RideSceneData }>(['./dev/*.ts', '!./dev/horseCatalogViewer.ts']);
     const load = sessions[`./dev/${devName}.ts`];
     if (!load) throw new Error(`No Number Ranch dev session named ${devName}`);
     await showPasture((await load()).default);

@@ -10,6 +10,17 @@ export const NUMBERRANCH = {
   scoreKey: 'numberranch.scores.v1',
 } as const;
 
+export const CATALOG_SIZE_SCALE = { miniature: 0.68, small: 0.86, normal: 1, large: 1.22, giant: 1.43 } as const;
+export const CATALOG_HORSE_MOVEMENT = {
+  acceleration: [0.96, 1.33],
+  turning: [0.89, 1.24],
+  mass: [0.85, 1.35],
+  maxTugStrength: 0.75,
+  mountedBase: 0.97,
+  mountedPerPoint: 0.0025,
+  mountedMaxStat: 111,
+} as const;
+
 export const HORSE = {
   radiusBase: 47,
   radiusPerNumber: 0.25,

@@ -1,4 +1,6 @@
 /** Seeded, Phaser-free wild horse movement. */
+import { catalogHorse } from '../catalog/catalog';
+import { CATALOG_HORSE_MOVEMENT, CATALOG_SIZE_SCALE } from '../config';
 import type { Rng } from '../../../src/core/rng';
 import { SpatialGrid } from './collision';
 import type { RiderState } from './rider';
@@ -49,18 +51,28 @@ export interface HorseStepContext {
 }
 
 export function radiusForHorse(number: number, cfg: HorseTuning): number {
-  return Math.min(cfg.maxRadius, cfg.radiusBase + Math.max(0, number) * cfg.radiusPerNumber);
+  const type = catalogHorse(number);
+  const radius = type ? cfg.radiusBase * CATALOG_SIZE_SCALE[type.appearance.size]
+    : cfg.radiusBase + Math.max(0, number) * cfg.radiusPerNumber;
+  return Math.min(cfg.maxRadius, radius);
 }
 
 export function speedForHorse(number: number, cfg: HorseTuning): number {
-  return Math.min(cfg.maxSpeed, cfg.speedBase + Math.max(0, number) * cfg.speedPerNumber);
+  const rank = catalogHorse(number)?.stats.speed ?? Math.max(0, number);
+  return Math.min(cfg.maxSpeed, cfg.speedBase + rank * cfg.speedPerNumber);
+}
+
+function statScale(rank: number, [low, high]: readonly [number, number]): number {
+  return low + (high - low) * rank / 100;
 }
 
 export function createHorse(rng: Rng, id: number, number: number, position: Vec2,
   cfg: HorseTuning, supplyFor: number | null = null): Horse {
+  const stamina = catalogHorse(number)?.stats.stamina;
+  const mass = stamina === undefined ? cfg.mass : cfg.mass * statScale(stamina, CATALOG_HORSE_MOVEMENT.mass);
   const h: Horse = {
     id, number, supplyFor, x: position.x, y: position.y, vx: 0, vy: 0,
-    radius: radiusForHorse(number, cfg), mass: cfg.mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
+    radius: radiusForHorse(number, cfg), mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
     frameX: position.x, frameY: position.y,
     mode: 'graze', timer: rng.range(0, 2), tx: position.x, ty: position.y,
     targetable: true, ropeOwner: null, jerking: false,
@@ -100,6 +112,9 @@ export function startEscape(h: Horse, threat: Vec2, rng: Rng, cfg: HorseTuning):
 /** Advance one horse. Rebuild `horseGrid` before stepping a batch to get deterministic separation. */
 export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepContext, cfg: HorseTuning): void {
   if (dt <= 0) return;
+  const stats = catalogHorse(h.number)?.stats;
+  const acceleration = stats ? cfg.accel * statScale(stats.acceleration, CATALOG_HORSE_MOVEMENT.acceleration) : cfg.accel;
+  const turnRate = stats ? cfg.turnRateRad * statScale(stats.turning, CATALOG_HORSE_MOVEMENT.turning) : cfg.turnRateRad;
   h.frameX = h.x; h.frameY = h.y;
   if (h.ropeOwner !== null) h.mode = 'roped';
   if (h.mode === 'roped') {
@@ -108,7 +123,7 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     // drag alone decides the horse's motion for those frames (docs/NUMBER_RANCH.md, decision 21).
     if (owner && !h.jerking) {
       h.angle = Math.atan2(h.y - owner.y, h.x - owner.x);
-      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult, cfg.accel * dt);
+      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult, acceleration * dt);
       h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
       h.x += h.vx * dt; h.y += h.vy * dt;
     } else { h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; }
@@ -160,10 +175,10 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     }
     const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
     const want = Math.atan2(ay, ax), diff = wrap(want - h.angle);
-    h.angle = wrap(h.angle + clamp(diff, -cfg.turnRateRad * dt, cfg.turnRateRad * dt));
+    h.angle = wrap(h.angle + clamp(diff, -turnRate * dt, turnRate * dt));
     const fast = h.mode === 'flee' || h.mode === 'escape';
     const targetSpeed = speedForHorse(h.number, cfg) * (fast ? cfg.fleeSpeedMult : 1);
-    h.speed = moveToward(h.speed, targetSpeed, cfg.accel * dt);
+    h.speed = moveToward(h.speed, targetSpeed, acceleration * dt);
     h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
     h.x += h.vx * dt; h.y += h.vy * dt;
     h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));

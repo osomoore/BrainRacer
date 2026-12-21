@@ -17,9 +17,17 @@
 .nr-town-close { min-width:90px; }
 .nr-town-choice { display:flex; align-items:center; gap:12px; }
 .nr-town-horse { width:88px; height:58px; flex:none; object-fit:contain; background:#e9c97f; border:2px solid #fff0bd; border-radius:12px; }
+.nr-town-book-nav { flex:1 0 100%; display:flex; align-items:center; justify-content:center; gap:14px; padding:4px 0; }
+.nr-town-book-nav span { min-width:130px; text-align:center; color:#ffe29c; }
+.nr-town-book-card { flex:1 1 160px; min-width:0; max-width:230px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px; text-align:center; border:2px solid #a9b88b; border-radius:14px; background:#25483a; }
+.nr-town-book-card h3 { margin:0; font-size:.92em; }
+.nr-town-book-card p { margin:0; font-size:.7em; }
+.nr-town-book-portrait,.nr-town-book-outline { width:100%; height:92px; object-fit:contain; border-radius:10px; }
+.nr-town-book-portrait { background:#e9c97f; }
+.nr-town-book-outline { background:#e8d6ad; }
 .nr-town-color { display:inline-block; width:22px; height:22px; vertical-align:middle; border:2px solid #fff; border-radius:50%; }
 .nr-town-color-selected { outline:4px solid #ffe36e; outline-offset:3px; }
-@media (max-width:650px) { .nr-town-panel { inset:2% 2%; padding:12px; border-width:3px; border-radius:16px; font-size:17px; } .nr-town-card { flex-basis:100%; padding:10px; } .nr-town-tabs button { flex:1 1 30%; } .nr-town-horse { width:62px; height:46px; } }
+@media (max-width:650px) { .nr-town-panel { inset:2% 2%; padding:12px; border-width:3px; border-radius:16px; font-size:17px; } .nr-town-card { flex-basis:100%; padding:10px; } .nr-town-tabs button { flex:1 1 30%; } .nr-town-horse { width:62px; height:46px; } .nr-town-book-card { flex-basis:calc(50% - 10px); max-width:none; } .nr-town-book-portrait,.nr-town-book-outline { height:72px; } .nr-town-book-nav { flex-wrap:wrap; } }
 @media (max-height:520px) { .nr-town-panel { inset:2%; padding:10px 14px; } .nr-town-card { padding:8px; } .nr-pasture .nr-town-panel button { min-height:44px; } }
 
 .nr-town-grid > p { flex-basis: 100%; margin: 0 0 4px; }
