@@ -1,6 +1,7 @@
 /** Seeded, Phaser-free two-region terrain for Number Ranch. */
 import { Rng } from '../../../src/core/rng';
 import { TOWN_LAYOUT } from './townLayout';
+import { HORSE, PASTURE_VIEW } from '../config';
 import type { Circle, Segment, Vec2 } from './types';
 
 export type RegionId = 'scrubland' | 'canyonlands';
@@ -42,6 +43,8 @@ export interface ProceduralTerrain {
 const W = 15000;
 const H = 8000;
 const TAU = Math.PI * 2;
+// Keep a full largest-horse diameter plus room to steer between adjacent solid props.
+const PROP_PASSAGE_CLEARANCE = HORSE.maxRadius * 2 + 48;
 
 const clamp = (n: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, n));
@@ -328,13 +331,16 @@ export function generateTerrain(seed: number): ProceduralTerrain {
   const cliffs: Segment[] = [];
   for (let index = 0; index < 480; index++) {
     const point = { x: rng.range(220, W - 220), y: rng.range(220, H - 220) };
-    const radius = rng.range(34, 100);
-    if (isReserved(point, radius)) continue;
-    const overlapsRock = rocks.some(rock => distance(point, rock) < rock.radius + radius + 24);
-    const overlapsCactus = cacti.some(cactus => distance(point, cactus) < cactus.radius + radius + 24);
+    const rockRadius = rng.range(34, 100);
+    const clearanceRadius = Math.max(rockRadius, 62);
+    if (isReserved(point, rockRadius)) continue;
+    const overlapsRock = rocks.some(rock => distance(point, rock) < rock.radius + clearanceRadius + PROP_PASSAGE_CLEARANCE);
+    const overlapsCactus = cacti.some(cactus => distance(point, cactus) < cactus.radius + clearanceRadius + PROP_PASSAGE_CLEARANCE);
     if (overlapsRock || overlapsCactus) continue;
-    if (rng.chance(.54 + .25 * (1 - blendAt(point.x, point.y)))) rocks.push({ ...point, radius });
-    else cacti.push({ ...point, radius: rng.range(30, 62) });
+    const isRock = rng.chance(.54 + .25 * (1 - blendAt(point.x, point.y)));
+    const radius = isRock ? rockRadius : rng.range(30, 62);
+    if (isRock) rocks.push({ ...point, radius });
+    else cacti.push({ ...point, radius });
   }
 
   // The playable acreage has a continuous fence on every side. Its segments are also
@@ -362,11 +368,19 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       const kind = canyonBlend > .58
         ? rng.weighted(['scrub', 'grass', 'pillar'] as const, [4, 3, 1.8])
         : rng.weighted(['scrub', 'grass', 'tree'] as const, [5, 3, 2]);
+      const scale = rng.range(.7, 1.45);
+      // Pillars are solid landscape obstacles. Reserve a rider-width passage around
+      // them and all solid rocks/cacti while leaving soft scrub and grass decorative.
+      const solidRadius = kind === 'pillar' ? scale * PASTURE_VIEW.units * .50 : 0;
+      if (solidRadius && [...rocks, ...cacti].some(obstacle =>
+        distance(point, obstacle) < solidRadius + obstacle.radius + PROP_PASSAGE_CLEARANCE)) continue;
+      if (solidRadius && scenery.some(prop => prop.kind === 'pillar'
+        && distance(point, prop) < solidRadius + prop.scale * PASTURE_VIEW.units * .50 + PROP_PASSAGE_CLEARANCE)) continue;
       scenery.push({
         x,
         y,
         kind,
-        scale: rng.range(.7, 1.45),
+        scale,
         angle: rng.range(0, TAU),
         tint: rng.pick(canyonBlend > .58 ? canyonColors : scrubColors),
       });

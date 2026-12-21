@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateTerrain } from './proceduralTerrain';
+import { HORSE, PASTURE_VIEW } from '../config';
 
 describe('procedural Number Ranch terrain', () => {
   it('is deterministic for a seed and varies with a different seed', () => {
@@ -76,6 +77,28 @@ describe('procedural Number Ranch terrain', () => {
     expect(t.scenery.length).toBeGreaterThan(200);
     expect(t.water.length).toBeGreaterThan(0);
     expect(t.cliffs).toHaveLength(4);
+  });
+
+  it('leaves a largest-horse-width passage between solid generated props', () => {
+    const clearance = HORSE.maxRadius * 2 + 48;
+    for (const seed of [7, 77, 2026]) {
+      const terrain = generateTerrain(seed);
+      const solids = [
+        ...terrain.rocks,
+        ...terrain.cacti,
+        ...terrain.scenery.filter(prop => prop.kind === 'pillar').map(prop => ({
+          x: prop.x, y: prop.y, radius: prop.scale * PASTURE_VIEW.units * .50,
+        })),
+      ];
+      for (let i = 0; i < solids.length; i++) {
+        for (let j = i + 1; j < solids.length; j++) {
+          const a = solids[i], b = solids[j];
+          const gap = Math.hypot(a.x - b.x, a.y - b.y) - a.radius - b.radius;
+          expect(gap, `${seed}: ${JSON.stringify(a)} ${JSON.stringify(b)}`)
+            .toBeGreaterThanOrEqual(clearance);
+        }
+      }
+    }
   });
 
   it('retreats a full rider footprint from both mesa rims and the east perimeter', () => {
