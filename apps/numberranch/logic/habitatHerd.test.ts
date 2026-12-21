@@ -28,6 +28,17 @@ describe('persistent habitat herds', () => {
     expect(habitatHorse(90210, scrub, 4)).toBe(habitatHorse(90210, scrub, 4));
   });
 
+  it('favors both riders? progression bands and makes far-above-range starter encounters rare', () => {
+    const rolls = (mounts: number[]) => Array.from({ length: 600 }, (_, index) =>
+      habitatHorse(523, { ...scrub, id: String(index) }, 0, mounts));
+    const starter = rolls([1]);
+    expect(starter.filter(number => number <= 11).length).toBeGreaterThan(500);
+    expect(starter.filter(number => number > 30).length).toBeLessThan(30);
+    const mixed = rolls([1, 40]);
+    expect(mixed.filter(number => number <= 11).length).toBeGreaterThan(190);
+    expect(mixed.filter(number => number >= 40 && number <= 50).length).toBeGreaterThan(190);
+  });
+
   it('retains vacancy cooldown and only advances generation with active elapsed time', () => {
     const ledger = { elapsed: 12, slots: { [scrub.id]: { generation: 4, readyAt: 0 } } };
     const vacant = consumeHabitatSlot(ledger, scrub.id, 8);

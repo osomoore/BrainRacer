@@ -60,7 +60,8 @@ function isWorldProgress(value: unknown): value is WorldProgress {
   if (!Number.isFinite(value.herd.elapsed) || (value.herd.elapsed as number) < 0 || !isRecord(value.herd.slots)) return false;
   return Object.values(value.herd.slots).every(entry => isRecord(entry)
     && Number.isSafeInteger(entry.generation) && (entry.generation as number) >= 0
-    && Number.isFinite(entry.readyAt) && (entry.readyAt as number) >= 0);
+    && Number.isFinite(entry.readyAt) && (entry.readyAt as number) >= 0
+    && (entry.number === undefined || (Number.isInteger(entry.number) && (entry.number as number) >= 1 && (entry.number as number) <= 100)));
 }
 
 export function loadWorldProgress(profileId: string, seed: number): WorldProgress {

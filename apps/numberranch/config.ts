@@ -10,12 +10,22 @@ export const NUMBERRANCH = {
   scoreKey: 'numberranch.scores.v1',
 } as const;
 
+export const STARTER_HORSE_NUMBER = 1;
+
 export const CATALOG_SIZE_SCALE = { miniature: 0.68, small: 0.86, normal: 1, large: 1.22, giant: 1.43 } as const;
 export const CATALOG_HORSE_MOVEMENT = {
   acceleration: [0.96, 1.33],
   turning: [0.89, 1.24],
   mass: [0.85, 1.35],
   maxTugStrength: 0.75,
+  gallopBase: 0.51,
+  gallopPerNumber: 0.005,
+  gallopPerSpeedStat: 0.0035,
+  accelerationBase: 0.55,
+  accelerationPerNumber: 0.005,
+  accelerationPerStat: 0.004,
+  staminaBase: 0.94,
+  staminaPerStat: 0.0046,
   mountedBase: 0.97,
   mountedPerPoint: 0.0025,
   mountedMaxStat: 111,
@@ -43,6 +53,9 @@ export const HORSE = {
   escapeSec: 2.2,
   /** 40 ambient horses + up to five answer horses and decoys per rider. */
   ambientCount: 40,
+  sharedHerdBudget: [10, 15] as const,
+  nearbyMountLevels: 10,
+  encounterBandWeights: [15, 80, 5] as const,
   initialNearRider: 6,
   initialSpread: [240, 970] as const,
   activeDistance: 1750,
@@ -52,6 +65,17 @@ export const HORSE = {
   answerRingSpacing: 72,
   answerRingAttempts: 6,
   answerSpokes: 24,
+} as const;
+
+export const PROCEDURAL_HORSE = {
+  ...HORSE,
+  catalogCruiseScale: 0.72,
+  fleeSpeedMult: 0.84 / 0.72,
+  pursuitRadius: 620,
+  cutRange: [390, 510] as const,
+  cutAngle: [0.55, 0.95] as const,
+  cutCooldown: 1.45,
+  cutDuration: 0.32,
 } as const;
 
 export const TOUCH = {
@@ -79,6 +103,8 @@ export const DEXTERITY_JUMP = {
 export const LASSO = {
   /** Throw reach: 5 horse lengths (PASTURE_VIEW.units is 96px per length, so 480px). */
   rangePx: 480,
+  breakRangeMult: 1.45,
+  tensionDrainMult: 1.25,
   /** Loop spread: about one horse width either side of the aim ray, widened by the target's own
    *  radius — a cone of roughly +/-7.8 degrees for the smallest horse, +/-12 for the largest. */
   loopRadius: 19,
@@ -141,7 +167,7 @@ export const PHONE_GRAPHICS = { animationHz: 15 } as const;
 
 export const PASTURE_SETTINGS = {
   saveKey: 'numberranch.pasture.v1',
-  herdRange: [12, 120] as const,
+  herdRange: [4, 120] as const,
   maxSeed: 0xffffffff,
 } as const;
 
@@ -153,7 +179,7 @@ export const DIFFICULTY_LABEL: Readonly<Record<RideDifficulty, string>> = { easy
 
 /** Rider movement: screen-relative travel direction, gradual speed and quick smooth turns. */
 export const RIDE = {
-  /** Cruise speed (px/s). */
+  /** Reference gallop speed (px/s). */
   maxSpeed: 620,
   /** Retained for the low-level legacy steer-and-throttle simulation. */
   maxReverseSpeed: 200,
@@ -166,9 +192,10 @@ export const RIDE = {
   /** Collision radius (px) and mass (collision foundation). */
   radius: 42,
   mass: 3,
-  gallopStaminaDrain: 0.045,
+  normalSpeedPercent: 70,
+  gallopStaminaDrain: 1 / 8,
   staminaRecovery: 0.16,
-  exhaustedSpeed: 0.62,
+  minimumGallopStamina: 0.15,
   /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
   lariatSpinRad: 14,
   lariatRadius: 52,

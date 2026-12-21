@@ -24,7 +24,8 @@ describe('town progression', () => {
   });
   it('rejects invalid actions and insufficient money without changing state', () => {
     const p = emptyTownProgress();
-    expect(reduceTownProgress(p, { type: 'deposit', points: 0, horses })).toBe(p);
+    expect(reduceTownProgress(p, { type: 'deposit', points: -1, horses })).toBe(p);
+    expect(reduceTownProgress(p, { type: 'deposit', points: 0, horses: [] })).toBe(p);
     expect(reduceTownProgress(p, { type: 'buy', id: GEAR[0].id })).toBe(p);
     expect(reduceTownProgress(p, { type: 'keep', id: 'unknown' })).toBe(p);
   });

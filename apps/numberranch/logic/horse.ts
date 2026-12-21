@@ -1,6 +1,6 @@
 /** Seeded, Phaser-free wild horse movement. */
 import { catalogHorse } from '../catalog/catalog';
-import { CATALOG_HORSE_MOVEMENT, CATALOG_SIZE_SCALE } from '../config';
+import { CATALOG_HORSE_MOVEMENT, CATALOG_SIZE_SCALE, RIDE } from '../config';
 import type { Rng } from '../../../src/core/rng';
 import { SpatialGrid } from './collision';
 import type { RiderState } from './rider';
@@ -14,6 +14,12 @@ export interface HorseTuning {
   accel: number; stopDecel: number;
   turnRateRad: number; grazeSec: readonly [number, number]; walkSec: readonly [number, number];
   wanderReach: number; fleeSec: number; threatRadius: number;
+  catalogCruiseScale?: number;
+  pursuitRadius?: number;
+  cutRange?: readonly [number, number];
+  cutAngle?: readonly [number, number];
+  cutCooldown?: number;
+  cutDuration?: number;
   separationRadius: number; separationStrength: number; escapeSec: number; mass: number;
 }
 
@@ -27,6 +33,8 @@ export interface Horse extends MovingCircle {
   supplyFor: number | null;
   angle: number;
   mode: HorseMode;
+  cutCooldown: number;
+  cutTime: number;
   timer: number;
   tx: number;
   ty: number;
@@ -57,8 +65,18 @@ export function radiusForHorse(number: number, cfg: HorseTuning): number {
   return Math.min(cfg.maxRadius, radius);
 }
 
+export function catalogGallopScale(number: number, speedStat: number): number {
+  const curve = CATALOG_HORSE_MOVEMENT;
+  return curve.gallopBase + Math.min(100, Math.max(1, number)) * curve.gallopPerNumber
+    + Math.min(curve.mountedMaxStat, speedStat) * curve.gallopPerSpeedStat;
+}
+
 export function speedForHorse(number: number, cfg: HorseTuning): number {
-  const rank = catalogHorse(number)?.stats.speed ?? Math.max(0, number);
+  const speed = catalogHorse(number)?.stats.speed;
+  if (cfg.catalogCruiseScale !== undefined) {
+    return RIDE.maxSpeed * cfg.catalogCruiseScale * catalogGallopScale(number, speed ?? Math.max(0, number));
+  }
+  const rank = speed ?? Math.max(0, number);
   return Math.min(cfg.maxSpeed, cfg.speedBase + rank * cfg.speedPerNumber);
 }
 
@@ -74,7 +92,7 @@ export function createHorse(rng: Rng, id: number, number: number, position: Vec2
     id, number, supplyFor, x: position.x, y: position.y, vx: 0, vy: 0,
     radius: radiusForHorse(number, cfg), mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
     frameX: position.x, frameY: position.y,
-    mode: 'graze', timer: rng.range(0, 2), tx: position.x, ty: position.y,
+    mode: 'graze', cutCooldown: 0, cutTime: 0, timer: rng.range(0, 2), tx: position.x, ty: position.y,
     targetable: true, ropeOwner: null, jerking: false,
   };
   return h;
@@ -130,6 +148,35 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     return;
   }
 
+  if (cfg.pursuitRadius && h.mode !== 'escape') {
+    h.cutCooldown = Math.max(0, h.cutCooldown - dt);
+    h.cutTime = Math.max(0, h.cutTime - dt);
+    let threat: RiderState | undefined;
+    let distance = cfg.pursuitRadius;
+    for (const rider of context.riders) {
+      const dx = h.x - rider.x;
+      const dy = h.y - rider.y;
+      const gap = Math.hypot(dx, dy);
+      if (gap < distance && (gap < cfg.threatRadius || dx * rider.vx + dy * rider.vy > 0)) {
+        threat = rider;
+        distance = gap;
+      }
+    }
+    if (threat) {
+      h.mode = 'flee';
+      h.timer = cfg.fleeSec;
+      if (h.cutTime === 0) {
+        let away = Math.atan2(h.y - threat.y, h.x - threat.x);
+        if (cfg.cutRange && cfg.cutAngle && distance >= cfg.cutRange[0] && distance <= cfg.cutRange[1] && h.cutCooldown === 0) {
+          away += rng.range(...cfg.cutAngle) * (rng.int(0, 1) === 0 ? -1 : 1);
+          h.cutCooldown = cfg.cutCooldown ?? 0;
+          h.cutTime = cfg.cutDuration ?? 0;
+        }
+        h.tx = h.x + Math.cos(away) * cfg.pursuitRadius;
+        h.ty = h.y + Math.sin(away) * cfg.pursuitRadius;
+      }
+    }
+  }
   if (h.mode === 'graze' || h.mode === 'walk') {
     let closest: RiderState | undefined, closestD2 = cfg.threatRadius * cfg.threatRadius;
     for (const rider of context.riders) {

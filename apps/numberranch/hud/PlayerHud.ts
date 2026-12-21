@@ -23,6 +23,7 @@ function ensureStyle(): void {
     .nr-tug { width:min(calc(220px * var(--nr-scale,1)),22vw); height:calc(22px * var(--nr-scale,1)); border:calc(3px * var(--nr-scale,1)) solid #fff0c7; border-radius:calc(14px * var(--nr-scale,1)); overflow:hidden; background:#273449; }
     .nr-tug-fill { width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#42d392,#a4f07c); transition:transform 80ms linear; }
     .nr-stamina { position:absolute; right:calc(18px * var(--nr-scale,1)); bottom:calc(66px * var(--nr-scale,1)); width:calc(96px * var(--nr-scale,1)); height:calc(10px * var(--nr-scale,1)); border:2px solid #fff0c7; border-radius:10px; overflow:hidden; background:#273449; }
+    .nr-stamina[data-gallop="true"] { border-color:#ffcf55; box-shadow:0 0 7px #ffcf55; }
     .nr-stamina-fill { height:100%; transform:scaleX(1); transform-origin:left; background:linear-gradient(90deg,#e6a83f,#a4f07c); }
     .nr-release-ring { position:absolute; right:calc(18px * var(--nr-scale,1)); top:calc(62px * var(--nr-scale,1)); width:calc(34px * var(--nr-scale,1)); aspect-ratio:1; border-radius:50%; background:conic-gradient(#ffe36e calc(var(--progress,0) * 1turn),rgba(255,248,223,.25) 0); box-shadow:0 1px 4px #17334a; opacity:0; }
     .nr-release-ring[aria-valuenow]:not([aria-valuenow="0"]) { opacity:1; }
@@ -45,6 +46,7 @@ function ensureStyle(): void {
     .nr-touch .nr-town { font-size:15px; }
     .nr-touch-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .nr-touch-actions button { min-width:0; min-height:44px; padding:5px 2px; color:#fff8df; background:#26392c; border:2px solid #e8c884; border-radius:9px; font:700 clamp(14px,5vw,18px)/1.1 Arial,sans-serif; touch-action:manipulation; }
+    .nr-touch-actions button[aria-pressed="true"] { background:#f9da84; color:#26392c; }
     .nr-touch-actions button:disabled { opacity:.48; }
     .nr-touch-actions button[hidden] { display:none; }
     .nr-touch-actions button:focus-visible { outline:4px solid #ffe36e; outline-offset:2px; }
@@ -68,7 +70,7 @@ export interface PlayerHud {
 
 /** DOM HUD contained by the full-size element corresponding to one split-screen viewport. */
 export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
-  touch?: { action: (action: 'lasso' | 'pull' | 'release') => void },
+  touch?: { action: (action: 'lasso' | 'pull' | 'release' | 'gallop') => void },
   onOpenGraphics?: () => void,
   portrait?: (number: number) => string | undefined): PlayerHud {
   ensureStyle();
@@ -122,7 +124,10 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   pullButton.type = 'button'; pullButton.textContent = 'Pull'; pullButton.setAttribute('aria-label', 'Pull the roped horse'); pullButton.hidden = true;
   const releaseButton = document.createElement('button');
   releaseButton.type = 'button'; releaseButton.textContent = 'Release'; releaseButton.setAttribute('aria-label', 'Release the roped horse'); releaseButton.hidden = true;
-  actions.append(lassoButton, pullButton, releaseButton);
+  const gallopButton = document.createElement('button');
+  gallopButton.type = 'button';
+  gallopButton.textContent = 'Gallop';
+  actions.append(lassoButton, pullButton, releaseButton, gallopButton);
   if (touch) {
     root.classList.add('nr-touch');
     top.append(selectedBlock);
@@ -130,6 +135,7 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
     lassoButton.addEventListener('click', () => touch.action('lasso'));
     pullButton.addEventListener('click', () => touch.action('pull'));
     releaseButton.addEventListener('click', () => touch.action('release'));
+    gallopButton.addEventListener('click', () => touch.action('gallop'));
   }
   bottom.append(line);
   const award = node('span', 'nr-award');
@@ -164,9 +170,11 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
     update(rider, capacity, townAngle, selected, canLasso = false, releaseProgress = 0, wallet = 0, townAction = null) {
       staminaFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rider.stamina))})`;
       stamina.setAttribute('aria-valuenow', String(Math.round(rider.stamina * 100)));
+      if (stamina.dataset.gallop !== String(rider.galloping)) stamina.dataset.gallop = String(rider.galloping);
       releaseRing.style.setProperty('--progress', String(releaseProgress));
       releaseRing.setAttribute('aria-valuenow', String(Math.round(releaseProgress * 100)));
       if (touch) {
+        gallopButton.setAttribute('aria-pressed', String(rider.galloping));
         const tugging = rider.tug !== null;
         const canUndoCatch = rider.caughtNumbers.length > 0;
         const touchMode = tugging ? 'tugging' : selected ? 'idle' : canUndoCatch ? 'undo' : 'idle';

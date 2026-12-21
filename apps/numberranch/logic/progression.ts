@@ -1,6 +1,7 @@
 /** Pure town progression rules. No rendering or storage dependencies. */
 import { catalogHorse } from '../catalog/catalog';
-import { CATALOG_HORSE_MOVEMENT } from '../config';
+import { CATALOG_HORSE_MOVEMENT, MATH } from '../config';
+import { catalogGallopScale } from './horse';
 export type StatKey = 'speed' | 'acceleration' | 'turning' | 'stamina';
 export type GearSlot = 'saddle' | 'lasso' | 'blanket' | 'hat';
 export interface CaughtMount { number: number; lookId: number; seed: number }
@@ -18,8 +19,10 @@ export interface TownProgress {
   score: number; points: number; stable: Mount[]; mountId: string | null;
   gear: Partial<Record<string, number>>; equipped: Partial<Record<GearSlot, string>>;
   pending: Mount[][]; nextId: number;
+  caughtNumbers?: number[];
 }
 export type TownAction =
+  | { type: 'recordCatch'; number: number }
   | { type: 'deposit'; points: number; horses: readonly CaughtMount[] }
   | { type: 'keep'; id: string } | { type: 'skip'; id: string } | { type: 'mount'; id: string | null }
   | { type: 'ride'; id: string; distance: number } | { type: 'train'; id: string; stat: StatKey }
@@ -53,13 +56,14 @@ export function gearEffects(gear: Gear, level: number): GearEffects {
 const stats: readonly StatKey[] = ['speed', 'acceleration', 'turning', 'stamina'];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const gearById = (id: string) => GEAR.find(g => g.id === id);
-function applyCatalogMovement(out: { speed: number; acceleration: number; turning: number; stamina: number }, values: Record<StatKey, number>) {
+function applyCatalogMovement(out: { speed: number; acceleration: number; turning: number; stamina: number }, values: Record<StatKey, number>, number: number) {
   const { mountedBase, mountedPerPoint, mountedMaxStat } = CATALOG_HORSE_MOVEMENT;
   const scale = (value: number) => mountedBase + clamp(value, 0, mountedMaxStat) * mountedPerPoint;
-  out.speed = scale(values.speed);
-  out.acceleration = scale(values.acceleration);
+  const curve = CATALOG_HORSE_MOVEMENT;
+  out.speed = catalogGallopScale(number, values.speed);
+  out.acceleration = curve.accelerationBase + curve.accelerationPerNumber * number + curve.accelerationPerStat * values.acceleration;
   out.turning = scale(values.turning);
-  out.stamina = scale(values.stamina);
+  out.stamina = curve.staminaBase + curve.staminaPerStat * values.stamina;
 }
 export function upgradePrice(gear: Gear, currentLevel: number): number { return gear.price * (currentLevel + 1); }
 
@@ -119,7 +123,6 @@ export function trainingPrice(mount: Mount, stat: StatKey): number | null {
   const tier = (mount.bonuses?.[stat] ?? 0) + 1;
   return 2 * tier * Math.ceil(mount.number / 10);
 }
-const validPoints = (n: number) => Number.isSafeInteger(n) && n > 0;
 function trainMount(m: Mount, stat: StatKey, steps: number): Mount {
   const amount = Math.max(0, Math.floor(steps));
   if (m.number < 1 || m.number > 100) {
@@ -130,12 +133,23 @@ function trainMount(m: Mount, stat: StatKey, steps: number): Mount {
   const bonuses = { ...currentBonuses, [stat]: Math.min(Math.floor(m.number / 10) + 1, currentBonuses[stat] + amount) };
   return { ...m, training: m.training + amount, baseStats, bonuses, ...derivedStats(baseStats, bonuses, m.number) };
 }
+export function hasCaughtNumber(progress: TownProgress, number: number): boolean {
+  return (Array.isArray(progress.caughtNumbers) && progress.caughtNumbers.includes(number))
+    || progress.stable.some(mount => mount.number === number)
+    || progress.pending.some(trip => trip.some(mount => mount.number === number));
+}
+
 export function reduceTownProgress(progress: TownProgress, action: TownAction): TownProgress {
   switch (action.type) {
+    case 'recordCatch':
+      if (!Number.isInteger(action.number) || action.number < 0 || action.number > MATH.maxHorseNumber
+        || hasCaughtNumber(progress, action.number)) return progress;
+      return { ...progress, caughtNumbers: [...(Array.isArray(progress.caughtNumbers) ? progress.caughtNumbers : []), action.number] };
     case 'deposit': {
-      if (!validPoints(action.points)) return progress;
+      if (!Number.isSafeInteger(action.points) || action.points < 0) return progress;
       let nextId = progress.nextId;
       const caught = action.horses.filter(h => h && Number.isSafeInteger(h.number) && h.number >= 1 && h.number <= 100 && Number.isSafeInteger(h.seed) && Number.isSafeInteger(h.lookId));
+      if (action.points === 0 && caught.length === 0) return progress;
       const trip = caught.map(h => createMount(h, `mount-${nextId++}`));
       let wallet = progress.points;
       const owned = new Set(progress.stable.filter(m => m.number >= 1 && m.number <= 100).map(m => m.number));
@@ -191,14 +205,14 @@ export function mountModifiers(progress: TownProgress, starterNumber?: number): 
   const natural = !active && starterNumber !== undefined ? catalogHorse(starterNumber)?.stats : undefined;
   if (active || natural) {
     if (active && catalogHorse(active.number)) {
-      applyCatalogMovement(out, active.stats);
+      applyCatalogMovement(out, active.stats, active.number);
     } else if (active) {
       out.speed = 1 + (active.stats.speed - 6) * 0.025;
       out.acceleration = 1 + (active.stats.acceleration - 6) * 0.025;
       out.turning = 1 + (active.stats.turning - 6) * 0.025;
       out.stamina = 1 + (active.stats.stamina - 6) * 0.04;
-    } else if (natural) {
-      applyCatalogMovement(out, natural);
+    } else if (natural && starterNumber !== undefined) {
+      applyCatalogMovement(out, natural, starterNumber);
     }
   }
   // Dexterity is the mount's natural/trained turning multiplier; saddle turning is layered on top.

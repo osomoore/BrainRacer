@@ -1,8 +1,10 @@
 /** Stable, persisted ambient horse identities for Number Ranch habitat slots. */
 
+import { HORSE } from '../config';
+
 export type HabitatRegion = 'scrubland' | 'canyonlands';
 export interface HabitatSlot { id: string; region: HabitatRegion; x: number; y: number }
-export interface HabitatEntry { generation: number; readyAt: number }
+export interface HabitatEntry { generation: number; readyAt: number; number?: number }
 export interface HerdLedger { elapsed: number; slots: Record<string, HabitatEntry> }
 
 function hash(seed: number, text: string): number {
@@ -33,16 +35,33 @@ const regionalWeights = {
 };
 
 /** Number assigned to a slot generation. Slot geometry and generation prevent rerolls on reload. */
-export function habitatHorse(seed: number, slot: HabitatSlot, generation: number): number {
-  const weights = regionalWeights[slot.region];
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
+export function habitatHorse(seed: number, slot: HabitatSlot, generation: number, mounts: readonly number[] = [1]): number {
+  const mount = Math.max(1, Math.min(100, mounts[hash(seed, slot.id) % mounts.length] ?? 1));
+  const end = Math.min(100, mount + HORSE.nearbyMountLevels);
+  const ranges = [[1, mount - 1], [mount, end], [end + 1, 100]];
+  const bands = ranges.map(([first, last], index) => ({
+    first, last, weight: first <= last ? HORSE.encounterBandWeights[index] : 0,
+  }));
+  const total = bands.reduce((sum, band) => sum + band.weight, 0);
+  const base = regionalWeights[slot.region];
   const key = `${slot.id}|${slot.region}|${slot.x}|${slot.y}|${Math.max(0, Math.floor(generation))}`;
   let roll = (hash(seed, key) / 0x100000000) * total;
-  for (let i = 0; i < weights.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return i + 1;
+  for (const band of bands) {
+    roll -= band.weight;
+    if (roll >= 0) continue;
+    const weights = base.slice(band.first - 1, band.last).map((weight, index) => {
+      const number = band.first + index;
+      const gap = Math.max(0, mount - number, number - end);
+      return weight / (1 + gap / HORSE.nearbyMountLevels) ** 2;
+    });
+    let within = (hash(seed, key + '|number') / 0x100000000) * weights.reduce((sum, weight) => sum + weight, 0);
+    for (const [index, weight] of weights.entries()) {
+      within -= weight;
+      if (within < 0) return band.first + index;
+    }
+    return band.last;
   }
-  return 100;
+  return mount;
 }
 
 export function emptyHerdLedger(): HerdLedger { return { elapsed: 0, slots: {} }; }
@@ -52,7 +71,7 @@ export function consumeHabitatSlot(ledger: HerdLedger, slotId: string, cooldown:
   const prior = ledger.slots[slotId] ?? { generation: 0, readyAt: 0 };
   return {
     elapsed: ledger.elapsed,
-    slots: { ...ledger.slots, [slotId]: { generation: prior.generation, readyAt: ledger.elapsed + Math.max(0, finite(cooldown)) } },
+    slots: { ...ledger.slots, [slotId]: { ...prior, readyAt: ledger.elapsed + Math.max(0, finite(cooldown)) } },
   };
 }
 
@@ -80,7 +99,8 @@ export function sanitizeHerdLedger(value: unknown, definedSlots: readonly Habita
     const item = candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate as Partial<HabitatEntry> : {};
     const generation = Number.isSafeInteger(item.generation) ? Math.max(0, item.generation ?? 0) : 0;
     const readyAt = Number.isFinite(item.readyAt) ? Math.max(0, item.readyAt ?? 0) : 0;
-    slots[slot.id] = { generation, readyAt };
+    const number = item.number;
+    slots[slot.id] = { generation, readyAt, ...(typeof number === 'number' && Number.isInteger(number) && number >= 1 && number <= 100 ? { number } : {}) };
   }
   return { elapsed, slots };
 }

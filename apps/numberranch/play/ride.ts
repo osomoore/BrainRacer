@@ -8,7 +8,7 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE } from '../config';
+import { HORSE, MATH, MAX_FRAME_SEC, PASTURE_VIEW as VIEW, RIDE, STARTER_HORSE_NUMBER } from '../config';
 import { catalogHorse } from '../catalog/catalog';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
@@ -17,7 +17,7 @@ import { loadAdminSettings } from '../logic/adminSettings';
 import { radiusForHorse, type Horse } from '../logic/horse';
 import type { Tug } from '../logic/lasso';
 import { loadRideTweaks } from '../logic/rideTweaks';
-import { GEAR, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
+import { GEAR, hasCaughtNumber, mountModifiers, type Gear, type GearSlot, type TownAction, type TownProgress } from '../logic/progression';
 import { loadTownProgress, updateTownProgress } from '../logic/progressionSave';
 import { Ranch, type RanchCommand } from '../logic/ranch';
 import { townBarriers, townHorseSpots, townPlaceAt } from '../logic/townLayout';
@@ -108,7 +108,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const sun = new DirectionalLight(0xffe3b2, 1.8);
   sun.position.set(-18, 25, -12);
   scene.add(fill, sun);
-  const savedSettings = loadNextPasture();
+  const savedSettings = loadNextPasture(data.players.length);
   const tweaks = loadRideTweaks();
   const host = data.players[0].profile.id;
   const seed = resolveWorldSeed(host, data.seed, savedSettings.seed);
@@ -124,8 +124,13 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let shownStable: readonly TownProgress['stable'][] = [];
   const ranch = new Ranch(world, seed, data.players.map((player, index) => ({
     ...player.setup, score: progress[index].score,
+    mountNumber: progress[index].stable.find(horse => horse.id === progress[index].mountId)?.number,
   })), loadAdminSettings().corralEquations, nextPasture.herdSize, tweaks, terrain.towns.flatMap(townBarriers),
-  { terrain, progress: worldProgress });
+  { terrain, progress: worldProgress, onCatch: (index, number) => {
+    if (!hasCaughtNumber(progress[index], number)) {
+      progress[index] = updateTownProgress(data.players[index].profile.id, { type: 'recordCatch', number });
+    }
+  } });
   const capacity = nextPasture.herdSize + data.players.length * (5 + MATH.decoyOffsets.length)
     + townSpots.reduce((count, spots) => count + spots.length, 0);
   const ranchWorld = addRanchWorld(scene, terrain, data.players.length, capacity);
@@ -204,11 +209,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const saved = progress[index];
     const rider = riders[index];
     const mount = saved.stable.find(horse => horse.id === saved.mountId);
-    const starter = catalogHorse(index + 1);
-    rider.look = wildHorseLook(mount?.number ?? starter?.number ?? index + 1);
+    const number = mount?.number ?? STARTER_HORSE_NUMBER;
+    rider.look = wildHorseLook(number);
     ranch.riders[index].score = saved.score;
-    const modifiers = mountModifiers(saved, index + 1);
-    ranch.setMountModifiers(index, modifiers);
+    const modifiers = mountModifiers(saved, STARTER_HORSE_NUMBER);
+    ranch.setMountModifiers(index, modifiers, number);
     rider.loopRadius = tweaks.loopRadius * (modifiers.loop ?? 1);
     showRiderTack(index, null);
     const stables = progress.map(item => item.stable);
@@ -385,7 +390,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     ranch.riders.forEach(({ state, tug, throwing }, index) => {
       const rider = riders[index];
       const horse = selected[index];
-      if (tug && tug !== rider.lastTug && horse) catchPreview.show(index, horse);
+      if (tug && tug !== rider.lastTug && horse) catchPreview.show(index, horse, !hasCaughtNumber(progress[index], horse.number));
       rider.lastTug = tug;
       const pose = rider.pose;
       if (poseStep) advance(pose, Math.hypot(state.vx, state.vy) * Math.sign(state.speed), poseStep);

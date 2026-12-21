@@ -14,9 +14,10 @@ function boundedDirection(x: number, y: number): { x: number; y: number } {
 }
 
 const KEY_CODES = {
-  1: { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', lasso: 'Space', release: 'KeyB' },
-  2: { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', lasso: 'Enter', release: 'Backspace' },
+  1: { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', lasso: 'Space', release: 'KeyB', gallop: 'ShiftLeft' },
+  2: { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', lasso: 'Enter', release: 'Backspace', gallop: 'ShiftRight' },
 } as const;
+const LEFT_STICK_BUTTON = 10;
 const DROP_HOLD_MS = 700;
 
 const isNativeControl = (target: EventTarget | null): boolean => typeof Element !== 'undefined'
@@ -26,7 +27,7 @@ const isNativeControl = (target: EventTarget | null): boolean => typeof Element 
 /** Reads a player's held movement, aim, lasso and release controls once per frame. */
 export class RideInput {
   private readonly held = new Set<string>();
-  private readonly armed = new Map<number, { lasso: boolean; release: boolean }>();
+  private readonly armed = new Map<number, { lasso: boolean; release: boolean; gallop: boolean }>();
   private releaseStartedAt: number | null = null;
   private dropSent = false;
   private readonly onDown = (event: KeyboardEvent): void => {
@@ -59,7 +60,7 @@ export class RideInput {
         move: { turn: 0, throttle: 0 },
         direction: boundedDirection(Number(this.held.has(k.right)) - Number(this.held.has(k.left)),
           Number(this.held.has(k.down)) - Number(this.held.has(k.up))),
-        lasso: this.held.has(k.lasso), release, drop, releaseProgress: this.releaseProgress(release),
+        lasso: this.held.has(k.lasso), gallop: this.held.has(k.gallop), release, drop, releaseProgress: this.releaseProgress(release),
       };
     }
     if (this.device.kind !== 'pad') return IDLE;
@@ -70,21 +71,23 @@ export class RideInput {
     const [x, y] = applyDeadzone(pad.axes[map.axisX] ?? 0, pad.axes[map.axisY] ?? 0);
     const lassoDown = !!pad.buttons[map.a]?.pressed;
     const releaseDown = !!pad.buttons[map.b]?.pressed;
+    const gallopDown = !!pad.buttons[LEFT_STICK_BUTTON]?.pressed;
     let armed = this.armed.get(this.device.index);
     if (!armed) {
       // Ignore buttons already held when a pad is first seen; each control arms on its first release.
-      armed = { lasso: !lassoDown, release: !releaseDown };
+      armed = { lasso: !lassoDown, release: !releaseDown, gallop: !gallopDown };
       this.armed.set(this.device.index, armed);
     } else {
       if (!lassoDown) armed.lasso = true;
       if (!releaseDown) armed.release = true;
+      if (!gallopDown) armed.gallop = true;
     }
     // The right stick is free (decision 21): throwing is aimed by the rider's heading, not a flick.
     const release = releaseDown && armed.release;
     const drop = this.readDrop(release);
     return {
       move: { turn: 0, throttle: 0 }, direction: boundedDirection(x, y),
-      lasso: lassoDown && armed.lasso, release, drop, releaseProgress: this.releaseProgress(release),
+      lasso: lassoDown && armed.lasso, gallop: gallopDown && armed.gallop, release, drop, releaseProgress: this.releaseProgress(release),
     };
   }
 

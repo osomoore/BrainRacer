@@ -50,12 +50,13 @@ describe('native Number Ranch input', () => {
     key(target, 'keydown', 'KeyW');
     key(target, 'keydown', 'Space');
     key(target, 'keydown', 'KeyB');
+    key(target, 'keydown', 'ShiftLeft');
     const oneCommand = one.read();
     expect(oneCommand.move).toEqual({ turn: 0, throttle: 0 });
     expect(oneCommand.direction?.x).toBeCloseTo(-Math.SQRT1_2);
     expect(oneCommand.direction?.y).toBeCloseTo(-Math.SQRT1_2);
-    expect(oneCommand).toMatchObject({ lasso: true, release: true });
-    expect(two.read()).toMatchObject({ move: { turn: 0, throttle: 0 }, lasso: false });
+    expect(oneCommand).toMatchObject({ lasso: true, release: true, gallop: true });
+    expect(two.read()).toMatchObject({ move: { turn: 0, throttle: 0 }, lasso: false, gallop: false });
 
     key(target, 'keyup', 'Space');
     key(target, 'keydown', 'ArrowRight');
@@ -63,11 +64,12 @@ describe('native Number Ranch input', () => {
     key(target, 'keydown', 'ArrowUp');
     key(target, 'keydown', 'Enter');
     key(target, 'keydown', 'Backspace');
+    key(target, 'keydown', 'ShiftRight');
     const twoCommand = two.read();
     expect(twoCommand.move).toEqual({ turn: 0, throttle: 0 });
     expect(twoCommand.direction?.x).toBeCloseTo(Math.SQRT1_2);
     expect(twoCommand.direction?.y).toBeCloseTo(-Math.SQRT1_2);
-    expect(twoCommand).toMatchObject({ lasso: true, release: true });
+    expect(twoCommand).toMatchObject({ lasso: true, release: true, gallop: true });
     expect(one.read().lasso).toBe(false);
 
     target.dispatchEvent(new Event('blur'));

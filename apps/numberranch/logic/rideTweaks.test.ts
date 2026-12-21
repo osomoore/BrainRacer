@@ -8,6 +8,8 @@ afterEach(() => removeShared(key));
 test('persists edited ride tweaks and keeps defaults intact', () => {
   const tweaks = loadRideTweaks();
   expect(tweaks.jerkCost).toBe(0.3);
+  expect(tweaks.normalSpeedPercent).toBe(70);
+  tweaks.normalSpeedPercent = 80;
   tweaks.riderMaxSpeed = 750;
   tweaks.riderAccel = 950;
   saveRideTweaks(tweaks);

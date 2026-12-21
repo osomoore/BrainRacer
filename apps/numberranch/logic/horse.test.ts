@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { catalogHorse } from '../catalog/catalog';
-import { CATALOG_HORSE_MOVEMENT } from '../config';
+import { CATALOG_HORSE_MOVEMENT, PROCEDURAL_HORSE, RIDE } from '../config';
 import { Rng } from '../../../src/core/rng';
 import { SpatialGrid } from './collision';
 import { createHorse, radiusForHorse, speedForHorse, startEscape, stepHorse, type HorseTuning } from './horse';
+import { emptyTownProgress, mountModifiers } from './progression';
 import type { RiderState } from './rider';
 
 const cfg: HorseTuning = {
@@ -21,6 +22,15 @@ describe('horse AI', () => {
     expect(speedForHorse(10, cfg)).toBe(cfg.speedBase + 20 * cfg.speedPerNumber);
     expect(speedForHorse(19, cfg)).toBeGreaterThan(speedForHorse(20, cfg));
     expect(speedForHorse(999, cfg)).toBe(440);
+  });
+
+  it('keeps near upgrades within gallop reach while distant tiers open a gap', () => {
+    const gallop = (number: number) => RIDE.maxSpeed * mountModifiers(emptyTownProgress(), number).speed;
+    const escape = (number: number) => speedForHorse(number, PROCEDURAL_HORSE) * PROCEDURAL_HORSE.fleeSpeedMult;
+    expect(gallop(1) - escape(11)).toBeGreaterThan(0);
+    expect(gallop(1) - escape(11)).toBeLessThan(30);
+    expect(escape(30) - gallop(8)).toBeGreaterThan(20);
+    expect(escape(98) - gallop(8)).toBeGreaterThan(200);
   });
 
   it('is reproducible for matching seeds', () => {

@@ -6,6 +6,7 @@ export interface RideTweaks {
   spinRad: number;
   loopRadius: number;
   riderMaxSpeed: number;
+  normalSpeedPercent: number;
   riderAccel: number;
   jerkCost: number;
   zoomAtRest: number;
@@ -17,6 +18,7 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   spinRad: RIDE.lariatSpinRad,
   loopRadius: LASSO.loopRadius,
   riderMaxSpeed: RIDE.maxSpeed,
+  normalSpeedPercent: RIDE.normalSpeedPercent,
   riderAccel: RIDE.accel,
   jerkCost: LASSO.jerkCost,
   zoomAtRest: PASTURE_VIEW.zoomAtRest,
@@ -42,6 +44,8 @@ export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
     format: value => `${value * 2} px` },
   riderMaxSpeed: { label: 'Mount top speed', min: 300, max: 1100, step: 10,
     format: value => `${value} px/s` },
+  normalSpeedPercent: { label: 'Normal riding speed (%)', min: 40, max: 100, step: 5,
+    format: value => `${value}%` },
   riderAccel: { label: 'Mount acceleration', min: 300, max: 3200, step: 50,
     format: value => `${value} px/s²` },
   jerkCost: { label: 'Pull bar cost', min: 0, max: 0.75, step: 0.05,

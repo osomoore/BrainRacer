@@ -32,6 +32,7 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await installGamepadMock(page);
   await page.addInitScript(() => {
     localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 25 }));
+    localStorage.setItem('hub.numberranch.players.v1', JSON.stringify({ p2: { difficulty: 'hard', op: 'subtract' } }));
   });
   await page.goto('/numberranch.html?mobile=0');
   await page.waitForFunction(() => (window as Window & {
@@ -49,8 +50,14 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await expect(page.locator('.nr-world')).toHaveCount(1);
   await expect(page.locator('.nr-hud')).toHaveCount(2);
   await expect(page.locator('.nr-hud-name')).toHaveText([/Robin/, /Sam/]);
+  await expect(page.locator('.nr-hud-line')).toHaveText([/\?\+\?/, /\?−\?/]);
   // Pad players get no gear: Start already opens the menu (decision 20).
   await expect(page.locator('.nr-hud-gear')).toHaveCount(0);
+  const stamina = page.getByRole('meter', { name: 'Horse stamina' }).first();
+  await tapPad(page, 0, 10);
+  await expect(stamina).toHaveAttribute('data-gallop', 'true');
+  await tapPad(page, 0, 10);
+  await expect(stamina).toHaveAttribute('data-gallop', 'false');
   await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
   await setPad(page, 0, { axes: { 0: 0.66, 1: -1 } });
   const corral = page.getByRole('button', { name: 'Open Corral for Robin' });
@@ -101,6 +108,9 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await page.getByRole('button', { name: 'Graphics' }).tap();
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
     const lassoWidth = page.getByRole('slider', { name: 'Lasso width' });
+    const normalSpeed = page.getByRole('slider', { name: 'Normal riding speed (%)' });
+    await expect(normalSpeed).toHaveValue('70');
+    await normalSpeed.fill('80');
     await lassoWidth.fill('25');
     await page.getByRole('tab', { name: 'Graphics' }).tap();
     await page.getByLabel('Wild horses').fill('25');
@@ -111,8 +121,12 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await expect(page.getByLabel('World seed')).toHaveValue('7');
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
     await expect(lassoWidth).toHaveValue('25');
+    await expect(normalSpeed).toHaveValue('80');
     await page.getByRole('button', { name: 'Resume' }).tap();
 
+    const gallop = sidebar.getByRole('button', { name: 'Gallop' });
+    await gallop.tap();
+    await expect(gallop).toHaveAttribute('aria-pressed', 'true');
     const labels = page.locator('.nr-labels');
     await expect.poll(async () => !!await closestBadge(labels), { timeout: 15000 }).toBe(true);
     const badge = (await closestBadge(labels))!;
@@ -128,16 +142,14 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await expect(pull).toBeVisible();
     const card = page.locator('.nr-catch-preview-open');
     await expect(card.locator('.nr-catch-preview-number')).toHaveText(selectedNumber);
+    await expect(card.getByRole('img', { name: 'First catch' })).toBeVisible();
     await expect(card.locator('.nr-catch-preview-name')).toHaveText(/\S+/);
     await expect(card.locator('.nr-catch-preview-type')).toHaveText(/\S+/);
     const name = await card.locator('.nr-catch-preview-name').innerText();
     const type = await card.locator('.nr-catch-preview-type').innerText();
     await expect(page.locator('html')).toHaveAttribute('data-utterance', `${name}, ${type}`);
-    // A jerk costs 30% of the bar, so mashing Pull snaps the rope instead of
-    // winning the tug, which is what this loop used to do. The touch rider auto-follows the roped
-    // horse, so the bar fills on distance alone. The jerk's cost and 1-length drag are unit-tested
-    // in logic/lasso.test.ts and logic/ranch.test.ts; e2e only checks the wiring end to end.
-    // The caught horse's number lands in the first operand slot of the one status line.
+    // One pull closes the gap before the starter mount runs out of gallop stamina.
+    await pull.tap();
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
   } finally {
     await context.close();

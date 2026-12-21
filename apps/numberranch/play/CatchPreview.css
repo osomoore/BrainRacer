@@ -36,6 +36,8 @@
 }
 .nr-catch-preview-name { font: 800 clamp(18px, 2.2vw, 34px)/1.05 system-ui, sans-serif; }
 .nr-catch-preview-number { font: 900 clamp(26px, 2.8vw, 42px)/.95 system-ui, sans-serif; color:#ffe36e; }
+.nr-catch-preview-number-row { display: flex; align-items: baseline; gap: .4em; }
+.nr-catch-preview-star { color: #ffe36e; font-size: clamp(18px, 2vw, 32px); line-height: 1; }
 .nr-catch-preview-type { margin-top: 5px; font: 650 clamp(13px, 1.4vw, 21px)/1.15 system-ui, sans-serif; }
 
 .nr-pasture-touch .nr-catch-preview { bottom: 2%; min-height: 72px; }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { hasCaughtNumber } from './progression';
 import { loadTownProgress, updateTownProgress } from './progressionSave';
 
 const key = 'hub.numberranch.scores.v1';
@@ -15,6 +16,15 @@ describe('town persistence', () => {
     expect(loadTownProgress('p1')).toMatchObject({ score: 17, points: 0, stable: [], mountId: null });
     globalThis.localStorage.setItem(key, JSON.stringify({ p1: 99 }));
     expect(loadTownProgress('p1').points).toBe(0);
+  });
+  it('remembers first catches per profile before deposit and recognizes legacy stable catches', () => {
+    expect(hasCaughtNumber(loadTownProgress('p1'), 1)).toBe(false);
+    updateTownProgress('p1', { type: 'recordCatch', number: 1 });
+    updateTownProgress('p1', { type: 'recordCatch', number: 1 });
+    expect(loadTownProgress('p1').caughtNumbers).toEqual([1]);
+    expect(hasCaughtNumber(loadTownProgress('p2'), 1)).toBe(false);
+    updateTownProgress('p1', { type: 'deposit', points: 0, horses: [{ number: 23, lookId: 1, seed: 10 }] });
+    expect(hasCaughtNumber(loadTownProgress('p1'), 23)).toBe(true);
   });
   it('persists the wallet and automatically banked stable capture in one profile record', () => {
     updateTownProgress('p2', { type: 'deposit', points: 3, horses: [{ number: 4, lookId: 1, seed: 10 }] });

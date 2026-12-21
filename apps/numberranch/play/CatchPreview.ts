@@ -9,7 +9,7 @@ import type { Horse } from '../logic/horse';
 
 export interface CatchPreview {
   setModel(asset: BakedHorse, model: ModelId): void;
-  show(player: number, horse: Horse): void;
+  show(player: number, horse: Horse, firstCatch: boolean): void;
   draw(dt: number): readonly DOMRect[];
   readonly bytes: number;
   dispose(): void;
@@ -46,12 +46,20 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     const copy = document.createElement('div');
     copy.className = 'nr-catch-preview-copy';
     const number = document.createElement('div'); number.className = 'nr-catch-preview-number';
+    const numberRow = document.createElement('div');
+    numberRow.className = 'nr-catch-preview-number-row';
+    const star = document.createElement('span');
+    star.className = 'nr-catch-preview-star';
+    star.textContent = '★';
+    star.setAttribute('role', 'img');
+    star.setAttribute('aria-label', 'First catch');
+    numberRow.append(number, star);
     const name = document.createElement('div'); name.className = 'nr-catch-preview-name';
     const type = document.createElement('div'); type.className = 'nr-catch-preview-type';
-    copy.append(number, name, type);
+    copy.append(numberRow, name, type);
     panel.append(visual, copy);
     field.append(panel);
-    return { panel, visual, number, name, type, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
+    return { panel, visual, number, star, name, type, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
       closeTimer: undefined as ReturnType<typeof setTimeout> | undefined };
   });
 
@@ -70,13 +78,14 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     }
   }
 
-  function show(player: number, horse: Horse): void {
+  function show(player: number, horse: Horse, firstCatch: boolean): void {
     if (disposed) return;
     const panel = panels[player];
     if (!panel) return;
     const look = wildHorseLook(horse.number);
     const name = horseName(horse.number);
     panel.number.textContent = String(horse.number);
+    panel.star.hidden = !firstCatch;
     panel.name.textContent = name;
     panel.type.textContent = look.description;
     panel.look = look;
