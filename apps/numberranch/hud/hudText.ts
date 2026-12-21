@@ -1,11 +1,11 @@
 /**
  * Pure text formatting for the HUD's one bottom line (docs/NUMBER_RANCH.md, HUD decision 20):
- * `X+Y=Z <town icon> n/capacity <coin icon> score`. Unfilled operand/answer slots read `?`.
+ * `X+Y=Z <town icon> n/capacity <coin icon> wallet`. Unfilled operand/answer slots read `?`.
  */
 import type { Op } from '../logic/types';
 
 export const TOWN_ICON = '\u{1F3E0}'; // house — stands in for "corral trip" capacity
-export const COIN_ICON = '\u{1FA99}'; // coin — score
+export const COIN_ICON = '\u{1FA99}'; // coin — wallet
 
 function opSymbol(op: Op): string {
   return op === 'add' ? '+' : op === 'subtract' ? '−' : '×';
@@ -22,7 +22,7 @@ export function formatBottomLine(
   answer: number | null,
   bankedCount: number,
   capacity: number,
-  score: number,
+  wallet: number,
 ): string {
-  return `${show(a)}${opSymbol(op)}${show(b)}=${show(answer)} ${TOWN_ICON} ${bankedCount}/${capacity} ${COIN_ICON} ${score}`;
+  return `${show(a)}${opSymbol(op)}${show(b)}=${show(answer)} ${TOWN_ICON} ${bankedCount}/${capacity} ${COIN_ICON} ${wallet}`;
 }

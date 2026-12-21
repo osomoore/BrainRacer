@@ -12,7 +12,7 @@ The title, player setup, and grown-up settings use Phaser. Phaser is destroyed w
 
 On a phone, tap twice from the title. Tap a numbered horse to chase, tap **Lasso** in range, and repeatedly tap **Pull** to tame it while the rider follows. The sidebar shows the selected horse and number, equation, corral, and score. Tap clear ground to move there, including the approach to town when the corral fills.
 
-On PC, the left stick moves in the direction it points on screen. The right stick selects targets. Press A to lasso and X to release the last catch. Both riders share one north-up view. The camera eases out with riding speed and comes closer as riders slow. At the edge of the shared camera range, **Ride closer together** cues them to regroup and outward movement eases to a stop.
+On a controller, move with the left stick and press A to throw ahead. Tap B to retract or release the lasso. Hold B until its ring fills to drop the last operand. Both riders share one north-up view. The camera eases out as they speed up and comes closer as they slow. At the shared camera limit, **Ride closer together** cues them to regroup.
 
 Open **Graphics** by tapping the button, pressing controller Start, or pressing F9. Camera angle, zoom distance, and horse model apply during play. **Wild horses** and **World seed** apply on **Restart ride** or the next ride. The same seed, herd size, and rider setups reproduce the starting pasture. The performance readout and the original graphics controls remain available.
 
@@ -20,9 +20,9 @@ Open **Graphics** by tapping the button, pressing controller Start, or pressing 
 
 Numbers 1?100 identify fixed horse types. The pasture, riding, capture preview, and Town use the same look for each number. In Town, open **Collection Book** to see your owned types. An unowned horse shows its name and a black outline. A horse counts toward the book when you keep it in the Stable.
 
-Keep one horse from the trip as usual. A correct addition answer above 100 leaves the two catalog operands eligible as separate picks. The current addition range tops out at 100, so the overflow rule is covered by a test fixture. Zero and above-100 answer horses keep their exact numbers and award the usual points. They use catalog visuals and stay out of new trip picks. In-range operands stay eligible for subtraction and multiplication, too. Existing out-of-range stable horses and pending picks remain in the save.
+When a trip banks, each first catalog capture enters the Stable. Duplicates pay coins. Zero and above-100 answer horses retain their exact numbers for arithmetic. They stay out of new catalog ownership and duplicate payouts. Existing out-of-range stable and pending records remain in the save.
 
-Each stat starts at its natural catalog value. Each training credit adds +1 in the chosen stat, up to `floor(horse number / 10) + 1` per stat. For example, #21 can gain up to +3 in each stat. Older saved mounts carry forward the increases they earned from their original starting stats. Increases above the new cap become available training credits.
+Each stat starts at its natural catalog value. Training adds one point to the chosen stat, up to `floor(horse number / 10) + 1` bonus points per stat. Older mounts carry forward trained increases. Earned legacy credits are used before coins.
 
 Open **Horse Catalog** on the title screen, or go directly to `/numberranch.html?mode=catalog`. Choose a rider to browse their stable. Use **Profile still** to view and download a side-profile PNG for a horse they own.
 
@@ -32,13 +32,15 @@ Edit the [catalog CSV](../apps/numberranch/catalog/horse_catalog.csv) to tune co
 
 ## Town, stable, and outfitting
 
-Ride into the depot circle with a full corral to bank the trip. **Trip picks** shows the horses from the completed equations, including answers, in catch order. Keep one horse or skip that trip. Both choices preserve the full points deposit. The rest return to the pasture. Each rider sees only their own trips and owns their own stable, gear, and wallet.
+Ride into the depot circle with a full trip to bank the equations. Equation points increase **Score**. A duplicate catalog catch pays `ceil(number / 10)` coins into the **Wallet**. Each rider has their own stable, gear, and wallet.
 
-At the depot, open **Town** by tapping or clicking its button or pressing Start on your controller. Keyboard players can use E or the layout's menu key in range. Riders park while their own panel is open, so a partner can keep riding in the shared scene.
+Ride into the fenced **Corral** or onto the street in front of the **Outfitter**. In either area, use the lasso action to open its menu. Each rider parks while their own menu is open, and the other rider can continue playing.
 
-In **Stable**, compare Speed, Acceleration, Turning, and Stamina as current value / training maximum. Choose a mount with **Ride this horse**. Riding an owned mount earns training credits. Return to town and spend one credit to raise a stat that is below its individual maximum.
+In the **Corral**, browse recent horses, choose a mount, or open the **Collection Book**. Training costs rise independently for each stat. For #21, the first three tiers cost 6, 12, and 18 coins.
 
-**Outfitters** sells saddles, ropes, saddle blankets, and hats. Buying equips the item. Gear can be swapped after purchase, and functional gear can be upgraded. Shop points are separate from the lifetime Score on the riding HUD. Existing earned points carry into the wallet on first load.
+The **Outfitter** sells lassos, saddles, blankets, and hats. Functional gear can be upgraded. Lasso variants improve loop width, throw speed, reach, or tugging. The Trail saddle improves turning. Blankets and hats change appearance only. Previously saved wallet balances and gear carry forward.
+
+See the [town plan](NUMBER_RANCH_TOWN_PLAN.md) for the layout and economy decisions.
 
 ## World and herd
 

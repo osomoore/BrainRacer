@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { installGamepadMock, tapPad } from './gamepadMock';
+import { installGamepadMock, setPad, tapPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
 
 async function closestBadge(labels: Locator): Promise<{ x: number; y: number } | null> {
@@ -30,6 +30,9 @@ async function closestBadge(labels: Locator): Promise<{ x: number; y: number } |
 test('Number Ranch joins two controllers into one pasture with compact number badges', async ({ page }) => {
   await seedProfiles(page, { names: ['Robin', 'Sam'] });
   await installGamepadMock(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 25 }));
+  });
   await page.goto('/numberranch.html?mobile=0');
   await page.waitForFunction(() => (window as Window & {
     __numberranch?: { scene: { isActive: (key: string) => boolean } };
@@ -49,6 +52,19 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   // Pad players get no gear: Start already opens the menu (decision 20).
   await expect(page.locator('.nr-hud-gear')).toHaveCount(0);
   await expect.poll(async () => !!await closestBadge(page.locator('.nr-labels')), { timeout: 15000 }).toBe(true);
+  await setPad(page, 0, { axes: { 0: 0.66, 1: -1 } });
+  const corral = page.getByRole('button', { name: 'Open Corral for Robin' });
+  await expect(corral).toBeVisible({ timeout: 12_000 });
+  await setPad(page, 0, { axes: { 0: 0, 1: 0 } });
+  await tapPad(page, 0, 0);
+  const town = page.getByRole('region', { name: 'Robin town' });
+  await expect(town).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sam game status' })).toBeVisible();
+  await tapPad(page, 1, 1);
+  await expect(town).toBeVisible();
+  await setPad(page, 0, { buttons: { 1: 1 } });
+  await expect(town).toBeHidden();
+  await setPad(page, 0, { buttons: { 1: 0 } });
   await tapPad(page, 0, 9);
   await expect(page.getByRole('dialog', { name: 'Ride settings' })).toBeVisible();
   await expect(page.getByLabel('Camera angle')).toHaveValue('55');

@@ -10,7 +10,7 @@ import { castThrow, caughtByThrow, inThrowRange, nearestOnThrow, pullHorse, step
 import { resolveRideCollisions } from './rideCollisions';
 import { stepRider, stepRiderDirection, type RideCommand, type RiderState } from './rider';
 import type { PlayerSetup } from './save';
-import type { Circle, Vec2 } from './types';
+import type { Circle, Segment, Vec2 } from './types';
 import { inView, project, type Viewport } from './view';
 import { DEFAULT_RIDE_TWEAKS, type RideTweaks } from './rideTweaks';
 import type { WorldLayout } from './worldGen';
@@ -48,6 +48,7 @@ export interface RiderThrow {
   targetId: number | null;
   /** Touch throws are directed to a selected horse rather than a fixed ray. */
   directTarget?: boolean;
+  throwSpeed?: number;
 }
 
 export interface RanchRider {
@@ -79,7 +80,10 @@ interface RiderSetup extends PlayerSetup {
 }
 
 export interface TownDeposit { rider: number; points: number; horses: { number: number; lookId: number; seed: number }[] }
-export interface MountModifiers { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number }
+export interface MountModifiers {
+  speed: number; acceleration: number; turning: number; stamina: number; braking: number;
+  reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number;
+}
 const BASE_MOUNT: MountModifiers = { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 };
 
 export class Ranch {
@@ -94,11 +98,14 @@ export class Ranch {
   private nextHorseId = 0;
   private nextAwardId = 0;
   private readonly worldSeed: number;
+  private readonly solidEdges: readonly Segment[];
   private readonly modifiers: MountModifiers[];
   private readonly trips: { number: number; lookId: number; seed: number }[][];
 
   constructor(private readonly world: WorldLayout, seed: number, setups: readonly RiderSetup[], public capacity: number,
-    private readonly ambientCount: number = HORSE.ambientCount, private readonly rideTweaks: RideTweaks = DEFAULT_RIDE_TWEAKS) {
+    private readonly ambientCount: number = HORSE.ambientCount, private readonly rideTweaks: RideTweaks = DEFAULT_RIDE_TWEAKS,
+    townEdges: readonly Segment[] = []) {
+    this.solidEdges = [...world.cliffs, ...townEdges];
     this.worldSeed = seed;
     this.rng = new Rng(seed).fork(2);
     const pools = setups.map(({ difficulty, op }) => operandPool(MATH.range[difficulty][op]));
@@ -310,16 +317,18 @@ export class Ranch {
     if (rider.throwing) return;
     if (corralFull(rider.equation, this.capacity)) { rider.targetId = null; return; }
 
+    const mods = this.modifiers[index];
+    const loopRadius = this.rideTweaks.loopRadius * (mods.loop ?? 1);
     if (command.touch) {
       if (command.touch.action === 'lasso' && rider.targetId !== null) {
         const target = this.horses.find((horse) => horse.id === rider.targetId && eligible(horse));
-        if (target && inThrowRange(rider.state, target, this.modifiers[index].reach)) {
+        if (target && inThrowRange(rider.state, target, mods.reach)) {
           const dx = target.x - rider.state.x, dy = target.y - rider.state.y;
           const distance = Math.hypot(dx, dy) || 1;
           const rope = { originX: rider.state.x, originY: rider.state.y, dirX: dx / distance, dirY: dy / distance,
-            range: LASSO.rangePx * this.modifiers[index].reach, loopRadius: this.rideTweaks.loopRadius };
+            range: LASSO.rangePx * mods.reach, loopRadius };
           rider.throwing = { rope, distance, progress: 0, tipX: rope.originX, tipY: rope.originY,
-            returning: false, targetId: target.id, directTarget: true };
+            returning: false, targetId: target.id, directTarget: true, throwSpeed: mods.throwSpeed };
           rider.destination = null;
         }
       }
@@ -331,11 +340,11 @@ export class Ranch {
     // press — never re-aimed on later frames. There is no cooldown: a press always throws, even
     // one that interrupts a miss animation still playing in the view layer.
     if (throwPress) {
-      const rope = castThrow(rider.state, this.modifiers[index].reach, this.rideTweaks.loopRadius);
+      const rope = castThrow(rider.state, mods.reach, loopRadius);
       const caught = nearestOnThrow(rope, this.horses, eligible);
       const distance = caught ? (caught.x - rope.originX) * rope.dirX + (caught.y - rope.originY) * rope.dirY : rope.range;
       rider.throwing = { rope, distance: Math.min(rope.range, Math.max(1, distance)), progress: 0,
-        tipX: rope.originX, tipY: rope.originY, returning: false, targetId: caught?.id ?? null };
+        tipX: rope.originX, tipY: rope.originY, returning: false, targetId: caught?.id ?? null, throwSpeed: mods.throwSpeed };
     }
   }
 
@@ -347,7 +356,7 @@ export class Ranch {
   private advanceThrow(rider: RanchRider, index: number, dt: number): void {
     const flight = rider.throwing;
     if (!flight) return;
-    const duration = this.rideTweaks.throwDurationSec;
+    const duration = this.rideTweaks.throwDurationSec / (flight.throwSpeed ?? 1);
     const segmentDuration = duration * Math.max(0.08, flight.distance / Math.max(1, flight.rope.range));
     const step = dt / segmentDuration;
     if (!flight.returning) {
@@ -420,7 +429,7 @@ export class Ranch {
     const jumpingProps = new Map<number, Circle>();
     this.riders.forEach((rider, index) => {
       const mod = this.modifiers[index];
-      if (rider.jumpTime <= 0 && mod.turning >= DEXTERITY_JUMP.minDexterity
+      if (rider.jumpTime <= 0 && (mod.dexterity ?? mod.turning) >= DEXTERITY_JUMP.minDexterity
         && Math.hypot(rider.state.vx, rider.state.vy) >= DEXTERITY_JUMP.minSpeed) {
         const speed = Math.hypot(rider.state.vx, rider.state.vy) || 1;
         const nearby = this.obstacleGrid.queryRadius(rider.state.x, rider.state.y,
@@ -443,7 +452,7 @@ export class Ranch {
       }
       if (rider.jumpTime > 0 && rider.jumpTarget) jumpingProps.set(index, rider.jumpTarget);
     });
-    resolveRideCollisions(states, active, this.horseGrid, this.obstacleGrid, this.world.cliffs, dt, {
+    resolveRideCollisions(states, active, this.horseGrid, this.obstacleGrid, this.solidEdges, dt, {
       riderRadius: RIDE.radius, riderMass: RIDE.mass, obstacleMass: WORLD.obstacleMass,
       obstacleRadiusMax: Math.max(WORLD.rockRadius[1], WORLD.cactusRadius[1]), obstaclePadding: COLLISION.obstaclePadding,
       worldWidth: this.world.width, worldHeight: this.world.height,

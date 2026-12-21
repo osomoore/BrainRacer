@@ -12,6 +12,7 @@ function ensureStyle(): void {
   style.id = 'nr-player-hud-style';
   style.textContent = `
     .nr-hud { position:absolute; inset:0; box-sizing:border-box; padding:calc(14px * var(--nr-scale,1)) calc(16px * var(--nr-scale,1)); color:#fff8df; font:700 16px/1.1 Arial,sans-serif; text-shadow:0 2px 2px #17334a; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; }
+    .nr-hud[hidden] { display:none; }
     .nr-hud-top { align-self:flex-end; display:flex; flex-direction:column; align-items:flex-end; gap:calc(4px * var(--nr-scale,1)); }
     .nr-hud-name { font-size:calc(28px * var(--nr-scale,1)); line-height:1.1; white-space:nowrap; }
     .nr-graphics-button.nr-hud-gear { pointer-events:auto; display:block; margin:0; padding:0; background:none; border:none; color:#fff8df; opacity:.35; font-size:calc(30px * var(--nr-scale,1)); line-height:1; cursor:pointer; text-shadow:0 2px 2px #17334a; }
@@ -59,7 +60,9 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
 }
 
 export interface PlayerHud {
-  update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean, releaseProgress?: number): void;
+  update(rider: RanchRider, capacity: number, townAngle: number | null, selected?: Horse, canLasso?: boolean, releaseProgress?: number, wallet?: number, townAction?: string | null): void;
+  setHidden(hidden: boolean): void;
+  focusTownAction(): void;
   destroy(): void;
 }
 
@@ -146,16 +149,19 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   let lastEquation: EquationState | undefined;
   let lastLine = '';
   let lastCapacity = -1;
-  let lastScore = -1;
+  let lastWallet = -1;
   let lastAwardId: number | null = null;
   let lastTug: number | null | undefined;
   let lastTownAngle: number | null | undefined;
   let lastAwardVisible = false;
   let lastTouchHorseId: number | null | undefined;
   let lastTouchMode: 'idle' | 'tugging' | 'undo' | undefined;
+  let lastTownAction: string | null = null;
 
   return {
-    update(rider, capacity, townAngle, selected, canLasso = false, releaseProgress = 0) {
+    setHidden(hidden) { root.hidden = hidden; },
+    focusTownAction() { if (touch) lassoButton.focus({ preventScroll: true }); },
+    update(rider, capacity, townAngle, selected, canLasso = false, releaseProgress = 0, wallet = 0, townAction = null) {
       staminaFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rider.stamina))})`;
       stamina.setAttribute('aria-valuenow', String(Math.round(rider.stamina * 100)));
       releaseRing.style.setProperty('--progress', String(releaseProgress));
@@ -180,15 +186,18 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
           }
           lastTouchHorseId = selected?.id ?? null;
         }
-        if (touchMode !== lastTouchMode) {
-          lassoButton.hidden = tugging;
-          pullButton.hidden = !tugging;
-          releaseButton.hidden = !tugging && !canUndoCatch;
+        if (touchMode !== lastTouchMode || townAction !== lastTownAction) {
+          lassoButton.hidden = !townAction && tugging;
+          lassoButton.textContent = townAction ?? 'Lasso';
+          lassoButton.setAttribute('aria-label', townAction ?? 'Lasso selected horse');
+          pullButton.hidden = !!townAction || !tugging;
+          releaseButton.hidden = !!townAction || (!tugging && !canUndoCatch);
           releaseButton.textContent = tugging ? 'Release' : 'Undo catch';
           releaseButton.setAttribute('aria-label', tugging ? 'Release the roped horse' : 'Undo the last caught horse');
           lastTouchMode = touchMode;
+          lastTownAction = townAction;
         }
-        const canLassoNow = !tugging && !!selected && canLasso;
+        const canLassoNow = !!townAction || (!tugging && !!selected && canLasso);
         if (lassoButton.disabled === canLassoNow) lassoButton.disabled = !canLassoNow;
 
       }
@@ -197,19 +206,19 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
       const awardId = rider.award?.id ?? null;
       const awardChanged = awardId !== lastAwardId;
       const awardVisible = !!rider.award && rider.award.seconds > 0;
-      const scoreChanged = rider.score !== lastScore;
-      if (equationChanged || awardChanged || awardVisible !== lastAwardVisible || scoreChanged || capacity !== lastCapacity) {
+      const walletChanged = wallet !== lastWallet;
+      if (equationChanged || awardChanged || awardVisible !== lastAwardVisible || walletChanged || capacity !== lastCapacity) {
         const recent = awardVisible ? eq.banked[eq.banked.length - 1] : undefined;
         const shownA = recent && eq.a === null ? recent.a : eq.a;
         const shownB = recent && eq.a === null ? recent.b : eq.b;
         // The answer slot never reveals the live `eq.answer` target while hunting — only a
         // just-banked equation (briefly, alongside the award) shows the completed answer.
         const shownAnswer = recent && eq.a === null ? recent.answer : null;
-        const text = formatBottomLine(eq.op, shownA, shownB, shownAnswer, eq.banked.length, capacity, rider.score);
+        const text = formatBottomLine(eq.op, shownA, shownB, shownAnswer, eq.banked.length, capacity, wallet);
         if (text !== lastLine) { line.textContent = text; lastLine = text; }
         lastEquation = eq;
         lastCapacity = capacity;
-        lastScore = rider.score;
+        lastWallet = wallet;
       }
       const tugProgress = rider.tug?.progress ?? null;
       if (tugProgress !== lastTug) {
