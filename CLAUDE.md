@@ -1,8 +1,10 @@
 ## BrainRacer testing scope
 
-When asked to verify BrainRacer work, test only the game or feature being developed, in the checkout for that task. Use the task's branch, including a feature branch when applicable. Skip repo-wide suites and other games' tests. Apply the same scope to delegated work.
+Before running checks, identify the game, feature, and directly affected shared callers. Run only the unit files or browser specs that cover that scope, in the task checkout on its branch. Use a whole-game filter when the work spans that game. Skip repo-wide test suites and unrelated games. Use a scoped typecheck when one is available. A shared typecheck does not expand the unit or browser test scope. The driver and all subagents use the same scope.
 
-For Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- tests/e2e/numberRanch.spec.ts tests/e2e/numberRanchTown.spec.ts`.
+For Number Ranch, pass the affected files to `npm test -- <test-path>` and `npm run e2e -- <spec-path>`. For work across Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- numberRanch`.
+
+If the user says to skip tests or retesting, follow that instruction for the driver, subagents, and integration. For a fast-forward of already verified code, confirm the tested commit and inspect the integration diff. Use Git checks when the user requests a merge without retesting.
 
 # BrainRacer — agent conventions
 
@@ -17,6 +19,10 @@ Start each task on its own branch, usually from `dev`. Test and commit in the as
 
 **Clean up after merging.** Once a branch is merged into `dev` and checked (`git merge-base --is-ancestor <branch> dev`), remove its worktree and delete its branch in the same session: unlink the `node_modules` junction first (`cmd /c rmdir <worktree>
 ode_modules`), then `git worktree remove --force <worktree>`, then `git branch -D <branch>` (`-d` compares against the checked-out branch, so it can refuse a merged branch). Don't leave finished `pkg/*`, `feature/*`, `fix/*` or `docs/*` branches or worktrees behind. Also stop any dev server you started. Leave other agents' branches and worktrees alone (e.g. Adventure Workshop's `feature/workshop` and `pkg/ws-*`). Branches deleted by mistake can be recovered from the reflog or the tip SHA you noted.
+
+## Delegation
+
+Use at least one subagent on repository work and verification tasks whenever subagents are available and the user has not opted out. Give each agent a bounded assignment, file ownership, a checkout, and the checks allowed for the task. A read-only review or scan works for changes with closely coupled files. The driver reviews the results and owns integration. Codex-led sessions follow the model selection in `AGENTS.md`.
 
 ## Stack
 TypeScript (strict) · Vite · Phaser 3.90 (Matter physics) · Tone.js · Vitest · Playwright. Node 24, Windows.
@@ -44,7 +50,7 @@ TypeScript (strict) · Vite · Phaser 3.90 (Matter physics) · Tone.js · Vitest
 9. Body ownership: every Matter body sets `body.plugin.owner` (`BodyOwner` in `src/core/race.ts`).
 10. Screen is 1920×1080 logical, shown on monitors and projectors: UI text ≥ 40 px for gameplay info, high contrast.
 11. Audience is kids aged 5–9. No violence or scary gore; crashes bounce, nothing gets destroyed except comic "squash" / "poof".
-12. Run typecheck before finishing and follow the active-game testing scope at the top of this file. If you are in a git worktree, make ONE commit of your work on your worktree branch (`git add -A && git commit`); never commit on `main`/`dev` directly, never push, never switch branches.
+12. For code changes, run typecheck unless the user requests no verification or retesting. Use the active-task testing scope at the top of this file. Subagents commit on their assigned worktree branches. The driver merges and pushes with explicit user authorization for each action.
 13. Image labels come ONLY from `images/scenes/manifest.csv` (via `src/data/scenes.json`, mapped through `src/data/wordAliases.json`). Ignore `images/scenes/*.txt`.
 14. No word popups on screen (POW!, BUMP! …): only score numbers ("+1"), the dino ROAR, banners/indicators. HUD filters `ui:popup` to `/^[+-]\d/` or ROAR.
 15. Performance: never draw rounded rects/paths in a live `Graphics` (re-triangulated every frame per camera). Bake to textures. World objects render in 2 rotated cameras; per-player-only objects use `ctx.camera.showOnlyTo(obj, player)`.

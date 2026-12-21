@@ -1,8 +1,10 @@
 ## BrainRacer testing scope
 
-When asked to verify BrainRacer work, test only the game or feature being developed, in the checkout for that task. Use the task's branch, including a feature branch when applicable. Skip repo-wide suites and other games' tests. Apply the same scope to delegated work.
+Before running checks, identify the game, feature, and directly affected shared callers. Run only the unit files or browser specs that cover that scope, in the task checkout on its branch. Use a whole-game filter when the work spans that game. Skip repo-wide test suites and unrelated games. Use a scoped typecheck when one is available. A shared typecheck does not expand the unit or browser test scope. The driver and all subagents use the same scope.
 
-For Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- tests/e2e/numberRanch.spec.ts tests/e2e/numberRanchTown.spec.ts`.
+For Number Ranch, pass the affected files to `npm test -- <test-path>` and `npm run e2e -- <spec-path>`. For work across Number Ranch, use `npm test -- apps/numberranch` and `npm run e2e -- numberRanch`.
+
+If the user says to skip tests or retesting, follow that instruction for the driver, subagents, and integration. For a fast-forward of already verified code, confirm the tested commit and inspect the integration diff. Use Git checks when the user requests a merge without retesting.
 
 # BrainRacer — instructions for Codex (and other non-Claude agents)
 
@@ -13,21 +15,21 @@ Read `CLAUDE.md` first: it holds the project conventions and rules, and they app
 - You are the orchestrator for this session, so the "contracts are orchestrator-owned" rule (`src/core/types.ts`, `events.ts`, `race.ts`, `services.ts`, `assetKeys.ts`) now means: you may edit them, but only deliberately and with tests/typecheck passing, since every system depends on them.
 - **Use your own branch for each task** (e.g. `feature/<task>` from `dev`). Do not work directly on `dev`, and do not edit or switch branches in a checkout another agent is using. Commit and run scoped checks on that task branch. Get explicit user approval before merging it into another branch; push only with separate authorization. Do not merge into `main` unless the user asks.
 - Commit in small steps with clear messages. The user's CLAUDE-side sessions append a `Co-Authored-By` trailer; for Codex commits use your own trailer or none.
-- Run typecheck before committing. For unit and browser tests, follow the active-game scope at the top of this file.
+- For code changes, run typecheck before committing unless the user requests no verification or retesting. For unit and browser tests, follow the active-task scope at the top of this file.
 - Files must be UTF-8. On Windows PowerShell, `Set-Content`/`Out-File` can write Windows-1252 and silently break `vite build` (this happened in session 2 with a "…" character). Prefer your editor's file writes, or pass `-Encoding utf8`.
 
 ## Delegation in Codex-led sessions
 
-- Default to lower-tier subagents for bounded work outside art and system architecture. Delegate codebase scans, UI and gameplay implementation, test runs, screenshots, and documentation. Keep art direction, art creation, system architecture, and final integration with the driver.
-- From Sol, request `gpt-6-luna` explicitly with `fork_turns: "none"`. Give the agent the absolute checkout path, task context, owned files, and expected verification. Read-only agents can inspect the same checkout. Parallel writers get exclusive worktrees and distinct ports.
-- Review and verify delegated results before integration. If Luna is unavailable, use an available lower-tier model or handle the work directly and report the fallback when the user requested Luna specifically.
+- Use at least one subagent on repository work and verification tasks whenever subagents are available and the user has not opted out. Assign bounded implementation, a codebase scan, review, or scoped QA. Use a read-only review or scan when the change is too coupled for parallel writers. The driver owns art direction, system architecture, and final integration.
+- From Sol, request `gpt-6-luna` explicitly with `fork_turns: "none"`. Give the agent the absolute checkout path, task context, owned files, and the exact checks allowed for the task, including any instruction to skip tests. Read-only agents can inspect the same checkout. Parallel writers get exclusive worktrees and distinct ports.
+- Review delegated results before integration using the task verification scope. If Luna is unavailable, use an available lower-tier model or handle the work directly and report the fallback when the user requested Luna specifically.
 
 ## Token budget and sub-agents (Claude-delegated jobs)
 When Claude hands you a job (e.g. a `docs/CODEX_JOBS.md` entry), the user's Codex quota is shared and limited:
 - **Model choice:** Sol is for drawing art and shapes only (painted/code-drawn artwork, part silhouettes). Everything else goes to a
   lower-tier sub-agent: UI layout and screen code, moving or renaming files, import rewrites, test runs, builds, screenshots,
   searches. Keep the top model for design decisions and reviewing the helpers' work.
-- **Checks:** run typecheck. Follow the active-game test scope at the top of this file.
+- **Checks:** follow the active-task verification scope and honor any instruction to skip tests or retesting.
 - **Budget:** stop at about 15% of the 5-hour window used by this job (or 90% of the whole window, whichever comes first): commit WIP
   (`WIP:` message), write a "Resume from here" note under the job, and stop.
 - **Report** which sub-agents/models you used for what, in your final hand-back.

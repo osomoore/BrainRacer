@@ -4,9 +4,9 @@ Start here in a new conversation. Read `CLAUDE.md`, `docs/STATUS.md` (current st
 
 ## How we work (proven in session 1)
 - **Clean up merged work:** after a task branch is merged into `dev` and checked, remove its worktree and delete the branch right away (see "Clean up after merging" in `CLAUDE.md`; unlink the `node_modules` junction first). Old finished branches and worktrees pile up quickly otherwise.
-- **Own branch per task (every agent, Claude or Codex):** do each task on its own branch, created for that task from `dev` (Claude uses a worktree under `.worktrees/<task>`). Never edit, commit in, or switch branches in a checkout another agent is using. Verify the work with checks scoped to the active game on the task branch. After approval, merge into `dev` and run the same scoped checks before pushing. Pushing `dev` deploys GitHub Pages, which the TV box loads.
+- **Own branch per task (every agent, Claude or Codex):** do each task on its own branch, created for that task from `dev` (Claude uses a worktree under `.worktrees/<task>`). Never edit, commit in, or switch branches in a checkout another agent is using. Verify the work with checks scoped to the affected feature or game on the task branch. After approval, merge into `dev` and verify the integration using the same scope and any instruction to skip retesting. Push only with explicit authorization. Pushing `dev` deploys GitHub Pages, which the TV box loads.
 - **Main session = orchestrator (Opus):** owns contracts (`src/core/*`), `RaceScene`, merging, review, small glue fixes, docs.
-- **Implementation = Sonnet sub-agents** (Haiku for mechanical chores), run in parallel with **disjoint file ownership**. The user prefers this to save usage.
+- **Delegate bounded work.** Use subagents on repository work and verification tasks when available, unless the user opts out. Claude-led sessions use Sonnet for implementation and Haiku for mechanical work. Use disjoint file ownership for parallel writers.
 - **Codex as driver** follows `AGENTS.md`, including the task branch and approval rules.
 - Give agents in separate VS Code panels their own worktree paths and self-contained jobs. The driver reviews each task branch before integration.
 - **Worktrees (manual, because the Agent tool's built-in `isolation: "worktree"` fails on this machine with a c:/C: drive-letter mismatch):**
@@ -17,7 +17,7 @@ Start here in a new conversation. Read `CLAUDE.md`, `docs/STATUS.md` (current st
   ```
   Agent prompt must say: work only inside `.worktrees\X` with absolute paths, a unique dev-server port, one commit on `pkg/X`, never delete the junction, **never `git stash`** (shared across worktrees).
   **Removal (order matters!):** stop the agent's dev server, `cmd /c rmdir .worktrees\X\node_modules` (deletes the link only), THEN `git worktree remove --force .worktrees\X; git branch -D pkg/X`. Removing a worktree with the junction still present wipes the real `node_modules` (recover with `npm ci`).
-- Run typecheck and, when asked, the active game's unit and browser tests in the task checkout. After merge approval, rerun the same scoped checks in the designated integration checkout.
+- Follow the task testing scope in `CLAUDE.md` and `AGENTS.md` in every checkout. Pass the same scope and any no-retest instruction to subagents.
 - Vite "Outdated Optimize Dep" after big merges → restart the dev server with `--force`.
 
 Use the numbered IDs when referring to queue items. Keep IDs stable as items move or are completed.
