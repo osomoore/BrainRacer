@@ -54,15 +54,17 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     const image = el('img'); image.className = 'nr-town-horse'; image.src = src; image.alt = alt; return image;
   };
 
-  function lazyPortrait(number: number, alt: string, className: string): HTMLImageElement {
+  function lazyPortrait(number: number, alt: string, className: string, silhouette = false): HTMLImageElement {
     const image = el('img'); image.className = className; image.alt = alt;
-    image.dataset.horseNumber = String(number); lazyImages.push(image); return image;
+    image.dataset.horseNumber = String(number); image.dataset.silhouette = String(silhouette); lazyImages.push(image); return image;
   }
 
   function observeLazyPortraits(content: HTMLElement): void {
     const load = (image: HTMLImageElement) => {
       const number = Number(image.dataset.horseNumber);
-      const url = callbacks.detailPortrait?.(number) ?? callbacks.portrait?.(number);
+      const url = image.dataset.silhouette === 'true'
+        ? callbacks.portrait?.(number, true)
+        : callbacks.detailPortrait?.(number) ?? callbacks.portrait?.(number);
       if (url) image.src = url;
     };
     if (typeof IntersectionObserver === 'undefined') { lazyImages.forEach(load); return; }
@@ -181,12 +183,13 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     content.append(el('p', `${ownedCount} / ${BOOK_HORSES.length} collected · Scroll to explore the collection.`));
     for (const horse of BOOK_HORSES) {
       const collected = owned.has(horse.number); const card = el('article'); card.className = `nr-town-book-card${collected ? ' is-collected' : ' is-unknown'}`;
-      card.append(el('h3', `#${horse.number} ${horse.name}`));
+      card.append(el('h3', collected ? `#${horse.number} ${horse.name}` : horse.name));
       if (collected) {
         card.append(lazyPortrait(horse.number, `${horse.name}, horse number ${horse.number}`, 'nr-town-book-portrait'));
         appendCatalogAttributes(card, horse);
       } else {
-        card.append(el('p', 'Find this horse on the range and bring it back to your Corral to see its portrait and attributes.'));
+        const image = lazyPortrait(horse.number, '', 'nr-town-book-outline', true);
+        image.setAttribute('aria-hidden', 'true'); card.append(image);
       }
       content.append(card);
     }

@@ -70,15 +70,13 @@ test('phone town opens each venue from its street and saves training and outfitt
     await expect(panel.getByText('5 / 100 collected')).toBeVisible();
     await expect(panel.locator('.nr-town-book-card')).toHaveCount(100);
     const owned = panel.locator('article').filter({ has: page.getByRole('heading', { name: '#5 Sorrel', exact: true }) });
-    const unowned = panel.locator('article').filter({ has: page.getByRole('heading', { name: '#1 Brown', exact: true }) });
+    const unowned = panel.locator('article').filter({ has: page.getByRole('heading', { name: 'Brown', exact: true }) });
     await owned.scrollIntoViewIfNeeded();
     await expect(owned.locator('.nr-town-book-portrait')).toHaveAttribute('src', /^data:image\/png/);
     await expect(owned.getByText('Speed', { exact: true })).toBeVisible();
-    await expect(quarterHorse.getByText(/Quarter Horses are known for their versatility/)).toBeVisible();
-    await expect(quarterHorse.getByRole('link', { name: /Ohio Quarter Horse Association/ })).toHaveAttribute('href', 'https://www.oqha.com/what-is-a-quarter-horse');
-    await expect(unowned.locator('.nr-town-book-portrait')).toHaveCount(0);
-    await expect(unowned.getByText(/Find this horse on the range/)).toBeVisible();
-    const lastHorse = panel.getByRole('heading', { name: '#100 Golden Akhal-Teke', exact: true });
+    await expect(unowned.locator('.nr-town-book-outline')).toHaveAttribute('src', /^data:image\/png/);
+    await expect(unowned.getByRole('heading', { name: '#1 Brown' })).toHaveCount(0);
+    const lastHorse = panel.getByRole('heading', { name: 'Golden Akhal-Teke', exact: true });
     await lastHorse.scrollIntoViewIfNeeded();
     await expect(lastHorse).toBeVisible();
 

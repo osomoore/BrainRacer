@@ -22,6 +22,8 @@
 .nr-town-owned-head h3 { margin:0 auto 0 0; color:#ffe29c; font-size:1.14em; }
 .nr-town-owned-portrait { display:block; width:100%; height:min(30vh,300px); min-height:180px; object-fit:contain; border:2px solid #fff0bd; border-radius:12px; background:#e9c97f; }
 .nr-town-owned-info { min-width:0; display:grid; gap:8px; }
+.nr-town-owned-info a { color:#ffe29c; font-size:.78em; text-decoration:underline; text-underline-offset:3px; }
+.nr-town-owned-info a:focus-visible { outline:3px solid #fff; outline-offset:3px; border-radius:3px; }
 .nr-town-owned-info .nr-town-book-attributes { grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr); font-size:.76em; }
 .nr-town-training-details { grid-column:1/-1; border-top:1px solid #a9b88b; padding-top:8px; }
 .nr-town-training-details > summary { display:flex; align-items:center; min-height:48px; width:max-content; padding:7px 14px; border:2px solid #fff0bd; border-radius:10px; background:#1c392f; color:#ffe29c; cursor:pointer; touch-action:manipulation; }
