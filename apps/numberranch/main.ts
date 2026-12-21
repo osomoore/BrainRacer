@@ -9,7 +9,8 @@ ensureProfiles();
 const stage = document.getElementById('stage')!;
 installGameShell(stage);
 const quick = parseQuickStart(location.search, import.meta.env.DEV);
-const devName = new URLSearchParams(location.search).get('dev');
+const params = new URLSearchParams(location.search);
+const devName = params.get('dev');
 const debugWindow = window as Window & { __numberranch?: Phaser.Game };
 
 async function showTitle(): Promise<void> {
@@ -24,11 +25,16 @@ async function showPasture(data: RideSceneData): Promise<void> {
 }
 
 async function boot(): Promise<void> {
-  if (devName === 'HorseCatalog') {
-    const { showHorseCatalog } = await import('./dev/horseCatalogViewer');
-    await showHorseCatalog(stage, new URLSearchParams(location.search));
+  if (import.meta.env.DEV && devName === 'HorseCatalog') {
+    const [{ showHorseCatalog }, { devProfileStills }] = await Promise.all([
+      import('./catalog/horseCatalogViewer'), import('./catalog/devCatalogProfiles'),
+    ]);
+    await showHorseCatalog(stage, params, devProfileStills);
+  } else if (params.get('mode') === 'catalog' || devName === 'HorseCatalog') {
+    const { showHorseCatalog } = await import('./catalog/horseCatalogViewer');
+    await showHorseCatalog(stage, params);
   } else if (devName) {
-    const sessions = import.meta.glob<{ default: RideSceneData }>(['./dev/*.ts', '!./dev/horseCatalogViewer.ts']);
+    const sessions = import.meta.glob<{ default: RideSceneData }>('./dev/*.ts');
     const load = sessions[`./dev/${devName}.ts`];
     if (!load) throw new Error(`No Number Ranch dev session named ${devName}`);
     await showPasture((await load()).default);

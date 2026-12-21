@@ -146,6 +146,9 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
             float pattern = floor(patternData.a + 0.0001);
             float variant = floor(fract(patternData.a) * 32.0 + 0.5);
             painted = mix(painted, patternData.rgb * 0.84, coatMask(restPosition, pattern, variant));
+            if (pattern == 2.0 && variant == 10.0) {
+              painted *= 1.0 - 0.12 * coatMask(restPosition, 9.0, 0.0) / 0.16;
+            }
             painted = mix(painted, markingData.rgb * 0.90, whiteMark(restPosition, markingData.a));
           }` : ''}
         gl_FragColor = vec4(silhouette ? vec3(0.0) : painted, 1.0);

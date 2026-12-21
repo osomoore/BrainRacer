@@ -1,101 +1,101 @@
 number,name,body,mane,tail,feathering,color_recipe,speed,acceleration,turning,stamina,size,body_color,mane_color,mane_secondary_color,tail_color,tail_secondary_color,feathering_color,finish,pattern,pattern_variant,pattern_color,face_marking,leg_markings,markings_color
 1,Brown,Standard,Normal,Normal,None,Brown; dark brown hair,12,12,11,13,normal,#75452f,#513126,,#513126,,#513126,normal,solid,plain,#292630,none,,#f2eee5
-2,Light Bay,Standard,Normal,Normal,None,Light bay; black points,13,14,12,13,normal,#a66b48,#a66b48,,#a66b48,,#a66b48,normal,dark-points,black-points,#292630,none,,#f2eee5
-3,Dark Bay,Standard,Normal,Normal,None,Dark bay; black points,14,13,14,15,normal,#50302c,#50302c,,#50302c,,#50302c,normal,dark-points,black-points,#292630,none,,#f2eee5
+2,Light Bay,Standard,Normal,Normal,None,Light bay; black points,13,14,12,13,normal,#a66b48,#28232c,,#28232c,,#a66b48,normal,dark-points,black-points,#292630,none,,#f2eee5
+3,Dark Bay,Standard,Normal,Normal,None,Dark bay; black points,14,13,14,15,normal,#50302c,#28232c,,#28232c,,#50302c,normal,dark-points,black-points,#292630,none,,#f2eee5
 4,Chestnut,Standard,Normal,Normal,None,Chestnut; matching hair,15,15,14,15,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,none,,#f2eee5
-5,Sorrel,Standard,Normal,Normal,None,Sorrel; light chestnut hair,15,17,15,15,normal,#c86a3b,#80513d,,#80513d,,#80513d,normal,solid,plain,#c86a3b,none,,#f2eee5
-6,Liver Chestnut,Standard,Normal,Normal,None,Liver chestnut; dark hair,16,15,16,18,normal,#63342e,#80513d,,#80513d,,#80513d,normal,solid,plain,#292630,none,,#f2eee5
+5,Sorrel,Standard,Normal,Normal,None,Sorrel; light chestnut hair,15,17,15,15,normal,#c86a3b,#df8955,,#df8955,,#80513d,normal,solid,plain,#c86a3b,none,,#f2eee5
+6,Liver Chestnut,Standard,Normal,Normal,None,Liver chestnut; dark hair,16,15,16,18,normal,#63342e,#392829,,#392829,,#80513d,normal,solid,plain,#292630,none,,#f2eee5
 7,Black,Standard,Normal,Normal,None,Black,18,17,17,16,normal,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
-8,Seal Brown,Standard,Normal,Normal,None,Dark brown; black points,17,18,17,19,normal,#513126,#513126,,#513126,,#513126,normal,dark-points,black-points,#292630,none,,#f2eee5
+8,Seal Brown,Standard,Normal,Normal,None,Dark brown; black points,17,18,17,19,normal,#513126,#28232c,,#28232c,,#513126,normal,dark-points,black-points,#292630,none,,#f2eee5
 9,Steel Gray,Standard,Short,Normal,None,Dark gray; black hair,19,19,18,18,normal,#565761,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
 10,Light Gray,Standard,Normal,Normal,None,Light gray; gray hair,20,19,19,20,normal,#c9c7c4,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,solid,plain,#c9c7c4,none,,#f2eee5
-11,White Star,Standard,Normal,Normal,None,Bay; white star,21,20,20,20,normal,#80513d,#80513d,,#80513d,,#80513d,normal,solid,plain,#80513d,star,,#f2eee5
+11,White Star,Standard,Normal,Normal,None,Bay; white star,21,20,20,20,normal,#80513d,#28232c,,#28232c,,#80513d,normal,solid,plain,#80513d,star,,#f2eee5
 12,White Stripe,Standard,Normal,Normal,None,Chestnut; white stripe,21,22,20,21,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,stripe,,#f2eee5
 13,White Blaze,Standard,Normal,Normal,None,Black; white blaze,22,22,21,22,normal,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,blaze,,#f2eee5
-14,Two Socks,Standard,Normal,Normal,None,Bay; two white socks,23,23,22,22,normal,#80513d,#80513d,,#80513d,,#80513d,normal,solid,plain,#80513d,none,left-front-sock;right-front-sock,#f2eee5
+14,Two Socks,Standard,Normal,Normal,None,Bay; two white socks,23,23,22,22,normal,#80513d,#28232c,,#28232c,,#80513d,normal,solid,plain,#80513d,none,left-front-sock;right-front-sock,#f2eee5
 15,Four Socks,Standard,Normal,Normal,None,Chestnut; four white socks,24,24,22,24,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,none,left-front-sock;right-front-sock;left-hind-sock;right-hind-sock,#f2eee5
 16,Flaxen Chestnut,Standard,Long,Normal,None,Chestnut; cream hair,24,24,25,24,normal,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,none,,#f2eee5
-17,Quarter Horse,Standard,Short,Normal,None,Bay; black points,25,31,25,21,normal,#80513d,#80513d,,#80513d,,#80513d,normal,dark-points,black-points,#292630,none,,#f2eee5
-18,Morgan,Standard,Normal,Normal,None,Chestnut; dark hair,26,26,27,27,normal,#ad5734,#80513d,,#80513d,,#80513d,normal,solid,plain,#292630,none,,#f2eee5
-19,Thoroughbred,Lean,Short,Normal,None,Bay; black points,34,29,23,23,normal,#80513d,#80513d,,#80513d,,#80513d,normal,dark-points,black-points,#292630,none,,#f2eee5
-20,Wild Mustang,Standard,Long,Normal,None,Buckskin; black points,27,29,29,30,normal,#80513d,#80513d,,#80513d,,#80513d,normal,dark-points,black-points,#292630,none,,#f2eee5
+17,Quarter Horse,Standard,Short,Normal,None,Bay; black points,25,31,25,21,normal,#80513d,#28232c,,#28232c,,#80513d,normal,dark-points,black-points,#292630,none,,#f2eee5
+18,Morgan,Standard,Normal,Normal,None,Chestnut; dark hair,26,26,27,27,normal,#ad5734,#673024,,#673024,,#80513d,normal,solid,plain,#292630,none,,#f2eee5
+19,Thoroughbred,Lean,Short,Normal,None,Bay; black points,34,29,23,23,normal,#80513d,#28232c,,#28232c,,#80513d,normal,dark-points,black-points,#292630,none,,#f2eee5
+20,Wild Mustang,Standard,Long,Normal,None,Buckskin; black points,27,29,29,30,normal,#c79b64,#28232c,,#28232c,,#c79b64,normal,dark-points,black-points,#292630,none,,#f2eee5
 21,Palomino,Standard,Long,Luxurious,None,Gold; cream hair,29,28,29,29,normal,#d4a246,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#d4a246,none,,#f2eee5
-22,Buckskin,Standard,Normal,Normal,None,Tan; black points,30,30,29,29,normal,#c49a61,#c49a61,,#c49a61,,#c49a61,normal,dark-points,black-points,#292630,none,,#f2eee5
-23,Red Dun,Standard,Normal,Normal,None,Sorrel; primitive stripes,30,30,30,31,normal,#c86a3b,#c86a3b,,#c86a3b,,#c86a3b,normal,primitive-stripes,dorsal-and-leg-stripes,#c86a3b,none,,#f2eee5
-24,Bay Dun,Standard,Normal,Normal,None,Tan; primitive stripes,31,31,30,32,normal,#c49a61,#c49a61,,#c49a61,,#c49a61,normal,primitive-stripes,dorsal-and-leg-stripes,#c49a61,none,,#f2eee5
+22,Buckskin,Standard,Normal,Normal,None,Tan; black points,30,30,29,29,normal,#c49a61,#28232c,,#28232c,,#c49a61,normal,dark-points,black-points,#292630,none,,#f2eee5
+23,Red Dun,Standard,Normal,Normal,None,Sorrel; primitive stripes,30,30,30,31,normal,#c86a3b,#c86a3b,,#c86a3b,,#c86a3b,normal,primitive-stripes,dorsal-and-leg-stripes,#743d2a,none,,#f2eee5
+24,Bay Dun,Standard,Normal,Normal,None,Tan; primitive stripes,31,31,30,32,normal,#c49a61,#c49a61,,#c49a61,,#c49a61,normal,primitive-stripes,dorsal-and-leg-stripes,#76533b,none,,#f2eee5
 25,Grullo,Standard,Normal,Normal,None,Gray; black primitive stripes,32,32,31,32,normal,#a8a8aa,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,primitive-stripes,dorsal-and-leg-stripes,#292630,none,,#f2eee5
 26,Red Roan,Standard,Normal,Normal,None,Chestnut; white roan,33,32,33,32,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,roan,even-white-roan,#f2eee5,none,,#f2eee5
 27,Blue Roan,Standard,Normal,Normal,None,Black; white roan,34,33,33,33,normal,#282633,#282633,,#282633,,#282633,normal,roan,even-white-roan,#f2eee5,none,,#f2eee5
-28,Bay Roan,Standard,Normal,Normal,None,Bay; white roan,34,35,34,34,normal,#80513d,#80513d,,#80513d,,#80513d,normal,roan,even-white-roan,#f2eee5,none,,#f2eee5
-29,Dapple Gray,Standard,Long,Normal,None,Gray; light dapples,35,35,35,35,normal,#a8a8aa,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,dapple,light-dapples,#a8a8aa,none,,#f2eee5
-30,Fleabitten Gray,Standard,Normal,Normal,None,White; fine brown spots,36,36,36,36,normal,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,fine-brown-fleabites,#eee9e1,none,,#f2eee5
-31,Piebald,Standard,Long,Luxurious,None,Black and white pinto,37,37,37,37,normal,#80513d,#80513d,,#80513d,,#80513d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
-32,Painted Mustang,Standard,Long,Luxurious,None,Chestnut and white pinto; cream hair,38,39,39,37,normal,#80513d,#e9d398,,#e9d398,,#e9d398,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+28,Bay Roan,Standard,Normal,Normal,None,Bay; white roan,34,35,34,34,normal,#80513d,#28232c,,#28232c,,#80513d,normal,roan,even-white-roan,#f2eee5,none,,#f2eee5
+29,Dapple Gray,Standard,Long,Normal,None,Gray; light dapples,35,35,35,35,normal,#a8a8aa,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,dapple,light-dapples,#ded9d7,none,,#f2eee5
+30,Fleabitten Gray,Standard,Normal,Normal,None,White; fine brown spots,36,36,36,36,normal,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,fine-brown-fleabites,#81523d,none,,#f2eee5
+31,Piebald,Standard,Long,Luxurious,None,Black and white pinto,37,37,37,37,normal,#26242d,#24212b,,#24212b,,#26242d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+32,Painted Mustang,Standard,Long,Luxurious,None,Chestnut and white pinto; cream hair,38,39,39,37,normal,#ad5734,#e9d398,,#e9d398,,#ad5734,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
 33,Shetland Pony,Pony,Long,Luxurious,Light,Chestnut; cream hair,29,39,48,38,small,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,none,,#f2eee5
 34,Dales Pony,Pony,Long,Luxurious,Light,Black,32,39,46,41,small,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
 35,Welsh Pony,Pony,Long,Luxurious,None,Light gray,34,41,48,39,small,#c9c7c4,#c9c7c4,,#c9c7c4,,#c9c7c4,normal,solid,plain,#c9c7c4,none,,#f2eee5
 36,Icelandic Horse,Pony,Extravagant,Luxurious,Light,Dark bay; black hair,35,40,46,44,small,#50302c,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
 37,Haflinger,Pony,Long,Luxurious,Light,Gold chestnut; cream hair,36,40,45,47,small,#bc793d,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#bc793d,none,,#f2eee5
-38,Clydesdale,Heavy,Normal,Luxurious,Heavy,Bay; blaze; white stockings,31,34,32,72,large,#80513d,#80513d,,#80513d,,#80513d,normal,solid,plain,#80513d,blaze,left-front-stocking;right-front-stocking;left-hind-stocking;right-hind-stocking,#f2eee5
+38,Clydesdale,Heavy,Normal,Luxurious,Heavy,Bay; blaze; white stockings,31,34,32,72,large,#80513d,#28232c,,#28232c,,#f2eee5,normal,solid,plain,#80513d,blaze,left-front-stocking;right-front-stocking;left-hind-stocking;right-hind-stocking,#f2eee5
 39,Belgian Draft,Heavy,Short,Normal,Light,Chestnut; cream hair,32,35,32,74,large,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,none,,#f2eee5
 40,Percheron,Heavy,Normal,Normal,Light,Black,35,36,34,72,large,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
 41,Chocolate Palomino,Standard,Long,Luxurious,None,Chocolate; cream hair,44,44,44,44,normal,#654137,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#654137,none,,#f2eee5
-42,Przewalski's Horse,Pony,Upright,Normal,None,Tan; primitive stripes; dark hair,40,46,47,46,small,#c49a61,#80513d,,#80513d,,#80513d,normal,primitive-stripes,dorsal-and-leg-stripes,#292630,none,,#f2eee5
+42,Przewalski's Horse,Pony,Upright,Normal,None,Tan; primitive stripes; dark hair,40,46,47,46,small,#c49a61,#433026,,#433026,,#80513d,normal,primitive-stripes,dorsal-and-leg-stripes,#292630,none,,#f2eee5
 43,Cremello,Standard,Long,Luxurious,None,Pale cream; white hair,46,45,46,46,normal,#f1dfb1,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#f1dfb1,none,,#f2eee5
-44,Perlino,Standard,Normal,Normal,None,Cream; copper hair,46,47,46,47,normal,#e9d398,#80513d,,#80513d,,#80513d,normal,solid,plain,#e9d398,none,,#f2eee5
+44,Perlino,Standard,Normal,Normal,None,Cream; copper hair,46,47,46,47,normal,#e9d398,#ab6746,,#ab6746,,#80513d,normal,solid,plain,#e9d398,none,,#f2eee5
 45,Black Forest Horse,Heavy,Extravagant,Luxurious,Light,Dark chestnut; cream hair,40,43,42,64,large,#713b30,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#292630,none,,#f2eee5
 46,Silver Bay,Standard,Long,Luxurious,None,Bay; silver hair,48,48,48,48,normal,#80513d,#aeb2c2,,#aeb2c2,,#aeb2c2,normal,solid,plain,#80513d,none,,#f2eee5
-47,Silver Dapple,Standard,Long,Luxurious,None,Chocolate; silver dapples and hair,49,49,48,49,normal,#654137,#654137,,#654137,,#654137,normal,dapple,silver-dapples,#654137,none,,#f2eee5
+47,Silver Dapple,Standard,Long,Luxurious,None,Chocolate; silver dapples and hair,49,49,48,49,normal,#654137,#b5afbc,,#b5afbc,,#654137,normal,dapple,silver-dapples,#aeacb9,none,,#f2eee5
 48,Gold Champagne,Standard,Long,Luxurious,None,Glossy gold; cream hair,50,49,50,50,normal,#dcae45,#e9d398,,#e9d398,,#e9d398,glossy,solid,plain,#dcae45,none,,#f2eee5
-49,Amber Champagne,Standard,Normal,Normal,None,Glossy amber; chocolate hair,50,51,50,51,normal,#80513d,#80513d,,#80513d,,#80513d,glossy,solid,plain,#80513d,none,,#f2eee5
+49,Amber Champagne,Standard,Normal,Normal,None,Glossy amber; chocolate hair,50,51,50,51,normal,#c4864d,#614134,,#614134,,#c4864d,glossy,solid,plain,#80513d,none,,#f2eee5
 50,American Cream Draft,Heavy,Long,Luxurious,Light,Cream; white hair,42,43,43,77,large,#e9d398,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#e9d398,none,,#f2eee5
-51,Blanket Appaloosa,Standard,Normal,Normal,None,Bay; white spotted blanket,52,54,54,49,normal,#80513d,#80513d,,#80513d,,#80513d,normal,blanket,white-spotted-hip-blanket,#f2eee5,none,,#f2eee5
+51,Blanket Appaloosa,Standard,Normal,Normal,None,Bay; white spotted blanket,52,54,54,49,normal,#80513d,#28232c,,#28232c,,#80513d,normal,blanket,white-spotted-hip-blanket,#f2eee5,none,,#f2eee5
 52,Snowflake Appaloosa,Standard,Normal,Normal,None,Black; small white spots,53,54,55,50,normal,#282633,#282633,,#282633,,#282633,normal,leopard,small-white-spots,#f2eee5,none,,#f2eee5
 53,Leopard Appaloosa,Standard,Long,Normal,None,White; black leopard spots,54,55,56,51,normal,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,black-leopard-spots,#292630,none,,#f2eee5
-54,Desert Mustang,Standard,Long,Luxurious,None,Chestnut and white pinto,55,56,55,54,normal,#80513d,#80513d,,#80513d,,#80513d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+54,Desert Mustang,Standard,Long,Luxurious,None,Chestnut and white pinto,55,56,55,54,normal,#a65334,#874733,,#874733,,#a65334,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
 55,Splash White,Standard,Long,Luxurious,None,Black; white lower-body pinto,55,56,56,56,normal,#282633,#282633,,#282633,,#282633,normal,pinto,white-splash-lower-body,#f2eee5,none,,#f2eee5
 56,Sabino,Standard,Long,Normal,None,Chestnut; irregular white pinto,56,57,57,57,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,pinto,irregular-sabino-patches,#f2eee5,none,,#f2eee5
 57,Marengo,Elegant,Long,Luxurious,None,Light gray; white hair,60,57,61,61,large,#c9c7c4,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#c9c7c4,none,,#f2eee5
-58,Black Stallion,Elegant,Long,Luxurious,None,Glossy black,62,58,62,61,large,#80513d,#80513d,,#80513d,,#80513d,glossy,solid,plain,#292630,none,,#f2eee5
-59,Norwegian Fjord,Pony,Upright,Normal,Light,Dun; two-tone mane; primitive stripes,48,57,65,76,small,#c5a56d,#c5a56d,#3b3029,#c5a56d,#3b3029,#c5a56d,normal,primitive-stripes,dorsal-and-leg-stripes,#c5a56d,none,,#f2eee5
+58,Black Stallion,Elegant,Long,Luxurious,None,Glossy black,62,58,62,61,large,#272632,#24212a,,#24212a,,#272632,glossy,solid,plain,#292630,none,,#f2eee5
+59,Norwegian Fjord,Pony,Upright,Normal,Light,Dun; two-tone mane; primitive stripes,48,57,65,76,small,#c5a56d,#e3c185,#3b3029,#e3c185,#3b3029,#c5a56d,normal,primitive-stripes,dorsal-and-leg-stripes,#6f503a,none,,#f2eee5
 60,Suffolk Punch,Heavy,Normal,Normal,Light,Chestnut,47,48,46,98,large,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,none,,#f2eee5
-61,Ebony Friesian,Elegant,Extravagant,Luxurious,Light,Glossy black,61,59,62,65,large,#80513d,#80513d,,#80513d,,#80513d,glossy,solid,plain,#292630,none,,#f2eee5
+61,Ebony Friesian,Elegant,Extravagant,Luxurious,Light,Glossy black,61,59,62,65,large,#292630,#24212a,,#24212a,,#292630,glossy,solid,plain,#292630,none,,#f2eee5
 62,White Andalusian,Elegant,Long,Luxurious,None,White,63,62,66,61,large,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#eee9e1,none,,#f2eee5
-63,Orlov Trotter,Lean,Long,Luxurious,None,Dapple gray,73,66,58,59,normal,#80513d,#80513d,,#80513d,,#80513d,normal,dapple,classic-dapples,#80513d,none,,#f2eee5
+63,Orlov Trotter,Lean,Long,Luxurious,None,Dapple gray,73,66,58,59,normal,#8a8a94,#84838d,,#84838d,,#8a8a94,normal,dapple,classic-dapples,#c9c7cb,none,,#f2eee5
 64,Golden Lusitano,Elegant,Long,Luxurious,None,Glossy gold; cream hair,66,66,70,61,large,#dcae45,#e9d398,,#e9d398,,#e9d398,glossy,solid,plain,#dcae45,none,,#f2eee5
 65,White Lipizzaner,Elegant,Long,Luxurious,None,White; gray hair,66,65,72,63,large,#eee9e1,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,solid,plain,#eee9e1,none,,#f2eee5
-66,Piebald Gypsy Vanner,Heavy,Extravagant,Luxurious,Heavy,Black and white pinto,55,59,65,89,large,#80513d,#80513d,,#80513d,,#80513d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+66,Piebald Gypsy Vanner,Heavy,Extravagant,Luxurious,Heavy,Black and white pinto,55,59,65,89,large,#2d2931,#28242d,,#28242d,,#d9d2cc,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
 67,Golden Gypsy Vanner,Heavy,Extravagant,Luxurious,Heavy,Gold; cream hair,56,60,66,90,large,#d4a246,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#d4a246,none,,#f2eee5
 68,Silver Gypsy Vanner,Heavy,Extravagant,Luxurious,Heavy,Chocolate; silver hair,57,61,67,91,large,#654137,#aeb2c2,,#aeb2c2,,#aeb2c2,normal,solid,plain,#654137,none,,#f2eee5
 69,Highland Giant,Heavy,Extravagant,Luxurious,Heavy,Black; white blaze,56,62,62,100,large,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,blaze,,#f2eee5
-70,Gray Shire,Heavy,Long,Luxurious,Heavy,Dapple gray; white stockings,57,63,64,100,large,#80513d,#80513d,,#80513d,,#80513d,normal,dapple,classic-dapples,#80513d,none,left-front-stocking;right-front-stocking;left-hind-stocking;right-hind-stocking,#f2eee5
-71,Rocky Mountain Horse,Standard,Extravagant,Luxurious,None,Chocolate; flaxen hair,71,69,71,72,normal,#654137,#80513d,,#80513d,,#80513d,normal,solid,plain,#654137,none,,#f2eee5
+70,Gray Shire,Heavy,Long,Luxurious,Heavy,Dapple gray; white stockings,57,63,64,100,large,#92919d,#aaa8ae,,#aaa8ae,,#f1ece5,normal,dapple,classic-dapples,#d4d0d8,none,left-front-stocking;right-front-stocking;left-hind-stocking;right-hind-stocking,#f2eee5
+71,Rocky Mountain Horse,Standard,Extravagant,Luxurious,None,Chocolate; flaxen hair,71,69,71,72,normal,#654137,#d8bc83,,#d8bc83,,#80513d,normal,solid,plain,#654137,none,,#f2eee5
 72,White Camargue,Standard,Long,Luxurious,None,White; gray hair,70,71,73,72,normal,#eee9e1,#a8a8aa,,#a8a8aa,,#a8a8aa,normal,solid,plain,#eee9e1,none,,#f2eee5
 73,Black Marwari,Elegant,Long,Luxurious,None,Black,73,72,75,70,large,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,none,,#f2eee5
-74,White Marwari,Elegant,Long,Luxurious,None,White,74,73,76,71,large,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#eee9e1,none,,#f2eee5
+74,White Marwari,Elegant,Long,Luxurious,None,White,74,73,76,71,large,#f2ece0,#eee7d9,,#eee7d9,,#f2ece0,normal,solid,plain,#eee9e1,none,,#f2eee5
 75,Chestnut Curly,Standard,Extravagant,Luxurious,Light,Chestnut; textured coat,73,74,74,76,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,textured,soft-curly-coat,#ad5734,none,,#f2eee5
-76,Pinto Curly,Standard,Extravagant,Luxurious,Light,Bay and white pinto; textured coat,74,75,75,77,normal,#80513d,#80513d,,#80513d,,#80513d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+76,Pinto Curly,Standard,Extravagant,Luxurious,Light,Bay and white pinto; textured coat,74,75,75,77,normal,#80513d,#28232c,,#28232c,,#80513d,normal,pinto,curly-pinto,#f2eee5,none,,#f2eee5
 77,Tiny Wonder,Pony,Long,Luxurious,None,Chestnut; cream hair; miniature scale,59,80,94,69,miniature,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,none,,#f2eee5
 78,Spotted Falabella,Pony,Long,Luxurious,None,White; black spots; miniature scale,60,81,95,70,miniature,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,black-leopard-spots,#292630,none,,#f2eee5
 79,Knabstrupper,Elegant,Long,Luxurious,None,White; large dark leopard spots,78,78,79,77,large,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,large-dark-leopard-spots,#292630,none,,#f2eee5
 80,Mushroom Shetland,Pony,Extravagant,Luxurious,Light,Silver brown; cream hair,65,81,93,76,small,#888078,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#888078,none,,#f2eee5
 81,Tiger Brindle,Standard,Long,Luxurious,None,Gold brown; dark brindle,80,80,80,80,normal,#a87339,#a87339,,#a87339,,#a87339,normal,brindle,narrow-dark-tiger-stripes,#292630,none,,#f2eee5
 82,Adventurer's Horse,Standard,Long,Luxurious,None,Chestnut; cream hair; blaze,81,82,82,79,normal,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,blaze,,#f2eee5
-83,Medicine Hat,Standard,Long,Luxurious,None,White; dark ears and pinto patches,82,82,82,82,normal,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,pinto,dark-ears-and-body-patches,#292630,none,,#f2eee5
+83,Medicine Hat,Standard,Long,Luxurious,None,White; dark ears and pinto patches,82,82,82,82,normal,#eee9e1,#322831,,#322831,,#eee9e1,normal,pinto,dark-ears-and-body-patches,#292630,none,,#f2eee5
 84,Few-Spot Leopard,Elegant,Long,Luxurious,None,White; sparse black spots,83,83,83,83,large,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,sparse-black-spots,#292630,none,,#f2eee5
 85,Peacock Appaloosa,Elegant,Long,Luxurious,None,White; ringed dark spots,84,84,84,84,large,#eee9e1,#eee9e1,,#eee9e1,,#eee9e1,normal,leopard,ringed-dark-spots,#292630,none,,#f2eee5
 86,Oregon Wonder Horse,Standard,Extravagant,Luxurious,None,Chestnut; exceptionally long hair,84,84,85,86,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,none,,#f2eee5
-87,Apricot Pearl,Elegant,Long,Luxurious,None,Glossy apricot; cream hair,86,86,86,85,large,#80513d,#e9d398,,#e9d398,,#e9d398,glossy,solid,plain,#80513d,none,,#f2eee5
+87,Apricot Pearl,Elegant,Long,Luxurious,None,Glossy apricot; cream hair,86,86,86,85,large,#e9aa79,#e9d398,,#e9d398,,#e9aa79,glossy,solid,plain,#80513d,none,,#f2eee5
 88,Giant Belgian,Heavy,Long,Luxurious,Light,Chestnut; cream hair; giant scale,77,83,87,100,giant,#ad5734,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#ad5734,none,,#f2eee5
 89,Dominant White,Elegant,Extravagant,Luxurious,None,Pure white,87,88,88,87,large,#f8f6ef,#f8f6ef,,#f8f6ef,,#f8f6ef,normal,solid,plain,#f8f6ef,none,,#f2eee5
-90,Chimera,Elegant,Long,Luxurious,None,Black and chestnut irregular patches,88,88,89,88,large,#282633,#80513d,,#80513d,,#80513d,normal,pinto,black-and-chestnut-chimera,#ad5734,none,,#f2eee5
+90,Chimera,Elegant,Long,Luxurious,None,Black and chestnut irregular patches,88,88,89,88,large,#282633,#211d26,,#211d26,,#80513d,normal,pinto,black-and-chestnut-chimera,#ad5734,none,,#f2eee5
 91,Red Champion,Lean,Short,Normal,None,Chestnut; star; three socks,100,94,85,85,normal,#ad5734,#ad5734,,#ad5734,,#ad5734,normal,solid,plain,#ad5734,star,left-front-sock;right-front-sock;left-hind-sock,#f2eee5
 92,Golden Western,Standard,Long,Luxurious,None,Glossy gold; cream hair; blaze,92,94,91,90,normal,#dcae45,#e9d398,,#e9d398,,#e9d398,glossy,solid,plain,#dcae45,blaze,,#f2eee5
-93,Black Beauty,Elegant,Long,Luxurious,None,Glossy black; white star,93,93,93,92,large,#80513d,#80513d,,#80513d,,#80513d,glossy,solid,plain,#292630,star,,#f2eee5
+93,Black Beauty,Elegant,Long,Luxurious,None,Glossy black; white star,93,93,93,92,large,#23212a,#211d26,,#211d26,,#23212a,glossy,solid,plain,#292630,star,,#f2eee5
 94,Royal Charger,Elegant,Extravagant,Luxurious,Light,White; cream hair,93,93,94,95,large,#eee9e1,#e9d398,,#e9d398,,#e9d398,normal,solid,plain,#eee9e1,none,,#f2eee5
-95,Midnight King,Elegant,Extravagant,Luxurious,Light,Glossy black; extravagant hair,93,93,95,97,large,#80513d,#80513d,,#80513d,,#80513d,glossy,solid,plain,#292630,none,,#f2eee5
-96,Silver Monarch,Heavy,Extravagant,Luxurious,Heavy,Silver and white pinto,90,94,96,100,large,#80513d,#80513d,,#80513d,,#80513d,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
+95,Midnight King,Elegant,Extravagant,Luxurious,Light,Glossy black; extravagant hair,93,93,95,97,large,#201f2b,#252131,,#252131,,#201f2b,glossy,solid,plain,#292630,none,,#f2eee5
+96,Silver Monarch,Heavy,Extravagant,Luxurious,Heavy,Silver and white pinto,90,94,96,100,large,#a9adbb,#c1c1cb,,#c1c1cb,,#d2d0d8,normal,pinto,large-contrasting-patches,#f2eee5,none,,#f2eee5
 97,Ancient Warhorse,Elegant,Extravagant,Luxurious,Light,Black; white star,96,95,96,98,large,#282633,#282633,,#282633,,#282633,normal,solid,plain,#292630,star,,#f2eee5
 98,Platinum Akhal-Teke,Lean,Short,Thin,None,Metallic platinum; silver hair,98,97,97,95,normal,#c8cbd5,#aeb2c2,,#aeb2c2,,#aeb2c2,metallic,solid,plain,#c8cbd5,none,,#f2eee5
 99,Lord of Horses,Elegant,Extravagant,Luxurious,None,Luminous white; white hair,99,98,98,97,large,#fff8e6,#eee9e1,,#eee9e1,,#eee9e1,normal,solid,plain,#fff8e6,none,,#f2eee5
-100,Golden Akhal-Teke,Lean,Short,Thin,None,Metallic gold; golden hair,100,98,97,99,normal,#d8a72b,#80513d,,#80513d,,#80513d,metallic,solid,plain,#d8a72b,none,,#f2eee5
+100,Golden Akhal-Teke,Lean,Short,Thin,None,Metallic gold; golden hair,100,98,97,99,normal,#d8a72b,#dba931,,#dba931,,#80513d,metallic,solid,plain,#d8a72b,none,,#f2eee5

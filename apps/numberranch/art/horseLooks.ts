@@ -35,6 +35,7 @@ function patternVariant(variant: string): number {
   if (/snowflake|small/.test(variant)) return 5;
   if (/sparse|few/.test(variant)) return 6;
   if (/large-contrasting|chimera/.test(variant)) return 9;
+  if (variant === 'curly-pinto') return 10;
   if (/large/.test(variant)) return 7;
   if (/ring|peacock/.test(variant)) return 8;
   return 0;

@@ -33,6 +33,7 @@ export class TitleScene extends Phaser.Scene {
   private panels: RiderPanel[] = [];
   private prompt?: Phaser.GameObjects.Text;
   private optionsBtn?: MenuButton;
+  private catalogBtn?: MenuButton;
   private leaving = false;
   private adminPanel?: AdminPanel;
   private optionsPanel?: OptionsPanel;
@@ -57,12 +58,15 @@ export class TitleScene extends Phaser.Scene {
     bigText(this, CENTER, 110, 'NUMBER RANCH', 120, MENU.yellow, { font: FONT_HEAD, stroke: 14 });
     bigText(this, CENTER, 210, 'Press confirm or tap to join a rider', 44, MENU.dim);
     this.optionsBtn = new MenuButton(this, 300, 980, 420, 90, 'OPTIONS', hexNum('#4dabf7'), 48);
+    this.catalogBtn = new MenuButton(this, 1620, 980, 520, 90, 'HORSE CATALOG', hexNum('#d98b35'), 42);
+    const catalogZone = this.add.zone(1620, 980, 540, 110).setInteractive({ useHandCursor: true });
+    catalogZone.on('pointerdown', () => this.openCatalog());
     if (!isMobile()) {
       const zone = this.add.zone(300, 980, 440, 110).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => { this.optionsBtn?.pulse(); this.openOptions(); });
     }
-    this.prompt = bigText(this, CENTER, 1016, '', 50, '#ffffff', { font: FONT_HEAD });
-    if (isMobile()) this.input.once('pointerdown', () => this.handleTouchTap());
+    this.prompt = bigText(this, CENTER, 860, '', 44, '#ffffff', { font: FONT_HEAD });
+    if (isMobile()) this.input.once('pointerdown', (pointer: Phaser.Input.Pointer) => this.handleTouchTap(pointer));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitMenu, this);
       this.adminPanel?.destroy();
@@ -85,10 +89,15 @@ export class TitleScene extends Phaser.Scene {
   /** Mobile is single-player: one tap joins (auto rider, already locked), a second tap starts the ride.
    *  There is no touch row-by-row join UI, same as before (Options is reached by the OPTIONS button,
    *  which is hidden on mobile to avoid double-firing with this tap handler). */
-  private handleTouchTap(): void {
+  private handleTouchTap(pointer: Phaser.Input.Pointer): void {
     if (this.leaving) return;
     if (this.adminPanel?.isOpen || this.optionsPanel?.isOpen) {
-      this.input.once('pointerdown', () => this.handleTouchTap());
+      this.input.once('pointerdown', (next: Phaser.Input.Pointer) => this.handleTouchTap(next));
+      return;
+    }
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    if (point.x >= 1350 && point.x <= 1890 && point.y >= 925 && point.y <= 1035) {
+      this.openCatalog();
       return;
     }
     const device: DeviceId = { kind: 'touch' };
@@ -101,7 +110,15 @@ export class TitleScene extends Phaser.Scene {
     } else if (existing.ready) {
       this.beginIfReady();
     }
-    if (!this.leaving) this.input.once('pointerdown', () => this.handleTouchTap());
+    if (!this.leaving) this.input.once('pointerdown', (next: Phaser.Input.Pointer) => this.handleTouchTap(next));
+  }
+
+  private openCatalog(): void {
+    if (this.leaving || this.adminPanel?.isOpen || this.optionsPanel?.isOpen) return;
+    this.leaving = true;
+    const url = new URL(location.href);
+    url.searchParams.set('mode', 'catalog');
+    location.assign(url);
   }
 
   private slotFor(device: DeviceId): SlotState | undefined {
@@ -177,10 +194,11 @@ export class TitleScene extends Phaser.Scene {
       panel.render({ device: s.device, riderName: s.profile.name, op: setup.op, difficulty: setup.difficulty, ready: s.ready, family });
     });
     this.optionsBtn?.setVisible(!this.optionsPanel?.isOpen);
+    this.catalogBtn?.setVisible(!this.optionsPanel?.isOpen);
     const leader = this.slots[0]?.device;
     const everyoneReady = allReady(this.slots.map((s) => s.ready));
     this.prompt?.setText(
-      this.slots.length === 0 ? 'Press confirm / tap to join'
+      this.slots.length === 0 ? 'Press confirm / tap to join  •  X / 2 for Horse Catalog'
         : everyoneReady ? (leader?.kind === 'touch' ? 'Tap to play' : 'Press confirm to ride!')
           : 'Lock in to ride',
     ).setVisible(true);
@@ -216,6 +234,10 @@ export class TitleScene extends Phaser.Scene {
         this.openOptions();
         this.layout();
         continue;
+      }
+      if (event.action === 'leftFace' && this.slots.length === 0) {
+        this.openCatalog();
+        return;
       }
       const slotIndex = this.slots.findIndex((s) => sameDevice(s.device, event.device));
       if (slotIndex === -1) {

@@ -24,7 +24,11 @@ Keep one horse from the trip as usual. A correct addition answer above 100 leave
 
 Each stat starts at its natural catalog value. Each training credit adds +1 in the chosen stat, up to `floor(horse number / 10) + 1` per stat. For example, #21 can gain up to +3 in each stat. Older saved mounts carry forward the increases they earned from their original starting stats. Increases above the new cap become available training credits.
 
-Open `/numberranch.html?dev=HorseCatalog&horse=59` for the animated viewer. Choose a horse, gait, angle, or model. Edit the [catalog CSV](../apps/numberranch/catalog/horse_catalog.csv) directly to tune colors, size, patterns, and markings. Vite reloads the preview on a source edit. The original text recipe stays alongside its structured appearance fields.
+Open **Horse Catalog** on the title screen, or go directly to `/numberranch.html?mode=catalog`. Choose a rider to browse their stable. Use **Profile still** to view and download a side-profile PNG for a horse they own.
+
+On a local dev server, open `/numberranch.html?dev=HorseCatalog` to see all 100 side profiles on one page. Select a card for its animated preview, or add `&horse=59` to jump to an entry. The dev gallery images stay out of the online build. The transparent 768 ? 576 stills use the Quaternius mesh at a fixed side angle and common scale. With Vite running, regenerate them with `node scripts/art/render_number_ranch_profiles.mjs http://127.0.0.1:5196/` using your server?s port.
+
+Edit the [catalog CSV](../apps/numberranch/catalog/horse_catalog.csv) to tune colors, size, patterns, and markings. Vite reloads the animated preview after source edits. Regenerate the dev profile stills when changing the catalog art. The original text recipe stays alongside its structured appearance fields.
 
 ## Town, stable, and outfitting
 

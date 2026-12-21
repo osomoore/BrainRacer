@@ -1,0 +1,28 @@
+﻿#stage:has(.nr-catalog-viewer) { overflow: auto; }
+.nr-catalog-viewer { box-sizing: border-box; min-height: 100%; padding: clamp(16px, 4vw, 42px); color: #f9e8c9; background: #202820; font-family: system-ui, sans-serif; }
+.nr-catalog-viewer h1 { margin: 0 0 16px; font-size: clamp(24px, 4vw, 42px); }
+.nr-catalog-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.nr-catalog-controls label { display: grid; gap: 5px; }
+.nr-catalog-controls :is(select, button) { padding: 8px; max-width: min(90vw, 22rem); color: #211b14; background: #f5e6c9; font: inherit; border-radius: 5px; }
+.nr-catalog-controls :focus-visible { outline: 3px solid #f6c773; outline-offset: 3px; }
+.nr-catalog-preview { width: min(100%, 960px); height: clamp(235px, 52vh, 560px); overflow: hidden; border-radius: 8px; }
+.nr-catalog-preview canvas { display: block; width: 100%; height: 100%; }
+.nr-catalog-details h2 { margin-bottom: 4px; }
+.nr-catalog-details p { margin-top: 0; }
+.nr-catalog-details dl { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; }
+.nr-catalog-details dd { margin: 0; font-weight: 650; }
+
+.nr-catalog-link { display: inline-block; margin: 0 0 12px; color: #ffe6ae; text-underline-offset: .22em; }
+.nr-catalog-link:focus-visible { outline: 3px solid #f6c773; outline-offset: 3px; }
+.nr-catalog-controller-tip { font-size: .92rem; color: #e5d6b4; }
+.nr-catalog-preview .nr-catalog-still { display: block; width: 100%; height: 100%; object-fit: contain; background: #e5d3ac; }
+.nr-catalog-preview canvas[hidden], .nr-catalog-preview .nr-catalog-still[hidden] { display: none; }
+
+.nr-catalog-viewer [hidden] { display: none !important; }
+.nr-catalog-viewer > label { display: grid; gap: 5px; width: fit-content; margin-bottom: 12px; }
+.nr-catalog-viewer > label select { padding: 8px; color: #211b14; background: #f5e6c9; font: inherit; border-radius: 5px; }
+.nr-catalog-gallery { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,168px),1fr)); gap: 12px; }
+.nr-catalog-gallery button { display: grid; gap: 8px; padding: 0 0 10px; overflow: hidden; color: #f9e8c9; background: #303e34; border: 1px solid #746f56; border-radius: 8px; font: inherit; cursor: pointer; }
+.nr-catalog-gallery button:focus-visible { outline: 3px solid #f6c773; outline-offset: 3px; }
+.nr-catalog-gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: contain; background: #e5d3ac; }
+.nr-catalog-gallery span { padding: 0 7px; }
