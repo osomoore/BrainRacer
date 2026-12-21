@@ -1,5 +1,5 @@
 import { readShared, writeShared } from '../../../shared/storage';
-import { LASSO, PASTURE_VIEW, RIDE } from '../config';
+import { LASSO, PASTURE_VIEW, PROCEDURAL_HORSE, RIDE } from '../config';
 
 export interface RideTweaks {
   throwDurationSec: number;
@@ -7,6 +7,7 @@ export interface RideTweaks {
   loopRadius: number;
   riderMaxSpeed: number;
   normalSpeedPercent: number;
+  wildGallopPercent: number;
   riderAccel: number;
   jerkCost: number;
   zoomAtRest: number;
@@ -19,6 +20,7 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   loopRadius: LASSO.loopRadius,
   riderMaxSpeed: RIDE.maxSpeed,
   normalSpeedPercent: RIDE.normalSpeedPercent,
+  wildGallopPercent: PROCEDURAL_HORSE.wildGallopPercent,
   riderAccel: RIDE.accel,
   jerkCost: LASSO.jerkCost,
   zoomAtRest: PASTURE_VIEW.zoomAtRest,
@@ -45,6 +47,8 @@ export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
   riderMaxSpeed: { label: 'Mount top speed', min: 300, max: 1100, step: 10,
     format: value => `${value} px/s` },
   normalSpeedPercent: { label: 'Normal riding speed (%)', min: 40, max: 100, step: 5,
+    format: value => `${value}%` },
+  wildGallopPercent: { label: 'Wild horse gallop speed (%)', min: 50, max: 150, step: 1,
     format: value => `${value}%` },
   riderAccel: { label: 'Mount acceleration', min: 300, max: 3200, step: 50,
     format: value => `${value} px/s²` },

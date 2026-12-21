@@ -15,6 +15,9 @@ export interface HorseTuning {
   turnRateRad: number; grazeSec: readonly [number, number]; walkSec: readonly [number, number];
   wanderReach: number; fleeSec: number; threatRadius: number;
   catalogCruiseScale?: number;
+  catalogReferenceSpeed?: number;
+  partnerBlockRange?: number;
+  partnerEscapeScale?: number;
   pursuitRadius?: number;
   cutRange?: readonly [number, number];
   cutAngle?: readonly [number, number];
@@ -74,7 +77,7 @@ export function catalogGallopScale(number: number, speedStat: number): number {
 export function speedForHorse(number: number, cfg: HorseTuning): number {
   const speed = catalogHorse(number)?.stats.speed;
   if (cfg.catalogCruiseScale !== undefined) {
-    return RIDE.maxSpeed * cfg.catalogCruiseScale * catalogGallopScale(number, speed ?? Math.max(0, number));
+    return (cfg.catalogReferenceSpeed ?? RIDE.maxSpeed) * cfg.catalogCruiseScale * catalogGallopScale(number, speed ?? Math.max(0, number));
   }
   const rank = speed ?? Math.max(0, number);
   return Math.min(cfg.maxSpeed, cfg.speedBase + rank * cfg.speedPerNumber);
@@ -140,8 +143,19 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     // While a jerk is actively dragging this horse in, it goes slack instead of fleeing, so the
     // drag alone decides the horse's motion for those frames (docs/NUMBER_RANCH.md, decision 21).
     if (owner && !h.jerking) {
-      h.angle = Math.atan2(h.y - owner.y, h.x - owner.x);
-      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult, acceleration * dt);
+      const ax = h.x - owner.x;
+      const ay = h.y - owner.y;
+      h.angle = Math.atan2(ay, ax);
+      const blockRange = cfg.partnerBlockRange ?? 0;
+      const blocked = blockRange > 0 && context.riders.some(rider => {
+        if (rider === owner) return false;
+        const dx = rider.x - h.x;
+        const dy = rider.y - h.y;
+        const distance = Math.hypot(dx, dy);
+        return distance <= blockRange && ax * dx + ay * dy > 0.6 * Math.hypot(ax, ay) * distance;
+      });
+      const pace = blocked ? cfg.partnerEscapeScale ?? 1 : 1;
+      h.speed = moveToward(h.speed, speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * pace, acceleration * dt);
       h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
       h.x += h.vx * dt; h.y += h.vy * dt;
     } else { h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; }

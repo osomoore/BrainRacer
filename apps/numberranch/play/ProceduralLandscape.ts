@@ -223,21 +223,16 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
   // Ranch perimeter rails sit on the exact terrain collision inset and follow its sampled grade.
   const fencePosts: Vec2[] = [];
   const fenceRails: { a: Vec2; b: Vec2; level: number }[] = [];
-  const inset = 80;
   const spacing = 180;
-  const edges: [Vec2, Vec2][] = [
-    [{ x: inset, y: inset }, { x: terrain.width - inset, y: inset }],
-    [{ x: terrain.width - inset, y: inset }, { x: terrain.width - inset, y: terrain.height - inset }],
-    [{ x: terrain.width - inset, y: terrain.height - inset }, { x: inset, y: terrain.height - inset }],
-    [{ x: inset, y: terrain.height - inset }, { x: inset, y: inset }],
-  ];
-  for (const [a, b] of edges) {
+  for (const { ax, ay, bx, by } of terrain.cliffs) {
+    const a = { x: ax, y: ay };
+    const b = { x: bx, y: by };
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     const count = Math.ceil(length / spacing);
     for (let i = 0; i <= count; i++) {
       const t = i / count;
       const point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      fencePosts.push(point);
+      if (i < count) fencePosts.push(point);
       if (i > 0) {
         const prevT = (i - 1) / count;
         const prev = { x: a.x + (b.x - a.x) * prevT, y: a.y + (b.y - a.y) * prevT };
@@ -246,8 +241,9 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     }
   }
   const fenceWood = new MeshLambertMaterial({ color: 0x76502f });
-  const postGeometry = new CylinderGeometry(0.075, 0.095, 1.25, 5).translate(0, 0.625, 0);
-  const posts = new InstancedMesh(postGeometry, fenceWood, fencePosts.length);
+  const postWood = new MeshLambertMaterial({ color: 0xd5a270 });
+  const postGeometry = new CylinderGeometry(0.12, 0.14, 1.35, 6).translate(0, 0.675, 0);
+  const posts = new InstancedMesh(postGeometry, postWood, fencePosts.length);
   fencePosts.forEach(({ x, y }, index) => {
     transform.position.set(x / units, terrain.heightAt(x, y) / units, y / units);
     transform.rotation.set(0, 0, 0);
@@ -256,6 +252,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     posts.setMatrixAt(index, transform.matrix);
   });
   posts.computeBoundingSphere();
+  posts.name = 'Ranch fence posts';
   group.add(posts);
   const railGeometry = new BoxGeometry(1, 0.09, 0.13);
   const rails = new InstancedMesh(railGeometry, fenceWood, fenceRails.length);
@@ -266,11 +263,12 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     const by = terrain.heightAt(b.x, b.y) / units + level;
     transform.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
     transform.rotation.set(0, -Math.atan2(bz - az, bx - ax), Math.atan2(by - ay, Math.hypot(bx - ax, bz - az)));
-    transform.scale.set(Math.hypot(bx - ax, bz - az), 1, 1);
+    transform.scale.set(Math.hypot(bx - ax, by - ay, bz - az), 1, 1);
     transform.updateMatrix();
     rails.setMatrixAt(index, transform.matrix);
   });
   rails.computeBoundingSphere();
+  rails.name = 'Ranch fence rails';
   group.add(rails);
 
   const pointer = new Vector2();
@@ -282,6 +280,12 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     dispose(): void {
       vegetationShadows.dispose();
       gravel.dispose();
+      posts.dispose();
+      rails.dispose();
+      postGeometry.dispose();
+      railGeometry.dispose();
+      fenceWood.dispose();
+      postWood.dispose();
     },
     setScenery(density: number): void {
       vegetationShadows.shadows.count = fixedAnchors.length + Math.floor(shapes[2].props.length * density);

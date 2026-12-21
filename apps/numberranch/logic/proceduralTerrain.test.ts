@@ -36,6 +36,8 @@ describe('procedural Number Ranch terrain', () => {
       }
       for (let i = 1; i < t.trail.length; i++) {
         const start = t.trail[i - 1], end = t.trail[i];
+        expect(t.resolveMove(start, end, 42)).toEqual(end);
+        expect(t.resolveMove(end, start, 42)).toEqual(start);
         for (const shoulder of [-120, 0, 120]) {
           expect(t.traversable({ x: start.x, y: start.y + shoulder },
             { x: end.x, y: end.y + shoulder })).toBe(true);
@@ -44,6 +46,7 @@ describe('procedural Number Ranch terrain', () => {
       for (const sideTrail of t.sideTrails) {
         for (let i = 1; i < sideTrail.length; i++) {
           expect(t.traversable(sideTrail[i - 1], sideTrail[i])).toBe(true);
+          expect(t.resolveMove(sideTrail[i - 1], sideTrail[i], 42)).toEqual(sideTrail[i]);
         }
       }
       expect(t.scenery.some(p => p.kind === 'arch' && p.scale > 2)).toBe(true);
@@ -89,6 +92,24 @@ describe('procedural Number Ranch terrain', () => {
       expect(resolved.x).toBeLessThanOrEqual(t.width - 135);
       expect(resolved.y).toBeGreaterThanOrEqual(135);
       expect(resolved.y).toBeLessThanOrEqual(t.height - 135);
+    }
+  });
+
+  it('can back away after a glancing approach from the mesa top and the floor', () => {
+    const terrain = generateTerrain(7);
+    for (const [startY, direction] of [[1600, -1], [950, 1], [6500, 1], [7150, -1]]) {
+      const start = { x: 11600, y: startY };
+      let point = start;
+      for (let frame = 0; frame < 100; frame++) {
+        point = terrain.resolveMove(point, { x: point.x + 1, y: point.y + direction * 8 }, 42);
+      }
+      expect(Math.abs(point.y - startY)).toBeGreaterThan(50);
+      expect(Math.abs(point.y - startY)).toBeLessThan(650);
+      const edge = point;
+      for (let frame = 0; frame < 20; frame++) {
+        point = terrain.resolveMove(point, { x: point.x, y: point.y - direction * 8 }, 42);
+      }
+      expect((edge.y - point.y) * direction).toBeGreaterThan(125);
     }
   });
 

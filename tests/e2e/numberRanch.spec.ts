@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { installGamepadMock, setPad, tapPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
+import { TOWN_LAYOUT } from '../../apps/numberranch/logic/townLayout';
 
 async function closestBadge(labels: Locator): Promise<{ x: number; y: number } | null> {
   return labels.evaluate(element => {
@@ -109,6 +110,11 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
     const lassoWidth = page.getByRole('slider', { name: 'Lasso width' });
     const normalSpeed = page.getByRole('slider', { name: 'Normal riding speed (%)' });
+    const wildSpeed = page.getByRole('slider', { name: 'Wild horse gallop speed (%)' });
+    await expect(wildSpeed).toHaveValue('90');
+    await expect(wildSpeed).toHaveAttribute('min', '50');
+    await expect(wildSpeed).toHaveAttribute('max', '150');
+    await wildSpeed.fill('100');
     await expect(normalSpeed).toHaveValue('70');
     await normalSpeed.fill('80');
     await lassoWidth.fill('25');
@@ -122,6 +128,8 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
     await expect(lassoWidth).toHaveValue('25');
     await expect(normalSpeed).toHaveValue('80');
+    await expect(wildSpeed).toHaveValue('100');
+    await wildSpeed.fill('90');
     await page.getByRole('button', { name: 'Resume' }).tap();
 
     const gallop = sidebar.getByRole('button', { name: 'Gallop' });
@@ -151,6 +159,19 @@ test('phone sidebar handles a seeded chase and shows the roped horse preview', a
     // One pull closes the gap before the starter mount runs out of gallop stamina.
     await pull.tap();
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
+    await expect(page.getByText(`You caught ${name}`, { exact: true })).toBeVisible();
+    await expect(page.getByText('New horse', { exact: true })).toBeVisible();
+    await page.evaluate(corral => {
+      const { ranch, terrain } = (window as Window & { __numberRanchWorld?: {
+        ranch: { riders: { state: { x: number; y: number } }[] };
+        terrain: { towns: { x: number; y: number }[] };
+      } }).__numberRanchWorld!;
+      const town = terrain.towns[0];
+      Object.assign(ranch.riders[0].state, { x: town.x + corral.x, y: town.y + corral.y + 70 });
+    }, TOWN_LAYOUT.corral);
+    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^\?\+\?=\?.*0\/5/);
+    await page.getByRole('button', { name: 'Open Corral', exact: true }).tap();
+    await expect(page.getByRole('option', { name: new RegExp(name) })).toBeVisible();
   } finally {
     await context.close();
   }

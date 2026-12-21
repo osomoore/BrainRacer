@@ -380,6 +380,10 @@ export function generateTerrain(seed: number): ProceduralTerrain {
   }
   scenery.push(...arches);
 
+  const slopeLimit = .72;
+  const footprintDirections = Array.from({ length: 8 }, (_, index) => ({
+    x: Math.cos(index * Math.PI / 4), y: Math.sin(index * Math.PI / 4),
+  }));
   const traversable = (from: Vec2, to: Vec2): boolean => {
     const length = distance(from, to);
     const steps = Math.max(1, Math.ceil(length / 90));
@@ -395,37 +399,67 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       const endY = from.y + (to.y - from.y) * endT;
       const slope = Math.abs(heightAt(startX, startY) - heightAt(endX, endY))
         / Math.max(1, Math.hypot(endX - startX, endY - startY));
-      if (slope > .72) return false;
+      if (slope > slopeLimit) return false;
     }
     return true;
   };
 
   const resolveMove = (from: Vec2, to: Vec2, radius = 55): Vec2 => {
-    const offsets: Vec2[] = [{ x: 0, y: 0 }];
-    for (let i = 0; i < 8; i++) {
-      const angle = i * Math.PI / 4;
-      offsets.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
-    }
-    const fits = (a: Vec2, b: Vec2): boolean => offsets.every(offset =>
-      traversable({ x: a.x + offset.x, y: a.y + offset.y },
-        { x: b.x + offset.x, y: b.y + offset.y }));
-    if (fits(from, to)) return to;
-    const dx = to.x - from.x, dy = to.y - from.y;
-    // Retreat along the rider's actual approach vector to the last safe footprint position.
-    let low = 0, high = 1;
-    for (let i = 0; i < 18; i++) {
-      const mid = (low + high) / 2;
-      if (fits(from, { x: from.x + dx * mid, y: from.y + dy * mid })) low = mid;
-      else high = mid;
-    }
-    const stopped = { x: from.x + dx * low, y: from.y + dy * low };
-    // Preserve the component parallel to the edge where it is safe; this prevents a
-    // diagonal approach from pinning the rider against a mesa face or perimeter rail.
-    const across = { x: to.x, y: stopped.y };
-    if (fits(stopped, across)) return across;
-    const along = { x: stopped.x, y: to.y };
-    if (fits(stopped, along)) return along;
-    return stopped;
+    if (from.x === to.x && from.y === to.y) return to;
+    const fence = 80 + radius;
+    const bound = (point: Vec2): Vec2 => ({
+      x: Math.max(fence, Math.min(W - fence, point.x)),
+      y: Math.max(fence, Math.min(H - fence, point.y)),
+    });
+    const origin = bound(from);
+    const target = bound(to);
+    const reach = Math.max(12, radius);
+    // Cross-grade matters even during sideways travel. Sample the footprint around its
+    // center so a shallow approach cannot put the rider in the middle of a steep face.
+    const gradeAt = (point: Vec2): number => {
+      const height = heightAt(point.x, point.y);
+      let largest = 0;
+      for (const direction of footprintDirections) {
+        const sample = heightAt(point.x + direction.x * reach, point.y + direction.y * reach);
+        largest = Math.max(largest, Math.abs(sample - height) / reach);
+      }
+      return largest;
+    };
+    const advance = (a: Vec2, b: Vec2): Vec2 => {
+      const length = distance(a, b);
+      if (length < 1e-6) return a;
+      const steps = Math.ceil(length / Math.max(12, reach / 2));
+      const pointAt = (t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      let previous = a;
+      let grade = gradeAt(a);
+      for (let index = 1; index <= steps; index++) {
+        const t = index / steps;
+        const next = index === steps ? b : pointAt(t);
+        const nextGrade = gradeAt(next);
+        // A correction may start on the face. Allow a small change in steepness
+        // to get past a local dip in the grade and find safe ground again.
+        const limit = grade > slopeLimit ? grade + .02 : slopeLimit;
+        if (nextGrade <= limit) {
+          previous = next;
+          grade = nextGrade;
+          continue;
+        }
+        let low = (index - 1) / steps;
+        let high = t;
+        for (let iteration = 0; iteration < 7; iteration++) {
+          const mid = (low + high) / 2;
+          if (gradeAt(pointAt(mid)) <= limit) low = mid;
+          else high = mid;
+        }
+        return low > (index - 1) / steps ? pointAt(low) : previous;
+      }
+      return b;
+    };
+    const straight = advance(origin, target);
+    if (straight === target) return target;
+    const across = advance(straight, { x: target.x, y: straight.y });
+    const along = advance(straight, { x: straight.x, y: target.y });
+    return distance(straight, across) >= distance(straight, along) ? across : along;
   };
 
   return {

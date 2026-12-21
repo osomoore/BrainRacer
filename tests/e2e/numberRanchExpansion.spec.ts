@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installGamepadMock, tapPad } from './gamepadMock';
+import { installGamepadMock, setPad, tapPad } from './gamepadMock';
 import { seedProfiles } from './profiles';
 
 type WorldDebug = {
   ranch: { riders: { state: { x: number; y: number } }[] };
-  terrain: { towns: { x: number; y: number; id: string }[] };
+  landscape: { getObjectByName: (name: string) => { count: number; visible: boolean } | undefined };
+  terrain: { width: number; height: number; towns: { x: number; y: number; id: string }[] };
   progress: { checkpoint: 'scrubland' | 'canyonlands'; herd: { elapsed: number } };
 };
 
@@ -73,4 +74,32 @@ test('Number Ranch expansion checkpoint is Player 1 owned and restores both ride
       });
   })).toBe(true);
   expect(graphicsErrors).toEqual([]);
+});
+
+test('Number Ranch rides up to a visible east fence and turns straight back', async ({ page }, info) => {
+  await seedProfiles(page, { names: ['Robin', 'Sam'] });
+  await installGamepadMock(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 15 }));
+  });
+  await page.goto('/numberranch.html?mobile=0');
+  await startTwoPlayerRide(page);
+  const fence = await page.evaluate(() => {
+    const { ranch, terrain, landscape } = (window as DebugWindow).__numberRanchWorld!;
+    ranch.riders.forEach(({ state }, index) => Object.assign(state,
+      { x: terrain.width - 230, y: 4150 + index * 140, angle: 0, speed: 0, vx: 0, vy: 0 }));
+    const rails = landscape.getObjectByName('Ranch fence rails');
+    return { x: terrain.width - 80, rails: rails?.count, visible: rails?.visible };
+  });
+  expect(fence.rails).toBeGreaterThan(200);
+  expect(fence.visible).toBe(true);
+  const riderX = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.ranch.riders[0].state.x);
+  await setPad(page, 0, { axes: { 0: 1 } });
+  await setPad(page, 1, { axes: { 0: 1 } });
+  await expect.poll(riderX).toBeGreaterThan(fence.x - 48);
+  expect(await riderX()).toBeLessThanOrEqual(fence.x - 41);
+  await info.attach('east ranch fence', { body: await page.screenshot(), contentType: 'image/png' });
+  await setPad(page, 0, { axes: { 0: -1 } });
+  await setPad(page, 1, { axes: { 0: -1 } });
+  await expect.poll(riderX).toBeLessThan(fence.x - 160);
 });

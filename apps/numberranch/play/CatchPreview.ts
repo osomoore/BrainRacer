@@ -10,7 +10,7 @@ import type { Horse } from '../logic/horse';
 export interface CatchPreview {
   setModel(asset: BakedHorse, model: ModelId): void;
   show(player: number, horse: Horse, firstCatch: boolean): void;
-  showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean }): void;
+  showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; collectionOnly: boolean }): void;
   draw(dt: number): readonly DOMRect[];
   readonly bytes: number;
   dispose(): void;
@@ -112,7 +112,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     }
   }
 
-  function showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean }): void {
+  function showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; collectionOnly: boolean }): void {
     if (disposed) return;
     const panel = panels[player];
     if (!panel) return;
@@ -121,9 +121,10 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     panel.number.textContent = String(horse.number);
     panel.star.hidden = !details.firstCatch;
     panel.name.textContent = `You caught ${name}`;
-    panel.type.textContent = details.firstCatch ? 'New horse' : 'Repeat catch';
+    const status = details.firstCatch ? 'New horse' : 'Repeat catch';
+    panel.type.textContent = details.collectionOnly ? `${status}. Bring it to the corral.` : status;
     panel.reward.textContent = details.points > 0
-      ? `+${details.points} points${details.partner ? ' for your partner' : ''}`
+      ? `+${details.points} ${details.points === 1 ? 'point' : 'points'}${details.partner ? ' for your partner' : ''}`
       : '';
     panel.look = wildHorseLook(horse.number);
     panel.panel.classList.add('nr-catch-preview-success', 'nr-catch-preview-open');

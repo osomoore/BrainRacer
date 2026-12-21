@@ -24,13 +24,28 @@ describe('horse AI', () => {
     expect(speedForHorse(999, cfg)).toBe(440);
   });
 
-  it('keeps near upgrades within gallop reach while distant tiers open a gap', () => {
+  it('lets a starter just gain on #8 but requires intercepting stronger horses', () => {
     const gallop = (number: number) => RIDE.maxSpeed * mountModifiers(emptyTownProgress(), number).speed;
     const escape = (number: number) => speedForHorse(number, PROCEDURAL_HORSE) * PROCEDURAL_HORSE.fleeSpeedMult;
-    expect(gallop(1) - escape(11)).toBeGreaterThan(0);
-    expect(gallop(1) - escape(11)).toBeLessThan(30);
+    expect(escape(8)).toBeCloseTo(gallop(8) * 0.90);
+    expect(gallop(1) - escape(8)).toBeGreaterThan(0);
+    expect(gallop(1) - escape(8)).toBeLessThan(10);
+    expect(escape(11)).toBeGreaterThan(gallop(1));
     expect(escape(30) - gallop(8)).toBeGreaterThan(20);
     expect(escape(98) - gallop(8)).toBeGreaterThan(200);
+  });
+
+  it('lets a second rider slow a roped horse from ahead without taking its rope', () => {
+    const owner = { x: 100, y: 300, angle: 0, speed: 0, vx: 0, vy: 0 };
+    const partner = { ...owner, x: 410 };
+    const horse = createHorse(new Rng(5), 1, 16, { x: 300, y: 300 }, PROCEDURAL_HORSE);
+    horse.ropeOwner = 0;
+    const fleeing = speedForHorse(horse.number, PROCEDURAL_HORSE) * PROCEDURAL_HORSE.fleeSpeedMult;
+    horse.speed = fleeing;
+    const horseGrid = new SpatialGrid<typeof horse>(100);
+    stepHorse(new Rng(5), horse, 0.1, { riders: [owner, partner], horseGrid, worldWidth: 1000, worldHeight: 1000 }, PROCEDURAL_HORSE);
+    expect(horse.speed).toBeLessThan(fleeing);
+    expect(horse.ropeOwner).toBe(0);
   });
 
   it('is reproducible for matching seeds', () => {

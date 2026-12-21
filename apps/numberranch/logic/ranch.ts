@@ -2,11 +2,11 @@ import { catalogHorse } from '../catalog/catalog';
 import { Rng } from '../../../src/core/rng';
 import { COLLISION, DEXTERITY_JUMP, HORSE, LASSO, MATH, MAX_FRAME_SEC, PROCEDURAL_HORSE, RIDE, STARTER_HORSE_NUMBER, TOUCH, TOWN, WORLD } from '../config';
 import { decoysFor, operandPool, unionPools } from './arithmetic';
-import { SpatialGrid } from './collision';
-import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, unloadCorral, type EquationState } from './equation';
-import { createHorse, radiusForHorse, startEscape, stepHorse, type Horse } from './horse';
+import { closestPointOnSegment, SpatialGrid } from './collision';
+import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, type EquationState } from './equation';
+import { createHorse, radiusForHorse, startEscape, stepHorse, type Horse, type HorseTuning } from './horse';
 import { ambientPosition, riderCircles, supplyPosition, validPosition } from './horseSupply';
-import { castThrow, caughtByThrow, inThrowRange, nearestOnThrow, pullHorse, stepTugBar, type RopeThrow, type Tug } from './lasso';
+import { castThrow, inThrowRange, nearestOnThrow, pullHorse, stepTugBar, type RopeThrow, type Tug } from './lasso';
 import { resolveRideCollisions } from './rideCollisions';
 import { stepRider, stepRiderDirection, type RideCommand, type RiderState } from './rider';
 import type { CaughtMount } from './progression';
@@ -18,7 +18,7 @@ import { consumeHabitatSlot, habitatHorse, settleHabitatSlots, type HabitatSlot 
 import type { ProceduralTerrain } from './proceduralTerrain';
 import type { WorldLayout } from './worldGen';
 import type { WorldProgress } from './worldSave';
-import { townGroundContains, townPlaceAt } from './townLayout';
+import { TOWN_LAYOUT, townGroundContains, townPlaceAt } from './townLayout';
 
 export interface RanchCommand {
   move: RideCommand;
@@ -50,11 +50,22 @@ export interface RiderThrow {
   tipX: number;
   tipY: number;
   returning: boolean;
-  /** Locked potential target; eligibility is checked again when the rope reaches it. */
+  /** Selected touch horse or the horse initially in the pad throw?s path. */
   targetId: number | null;
   /** Touch throws are directed to a selected horse rather than a fixed ray. */
   directTarget?: boolean;
   throwSpeed?: number;
+}
+
+export interface CatchStop {
+  horse: Horse;
+  start: Vec2;
+  beside: Vec2;
+  elapsed: number;
+  points: number;
+  firstCatch: boolean;
+  partner: boolean;
+  collectionOnly: boolean;
 }
 
 export interface RanchRider {
@@ -69,6 +80,7 @@ export interface RanchRider {
   throwing: RiderThrow | null;
   score: number;
   award: EquationAward | null;
+  catchStop: CatchStop | null;
   readonly operandNumbers: ReadonlySet<number>;
   readonly caughtNumbers: number[];
   lassoHeld: boolean;
@@ -98,7 +110,7 @@ const BASE_MOUNT: MountModifiers = { speed: 1, acceleration: 1, turning: 1, stam
 interface Expansion {
   terrain: ProceduralTerrain;
   progress: WorldProgress;
-  onCatch?: (rider: number, number: number) => void;
+  onCatch?: (rider: number, number: number) => boolean | void;
 }
 
 const HABITAT_SPACING = 390;
@@ -148,7 +160,7 @@ export class Ranch {
     this.riders = setups.map(({ op, score }, i) => ({
       state: { ...(world.spawns[i] ?? world.spawns[0]), angle: 0, speed: 0, vx: 0, vy: 0 },
       equation: emptyEquation(op), targetId: null, destination: null, touchControl: false, tug: null, throwing: null,
-      score, award: null,
+      score, award: null, catchStop: null,
       operandNumbers: new Set(pools[i]), caughtNumbers: [],
       lassoHeld: true, releaseHeld: true, stamina: 1, galloping: false, gallopHeld: true, jumpTime: 0, jumpDuration: 0, jumpTarget: null,
     }));
@@ -174,8 +186,8 @@ export class Ranch {
     if (expansion && commands.some(command => !command.inTown)) {
       expansion.progress.herd = settleHabitatSlots(expansion.progress.herd, dt);
     }
-    const beforeMovement = this.riders.map(({ state }) => ({ x: state.x, y: state.y }));
     this.riders.forEach(rider => {
+      this.advanceCatchStop(rider, dt);
       rider.jumpTime = Math.max(0, rider.jumpTime - dt);
       if (rider.jumpTime === 0) rider.jumpTarget = null;
     });
@@ -187,7 +199,7 @@ export class Ranch {
       const possible = rider.targetId === null ? undefined : this.horses.find((horse) => horse.id === rider.targetId);
       const target = possible && this.canRope(rider, possible) ? possible : undefined;
       const tugHorse = rider.touchControl && rider.tug ? this.horses.find((horse) => horse.id === rider.tug?.horseId) : undefined;
-      const chase = target && !this.canLasso(i, target);
+      const chase = target && (rider.throwing?.directTarget || !this.canLasso(i, target));
       const move = command.move;
       let direction = command.direction;
       const aim = rider.touchControl && tugHorse ? tugHorse : chase ? target : destination;
@@ -195,24 +207,27 @@ export class Ranch {
         const dx = aim.x - rider.state.x;
         const dy = aim.y - rider.state.y;
         const distance = Math.hypot(dx, dy);
-        const approach = chase ? 1 : Math.min(1, Math.max(0, (distance - TOUCH.arrivalRadius) / TOUCH.brakingDistance));
+        const brakingDistance = tugHorse ? TOUCH.tugBrakingDistance : TOUCH.brakingDistance;
+        const approach = chase ? 1 : Math.min(1, Math.max(0, (distance - TOUCH.arrivalRadius) / brakingDistance));
         direction = approach > 0 ? { x: dx / distance * approach, y: dy / distance * approach } : { x: 0, y: 0 };
       }
       const before = rider.state;
-      if (command.inTown) {
+      if (command.inTown || rider.catchStop) {
         rider.state = { ...before, speed: 0, vx: 0, vy: 0 };
         return;
       }
       const mods = this.modifiers[i];
       const moving = Math.hypot(before.vx, before.vy) > 1;
       if (rider.galloping && moving) {
-        rider.stamina = Math.max(0, rider.stamina - dt * RIDE.gallopStaminaDrain / Math.max(0.65, mods.stamina));
-        if (rider.stamina <= 1e-9) {
-          rider.stamina = 0;
-          rider.galloping = false;
-        }
+        rider.stamina = Math.max(RIDE.minimumGallopStamina,
+          rider.stamina - dt * RIDE.gallopStaminaDrain / Math.max(0.65, mods.stamina));
+        if (rider.stamina <= RIDE.minimumGallopStamina) rider.galloping = false;
       } else if (!rider.galloping) {
         rider.stamina = Math.min(1, rider.stamina + dt * RIDE.staminaRecovery);
+      }
+      const magnitude = direction && Math.hypot(direction.x, direction.y);
+      if (rider.galloping && !rider.touchControl && direction && magnitude) {
+        direction = { x: direction.x / magnitude, y: direction.y / magnitude };
       }
       const pace = rider.galloping ? 1 : this.rideTweaks.normalSpeedPercent / 100;
       const tuning = { ...RIDE, maxSpeed: this.rideTweaks.riderMaxSpeed * mods.speed * pace,
@@ -229,9 +244,13 @@ export class Ranch {
         vy: Math.abs(accepted.x - displacement.x) + Math.abs(accepted.y - displacement.y) > 1e-6
           ? accepted.y / Math.max(dt, 1e-6) : candidate.vy };
     });
+    const beforeCollision = this.riders.map(({ state }) => ({ x: state.x, y: state.y }));
     this.advanceHerd(dt);
     if (expansion) {
-      this.riders.forEach(({ state }, index) => this.keepOnTerrain(state, beforeMovement[index]));
+      this.riders.forEach(({ state, catchStop }, index) => {
+        if (catchStop) Object.assign(state, beforeCollision[index], { speed: 0, vx: 0, vy: 0 });
+        else this.keepOnTerrain(state, beforeCollision[index], RIDE.radius);
+      });
       const playerOne = this.riders[0].state;
       const arrival = expansion.terrain.towns.find(town => Math.hypot(town.x - playerOne.x, town.y - playerOne.y)
         <= TOWN_ARRIVAL_RADIUS || townGroundContains(town, playerOne) || townPlaceAt(town, playerOne));
@@ -247,19 +266,10 @@ export class Ranch {
       }
       this.advanceTug(rider, i, dt);
       this.advanceThrow(rider, i, dt);
-      this.ensureSupply(rider, i, views[i]);
-      const full = corralFull(rider.equation, this.capacity);
-      if ((full || this.extraCatches[i].length > 0) && this.atTown(i)) {
-        const points = full ? bankedPoints(rider.equation) : 0;
-        rider.score += points;
-        const horses = this.extraCatches[i].splice(0);
-        if (full) {
-          rider.equation = unloadCorral(rider.equation);
-          horses.unshift(...this.trips[i].splice(0).filter(horse => catalogHorse(horse.number)));
-        }
-        deposits.push({ rider: i, points, horses });
-        rider.targetId = null; rider.destination = null; rider.state = { ...rider.state, speed: 0, vx: 0, vy: 0 };
-      }
+      const deposit = this.depositAtCorral(i) ?? (this.atTown(i)
+        ? this.unload(i, corralFull(rider.equation, this.capacity)) : undefined);
+      if (deposit) deposits.push(deposit);
+      if (!deposit && !rider.catchStop) this.ensureSupply(rider, i, views[i]);
     });
     if (!expansion || expansion.progress.herd.elapsed >= this.nextRefresh) this.refillAmbient(false, views);
     return deposits;
@@ -290,18 +300,39 @@ export class Ranch {
     return Math.hypot(town.x - point.x, town.y - point.y) <= TOWN.radius;
   }
 
-  private terrainMove(from: Vec2, to: Vec2): Vec2 {
-    const terrain = this.expansion?.terrain;
-    if (!terrain || terrain.traversable(from, to)) return to;
-    const across = { x: to.x, y: from.y };
-    if (terrain.traversable(from, across)) return across;
-    const along = { x: from.x, y: to.y };
-    return terrain.traversable(from, along) ? along : from;
+  depositAtCorral(index: number): TownDeposit | undefined {
+    const { state } = this.riders[index];
+    if (this.expansion && townPlaceAt(this.nearestTown(state), state) === 'corral') return this.unload(index, true);
   }
 
-  private keepOnTerrain(body: Vec2 & { vx: number; vy: number }, from: Vec2): void {
-    if (this.expansion?.terrain.traversable(from, body) !== false) return;
-    const safe = this.terrainMove(from, body);
+  private unload(index: number, all: boolean): TownDeposit | undefined {
+    const rider = this.riders[index];
+    const horses = this.extraCatches[index];
+    const trip = this.trips[index];
+    const points = all ? bankedPoints(rider.equation) : 0;
+    if (!horses.length && points === 0 && (!all || !trip.length)) return;
+    const deposited = all ? [...trip.splice(0), ...horses.splice(0)] : horses.splice(0);
+    if (all) {
+      rider.equation = emptyEquation(rider.equation.op);
+      rider.caughtNumbers.length = 0;
+      rider.award = null;
+      this.answerOrder[index] = 0;
+      this.clearSupply(index);
+      if (this.expansion) this.consumeHeldSlots(index);
+    }
+    rider.score += points;
+    rider.targetId = null;
+    rider.destination = null;
+    Object.assign(rider.state, { speed: 0, vx: 0, vy: 0 });
+    return { rider: index, points, horses: deposited.filter(horse => catalogHorse(horse.number)) };
+  }
+
+  private terrainMove(from: Vec2, to: Vec2, radius: number = RIDE.radius): Vec2 {
+    return this.expansion?.terrain.resolveMove(from, to, radius) ?? to;
+  }
+
+  private keepOnTerrain(body: Vec2 & { vx: number; vy: number }, from: Vec2, radius: number): void {
+    const safe = this.terrainMove(from, body, radius);
     if (safe.x !== body.x) body.vx = 0;
     if (safe.y !== body.y) body.vy = 0;
     body.x = safe.x;
@@ -354,11 +385,16 @@ export class Ranch {
   }
 
   townDirection(rider: RanchRider, view: Viewport): Vec2 | null {
-    if (!corralFull(rider.equation, this.capacity)) return null;
+    const index = this.riders.indexOf(rider);
+    const full = corralFull(rider.equation, this.capacity);
+    if (!full && (!this.expansion || (!this.trips[index].length && !this.extraCatches[index].length))) return null;
     const origin = project(view, rider.state);
     const nearest = this.nearestTown(rider.state);
     const trail = this.expansion?.terrain.trail ?? [];
-    let destination = nearest;
+    const corral = TOWN_LAYOUT.corral;
+    let destination = this.expansion && !full
+      ? { x: nearest.x + corral.x, y: nearest.y + corral.y + corral.depth / 2 + RIDE.radius }
+      : nearest;
     if (trail.length && !this.ropePath(rider.state, nearest)) {
       const nearestWaypoint = trail.reduce((best, point, i) =>
         Math.hypot(point.x - rider.state.x, point.y - rider.state.y)
@@ -376,12 +412,12 @@ export class Ranch {
       views: readonly Viewport[]): void {
     const toggleGallop = (command.gallop && !rider.gallopHeld) || command.touch?.action === 'gallop';
     rider.gallopHeld = !!command.gallop;
-    if (command.inTown) {
+    if (command.inTown || rider.catchStop) {
       rider.targetId = null; rider.destination = null;
       rider.lassoHeld = command.lasso; rider.releaseHeld = command.release;
       return;
     }
-    if (toggleGallop && (rider.galloping || rider.stamina >= RIDE.minimumGallopStamina)) {
+    if (toggleGallop && (rider.galloping || rider.stamina >= RIDE.rearmGallopStamina)) {
       rider.galloping = !rider.galloping;
     }
     const throwPress = command.lasso && !rider.lassoHeld;
@@ -466,15 +502,12 @@ export class Ranch {
       return;
     }
 
-    // Pad/keyboard: A throws straight ahead rather than selecting a target (decision 21). The
-    // throw's aim is resolved once, right here, against the rider's state at the moment of the
-    // press — never re-aimed on later frames. There is no cooldown: a press always throws, even
-    // one that interrupts a miss animation still playing in the view layer.
+    // Pad and keyboard throws retain their original heading while the loop travels.
+    // A fresh press can interrupt a miss animation.
     if (throwPress) {
       const rope = castThrow(rider.state, mods.reach, loopRadius);
       const caught = nearestOnThrow(rope, this.horses, horse => eligible(horse) && this.ropePath(rider.state, horse));
-      const distance = caught ? (caught.x - rope.originX) * rope.dirX + (caught.y - rope.originY) * rope.dirY : rope.range;
-      rider.throwing = { rope, distance: Math.min(rope.range, Math.max(1, distance)), progress: 0,
+      rider.throwing = { rope, distance: rope.range, progress: 0,
         tipX: rope.originX, tipY: rope.originY, returning: false, targetId: caught?.id ?? null, throwSpeed: mods.throwSpeed };
     }
   }
@@ -495,6 +528,7 @@ export class Ranch {
     const segmentDuration = duration * Math.max(0.08, flight.distance / Math.max(1, flight.rope.range));
     const step = dt / segmentDuration;
     if (!flight.returning) {
+      const previousTip = { x: flight.tipX, y: flight.tipY };
       const liveDistance = Math.hypot(flight.tipX - rider.state.x, flight.tipY - rider.state.y);
       if (liveDistance > flight.rope.range) {
         // Rider movement can pull the frozen endpoint outside live rope length. Retract the
@@ -520,25 +554,26 @@ export class Ranch {
           flight.tipX = nextX;
           flight.tipY = nextY;
           flight.progress = nextAlong / flight.distance;
-          if (nextAlong < flight.distance) return;
-          flight.returning = true;
+          flight.returning = nextAlong >= flight.distance;
         }
       }
-      if (flight.returning && flight.progress < 1) return;
-      const targetId = flight.targetId;
-      const caught = targetId === null ? undefined
-        : this.horses.find(horse => horse.id === targetId && this.canRope(rider, horse)
-          && (flight.directTarget || Math.hypot(horse.x - flight.tipX, horse.y - flight.tipY)
-            <= horse.radius + (flight.rope.loopRadius ?? LASSO.loopRadius))
-          && this.ropePath(rider.state, horse)
-          && (flight.directTarget || caughtByThrow(flight.rope, horse)));
+      const inReach = (horse: Horse): boolean => this.canRope(rider, horse) && this.canLasso(index, horse);
+      const caught = flight.directTarget
+        ? flight.progress >= 1 ? this.horses.find(horse => horse.id === flight.targetId && inReach(horse)) : undefined
+        : nearestOnThrow(flight.rope, this.horses, horse => {
+          if (previousTip.x === flight.tipX && previousTip.y === flight.tipY) return false;
+          const relativeStart = { x: previousTip.x - horse.frameX, y: previousTip.y - horse.frameY };
+          const nearest = closestPointOnSegment({ x: 0, y: 0 }, {
+            ax: relativeStart.x, ay: relativeStart.y, bx: flight.tipX - horse.x, by: flight.tipY - horse.y,
+          });
+          return Math.hypot(nearest.x, nearest.y) <= horse.radius + (flight.rope.loopRadius ?? LASSO.loopRadius)
+            && inReach(horse);
+        });
       if (caught) {
         caught.ropeOwner = index;
         caught.mode = 'roped';
         rider.tug = { horseId: caught.id, progress: LASSO.initialProgress, pullRequested: false, jerkTimeLeft: 0, jerkRemainingPx: 0 };
         rider.throwing = null;
-      } else {
-        flight.returning = true;
       }
     } else {
       const dx = rider.state.x - flight.tipX;
@@ -560,11 +595,13 @@ export class Ranch {
       || states.some((rider) => Math.hypot(horse.x - rider.x, horse.y - rider.y) <= HORSE.activeDistance));
     this.horseGrid.build(active);
     const context = { riders: states, horseGrid: this.horseGrid, worldWidth: this.world.width, worldHeight: this.world.height };
-    for (const horse of active) {
+    const tuning = this.wildHorseTuning();
+    const safeStarts = active.map(horse => {
       const from = { x: horse.x, y: horse.y };
-      stepHorse(this.rng, horse, dt, context, this.expansion ? PROCEDURAL_HORSE : HORSE);
-      this.keepOnTerrain(horse, from);
-    }
+      stepHorse(this.rng, horse, dt, context, tuning);
+      this.keepOnTerrain(horse, from, horse.radius);
+      return { x: horse.x, y: horse.y };
+    });
     this.horseGrid.build(active);
     const jumpingProps = new Map<number, Circle>();
     this.riders.forEach((rider, index) => {
@@ -598,7 +635,7 @@ export class Ranch {
       worldWidth: this.world.width, worldHeight: this.world.height,
       jumpingProps,
     });
-    for (const horse of active) this.keepOnTerrain(horse, { x: horse.frameX, y: horse.frameY });
+    active.forEach((horse, index) => this.keepOnTerrain(horse, safeStarts[index], horse.radius));
   }
 
   private advanceTug(rider: RanchRider, index: number, dt: number): void {
@@ -633,7 +670,7 @@ export class Ranch {
       const step = Math.min(tug.jerkRemainingPx, (LASSO.jerkDistancePx / LASSO.jerkDurationSec) * dt);
       const from = { x: horse.x, y: horse.y };
       pullHorse(rider.state, horse, step);
-      this.keepOnTerrain(horse, from);
+      this.keepOnTerrain(horse, from, horse.radius);
       tug.jerkRemainingPx -= step;
       tug.jerkTimeLeft = Math.max(0, tug.jerkTimeLeft - dt);
     }
@@ -666,7 +703,7 @@ export class Ranch {
       if (slot) this.expansion.progress.herd = consumeHabitatSlot(this.expansion.progress.herd, slot.id, RESPAWN_BASE_SEC);
       this.removeHorse(horse);
       this.extraCatches[index].push(mount);
-      this.expansion.onCatch?.(index, horse.number);
+      this.beginCatchStop(index, index, horse, 0, true);
       return;
     }
     const outcome = catchHorse(recipient.equation, horse.number, MATH.scoreBand);
@@ -679,16 +716,9 @@ export class Ranch {
     if (this.expansion) this.heldSlots[recipientIndex].push(slot);
     this.removeHorse(horse);
     this.trips[recipientIndex].push(mount);
-    this.expansion?.onCatch?.(index, horse.number);
-    if (index !== recipientIndex) this.expansion?.onCatch?.(recipientIndex, horse.number);
+    if (this.expansion) this.beginCatchStop(index, recipientIndex, horse, outcome.kind === 'completed' ? outcome.banked.points : 0);
     if (outcome.kind === 'completed') {
-      if (this.expansion) {
-        const { progress } = this.expansion;
-        for (const held of this.heldSlots[recipientIndex]) {
-          if (held) progress.herd = consumeHabitatSlot(progress.herd, held.id, RESPAWN_BASE_SEC);
-        }
-        this.heldSlots[recipientIndex].length = 0;
-      }
+      if (this.expansion) this.consumeHeldSlots(recipientIndex);
       this.answerOrder[recipientIndex] = 0;
       recipient.caughtNumbers.length = 0;
       recipient.award = { id: ++this.nextAwardId, points: outcome.banked.points, seconds: TOWN.awardSec };
@@ -697,6 +727,60 @@ export class Ranch {
       if (outcome.kind === 'locked') this.answerOrder[recipientIndex] = ++this.nextAnswerOrder;
       recipient.caughtNumbers.push(horse.number);
     }
+  }
+
+  private consumeHeldSlots(index: number): void {
+    const { progress } = this.expansion!;
+    for (const held of this.heldSlots[index]) {
+      if (held) progress.herd = consumeHabitatSlot(progress.herd, held.id, RESPAWN_BASE_SEC);
+    }
+    this.heldSlots[index].length = 0;
+  }
+
+  private beginCatchStop(index: number, recipient: number, horse: Horse, points: number, collectionOnly = false): void {
+    const rider = this.riders[index];
+    const state = rider.state;
+    const start = { x: horse.x, y: horse.y };
+    const occupied = this.occupied();
+    const gap = RIDE.radius + horse.radius + LASSO.catchSideClearance;
+    const dx = -Math.sin(state.angle) * gap;
+    const dy = Math.cos(state.angle) * gap;
+    const sides = [{ x: state.x + dx, y: state.y + dy }, { x: state.x - dx, y: state.y - dy }];
+    sides.sort((a, b) => Math.hypot(a.x - start.x, a.y - start.y) - Math.hypot(b.x - start.x, b.y - start.y));
+    const beside = sides.find(point => validPosition(this.world, point, horse.radius, occupied)
+      && this.ropePath(state, point) && this.ropePath(start, point)) ?? start;
+    const firstCatch = this.expansion?.onCatch?.(index, horse.number) === true;
+    if (recipient !== index) this.expansion?.onCatch?.(recipient, horse.number);
+    rider.catchStop = { horse, start, beside, elapsed: 0, points, firstCatch, partner: recipient !== index, collectionOnly };
+    rider.targetId = null;
+    rider.destination = null;
+    rider.jumpTime = 0;
+    rider.jumpTarget = null;
+    Object.assign(state, { speed: 0, vx: 0, vy: 0 });
+    Object.assign(horse, { speed: 0, vx: 0, vy: 0 });
+  }
+
+  private advanceCatchStop(rider: RanchRider, dt: number): void {
+    const stop = rider.catchStop;
+    if (!stop) return;
+    stop.elapsed += dt;
+    if (stop.elapsed >= LASSO.catchStopSec) {
+      rider.catchStop = null;
+      return;
+    }
+    const { horse, start, beside } = stop;
+    const t = Math.min(1, stop.elapsed / LASSO.catchPullUpSec);
+    const blend = t * t * (3 - 2 * t);
+    const x = start.x + (beside.x - start.x) * blend;
+    const y = start.y + (beside.y - start.y) * blend;
+    horse.vx = (x - horse.x) / Math.max(dt, 1e-6);
+    horse.vy = (y - horse.y) / Math.max(dt, 1e-6);
+    horse.x = x;
+    horse.y = y;
+    const targetAngle = t === 1 || Math.hypot(horse.vx, horse.vy) < 1
+      ? rider.state.angle : Math.atan2(horse.vy, horse.vx);
+    const turn = Math.atan2(Math.sin(targetAngle - horse.angle), Math.cos(targetAngle - horse.angle));
+    horse.angle += Math.max(-RIDE.turnRateRad * dt, Math.min(RIDE.turnRateRad * dt, turn));
   }
 
   private answerRecipient(number: number): number | undefined {
@@ -784,7 +868,15 @@ export class Ranch {
 
   private escapeHorse(horse: Horse, threat: Vec2): void {
     if (this.retiredSupply.has(horse.id)) this.removeHorse(horse);
-    else startEscape(horse, threat, this.rng, this.expansion ? PROCEDURAL_HORSE : HORSE);
+    else startEscape(horse, threat, this.rng, this.wildHorseTuning());
+  }
+
+  private wildHorseTuning(): HorseTuning {
+    if (!this.expansion) return HORSE;
+    const escapeScale = this.rideTweaks.wildGallopPercent / 100;
+    const catalogCruiseScale = Math.min(PROCEDURAL_HORSE.catalogCruiseScale, escapeScale);
+    return { ...PROCEDURAL_HORSE, catalogReferenceSpeed: this.rideTweaks.riderMaxSpeed,
+      catalogCruiseScale, fleeSpeedMult: escapeScale / catalogCruiseScale };
   }
 
   private reachableSupply(from: Vec2, to: Vec2): boolean {

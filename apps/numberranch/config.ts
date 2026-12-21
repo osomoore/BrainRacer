@@ -70,7 +70,10 @@ export const HORSE = {
 export const PROCEDURAL_HORSE = {
   ...HORSE,
   catalogCruiseScale: 0.72,
-  fleeSpeedMult: 0.84 / 0.72,
+  fleeSpeedMult: 0.90 / 0.72,
+  partnerBlockRange: 235,
+  partnerEscapeScale: 0.60,
+  wildGallopPercent: 90,
   pursuitRadius: 620,
   cutRange: [390, 510] as const,
   cutAngle: [0.55, 0.95] as const,
@@ -83,6 +86,7 @@ export const TOUCH = {
   tapSlop: 12,
   arrivalRadius: 40,
   brakingDistance: 135,
+  tugBrakingDistance: 90,
 } as const;
 
 export const DEXTERITY_JUMP = {
@@ -110,6 +114,9 @@ export const LASSO = {
   loopRadius: 19,
   /** Tug bar starts half full. */
   initialProgress: 0.5,
+  catchPullUpSec: 0.6,
+  catchStopSec: 1.45,
+  catchSideClearance: 18,
   /** Fills under 2 lengths (192px); the gap between here and `holdRangePx` is a dead band where
    *  the bar holds; drains past `holdRangePx`. Measured centre to centre (not the gap/surface
    *  distance `inThrowRange` and `canLasso` use), so the "lengths" language means what it says. */
@@ -196,6 +203,7 @@ export const RIDE = {
   gallopStaminaDrain: 1 / 8,
   staminaRecovery: 0.16,
   minimumGallopStamina: 0.15,
+  rearmGallopStamina: 0.25,
   /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
   lariatSpinRad: 14,
   lariatRadius: 52,

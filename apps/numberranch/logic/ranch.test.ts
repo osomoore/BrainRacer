@@ -11,6 +11,7 @@ import type { WorldLayout } from './worldGen';
 import { emptyHerdLedger, habitatHorse } from './habitatHerd';
 import { generateTerrain } from './proceduralTerrain';
 import type { WorldProgress } from './worldSave';
+import { TOWN_LAYOUT } from './townLayout';
 import { emptyTownProgress, reduceTownProgress } from './progression';
 
 const WORLD: WorldLayout = {
@@ -44,7 +45,7 @@ function approach(ranch: Ranch, horse: Horse, index: number): void {
   horse.targetable = true;
 }
 
-function catchInRange(ranch: Ranch, horse: Horse, index = 0): void {
+function catchInRange(ranch: Ranch, horse: Horse, index = 0, settle = true): void {
   approach(ranch, horse, index);
   step(ranch, index, { ...IDLE, touch: { targetId: horse.id } });
   step(ranch, index, { ...IDLE, touch: { action: 'lasso' } });
@@ -56,6 +57,9 @@ function catchInRange(ranch: Ranch, horse: Horse, index = 0): void {
     step(ranch, index);
   }
   expect(ranch.riders[index].tug).toBeNull();
+  if (settle) {
+    for (let i = 0; i < 60 && ranch.riders[index].catchStop; i++) step(ranch);
+  }
 }
 
 function ambient(ranch: Ranch, number: number): Horse {
@@ -100,7 +104,7 @@ describe('Number Ranch gameplay', () => {
     for (let i = 0; i < 100 && !inThrowRange(ranch.riders[0].state, horse); i++) step(ranch, 0, { ...IDLE, touch: {} });
     expect(inThrowRange(ranch.riders[0].state, horse)).toBe(true);
     step(ranch, 0, { ...IDLE, touch: { action: 'lasso' } });
-    for (let i = 0; i < 30 && !ranch.riders[0].tug; i++) step(ranch);
+    for (let i = 0; i < 30 && !ranch.riders[0].tug; i++) step(ranch, 0, { ...IDLE, touch: {} });
     expect(ranch.riders[0].tug?.horseId).toBe(horse.id);
   });
 
@@ -312,9 +316,12 @@ describe('Number Ranch gameplay', () => {
     for (let i = 0; i < 30; i++) step(ranch, 0, { ...full, gallop: true });
     expect(rider.galloping).toBe(true);
     expect(rider.state.speed).toBe(RIDE.maxSpeed);
-    for (let i = 0; i < 217; i++) step(ranch, 0, partial);
+    step(ranch, 0, partial);
+    expect(rider.state.speed).toBe(RIDE.maxSpeed);
+    for (let i = 0; i < 217 && rider.galloping; i++) step(ranch, 0, partial);
     expect(rider.galloping).toBe(false);
-    expect(rider.stamina).toBeLessThan(0.05);
+    expect(rider.stamina).toBeGreaterThanOrEqual(RIDE.minimumGallopStamina);
+    expect(rider.stamina).toBeLessThan(0.2);
     for (let i = 0; i < 120; i++) step(ranch, 0, { ...full, gallop: true });
     expect(rider.stamina).toBeGreaterThan(0.5);
     expect(rider.galloping).toBe(false);
@@ -422,8 +429,22 @@ describe('Number Ranch gameplay', () => {
     horse.y = rider.state.y;
     horse.mode = 'graze'; horse.timer = 60;
     step(ranch, 0, { ...IDLE, lasso: true });
-    expect(rider.throwing?.distance).toBeLessThan(LASSO.rangePx);
+    expect(rider.throwing?.targetId).toBe(horse.id);
     for (let i = 0; i < 30 && !rider.tug; i++) step(ranch);
+    expect(rider.tug?.horseId).toBe(horse.id);
+  });
+
+  it('ropes a moving teen horse along the flight path after it passes the original aim point', () => {
+    const ranch = new Ranch(WORLD, 786, [{ ...ADD, difficulty: 'medium' }], 5, 0);
+    const rider = ranch.riders[0];
+    const horse = ambient(ranch, 16);
+    const start = rider.state.x + 230;
+    Object.assign(horse, { x: start, y: rider.state.y, tx: start + 1000, ty: rider.state.y,
+      speed: 290, mode: 'flee', timer: 2, angle: 0 });
+    step(ranch);
+    step(ranch, 0, { ...IDLE, lasso: true });
+    for (let i = 0; i < 20 && !rider.tug; i++) step(ranch);
+    expect(horse.x - start).toBeGreaterThan(75);
     expect(rider.tug?.horseId).toBe(horse.id);
   });
 
@@ -555,7 +576,7 @@ describe('Number Ranch procedural world integration', () => {
     const catches: [number, number][] = [];
     const ranch = new Ranch({ ...terrain, spawns: [...town.spawns] }, seed,
       [ADD, { ...ADD, difficulty: 'hard' }], 5, 0, DEFAULT_RIDE_TWEAKS, [],
-      { terrain, progress, onCatch: (player, number) => catches.push([player, number]) });
+      { terrain, progress, onCatch: (player, number) => { catches.push([player, number]); } });
     Object.assign(ranch.riders[0].state, { x: town.x, y: town.y });
     Object.assign(ranch.riders[1].state, { x: town.x, y: town.y + 125 });
     catchInRange(ranch, ambient(ranch, 8), 1);
@@ -570,6 +591,27 @@ describe('Number Ranch procedural world integration', () => {
     expect(ranch.riders[1].equation.banked[0]?.answer).toBe(17);
     expect(catches.slice(-2)).toEqual([[0, 17], [1, 17]]);
     expect(ranch.horses.some(horse => horse.number === 17 && horse.supplyFor === 0)).toBe(true);
+  });
+
+  it('stops the catcher, brings the horse alongside, and unloads a partial trip in the corral', () => {
+    const { ranch, terrain } = newWorld('easy', 5, 0);
+    const rider = ranch.riders[0];
+    const town = terrain.towns[0];
+    Object.assign(rider.state, { x: town.x, y: town.y });
+    const horse = ambient(ranch, 6);
+    catchInRange(ranch, horse, 0, false);
+    expect(rider.equation.a).toBe(6);
+    const stop = rider.catchStop!;
+    expect(stop.horse).toBe(horse);
+    const stopped = { x: rider.state.x, y: rider.state.y };
+    for (let frame = 0; frame < 20; frame++) step(ranch, 0, { ...IDLE, direction: { x: 1, y: 0 } });
+    expect(rider.state).toMatchObject({ ...stopped, speed: 0, vx: 0, vy: 0 });
+    expect(horse).toMatchObject({ ...stop.beside, vx: 0, vy: 0 });
+    expect(Math.hypot(horse.x - stopped.x, horse.y - stopped.y)).toBeLessThan(130);
+    Object.assign(rider.state, { x: town.x + TOWN_LAYOUT.corral.x, y: town.y + TOWN_LAYOUT.corral.y + 70 });
+    expect(step(ranch)[0]).toMatchObject({ rider: 0, points: 0, horses: [{ number: 6 }] });
+    expect(rider.equation).toMatchObject({ a: null, b: null, banked: [] });
+    expect(step(ranch)).toEqual([]);
   });
 
   it('retains deterministic habitat occupants when reopening the same world', () => {
