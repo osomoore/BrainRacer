@@ -125,9 +125,6 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     + townSpots.reduce((count, spots) => count + spots.length, 0);
   const ranchWorld = addRanchWorld(scene, terrain, data.players.length, capacity);
   const { pasture, landscape } = ranchWorld;
-  const worldDebug = { ranch, terrain, progress: worldProgress, landscape: landscape.group };
-  const debugHost = window as Window & { __numberRanchWorld?: typeof worldDebug };
-  if (import.meta.env.DEV || import.meta.env.VITE_QA_QUICK_MAPS === '1') debugHost.__numberRanchWorld = worldDebug;
   let lastWorldSave = worldProgress.herd.elapsed;
   function persistWorld(): void {
     saveWorldProgress(host, seed, worldProgress);
@@ -135,6 +132,10 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   }
   const labels = new HorseLabels(labelCanvas, mobile);
   const view = new PastureCamera();
+  const worldDebug = { ranch, terrain, progress: worldProgress, landscape: landscape.group, camera: view.camera,
+    get effectiveCameraAngle() { return view.effectiveAngle; } };
+  const debugHost = window as Window & { __numberRanchWorld?: typeof worldDebug };
+  if (import.meta.env.DEV || import.meta.env.VITE_QA_QUICK_MAPS === '1') debugHost.__numberRanchWorld = worldDebug;
   data.players.forEach((_, index) => view.camera.layers.enable(index + 1));
   let nextTouch: NonNullable<RanchCommand['touch']> = {};
   const menuInput = createDeviceInput(window, { keyboard: false });
@@ -364,7 +365,9 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const ground = states.reduce((height, rider) => height + terrain.heightAt(rider.x, rider.y), 0)
       / states.length / VIEW.units;
     const mountGallopSpeeds = states.map((_, index) => ranch.mountGallopSpeed(index));
-    view.update(states, aspect, dt, { angle: graphics.angle, ...tweaks, mountGallopSpeeds }, ground);
+    const midpoint = states.reduce((sum, rider) => ({ x: sum.x + rider.x / states.length, y: sum.y + rider.y / states.length }), { x: 0, y: 0 });
+    view.update(states, aspect, dt, { angle: graphics.angle, ...tweaks, mountGallopSpeeds,
+      regionalWeight: terrain.blendAt(midpoint.x, midpoint.y), regionalLiftPercent: tweaks.steepTerrainCameraLiftPercent }, ground);
   }
 
   function pointInView(x: number, y: number): boolean {
@@ -378,7 +381,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
 
   function terrainObscures(x: number, y: number, radius: number): boolean {
     if (x < 7600) return false;
-    const tilt = graphics.angle * Math.PI / 180;
+    const tilt = view.effectiveAngle * Math.PI / 180;
     if (tilt >= Math.PI / 2 - 0.01) return false;
     const slope = Math.tan(tilt);
     const head = terrain.heightAt(x, y) + radius;
@@ -391,6 +394,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   }
 
   function draw(dt: number): void {
+    updateCamera(labelCanvas.width / labelCanvas.height, dt);
     poseElapsed = graphics.animationHz ? poseElapsed + dt : 0;
     const poseStep = Math.floor(poseElapsed * graphics.animationHz) / (graphics.animationHz || 1);
     poseElapsed -= poseStep;
@@ -446,7 +450,6 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     pasture.shadows.count = count;
     if (pasture.shadows.visible) pasture.shadows.instanceMatrix.needsUpdate = true;
 
-    updateCamera(labelCanvas.width / labelCanvas.height, dt);
     sky.copy(scrubSky).lerp(canyonSky, terrain.blendAt(view.viewport.center.x, view.viewport.center.y));
     haze.color.copy(sky);
     if (regroup.hidden === view.regroup) regroup.hidden = !view.regroup;
@@ -499,7 +502,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const checkpoint = worldProgress.checkpoint;
       const slots = worldProgress.herd.slots;
       const deposits = ranch.step(commands, views, dt, riders.length > 1
-        ? (states, index, displacement) => limitSharedMove(states, index, displacement, aspect, { angle: graphics.angle, zoom: tweaks.zoomAtSpeed })
+        ? (states, index, displacement) => limitSharedMove(states, index, displacement, aspect, { angle: view.effectiveAngle, zoom: tweaks.zoomAtSpeed })
         : undefined);
       if (worldProgress.checkpoint !== checkpoint || worldProgress.herd.slots !== slots
         || worldProgress.herd.elapsed - lastWorldSave >= 3) persistWorld();

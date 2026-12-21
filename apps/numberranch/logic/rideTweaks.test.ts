@@ -10,6 +10,7 @@ test('persists edited ride tweaks and keeps defaults intact', () => {
   expect(tweaks.jerkCost).toBe(0.3);
   expect(tweaks.normalSpeedPercent).toBe(70);
   expect(tweaks.wildGallopPercent).toBe(90);
+  expect(tweaks.steepTerrainCameraLiftPercent).toBe(200 / 3);
   tweaks.wildGallopPercent = 120;
   tweaks.normalSpeedPercent = 80;
   tweaks.riderMaxSpeed = 750;
@@ -25,9 +26,10 @@ test('persists edited ride tweaks and keeps defaults intact', () => {
 });
 
 test('validates saved ranges and orders the two zoom endpoints', () => {
-  writeShared(key, { throwDurationSec: -3, spinRad: 'fast', jerkCost: 100, wildGallopPercent: 300, zoomAtRest: 40, zoomAtSpeed: 10 });
+  writeShared(key, { throwDurationSec: -3, spinRad: 'fast', jerkCost: 100, wildGallopPercent: 300, zoomAtRest: 40, zoomAtSpeed: 10,
+    steepTerrainCameraLiftPercent: 140 });
   expect(loadRideTweaks()).toMatchObject({
     throwDurationSec: 0.15, spinRad: DEFAULT_RIDE_TWEAKS.spinRad, jerkCost: 0.75,
-    zoomAtRest: 40, zoomAtSpeed: 40, wildGallopPercent: 150,
+    zoomAtRest: 40, zoomAtSpeed: 40, wildGallopPercent: 150, steepTerrainCameraLiftPercent: 100,
   });
 });

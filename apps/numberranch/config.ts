@@ -184,6 +184,8 @@ export const PASTURE_VIEW = {
   zoomAtRest: 20,
   zoomAtSpeed: 24,
   zoomTau: 0.38,
+  /** Regional camera lift easing time (seconds). */
+  regionalLiftTau: 0.38,
   groundMargin: 1800,
   gaitSpeed: [12, 150, 330] as const,
   riderColors: [0xffd43b, 0x59c8ff] as const,

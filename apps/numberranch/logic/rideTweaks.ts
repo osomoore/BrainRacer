@@ -18,6 +18,7 @@ export interface RideTweaks {
   jerkCost: number;
   zoomAtRest: number;
   zoomAtSpeed: number;
+  steepTerrainCameraLiftPercent: number;
 }
 
 export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
@@ -37,6 +38,7 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   jerkCost: LASSO.jerkCost,
   zoomAtRest: PASTURE_VIEW.zoomAtRest,
   zoomAtSpeed: PASTURE_VIEW.zoomAtSpeed,
+  steepTerrainCameraLiftPercent: 200 / 3,
 };
 
 interface TweakField {
@@ -75,6 +77,8 @@ export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
     format: value => `${Math.round(value * 100)}%` },
   zoomAtRest: { label: 'Zoom at rest', min: 5, max: 50, step: 1, format: lengths },
   zoomAtSpeed: { label: 'Zoom at top speed', min: 5, max: 50, step: 1, format: lengths },
+  steepTerrainCameraLiftPercent: { label: 'Steep terrain camera lift', min: 0, max: 100, step: 1,
+    format: value => `${value}%` },
 };
 
 const SAVE_KEY = 'numberranch.ride-tweaks.v1';

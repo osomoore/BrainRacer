@@ -4,7 +4,7 @@ import type { RiderState } from '../logic/rider';
 import type { Viewport } from '../logic/view';
 import { HARD_SHARED_ZOOM_MAX, requiredSharedZoom, USER_ZOOM_MAX } from './framing';
 
-export interface CameraSettings { angle: number; zoomAtRest: number; zoomAtSpeed: number; riderMaxSpeed: number; mountGallopSpeeds?: readonly number[] }
+export interface CameraSettings { angle: number; zoomAtRest: number; zoomAtSpeed: number; riderMaxSpeed: number; mountGallopSpeeds?: readonly number[]; regionalWeight?: number; regionalLiftPercent?: number }
 
 /** North-up shared pasture view. World +x is screen right and world +y is screen down. */
 export class PastureCamera {
@@ -16,8 +16,11 @@ export class PastureCamera {
   private currentZoom?: number;
   /** True when the rider pair is approaching the hard shared-span limit. */
   regroup = false;
+  private regionalWeight = 0;
+  /** Current smoothed camera tilt, including regional lift. */
+  effectiveAngle = 55;
 
-  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed, mountGallopSpeeds }: CameraSettings, ground = 0): void {
+  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed, mountGallopSpeeds, regionalWeight = 0, regionalLiftPercent = 200 / 3 }: CameraSettings, ground = 0): void {
     if (riders.length === 0) return;
     const { camera, viewport } = this;
     const bounds = riders.reduce((b, r) => ({
@@ -45,7 +48,12 @@ export class PastureCamera {
     const x = viewport.center.x / VIEW.units;
     const z = viewport.center.y / VIEW.units;
     const halfSpan = this.currentZoom / 2;
-    const tilt = Math.max(12, Math.min(90, angle)) * Math.PI / 180;
+    const weightTarget = Math.max(0, Math.min(1, regionalWeight));
+    const weightBlend = 1 - Math.exp(-Math.max(0, dt) / VIEW.regionalLiftTau);
+    this.regionalWeight += (weightTarget - this.regionalWeight) * weightBlend;
+    this.effectiveAngle = Math.max(12, Math.min(90,
+      angle + (90 - angle) * this.regionalWeight * Math.max(0, regionalLiftPercent) / 100));
+    const tilt = this.effectiveAngle * Math.PI / 180;
     const sinTilt = Math.sin(tilt);
     const cosTilt = Math.cos(tilt);
     camera.left = -halfSpan * aspect;

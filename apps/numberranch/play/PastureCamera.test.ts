@@ -88,3 +88,14 @@ test('a starter mount at its rated gallop speed reaches the configured gallop zo
     mountGallopSpeeds: [345] });
   expect(view.viewport.height / view.viewport.zoom / PASTURE_VIEW.units).toBeCloseTo(24);
 });
+
+test('eases regional lift toward two thirds of the remaining gap and restores the base tilt', () => {
+  const view = new PastureCamera();
+  const settings = { angle: 55, zoomAtRest: 20, zoomAtSpeed: 24, riderMaxSpeed: 620,
+    regionalLiftPercent: 200 / 3 };
+  const states = [rider(0, 0)];
+  view.update(states, 16 / 9, 4, { ...settings, regionalWeight: 1 });
+  expect(view.effectiveAngle).toBeCloseTo(55 + (90 - 55) * 2 / 3, 2);
+  view.update(states, 16 / 9, 4, { ...settings, regionalWeight: 0 });
+  expect(view.effectiveAngle).toBeCloseTo(55, 2);
+});
