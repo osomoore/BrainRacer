@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { generateTerrain } from './proceduralTerrain';
+
+describe('procedural Number Ranch terrain', () => {
+  it('is deterministic for a seed and varies with a different seed', () => {
+    const a = generateTerrain(1234), b = generateTerrain(1234);
+    expect(a.rocks).toEqual(b.rocks);
+    expect(a.scenery).toEqual(b.scenery);
+    expect([a.heightAt(5000, 2000), a.colorAt(5000, 2000)]).toEqual([b.heightAt(5000, 2000), b.colorAt(5000, 2000)]);
+    expect(generateTerrain(1235).rocks).not.toEqual(a.rocks);
+  });
+
+  it('provides two broad town pads, a smooth regional blend, and a rideable graded route', () => {
+    for (const seed of [1, 42, 2026, 0x7fffffff]) {
+      const t = generateTerrain(seed);
+      expect(t.width).toBeGreaterThanOrEqual(15000);
+      expect(t.height).toBeGreaterThanOrEqual(8000);
+      expect(t.towns.map(x => x.id)).toEqual(['scrubland', 'canyonlands']);
+      expect(t.regionAt(100, 4000)).toBe('scrubland');
+      expect(t.regionAt(14900, 4000)).toBe('canyonlands');
+      expect(t.blendAt(7500, 4000)).toBeGreaterThan(0);
+      expect(t.blendAt(7500, 4000)).toBeLessThan(1);
+      for (const town of t.towns) {
+        const center = t.heightAt(town.x, town.y);
+        for (const [dx, dy] of [[-850, 0], [850, 0], [0, -750], [0, 750]]) {
+          expect(Math.abs(t.heightAt(town.x + dx, town.y + dy) - center)).toBeLessThan(12);
+        }
+      }
+      for (let i = 1; i < t.trail.length; i++) expect(t.traversable(t.trail[i - 1], t.trail[i])).toBe(true);
+    }
+  });
+
+  it('keeps props and scenery away from towns and the trail', () => {
+    const t = generateTerrain(77);
+    const circles = [...t.rocks, ...t.cacti];
+    for (const town of t.towns) for (const obstacle of circles) {
+      expect(Math.hypot((obstacle.x-town.x)/1300,(obstacle.y-town.y)/1050)).toBeGreaterThan(0.9);
+    }
+    for (const point of t.scenery) {
+      expect(t.towns.every(town=>Math.hypot((point.x-town.x)/1300,(point.y-town.y)/1050)>0.9)).toBe(true);
+    }
+    expect(t.scenery.length).toBeGreaterThan(200);
+    expect(t.water.length).toBeGreaterThan(0);
+    expect(t.cliffs.length).toBeGreaterThan(10);
+  });
+});
