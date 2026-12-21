@@ -36,7 +36,7 @@ Ride into the depot circle with a full trip to bank the equations. Equation poin
 
 Ride into the fenced **Corral** or onto the street in front of the **Outfitter**. In either area, use the lasso action to open its menu. Each rider parks while their own menu is open, and the other rider can continue playing.
 
-In the **Corral**, browse recent horses, choose a mount, or open the **Collection Book**. Training costs rise independently for each stat. For #21, the first three tiers cost 6, 12, and 18 coins.
+In the **Corral**, scroll through owned horses to see their side portraits, attributes, and breed notes, then choose a horse to ride or train. The **Collection Book** shows progress across all 100 horses. Training costs rise independently for each stat. For #21, the first three tiers cost 6, 12, and 18 coins.
 
 The **Outfitter** sells lassos, saddles, blankets, and hats. Functional gear can be upgraded. Lasso variants improve loop width, throw speed, reach, or tugging. The Trail saddle improves turning. Blankets and hats change appearance only. Previously saved wallet balances and gear carry forward.
 
@@ -46,19 +46,21 @@ See the [town plan](NUMBER_RANCH_TOWN_PLAN.md) for the layout and economy decisi
 
 The catalog adds one small material texture to the instanced herd batch and shares the existing pose atlas with the capture preview and Town portraits. At 120 wild horses and two riders, desktop Edge at 1280 ? 720 reported 19 draw calls and 16.7 ms per frame with either the old or new herd shader. Both reported 6.2 MB of estimated asset memory at the meter's display precision. The catalog texture adds 15,008 bytes to that herd batch. The comparison kept the rest of the game the same. ONN measurements are still pending. The models still share their meshes and gaits. Body shapes, hair volume, and feathering use deformation of the existing meshes, with procedural coat and marking layers. The degree of detail varies with the selected model. The catalog adds no third-party assets.
 
-The starting Scrubland and Canyonlands are neighbors in a continuous seeded world. Follow the road east from the starting town. Both biomes recur in regions roughly 50,000 units across. Each populated region offers the Corral, Collection Book, Outfitters, and depot. Fences mark the eight biomes reserved for future development. Turn on **Fence populated regions** in **Tweaks** to show additional fences between populated regions. Road gates remain open.
+Scrubland and Canyonlands repeat across a seeded, streamed world. At the default setting, a typical region spans about 70,711 world pixels in each direction, doubling its previous area. Every region has a town with the Corral, Outfitter, and depot. Follow the roads between towns. Terrain and waterways shape routes across the open region boundaries.
 
-Ride through shallow streams at any pace. Swimming through a medium river slows the mount and spends stamina. Cross deep rivers and lakes on bridges. In Canyonlands, side routes branch off the main canyon and ramps lead up to elevated passes. The camera rises as you enter Canyonlands, and horses behind the rim appear as silhouettes.
+The first bridge lies on the road east from the starting ranch. Ride through shallow streams at any pace. Swimming in a medium river slows the mount and spends stamina. Cross deep rivers, large lakes, and inland seas via bridges, or follow the shoreline. Some basins enclose islands. In Canyonlands, side routes branch off the main canyon and ramps lead up to elevated passes. The camera rises as you enter Canyonlands, and horses behind the rim appear as silhouettes.
 
-Player 1 sets the restart town as soon as they enter a populated region. Both riders start at that region's town on their next ride. The world save stores the seed, checkpoint, and a bounded list of recent herd vacancies. Stable, wallet, and training data belong to each rider and travel between worlds.
+Player 1 sets the restart town by entering a region. Both riders start at that town on their next ride. The world save stores the seed, checkpoint, and a bounded list of recent herd vacancies. Stable, wallet, and training data belong to each rider and travel between worlds.
 
-Open **Tweaks** for terrain streaming radius, chunk builds per frame, wild horse streaming range, swimming speed and stamina, and the Canyonlands camera lift. The same tab shows terrain and collision chunk counts, active wild horses, saved herd slots, and renderer metrics.
+Open **Tweaks** for terrain streaming radius, chunk builds per frame, wild horse streaming range, swimming speed and stamina, and the Canyonlands camera lift. The geography sliders change region area, river width, and lake and sea coverage after **Restart ride**. The same tab shows the current biome, terrain and collision chunks, queued builds, active horses, saved herd slots, and renderer metrics.
 
-`logic/proceduralTerrain.ts` defines elevations, the town pads, trails, and scenery. The terrain mesh, horse movement, lasso, and touch aiming use that elevation. Wild habitat slots keep their horse numbers across reloads and replenish after active riding time. Riding settings still control the seed and herd budget. Wild numbers can fall outside a rider's operand range. Those horses can become eligible as answers, such as #100 in Hard Addition after catching two #50 horses.
+The 100 Quaternius side portraits share the game rig. Close-up rendering adds soft coat lighting, fine texture, richer markings, and more leg separation in the standing portraits. The pastures use the instanced riding material. See [Smithsonian's Przewalski's horse photos](https://nationalzoo.si.edu/animals/przewalskis-horse), the [Clydesdale Horse Society gallery](https://clydesdalehorsesociety.com/chs-information/gallery), the [Norwegian Fjord breed standard](https://www.nfhr.com/catalog/breedstandard.pdf#page=3), and the [Australian Appaloosa pattern photos](https://appaloosa.org.au/colours/).
+
+Wild habitat slots keep their horse numbers across reloads and replenish after active riding time. Riding settings still control the seed and herd budget. Wild numbers can fall outside a rider's operand range. Those horses can become eligible as answers, such as #100 in Hard Addition after catching two #50 horses.
 
 ## Work ahead
 
-The next world slice is rivers and fords, then oasis landmarks, day/night lighting, bison, and stagecoaches.
+Possible later additions include oasis landmarks, day and night lighting, bison, and stagecoaches.
 Audio is a separate follow-up. NR-C is superseded while the Phaser menus stay. The horse lab's desktop numbers came from an RTX 3060. Measure the 3D game with one and two riders on the ONN before picking device defaults.
 
 ## Verification

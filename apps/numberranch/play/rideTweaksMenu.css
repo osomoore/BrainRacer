@@ -42,7 +42,18 @@
 .nr-tweaks-field input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 28px; margin: 0; }
 .nr-tweaks-field input[type="number"] { width: 100%; min-height: 34px; box-sizing: border-box; font: inherit; }
 .nr-tweaks-panel > .nr-graphics-stats { grid-column: 1 / -1; }
-.nr-tweaks-field input[type="checkbox"] { justify-self: start; min-width: 24px; min-height: 24px; }
+.nr-geography-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  min-inline-size: 0;
+  gap: 8px 18px;
+  margin: 3px 0;
+  padding: 8px 12px;
+  border: 1px solid #7c8a6e;
+  border-radius: 7px;
+}
+.nr-geography-fields legend { color: #e8c884; padding: 0 4px; }
 .nr-tweaks-panel > button { grid-column: 1 / -1; min-height: 44px; font: inherit; cursor: pointer; }
 
 @media (max-width: 380px) {

@@ -7,7 +7,7 @@ import { makeRenderMeter } from '../../../shared/horse-renderer/metrics';
 import type { RenderSettings } from '../../../shared/horse-renderer/settings';
 import type { ModelId } from '../../../shared/horse-renderer/types';
 import { riderHorseLooks, wildHorseLook } from '../art/horseLooks';
-import { HORSE, LASSO, MAX_FRAME_SEC, PASTURE_SETTINGS, PASTURE_VIEW as VIEW, RIDE, STARTER_HORSE_NUMBER } from '../config';
+import { HORSE, LASSO, MAX_FRAME_SEC, PASTURE_SETTINGS, PASTURE_VIEW as VIEW, RIDE, STARTER_HORSE_NUMBER, WORLD_STREAM } from '../config';
 import { catalogHorse } from '../catalog/catalog';
 import { computeHudScale } from '../hud/hudScale';
 import { makePlayerHud } from '../hud/PlayerHud';
@@ -101,15 +101,17 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   const host = data.players[0].profile.id;
   const seed = resolveWorldSeed(host, data.seed, savedSettings.seed);
   const nextPasture = { seed, herdSize: savedSettings.herdSize };
-  const terrain = createExpandedTerrain(seed, () => tweaks.populatedFences);
+  const regionSize = Math.round(WORLD_STREAM.regionSizeRange[0] * Math.sqrt(tweaks.regionAreaPercent / 100));
+  const terrain = createExpandedTerrain(seed, () => false, {
+    regionSize, riverWidth: tweaks.riverWidth, waterCoverage: tweaks.waterCoverage,
+  });
   const worldProgress = loadWorldProgress(host, seed);
   // Old saves carry slot entries from the finite pasture. Region checkpoints
   // keep their original names and the new world uses coordinate-based slot IDs.
   for (const id of Object.keys(worldProgress.herd.slots)) {
     if (!id.startsWith('h:')) delete worldProgress.herd.slots[id];
   }
-  const savedTown = terrain.townFor(worldProgress.checkpoint);
-  const restartTown = terrain.region(savedTown.x, savedTown.y).populated ? savedTown : terrain.towns[0];
+  const restartTown = terrain.townFor(worldProgress.checkpoint);
   const world = { ...terrain, unbounded: true, spawns: [...restartTown.spawns] };
   const progress = data.players.map(player => loadTownProgress(player.profile.id));
   const stableSpots = townHorseSpots(restartTown).length;
@@ -171,6 +173,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const town = makeTownPanel(townHost, player.profile.name, {
       dispatch: action => changeTownProgress(index, action),
       portrait: (number, silhouette) => portraits?.portrait(number, silhouette),
+      detailPortrait: (number: number) => detailedPortraits?.portrait(number),
       preview: gear => showRiderTack(index, gear),
       close: () => closeTown(index),
     });
@@ -181,6 +184,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
   let ghostBatch: ReturnType<typeof makeHorseBatch> | undefined;
   let portraits: ReturnType<typeof makeHorsePortraits> | undefined;
+  let detailedPortraits: ReturnType<typeof makeHorsePortraits> | undefined;
   let modelHeight = 1;
   let renderOriginX = 0;
   let renderOriginY = 0;
@@ -199,9 +203,12 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     () => closeRide({ ...data, seed: nextPasture.seed }), tweaks, selected => resolveWorldSeed(host, selected));
   openGraphics = () => menu.toggle();
   const meter = makeRenderMeter(metrics => {
+    if (!menu.open) return;
     menu.metrics.update(metrics);
-    const { activeChunks, queuedChunks, physicsChunks, horses, savedSlots } = worldDebug.streaming;
-    menu.worldStats(`${activeChunks} terrain chunks ? ${queuedChunks} queued ? ${physicsChunks} collision chunks ? ${horses} wild horses ? ${savedSlots} saved herd slots`);
+    const { activeChunks, queuedChunks, meshCount, physicsChunks, horses, savedSlots } = worldDebug.streaming;
+    const { x, y } = ranch.riders[0].state;
+    const biome = terrain.regionAt(x, y) === 'canyonlands' ? 'Canyonlands' : 'Scrubland';
+    menu.worldStats(`${biome} · ${activeChunks} terrain chunks · ${queuedChunks} queued · ${meshCount} terrain meshes · ${physicsChunks} collision chunks · ${horses} wild horses · ${savedSlots} saved herd slots`);
   });
   const resize = new ResizeObserver(() => { dirtySize = true; });
   resize.observe(field);
@@ -317,6 +324,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       catchPreview.setModel(asset, model);
       portraits?.dispose();
       portraits = makeHorsePortraits(renderer, asset, model);
+      detailedPortraits?.dispose();
+      detailedPortraits = makeHorsePortraits(renderer, asset, model, true);
       batch?.dispose();
       ghostBatch?.dispose();
       batch = next;
@@ -414,7 +423,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     batch?.mesh.position.set(x / VIEW.units, 0, y / VIEW.units);
     ghostBatch?.mesh.position.set(x / VIEW.units, 0, y / VIEW.units);
     pasture.shadows.position.set(x / VIEW.units, 0, y / VIEW.units);
-    landscape.update(x, y, { budget: tweaks.buildsPerFrame, radius: tweaks.renderRadius, fences: tweaks.populatedFences });
+    landscape.update(x, y, { budget: tweaks.buildsPerFrame, radius: tweaks.renderRadius, fences: false });
     const town = terrain.townAt(x, y);
     const visibleTowns = Math.hypot(town.x - x, town.y - y) < 5300 ? [town] : [];
     ranchWorld.syncTowns(visibleTowns);
@@ -542,7 +551,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       // Keep drawing and animating in the graphics preview while settings own the controls.
       draw(dt);
       meter.sample(frameSeconds, renderer.info, ranchWorld.bytes + (batch?.bytes ?? 0) + (ghostBatch?.bytes ?? 0)
-        + catchPreview.bytes + (portraits?.bytes ?? 0));
+        + catchPreview.bytes + (portraits?.bytes ?? 0) + (detailedPortraits?.bytes ?? 0));
     }
     frameId = requestAnimationFrame(frame);
   }
@@ -564,6 +573,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       town.destroy();
     });
     portraits?.dispose();
+    detailedPortraits?.dispose();
     catchPreview.dispose();
     batch?.dispose();
     ghostBatch?.dispose();

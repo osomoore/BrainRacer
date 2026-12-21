@@ -45,6 +45,12 @@ export function makeGraphicsMenu(
   const tweaksPage = makeTab('tweaks', 'Tweaks', 'nr-tweaks-panel');
   graphicsPage.panel.append(fields);
 
+  const geography = document.createElement('fieldset');
+  geography.className = 'nr-geography-fields';
+  const legendGeography = document.createElement('legend');
+  legendGeography.textContent = 'World geography · applies after Restart ride';
+  geography.append(legendGeography);
+  const geographyKeys = new Set<keyof RideTweaks>(['regionAreaPercent', 'riverWidth', 'waterCoverage']);
   const tweakFields = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof typeof RIDE_TWEAK_FIELDS)[]).map(key => {
     const { label: title, min, max, step, format } = RIDE_TWEAK_FIELDS[key];
     const label = document.createElement('label');
@@ -76,22 +82,11 @@ export function makeGraphicsMenu(
       refreshTweaks();
     });
     label.append(caption, output, input);
-    tweaksPage.panel.append(label);
+    (geographyKeys.has(key) ? geography : tweaksPage.panel).append(label);
     return { input, refresh };
   });
-  const fenceLabel = document.createElement('label');
-  fenceLabel.className = 'nr-tweaks-field';
-  const fences = document.createElement('input');
-  fences.type = 'checkbox';
-  fences.checked = tweaks.populatedFences;
-  fences.onchange = () => {
-    tweaks.populatedFences = fences.checked;
-    saveRideTweaks(tweaks);
-  };
-  fenceLabel.append('Fence populated regions', fences);
-  tweaksPage.panel.append(fenceLabel);
+  tweaksPage.panel.append(geography);
   function refreshTweaks(): void {
-    fences.checked = tweaks.populatedFences;
     tweakFields.forEach(({ refresh }) => refresh());
     saveRideTweaks(tweaks);
   }
@@ -195,7 +190,7 @@ export function makeGraphicsMenu(
   };
   actions.append(resume, restartRide, title);
   const controlsForTab = () => [activePage.tab, ...(activePage === graphicsPage
-    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), fences, herdSize, resetTweaks]),
+    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), herdSize, resetTweaks]),
     resume, restartRide, title];
   tweaksPage.panel.append(stats);
   dialog.append(tabs, graphicsPage.panel, tweaksPage.panel, message, actions);

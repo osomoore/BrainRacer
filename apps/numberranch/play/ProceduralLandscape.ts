@@ -8,7 +8,7 @@ import { addPastureShadows } from '../../../shared/horse-renderer/pasture';
 import { Rng } from '../../../src/core/rng';
 import { PASTURE_VIEW, WORLD_STREAM } from '../config';
 import type { ExpandedTerrain } from '../logic/expandedTerrain';
-import { REGION_ORIGIN, type WorldWaterKind } from '../logic/worldWater';
+import { REGION_ORIGIN, WATER_BRIDGE_HALF_WIDTH, type WorldWaterKind } from '../logic/worldWater';
 import type { Segment, Vec2 } from '../logic/types';
 
 const units = PASTURE_VIEW.units;
@@ -88,6 +88,36 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
   const propMaterial = new MeshLambertMaterial();
   const layeredMaterial = new MeshLambertMaterial({ vertexColors: true });
   const waterMaterial = new MeshLambertMaterial({ vertexColors: true });
+  waterMaterial.onBeforeCompile = shader => {
+    shader.uniforms.regionWidth = { value: terrain.regionSize };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 waterPoint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nwaterPoint = uv;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
+      #include <common>
+      varying vec2 waterPoint;
+      uniform float regionWidth;
+    `).replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 road = mod(waterPoint + regionWidth * .5, regionWidth) - regionWidth * .5;
+      bool northSouth = abs(road.x) < abs(road.y);
+      float across = northSouth ? road.x : road.y;
+      float along = northSouth ? waterPoint.y : waterPoint.x;
+      if (abs(across) <= ${WATER_BRIDGE_HALF_WIDTH.toFixed(1)}) {
+        float plank = floor(along / 29.0);
+        float boardShade = fract(sin(plank * 82.31) * 174.39);
+        float grain = sin(along * .61 + 1.75 * sin(across * .03 + plank));
+        vec3 woodColor = vec3(.43, .23, .112) * (.91 + .27 * boardShade + .07 * grain);
+        float seam = smoothstep(.018, .09, fract(along / 29.0));
+        float edge = smoothstep(170.0, 192.0, abs(across));
+        diffuseColor.rgb = mix(woodColor * mix(.55, 1.0, seam), vec3(.27, .136, .064), edge);
+      } else {
+        float ripple = sin(waterPoint.x * .041 + waterPoint.y * .078 + 1.5 * sin(waterPoint.x * .016));
+        float broken = sin(waterPoint.x * .037 - waterPoint.y * .012);
+        diffuseColor.rgb *= .99 + smoothstep(.8, 1.0, ripple) * smoothstep(.11, .7, broken) * .15;
+      }
+    `);
+  };
   const postGeometry = new CylinderGeometry(.105, .135, 1.3, 5).translate(0, .65, 0);
   const postMaterial = new MeshLambertMaterial({ color: 0xc79460 });
   const shapes = {
@@ -129,6 +159,8 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
   const sharedShapes = new Set<BufferGeometry>([...Object.values(shapes), railGeometry, postGeometry]);
   let fences = false;
   let density = 1;
+  let totalBytes = 0;
+  let totalMeshes = 0;
   const keyAt = (cx: number, cy: number) => `${cx},${cy}`;
 
   function buildChunk(cx: number, cy: number): void {
@@ -171,17 +203,14 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
     {
       const waterPositions: number[] = [];
       const waterColors: number[] = [];
+      const waterUVs: number[] = [];
+      const regionSize = terrain.regionSize;
+      const originX = REGION_ORIGIN.x + Math.floor((x - REGION_ORIGIN.x) / regionSize) * regionSize;
+      const originY = REGION_ORIGIN.y + Math.floor((y - REGION_ORIGIN.y) / regionSize) * regionSize;
       const waterIndices: number[] = [];
-      const colorFor = (kind: string, wx: number, wy: number) => {
-        if (kind === 'bridge') {
-          const regionSize = terrain.regionSize;
-          const roadX = Math.abs(wx - REGION_ORIGIN.x - Math.round((wx - REGION_ORIGIN.x) / regionSize) * regionSize);
-          const roadY = Math.abs(wy - REGION_ORIGIN.y - Math.round((wy - REGION_ORIGIN.y) / regionSize) * regionSize);
-          const plank = Math.floor((roadX < roadY ? wy : wx) / 52) % 2;
-          return plank ? 0x93633e : 0xb88a55;
-        }
+      const colorFor = (kind: WorldWaterKind) => {
         if (kind === 'deep') return 0x236473;
-        if (kind === 'swim') return 0x4c9a9c;
+        if (kind === 'swim' || kind === 'bridge') return 0x4c9a9c;
         return 0x69a9a1;
       };
       type SurfacePoint = { x: number; y: number; h: number; kind: WorldWaterKind };
@@ -215,9 +244,10 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
         const mx = polygon.reduce((n, p) => n + p.x, 0) / polygon.length;
         const my = polygon.reduce((n, p) => n + p.y, 0) / polygon.length;
         const kind = terrain.waterAt(mx, my);
-        const tint = colorFor(kind === 'dry' ? polygon[0].kind : kind, mx, my);
+        const tint = colorFor(kind === 'dry' ? polygon[0].kind : kind);
         for (const p of polygon) {
-          waterPositions.push((p.x - x) / units, p.h + (p.kind === 'bridge' ? .079 : .043), (p.y - y) / units);
+          waterPositions.push((p.x - x) / units, p.h + .048, (p.y - y) / units);
+          waterUVs.push(p.x - originX, p.y - originY);
           const grain = p.kind === 'bridge' ? 1 : 1 + .09 * Math.sin(p.x / 143 + Math.sin(p.y / 115));
           color.setHex(tint).multiplyScalar(grain);
           waterColors.push(color.r, color.g, color.b);
@@ -233,6 +263,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
       if (waterIndices.length) {
         const overlayGeometry = new BufferGeometry();
         overlayGeometry.setAttribute('position', new Float32BufferAttribute(waterPositions, 3));
+        overlayGeometry.setAttribute('uv', new Float32BufferAttribute(waterUVs, 2));
         overlayGeometry.setAttribute('color', new Float32BufferAttribute(waterColors, 3));
         overlayGeometry.setIndex(waterIndices);
         overlayGeometry.computeVertexNormals();
@@ -313,10 +344,14 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
       }
     });
     chunks.set(key, { group: chunkGroup, ground, optionalFence, detail, anchors, bytes, meshes });
+    totalBytes += bytes;
+    totalMeshes += meshes;
     shadowDirty = true;
   }
 
-  function disposeChunk(chunk: { group: Group }): void {
+  function disposeChunk(chunk: { group: Group; bytes: number; meshes: number }): void {
+    totalBytes -= chunk.bytes;
+    totalMeshes -= chunk.meshes;
     chunk.group.traverse(object => {
       if (!(object instanceof Mesh)) return;
       if (object instanceof InstancedMesh) object.dispose();
@@ -377,8 +412,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
     shadowBytes: contactShadows.bytes + gravel.image.width * gravel.image.height * 4,
     update,
     get diagnostics() { return { activeChunks: chunks.size, queuedChunks: queue.length,
-      meshCount: Array.from(chunks.values()).reduce((n, c) => n + c.meshes, 0),
-      bytes: Array.from(chunks.values()).reduce((n, c) => n + c.bytes, 0) }; },
+      meshCount: totalMeshes, bytes: totalBytes }; },
     setShadows(visible: boolean): void { contactShadows.shadows.visible = visible; },
     dispose(): void {
       contactShadows.dispose();

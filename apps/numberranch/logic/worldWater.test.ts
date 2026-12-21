@@ -21,6 +21,13 @@ describe('world hydrology', () => {
     expect(bridgeFound).toBe(true);
   });
 
+  it.each([0, 7, 2468, 4294967295])('puts a river crossing within an early ride of the ranch (%i)', seed => {
+    const water = createWorldWater(seed);
+    expect(water.sample(9700, 4000)).toBe('bridge');
+    expect(water.sample(9730, 4250)).not.toBe('dry');
+    expect(water.sample(9730, 3750)).not.toBe('dry');
+  });
+
   it('keeps a connected edge port wet on both sides of a region seam', () => {
     let found = false;
     for (let seed = 1; seed <= 12 && !found; seed++) {

@@ -12,7 +12,7 @@ export interface WorldWaterSettings {
 const clamp = (value: number | undefined, fallback: number, min: number, max: number) =>
   Number.isFinite(value) ? Math.max(min, Math.min(max, value!)) : fallback;
 
-const ROAD_HALF_WIDTH = 205;
+export const WATER_BRIDGE_HALF_WIDTH = 205;
 const MAX_BANK = 575;
 export const REGION_ORIGIN = { x: 2500, y: 4000 } as const;
 
@@ -24,7 +24,7 @@ interface Reach {
 }
 interface Watershed {
   reaches: Reach[];
-  lakeX: number; lakeY: number; lakeR: number;
+  lakeX: number; lakeY: number; lakeR: number; seaPhase?: number;
   islandX: number; islandY: number; islandR: number;
 }
 
@@ -41,6 +41,7 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
   const riverWidth = clamp(settings.riverWidth, WORLD_STREAM.riverWidth, ...WORLD_STREAM.riverWidthRange);
   const waterCoverage = clamp(settings.waterCoverage, WORLD_STREAM.waterCoverage, ...WORLD_STREAM.waterCoverageRange);
   const cache = new Map<string, Watershed>();
+  const startingCrossing = Math.min(7200, cell * .12);
   const hash = (x: number, y: number, salt: number): number => {
     const h = Math.imul(x, 0x1f123bb5) ^ Math.imul(y, 0x5f356495) ^ Math.imul(salt, 0x6c8e9cf5) ^ seed;
     return new Rng(h >>> 0).next();
@@ -113,7 +114,31 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
         maxX: Math.max(x, controlX, hubX) + width + MAX_BANK,
         maxY: Math.max(y, controlY, hubY) + width + MAX_BANK });
     }
-    const result = { reaches, lakeX, lakeY, lakeR, islandX, islandY, islandR };
+    if (ix === 0 && (iy === 0 || iy === -1)) {
+      // Match the near-ranch bridge on both sides of the east road. The shared
+      // endpoint keeps the river continuous across the watershed seam.
+      const north = iy === -1;
+      const y = north ? cell : 0;
+      const points = [
+        { x: startingCrossing, y },
+        { x: startingCrossing + 94, y: y + (north ? -680 : 680) },
+        { x: startingCrossing + (north ? 1300 : -950), y: y + (north ? -2600 : 3300) },
+        { x: startingCrossing + (north ? 5200 : -1700), y: y + (north ? -6300 : 6800) },
+      ];
+      // In the southern cell this branch meets the guaranteed trunk.
+      if (!north) points.push({ x: half * .30, y: half * 1.40 });
+      const segments = points.slice(1).map(({ x, y }, index) => {
+        const { x: ax, y: ay } = points[index];
+        const dx = x - ax, dy = y - ay;
+        return { ax, ay, dx, dy, inverseLengthSq: 1 / (dx * dx + dy * dy) };
+      });
+      const width = 208 * riverWidth;
+      const pad = width + MAX_BANK;
+      reaches.push({ segments, width, kind: 'swim',
+        minX: Math.min(...points.map(point => point.x)) - pad, maxX: Math.max(...points.map(point => point.x)) + pad,
+        minY: Math.min(...points.map(point => point.y)) - pad, maxY: Math.max(...points.map(point => point.y)) + pad });
+    }
+    const result = { reaches, lakeX, lakeY, lakeR, islandX, islandY, islandR, seaPhase: sea ? phase : undefined };
     cache.set(key, result);
     if (cache.size > 32) cache.delete(cache.keys().next().value!);
     return result;
@@ -131,7 +156,12 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
     const island = region.islandR > 0
       && (px - region.islandX) ** 2 + (py - region.islandY) ** 2 < region.islandR ** 2;
     if (island) return 0;
-    let margin = region.lakeR ? Math.hypot(px - region.lakeX, py - region.lakeY) - region.lakeR : Infinity;
+    const lx = px - region.lakeX, ly = py - region.lakeY;
+    let margin = region.lakeR ? Math.hypot(lx, ly) - region.lakeR : Infinity;
+    if (region.seaPhase !== undefined && Math.abs(margin) < region.lakeR * .24) {
+      const angle = Math.atan2(ly, lx) + region.seaPhase;
+      margin -= region.lakeR * (.12 * Math.sin(angle * 3) + .064 * Math.cos(angle * 5) + .038 * Math.sin(angle * 9));
+    }
     let rank = margin < 0 ? 3 : 0;
     for (const reach of region.reaches) {
       if (px < reach.minX || px > reach.maxX || py < reach.minY || py > reach.maxY) continue;
@@ -141,7 +171,7 @@ export function createWorldWater(seed: number, settings: WorldWaterSettings = {}
       else if (distanceSq < reach.width * reach.width) rank = Math.max(rank, ranks[reach.kind]);
     }
     if (bank) return 1 - Math.max(0, Math.min(1, margin / MAX_BANK));
-    return rank && Math.min(roadX, roadY) <= ROAD_HALF_WIDTH ? 4 : rank;
+    return rank && Math.min(roadX, roadY) <= WATER_BRIDGE_HALF_WIDTH ? 4 : rank;
   }
   const kinds = ['dry', 'stream', 'swim', 'deep', 'bridge'] as const;
   return {

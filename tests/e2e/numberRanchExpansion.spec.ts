@@ -237,9 +237,21 @@ test('Number Ranch eases the camera into Canyonlands and honors the steep terrai
   await expect.poll(angle).toBeCloseTo(55, 1);
   await page.getByRole('button', { name: 'Reset ride tweaks' }).click();
   await expect.poll(angle).toBeCloseTo(78.33, 1);
-  await expect(page.getByRole('checkbox', { name: 'Fence populated regions' })).toBeVisible();
+  const area = page.getByRole('slider', { name: 'Region area' });
+  await expect(area).toHaveAttribute('aria-valuetext', '200%');
+  await expect(page.getByRole('slider', { name: 'River width' })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Lake and sea coverage' })).toBeVisible();
   await expect(page.getByLabel('World streaming metrics')).toContainText('terrain chunks');
   await page.getByRole('button', { name: 'Resume' }).click();
   await reposition('scrubland');
   await expect.poll(angle, { timeout: 10_000 }).toBeCloseTo(55, 1);
+
+  await tapPad(page, 0, 9);
+  await page.getByRole('tab', { name: 'Tweaks' }).click();
+  await area.press('Home');
+  await expect(area).toHaveAttribute('aria-valuetext', '100%');
+  const regionSize = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.terrain.regionSize);
+  expect(await regionSize()).toBe(70_711);
+  await page.getByRole('button', { name: 'Restart ride' }).click();
+  await expect.poll(regionSize).toBe(50_000);
 });

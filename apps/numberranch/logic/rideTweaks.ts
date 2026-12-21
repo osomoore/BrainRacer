@@ -24,7 +24,9 @@ export interface RideTweaks {
   horseRange: number;
   swimSpeedPercent: number;
   swimStaminaSeconds: number;
-  populatedFences: boolean;
+  regionAreaPercent: number;
+  riverWidth: number;
+  waterCoverage: number;
 }
 
 export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
@@ -50,7 +52,9 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   horseRange: WORLD_STREAM.horseRange,
   swimSpeedPercent: WORLD_STREAM.swimSpeedPercent,
   swimStaminaSeconds: WORLD_STREAM.swimStaminaSeconds,
-  populatedFences: false,
+  regionAreaPercent: Math.round(100 * (WORLD_STREAM.regionSize / WORLD_STREAM.regionSizeRange[0]) ** 2),
+  riverWidth: WORLD_STREAM.riverWidth,
+  waterCoverage: WORLD_STREAM.waterCoverage,
 };
 
 interface TweakField {
@@ -63,7 +67,7 @@ interface TweakField {
 
 const lengths = (value: number) => `${value} horse lengths`;
 
-export const RIDE_TWEAK_FIELDS: Record<Exclude<keyof RideTweaks, 'populatedFences'>, TweakField> = {
+export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
   throwDurationSec: { label: 'Lasso toss duration', min: 0.15, max: 1.25, step: 0.05,
     format: value => `${value.toFixed(2)} s` },
   spinRad: { label: 'Lasso whirl speed', min: 0, max: 30, step: 1,
@@ -94,6 +98,13 @@ export const RIDE_TWEAK_FIELDS: Record<Exclude<keyof RideTweaks, 'populatedFence
   horseRange: { label: 'Wild horse streaming range', min: 1400, max: 3000, step: 50 },
   swimSpeedPercent: { label: 'Swimming speed', min: 20, max: 70, step: 1, format: value => `${value}%` },
   swimStaminaSeconds: { label: 'Swimming stamina', min: 2, max: 16, step: .25, format: value => `${value} s` },
+  regionAreaPercent: { label: 'Region area', min: 100,
+    max: 100 * (WORLD_STREAM.regionSizeRange[1] / WORLD_STREAM.regionSizeRange[0]) ** 2,
+    step: 5, format: value => `${value}%` },
+  riverWidth: { label: 'River width', min: WORLD_STREAM.riverWidthRange[0],
+    max: WORLD_STREAM.riverWidthRange[1], step: 0.1, format: value => `${Math.round(value * 100)}%` },
+  waterCoverage: { label: 'Lake and sea coverage', min: WORLD_STREAM.waterCoverageRange[0],
+    max: WORLD_STREAM.waterCoverageRange[1], step: 0.1, format: value => `${Math.round(value * 100)}%` },
   steepTerrainCameraLiftPercent: { label: 'Steep terrain camera lift', min: 0, max: 100, step: 1,
     format: value => `${value}%` },
 };
@@ -110,7 +121,6 @@ export function loadRideTweaks(): RideTweaks {
       tweaks[key] = Math.min(max, Math.max(min, value));
     }
   }
-  if (typeof saved?.populatedFences === 'boolean') tweaks.populatedFences = saved.populatedFences;
   tweaks.renderRadius = Math.round(tweaks.renderRadius);
   tweaks.buildsPerFrame = Math.round(tweaks.buildsPerFrame);
   tweaks.zoomAtSpeed = Math.max(tweaks.zoomAtRest, tweaks.zoomAtSpeed);
