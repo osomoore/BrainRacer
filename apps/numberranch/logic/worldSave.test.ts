@@ -30,16 +30,16 @@ describe('Number Ranch world save', () => {
   it('saves checkpoint and herd by profile and seed', () => {
     const progress = {
       checkpoint: 'canyonlands' as const,
-      herd: { 'herd-1': { generation: 3, readyAt: 12345 } },
+      herd: { elapsed: 12340, slots: { 'herd-1': { generation: 3, readyAt: 12345 } } },
     };
     saveWorldProgress('p1', 77, progress);
     expect(loadWorldProgress('p1', 77)).toEqual(progress);
-    expect(loadWorldProgress('p1', 78)).toEqual({ checkpoint: 'scrubland', herd: {} });
-    expect(loadWorldProgress('p2', 77)).toEqual({ checkpoint: 'scrubland', herd: {} });
+    expect(loadWorldProgress('p1', 78)).toEqual({ checkpoint: 'scrubland', herd: { elapsed: 0, slots: {} } });
+    expect(loadWorldProgress('p2', 77)).toEqual({ checkpoint: 'scrubland', herd: { elapsed: 0, slots: {} } });
   });
 
   it('returns safe defaults for malformed progress records', () => {
     writeShared('numberranch.worldProgress.v1.g1.p1.77', { checkpoint: 'wat', herd: [] });
-    expect(loadWorldProgress('p1', 77)).toEqual({ checkpoint: 'scrubland', herd: {} });
+    expect(loadWorldProgress('p1', 77)).toEqual({ checkpoint: 'scrubland', herd: { elapsed: 0, slots: {} } });
   });
 });

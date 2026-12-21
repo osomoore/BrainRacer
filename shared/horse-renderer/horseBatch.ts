@@ -165,8 +165,8 @@ export function makeHorseBatch(asset: BakedHorse, model: ModelId, capacity: numb
     mesh,
     bytes: modelBytes + frame.array.byteLength + coat.array.byteLength + mane.array.byteLength
       + variety.array.byteLength + mesh.instanceMatrix.array.byteLength + (packed?.byteLength ?? 0),
-    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat) {
-      transform.position.set(x, 0.01, z);
+    setInstance(index: number, x: number, z: number, angle: number, width: number, height: number, length: number, pose: number, appearance?: HorseCoat, ground = 0) {
+      transform.position.set(x, ground + 0.01, z);
       transform.rotation.y = angle;
       transform.scale.set(width, height, length);
       matrix.compose(transform.position, transform.quaternion, transform.scale);

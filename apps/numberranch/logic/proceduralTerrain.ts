@@ -1,5 +1,6 @@
 /** Seeded, Phaser-free two-region terrain for Number Ranch. */
 import { Rng } from '../../../src/core/rng';
+import { TOWN_LAYOUT } from './townLayout';
 import type { Circle, Segment, Vec2 } from './types';
 
 export type RegionId = 'scrubland' | 'canyonlands';
@@ -122,15 +123,18 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     { x: towns[1].x - 850, y: eastY },
   ];
   const sideTrail: readonly Vec2[] = [junction, plateauEntry, plateauEnd];
-  // Keep this legacy order for height grading, packed dirt, and prop clearance.
-  const gradingTrail: readonly Vec2[] = [
-    ...trail.slice(0, 5),
-    plateauEntry,
-    plateauEnd,
-    plateauEntry,
-    junction,
-    ...trail.slice(5),
-  ];
+  const trailSegments = [trail, sideTrail].flatMap(route => route.slice(1).map((end, i) => ({
+    start: route[i], end,
+  })));
+
+  const landmarks = new Rng(seed).fork(31);
+  const arches = [{
+    x: 9460 + landmarks.range(-100, 100), y: 5400 + landmarks.range(-100, 100),
+    kind: 'arch', scale: 1.6, angle: .45, tint: 0xbc7246,
+  }, {
+    x: 11800 + landmarks.range(-120, 120), y: 2750 + landmarks.range(-100, 100),
+    kind: 'arch', scale: 2.25, angle: 0, tint: 0xc05a32,
+  }] as const;
 
   const water: { x: number; y: number; radius: number }[] = [];
   water.push({ x: 5200, y: 2200, radius: 155 });
@@ -144,10 +148,11 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       const clearOfTowns = towns.every(town =>
         Math.hypot((pond.x - town.x) / 1450, (pond.y - town.y) / 1200) > 1,
       );
-      const clearOfTrail = gradingTrail.slice(0, -1).every((point, index) =>
-        segmentDistanceSq(pond.x, pond.y, point, gradingTrail[index + 1]) > (pond.radius + 520) ** 2,
+      const clearOfTrail = trailSegments.every(({ start, end }) =>
+        segmentDistanceSq(pond.x, pond.y, start, end) > (pond.radius + 520) ** 2,
       );
-      if (clearOfTowns && clearOfTrail) {
+      const clearOfWater = water.every(other => distance(pond, other) > (pond.radius + other.radius) * 2.35);
+      if (clearOfTowns && clearOfTrail && clearOfWater) {
         water.push(pond);
         break;
       }
@@ -155,66 +160,77 @@ export function generateTerrain(seed: number): ProceduralTerrain {
   }
   const wash = { x: rng.range(7800, 9900), y: rng.range(2650, 5400), radius: 320 };
 
+  const rimCurve = (x: number) => 230 * Math.sin((x - 9400) / 900) + 85 * Math.sin(x / 510);
+  const washCenter = (x: number) => wash.y + 320 * Math.sin((x - wash.x) / 720);
+  const washWeight = (x: number, y: number) => {
+    const along = Math.abs(x - wash.x);
+    if (along > 2100) return 0;
+    return (1 - smooth(38, wash.radius * 0.62, Math.abs(y - washCenter(x))))
+      * (1 - smooth(1150, 2100, along));
+  };
+
+  const valleyCenter = (x: number) => junctionY + 420 * Math.sin((x - junctionX) / 1550);
+  const valleyFloor = (x: number, y: number) => Math.exp(-(((y - valleyCenter(x)) / 1000) ** 2));
+  const grade = (x: number, y: number, cx: number, cy: number, sx: number, sy: number) =>
+    Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
   const rawHeight = (x: number, y: number): number => {
     const canyonBlend = smooth(6800, 8700, x);
     const mesaX = smooth(9000, 10100, x);
-    const mesaY = smooth(1050, 1650, y) * (1 - smooth(6250, 6950, y));
+    const edge = rimCurve(x);
+    const mesaY = smooth(1010 + edge, 1350 + edge, y) * (1 - smooth(6660 + edge, 7010 + edge, y));
     const plateau = mesaX * mesaY;
     const broadNoise = 65 * noise(noiseSeed, x, y, 2100)
       + 30 * noise(noiseSeed ^ 0x15a4e35, x, y, 850)
       + 12 * noise(noiseSeed ^ 0x5bd1e99, x, y, 310);
-    const valley = -230 * Math.exp(-Math.pow((y - (4000 + 500 * Math.sin(x / 1700))) / 1000, 2))
-      * canyonBlend;
-    const mesaHeight = plateau * (330 + 95 * noise(noiseSeed ^ 0x2f6e2b1, x, y, 2600));
+    const valley = -335 * valleyFloor(x, y) * canyonBlend;
+    const westernRoll = (135 * grade(x, y, 5200, 1500, 1400, 850)
+      - 82 * grade(x, y, 6250, 5480, 1500, 1050)) * (1 - canyonBlend);
+    const mesaHeight = plateau * (475 + 125 * noise(noiseSeed ^ 0x2f6e2b1, x, y, 2600));
     const ridge = plateau * 125 * Math.max(0, noise(noiseSeed ^ 0x3912ac7, x, y, 1250));
-    const washDistance = Math.hypot((x - wash.x) * .72, y - wash.y);
-    const dryWash = -65 * (1 - smooth(wash.radius * .45, wash.radius, washDistance));
+    const dryWash = -52 * washWeight(x, y);
     const ramp = smooth(8200, 11100, x) * 255;
-    return broadNoise + valley + mesaHeight + ridge + ramp + dryWash;
+    return broadNoise + westernRoll + valley + mesaHeight + ridge + ramp + dryWash;
   };
 
+  const grades = trailSegments.map(({ start, end }) => ({
+    start,
+    dx: end.x - start.x,
+    dy: end.y - start.y,
+    lengthSq: (end.x - start.x) ** 2 + (end.y - start.y) ** 2,
+    startHeight: rawHeight(start.x, start.y),
+    endHeight: rawHeight(end.x, end.y),
+  }));
+  const townPads = towns.map(town => ({ town, height: rawHeight(town.x, town.y) }));
   const heightAt = (x: number, y: number): number => {
     const worldX = clamp(x, 0, W);
     const worldY = clamp(y, 0, H);
     let height = rawHeight(worldX, worldY);
-    let nearestDistanceSq = Infinity;
-    let nearestSegmentIndex = 0;
-    let nearestSegmentT = 0;
+    let trailHeight = 0;
+    let totalWeight = 0;
+    let trailBlend = 0;
 
-    for (let index = 0; index < gradingTrail.length - 1; index++) {
-      const start = gradingTrail[index];
-      const end = gradingTrail[index + 1];
-      const dx = end.x - start.x;
-      const dy = end.y - start.y;
-      const t = clamp(((worldX - start.x) * dx + (worldY - start.y) * dy) / (dx * dx + dy * dy), 0, 1);
+    for (const { start, dx, dy, lengthSq, startHeight, endHeight } of grades) {
+      const t = clamp(((worldX - start.x) * dx + (worldY - start.y) * dy) / lengthSq, 0, 1);
       const offsetX = worldX - start.x - t * dx;
       const offsetY = worldY - start.y - t * dy;
-      const segmentDistanceSqValue = offsetX * offsetX + offsetY * offsetY;
-      if (segmentDistanceSqValue < nearestDistanceSq) {
-        nearestDistanceSq = segmentDistanceSqValue;
-        nearestSegmentIndex = index;
-        nearestSegmentT = t;
-      }
+      const distanceSq = offsetX * offsetX + offsetY * offsetY;
+      if (distanceSq >= 520 * 520) continue;
+      const influence = 1 - smooth(190, 520, Math.sqrt(distanceSq));
+      const weight = influence * influence;
+      trailHeight += (startHeight * (1 - t) + endHeight * t) * weight;
+      totalWeight += weight;
+      trailBlend = Math.max(trailBlend, influence);
     }
+    // Blending overlapping grades keeps the forks and bends smooth across the width of the trail.
+    if (totalWeight > 0) height = height * (1 - trailBlend) + trailHeight / totalWeight * trailBlend;
 
-    const trailDistance = Math.sqrt(nearestDistanceSq);
-    const trailBlend = 1 - smooth(190, 520, trailDistance);
-    if (trailBlend > 0) {
-      const start = gradingTrail[nearestSegmentIndex];
-      const end = gradingTrail[nearestSegmentIndex + 1];
-      const startHeight = rawHeight(start.x, start.y);
-      const endHeight = rawHeight(end.x, end.y);
-      const trailHeight = startHeight * (1 - nearestSegmentT) + endHeight * nearestSegmentT;
-      height = height * (1 - trailBlend) + trailHeight * trailBlend;
-    }
-
-    for (const town of towns) {
-      const dx = (worldX - town.x) / 1250;
-      const dy = (worldY - town.y) / 1100;
+    for (const pad of townPads) {
+      const dx = (worldX - pad.town.x) / 1250;
+      const dy = (worldY - pad.town.y) / 1100;
       const distanceSq = dx * dx + dy * dy;
       if (distanceSq < 1.5625) {
         const townBlend = 1 - smooth(.85, 1.25, Math.sqrt(distanceSq));
-        height = height * (1 - townBlend) + rawHeight(town.x, town.y) * townBlend;
+        height = height * (1 - townBlend) + pad.height * townBlend;
       }
     }
 
@@ -238,45 +254,52 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     const blend = blendAt(x, y);
     const variation = noise(noiseSeed, x, y, 720) * .075;
     const height = heightAt(x, y);
-    const greenPatch = smooth(.25, .85, noise(noiseSeed ^ 0x335a2b1, x, y, 1450)) * (1 - blend);
+    const greenPatch = .18 + .72 * smooth(-.22, .74, noise(noiseSeed ^ 0x335a2b1, x, y, 980)
+      + noise(noiseSeed ^ 0x785afa1, x, y, 420) * .22);
     const slope = Math.hypot(
       rawHeight(x + 55, y) - rawHeight(x - 55, y),
       rawHeight(x, y + 55) - rawHeight(x, y - 55),
     ) / 110;
     const rockFace = smooth(.12, .65, slope) * blend;
     const sedimentBand = blend > .35
-      ? Math.sin((height + noise(noiseSeed ^ 0x891ab2, x, y, 900) * 55) / 82) * .055
+      ? Math.sin((height + noise(noiseSeed ^ 0x891ab2, x, y, 900) * 55) / 82) * .055 + Math.sin(height / 29) * .034 * rockFace
       : 0;
-    const tan = [.59 + variation, .50 + variation, .31 + variation];
-    const meadow = [.29 + variation, .48 + variation, .20 + variation];
+    const tan = [.65 + variation, .55 + variation, .37 + variation];
+    const meadow = [.39 + variation, .53 + variation, .31 + variation];
     const red = [
-      .71 + variation + sedimentBand - rockFace * .07,
-      .34 + variation + sedimentBand * .5 - rockFace * .045,
-      .21 + variation + sedimentBand * .2 - rockFace * .03,
+      .74 + variation + sedimentBand - rockFace * .19,
+      .43 + variation + sedimentBand * .83 - rockFace * .16,
+      .28 + variation + sedimentBand * .57 - rockFace * .11,
     ];
     const scrub = tan.map((channel, index) => channel * (1 - greenPatch) + meadow[index] * greenPatch);
     const base = scrub.map((channel, index) => channel * (1 - blend) + red[index] * blend);
     let trailDistanceSq = Infinity;
-    for (let index = 0; index < gradingTrail.length - 1; index++) {
-      trailDistanceSq = Math.min(
-        trailDistanceSq,
-        segmentDistanceSq(x, y, gradingTrail[index], gradingTrail[index + 1]),
-      );
+    for (const { start, end } of trailSegments) {
+      trailDistanceSq = Math.min(trailDistanceSq, segmentDistanceSq(x, y, start, end));
     }
-    const dirtBlend = 1 - smooth(135, 310, Math.sqrt(trailDistanceSq));
-    const dirt = [.58, .39, .22];
-    return base.map((channel, index) =>
-      channel * (1 - dirtBlend) + dirt[index] * dirtBlend,
-    ) as [number, number, number];
+    const roughEdge = 25 * noise(noiseSeed ^ 0x4327ac, x, y, 160);
+    let dirtBlend = 1 - smooth(92, 205, Math.sqrt(trailDistanceSq) + roughEdge);
+    const street = TOWN_LAYOUT.street;
+    for (const town of towns) {
+      const streetDistance = Math.hypot(Math.max(0, Math.abs(x - town.x) - street.width / 2 + 65),
+        Math.max(0, Math.abs(y - town.y - street.y) - street.length / 2 + 55));
+      dirtBlend = Math.max(dirtBlend, 1 - smooth(10, 145, streetDistance + roughEdge));
+    }
+    const dirt = [.71 + variation * .4, .55 + variation * .5, .35 + variation * .4];
+    const sand = Math.max(washWeight(x, y) * .45, valleyFloor(x, y) * blend * .34);
+    const bank = water.some(pond => Math.hypot(x - pond.x, y - pond.y) < pond.radius * 1.27) ? .12 : 0;
+    const sandTint = [.76, .61, .43];
+    const bankTint = [.48, .52, .32];
+    return base.map((channel, index) => {
+      const dry = channel * (1 - sand) + sandTint[index] * sand;
+      const shore = dry * (1 - bank) + bankTint[index] * bank;
+      return shore * (1 - dirtBlend) + dirt[index] * dirtBlend;
+    }) as [number, number, number];
   };
 
   const closeToTrail = (point: Vec2, clearance: number): boolean => {
-    for (let index = 0; index < gradingTrail.length - 1; index++) {
-      if (segmentDistanceSq(point.x, point.y, gradingTrail[index], gradingTrail[index + 1]) < clearance * clearance) {
-        return true;
-      }
-    }
-    return false;
+    return trailSegments.some(({ start, end }) =>
+      segmentDistanceSq(point.x, point.y, start, end) < clearance * clearance);
   };
   const isReserved = (point: Vec2, radius: number): boolean => {
     for (const town of towns) {
@@ -287,7 +310,9 @@ export function generateTerrain(seed: number): ProceduralTerrain {
         if (distance(point, spawn) < radius + 460) return true;
       }
     }
-    return closeToTrail(point, radius + 240);
+    return closeToTrail(point, radius + 240)
+      || arches.some(arch => distance(arch, point) < arch.scale * 132 + radius * .33)
+      || water.some(pond => distance(point, pond) < pond.radius + radius * .4);
   };
 
   const rocks: Circle[] = [];
@@ -300,7 +325,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
     const overlapsRock = rocks.some(rock => distance(point, rock) < rock.radius + radius + 24);
     const overlapsCactus = cacti.some(cactus => distance(point, cactus) < cactus.radius + radius + 24);
     if (overlapsRock || overlapsCactus) continue;
-    if (rng.chance(.48)) rocks.push({ ...point, radius });
+    if (rng.chance(.54 + .25 * (1 - blendAt(point.x, point.y)))) rocks.push({ ...point, radius });
     else cacti.push({ ...point, radius: rng.range(30, 62) });
   }
 
@@ -311,7 +336,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       if (Math.abs(batchX - junctionX) < 1250) continue;
       const segmentCount = rng.int(2, 4);
       for (let index = 0; index < segmentCount; index++) {
-        const y = rimY + rng.range(-100, 100);
+        const y = rimY + rimCurve(batchX) + rng.range(-90, 90);
         const length = rng.range(210, 390);
         const x = batchX + index * length * .72;
         cliffs.push({ ax: x, ay: y, bx: x + length, by: y + rng.range(-50, 50) });
@@ -333,7 +358,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       if (isReserved(point, 150)) continue;
       const canyonBlend = blendAt(x, y);
       const kind = canyonBlend > .58
-        ? rng.weighted(['scrub', 'grass', 'pillar', 'arch'] as const, [2, 2, 4, 1])
+        ? rng.weighted(['scrub', 'grass', 'pillar'] as const, [4, 3, 1.8])
         : rng.weighted(['scrub', 'grass', 'tree'] as const, [5, 3, 2]);
       scenery.push({
         x,
@@ -345,14 +370,7 @@ export function generateTerrain(seed: number): ProceduralTerrain {
       });
     }
   }
-  scenery.push({
-    x: 11800 + rng.range(-120, 120),
-    y: 2750 + rng.range(-100, 100),
-    kind: 'arch',
-    scale: 2.25,
-    angle: 0,
-    tint: 0xc05a32,
-  });
+  scenery.push(...arches);
 
   const traversable = (from: Vec2, to: Vec2): boolean => {
     const length = distance(from, to);

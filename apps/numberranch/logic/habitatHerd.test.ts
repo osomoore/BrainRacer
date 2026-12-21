@@ -15,7 +15,10 @@ describe('persistent habitat herds', () => {
     }
     expect(habitatWeight(20, 'scrubland')).toBeGreaterThan(habitatWeight(20, 'canyonlands'));
     expect(habitatWeight(32, 'scrubland')).toBeGreaterThan(habitatWeight(32, 'canyonlands'));
-    for (const number of [51, 52, 53, 54]) expect(habitatWeight(number, 'canyonlands')).toBeGreaterThan(habitatWeight(number, 'scrubland'));
+    for (const number of [51, 52, 53, 54]) {
+      expect(habitatWeight(number, 'canyonlands')).toBeGreaterThan(habitatWeight(number, 'scrubland'));
+      expect(habitatWeight(number, 'canyonlands')).toBeLessThan(habitatWeight(10, 'canyonlands'));
+    }
   });
 
   it('assigns stable identities for a seed, slot, and generation', () => {

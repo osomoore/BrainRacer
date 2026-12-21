@@ -18,22 +18,23 @@ function hash(seed: number, text: string): number {
   return value >>> 0;
 }
 
-/** Positive weight for every catalog horse; later catalog tiers appear less often. */
+/** Every catalog number is possible. Habitat preference favors local breeds within the overall rarity curve. */
 export function habitatWeight(number: number, region: HabitatRegion): number {
   if (!Number.isInteger(number) || number < 1 || number > 100) return 0;
-  const tier = Math.floor((number - 1) / 20);
-  let weight = 100 / ((tier + 1) ** 2);
-  // Local breeds stay possible everywhere, with a clear home range preference.
-  if (number === 20 && region === 'scrubland') weight *= 12;
-  if (number === 32 && region === 'scrubland') weight *= 12;
-  if (number >= 51 && number <= 53 && region === 'canyonlands') weight *= 12;
-  if (number === 54 && region === 'canyonlands') weight *= 12;
+  const weight = 100 / (1 + (number - 1) / 14) ** 2;
+  if ((number === 20 || number === 32) && region === 'scrubland') return weight * 3.8;
+  if (number >= 51 && number <= 54 && region === 'canyonlands') return weight * 5;
   return weight;
 }
 
+const regionalWeights = {
+  scrubland: Array.from({ length: 100 }, (_, i) => habitatWeight(i + 1, 'scrubland')),
+  canyonlands: Array.from({ length: 100 }, (_, i) => habitatWeight(i + 1, 'canyonlands')),
+};
+
 /** Number assigned to a slot generation. Slot geometry and generation prevent rerolls on reload. */
 export function habitatHorse(seed: number, slot: HabitatSlot, generation: number): number {
-  const weights = Array.from({ length: 100 }, (_, i) => habitatWeight(i + 1, slot.region));
+  const weights = regionalWeights[slot.region];
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   const key = `${slot.id}|${slot.region}|${slot.x}|${slot.y}|${Math.max(0, Math.floor(generation))}`;
   let roll = (hash(seed, key) / 0x100000000) * total;
@@ -58,11 +59,11 @@ export function consumeHabitatSlot(ledger: HerdLedger, slotId: string, cooldown:
 /** Advance active-play time and increment generations only for elapsed vacancies. */
 export function settleHabitatSlots(ledger: HerdLedger, dt: number): HerdLedger {
   const elapsed = ledger.elapsed + Math.max(0, finite(dt));
-  const slots: Record<string, HabitatEntry> = {};
+  let slots = ledger.slots;
   for (const [id, entry] of Object.entries(ledger.slots)) {
-    slots[id] = entry.readyAt > 0 && entry.readyAt <= elapsed
-      ? { generation: entry.generation + 1, readyAt: 0 }
-      : entry;
+    if (entry.readyAt <= 0 || entry.readyAt > elapsed) continue;
+    if (slots === ledger.slots) slots = { ...slots };
+    slots[id] = { generation: entry.generation + 1, readyAt: 0 };
   }
   return { elapsed, slots };
 }

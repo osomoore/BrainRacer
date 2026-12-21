@@ -18,7 +18,8 @@ export class HorseLabels {
   }
 
   draw(camera: OrthographicCamera, horses: readonly Horse[], modelHeight: number,
-    selected: readonly (Horse | undefined)[], show: boolean, covered: readonly DOMRect[]): void {
+    selected: readonly (Horse | undefined)[], show: boolean, covered: readonly DOMRect[], groundAt?: (x: number, y: number) => number,
+    visible?: (horse: Horse) => boolean, eligible?: (horse: Horse) => boolean): void {
     const { canvas, paint, point, hits, occupied } = this;
     const { width, height } = canvas;
     const font = this.mobile ? 14 : 17;
@@ -26,10 +27,12 @@ export class HorseLabels {
     const pixelsPerUnit = width / (camera.right - camera.left) / PASTURE_VIEW.units;
     paint?.clearRect(0, 0, width, height);
     occupied.length = 0;
-    for (let i = 0; i < horses.length; i++) {
-      const horse = horses[i];
+    let count = 0;
+    for (const horse of horses) {
+      if (visible && !visible(horse)) continue;
+      const i = count++;
       const horseHeight = modelHeight * wildHorseLook(horse.number).height * horse.radius * 2 / PASTURE_VIEW.units;
-      point.set(horse.x / PASTURE_VIEW.units, horseHeight * 0.55, horse.y / PASTURE_VIEW.units).project(camera);
+      point.set(horse.x / PASTURE_VIEW.units, (groundAt?.(horse.x, horse.y) ?? 0) / PASTURE_VIEW.units + horseHeight * 0.55, horse.y / PASTURE_VIEW.units).project(camera);
       const hit = hits[i] ?? (hits[i] = { horse, x: 0, y: 0, radius: 0 });
       hit.horse = horse;
       hit.x = (point.x + 1) * width / 2;
@@ -37,7 +40,7 @@ export class HorseLabels {
       hit.radius = horse.radius * pixelsPerUnit;
       hit.badge = undefined;
     }
-    hits.length = horses.length;
+    hits.length = count;
     if (!show || !paint) return;
     if (covered.length) {
       const bounds = canvas.getBoundingClientRect();
@@ -67,7 +70,9 @@ export class HorseLabels {
         && badge.y < other.y + other.height + 2 && badge.y + badge.height + 2 > other.y)) return;
       occupied.push(badge);
       hit.badge = badge;
-      paint.fillStyle = player >= 0 ? '#' + PASTURE_VIEW.riderColors[player].toString(16) : '#19271e';
+      const muted = player < 0 && eligible && !eligible(horse);
+      paint.fillStyle = player >= 0 ? '#' + PASTURE_VIEW.riderColors[player].toString(16)
+        : muted ? '#5a5749' : '#19271e';
       paint.fillRect(badge.x, badge.y, badge.width, badge.height);
       paint.fillStyle = player >= 0 ? '#19271e' : '#fff8df';
       paint.fillText(text, x, badge.y + badge.height / 2);

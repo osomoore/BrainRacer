@@ -56,11 +56,9 @@ function batchStaticProps(root: Group) {
 
 export class TownDistrict {
   private readonly group = new Group();
-  constructor(scene: Scene, center: Vec2) {
+  constructor(scene: Scene, center: Vec2, ground = 0) {
     scene.add(this.group);
     const at = (x: number,y: number) => ({x:(center.x+x)/U,z:(center.y+y)/U});
-    const street = new Mesh(new BoxGeometry(TOWN_LAYOUT.street.width/U,0.025,TOWN_LAYOUT.street.length/U),new MeshLambertMaterial({color:0xc49a64}));
-    const s=at(0,TOWN_LAYOUT.street.y); street.position.set(s.x,0.016,s.z); this.group.add(street);
 
     const r=TOWN_LAYOUT.corral, c=at(r.x,r.y), yard=new Group(); yard.position.set(c.x,0,c.z); this.group.add(yard);
     const w=r.width/U,d=r.depth/U, left=-w/2,right=w/2,top=-d/2,bottom=d/2;
@@ -105,6 +103,7 @@ export class TownDistrict {
     for(const x of [-1.1,1.1]) {const p=new Mesh(new CylinderGeometry(0.05,0.07,0.8,6),wooden);p.position.set(x,0.4,-1.7);saloon.add(p);}
     const rail=new Mesh(new CylinderGeometry(0.045,0.045,2.2,6),wooden);rail.rotation.z=Math.PI/2;rail.position.set(0,0.58,-1.7);saloon.add(rail);
     batchStaticProps(this.group);
+    this.group.position.y = ground;
   }
   dispose() {
     const geometries=new Set<BufferGeometry>(); const materials=new Set<MeshLambertMaterial|MeshBasicMaterial>();

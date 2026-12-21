@@ -121,28 +121,11 @@ export function addPasture(scene: Scene, options: PastureOptions = {}) {
   const rockCount = installCollisionProps(patches[1].mesh, rocks, rock, 0.65);
   const cactusCount = installCollisionProps(patches[2].mesh, cacti, cactus, 1.1);
 
-  // A soft contact footprint costs one instanced draw per view and no light-space render pass.
-  const shadowGeometry = new CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-  const shadowMaterial = new ShaderMaterial({
-    transparent: true, depthWrite: false,
-    vertexShader: `
-      varying vec2 local;
-      void main() {
-        local = position.xz;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
-      }`,
-    fragmentShader: `
-      varying vec2 local;
-      void main() {
-        gl_FragColor = vec4(0.13, 0.18, 0.10, 0.42 * (1. - smoothstep(0.22, 1., length(local))));
-      }`,
-  });
-  const shadows = new InstancedMesh(shadowGeometry, shadowMaterial, shadowCapacity);
-  shadows.frustumCulled = false;
-  scene.add(shadows);
+  const footprints = addPastureShadows(scene, shadowCapacity);
   return {
+    ...footprints,
     field,
-    bytes: geometryBytes(meadow) + geometryBytes(shadowGeometry) + shadows.instanceMatrix.array.byteLength
+    bytes: footprints.bytes + geometryBytes(meadow)
       + patches.reduce((total, { mesh }) => total + geometryBytes(mesh.geometry) + mesh.instanceMatrix.array.byteLength, 0),
     setScenery(density: number, inspect: boolean, mode: 'full' | 'tuft' = 'full') {
       for (const [index, { mesh, count, kind }] of patches.entries()) {
@@ -151,18 +134,53 @@ export function addPasture(scene: Scene, options: PastureOptions = {}) {
         mesh.computeBoundingSphere();
       }
     },
+    dispose() {
+      field.removeFromParent(); field.geometry.dispose(); material.dispose();
+      for (const { mesh } of patches) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
+      footprints.dispose();
+    },
+  };
+}
+
+/** Soft contact footprints shared by the horse lab and the elevated ranch landscape. */
+export function addPastureShadows(scene: Scene, shadowCapacity: number, opacity = 0.42) {
+  const transform = new Object3D();
+  // A soft contact footprint costs one instanced draw per view and no light-space render pass.
+  const shadowGeometry = new CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  const shadowMaterial = new ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { opacity: { value: opacity } },
+    vertexShader: `
+      varying vec2 local;
+      void main() {
+        local = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform float opacity;
+      varying vec2 local;
+      void main() {
+        gl_FragColor = vec4(0.13, 0.18, 0.10, opacity * (1. - smoothstep(0.22, 1., length(local))));
+      }`,
+  });
+  const shadows = new InstancedMesh(shadowGeometry, shadowMaterial, shadowCapacity);
+  shadows.frustumCulled = false;
+  scene.add(shadows);
+  return {
+    bytes: geometryBytes(shadowGeometry) + shadows.instanceMatrix.array.byteLength,
     shadows,
-    moveShadow(index: number, x: number, z: number, angle: number, span: number, length: number) {
-      transform.position.set(x + 0.09, 0.008, z - 0.065);
+    moveShadow(index: number, x: number, z: number, angle: number, span: number, length: number, ground = 0) {
+      transform.position.set(x + 0.09, ground + 0.008, z - 0.065);
       transform.rotation.y = angle;
       transform.scale.set(span * 0.27, 1, length * 0.59);
       transform.updateMatrix();
       shadows.setMatrixAt(index, transform.matrix);
     },
     dispose() {
-      field.removeFromParent(); field.geometry.dispose(); material.dispose();
-      for (const { mesh } of patches) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
-      shadows.removeFromParent(); shadows.dispose(); shadowGeometry.dispose(); shadowMaterial.dispose();
+      shadows.removeFromParent();
+      shadows.dispose();
+      shadowGeometry.dispose();
+      shadowMaterial.dispose();
     },
   };
 }

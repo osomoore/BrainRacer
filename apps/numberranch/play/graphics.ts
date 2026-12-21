@@ -8,7 +8,7 @@ import './rideTweaksMenu.css';
 
 export function makeGraphicsMenu(
   parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
-  nextPasture: Required<NextPasture>, restart: () => void, tweaks: RideTweaks,
+  nextPasture: Required<NextPasture>, restart: () => void, tweaks: RideTweaks, selectSeed: (seed: number) => void,
 ) {
   // The menu's open button now lives per-player, under each non-pad player's name in their HUD
   // (docs/NUMBER_RANCH.md decision 20) — PlayerHud.ts builds it and calls menu.toggle() below.
@@ -142,6 +142,7 @@ export function makeGraphicsMenu(
     if (herdSize.checkValidity() && Number.isInteger(herdSize.valueAsNumber)
       && validWorldSeed(seed.valueAsNumber)) {
       nextPasture.herdSize = herdSize.valueAsNumber;
+      if (nextPasture.seed !== seed.valueAsNumber) selectSeed(seed.valueAsNumber);
       nextPasture.seed = seed.valueAsNumber;
       saveNextPasture(nextPasture);
     }

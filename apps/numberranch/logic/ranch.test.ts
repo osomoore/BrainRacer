@@ -8,6 +8,9 @@ import { DEFAULT_RIDE_TWEAKS } from './rideTweaks';
 import { Ranch, type RanchCommand } from './ranch';
 import { inView, type Viewport } from './view';
 import type { WorldLayout } from './worldGen';
+import { emptyHerdLedger, habitatHorse } from './habitatHerd';
+import { generateTerrain } from './proceduralTerrain';
+import { emptyTownProgress, reduceTownProgress } from './progression';
 
 const WORLD: WorldLayout = {
   width: 6000, height: 6000, rocks: [], cacti: [], cliffs: [],
@@ -490,5 +493,62 @@ describe('Number Ranch gameplay', () => {
     expect(returned?.id).not.toBe(tripHorse.lookId);
     expect(new Set(ranch.horses.map(horse => horse.id)).size).toBe(ranch.horses.length);
     expect(ranch.horses.filter((horse) => horse.supplyFor === null)).toHaveLength(before);
+  });
+});
+
+
+describe('Number Ranch procedural world integration', () => {
+  const seed = 7;
+  function newWorld(difficulty: 'hard' | 'easy', capacity: number, count = 20) {
+    const terrain = generateTerrain(seed);
+    const [town] = terrain.towns;
+    const progress = { checkpoint: town.id, herd: emptyHerdLedger() };
+    const ranch = new Ranch({ ...terrain, spawns: [...town.spawns] }, seed,
+      [{ ...ADD, difficulty }], capacity, count, DEFAULT_RIDE_TWEAKS, [],
+      { terrain, progress });
+    return { ranch, terrain, progress };
+  }
+
+  it('keeps out-of-range ambient horses ineligible and banks #100 through 50 + 50', () => {
+    const { ranch, terrain } = newWorld('hard', 1, 0);
+    const rider = ranch.riders[0];
+    const { x, y } = terrain.towns[0];
+    Object.assign(rider.state, { x, y });
+    const high = ambient(ranch, 100);
+    approach(ranch, high, 0);
+    step(ranch, 0, { ...IDLE, touch: { targetId: high.id } });
+    expect(rider.targetId).toBeNull();
+
+    catchInRange(ranch, ambient(ranch, 50));
+    expect(rider.equation.a).toBe(50);
+    const second = ranch.horses.find(horse => horse.number === 50 && horse.supplyFor === 0);
+    expect(second).toBeDefined();
+    catchInRange(ranch, second!);
+    expect(rider.equation.answer).toBe(100);
+    const answer = ranch.horses.find(horse => horse.supplyFor === 0 && horse.number === 100);
+    expect(answer).toBeDefined();
+    // Finish the chase away from the depot; returning is what commits the collection.
+    rider.state.x = x + 220;
+    catchInRange(ranch, answer!);
+    Object.assign(rider.state, { x, y, speed: 0, vx: 0, vy: 0 });
+    const [deposit] = step(ranch);
+    expect(deposit.horses.map(horse => horse.number)).toEqual([50, 50, 100]);
+    const banked = reduceTownProgress(emptyTownProgress(),
+      { type: 'deposit', points: deposit.points, horses: deposit.horses });
+    expect(banked.stable.map(horse => horse.number)).toEqual([50, 100]);
+  });
+
+  it('retains deterministic habitat occupants when reopening the same world', () => {
+    const first = newWorld('easy', 5);
+    const snapshot = (ranch: Ranch) => ranch.horses.map(({ x, y, number }) => ({ x, y, number }));
+    const initial = snapshot(first.ranch);
+    expect(initial.length).toBeGreaterThan(0);
+    const another = newWorld('hard', 5);
+    expect(snapshot(another.ranch)).toEqual(initial);
+    const location = initial[0];
+    const slotSpacing = 390;
+    const id = `${Math.floor(location.x / slotSpacing) * slotSpacing}:${Math.floor(location.y / slotSpacing) * slotSpacing}`;
+    expect(habitatHorse(seed, { ...location, id, region: first.terrain.regionAt(location.x, location.y) }, 0))
+      .toBe(location.number);
   });
 });

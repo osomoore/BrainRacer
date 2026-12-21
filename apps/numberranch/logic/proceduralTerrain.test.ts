@@ -34,7 +34,13 @@ describe('procedural Number Ranch terrain', () => {
           expect(Math.abs(t.heightAt(town.x + dx, town.y + dy) - center)).toBeLessThan(12);
         }
       }
-      for (let i = 1; i < t.trail.length; i++) expect(t.traversable(t.trail[i - 1], t.trail[i])).toBe(true);
+      for (let i = 1; i < t.trail.length; i++) {
+        const start = t.trail[i - 1], end = t.trail[i];
+        for (const shoulder of [-120, 0, 120]) {
+          expect(t.traversable({ x: start.x, y: start.y + shoulder },
+            { x: end.x, y: end.y + shoulder })).toBe(true);
+        }
+      }
       for (const sideTrail of t.sideTrails) {
         for (let i = 1; i < sideTrail.length; i++) {
           expect(t.traversable(sideTrail[i - 1], sideTrail[i])).toBe(true);
@@ -44,6 +50,15 @@ describe('procedural Number Ranch terrain', () => {
       expect(t.scenery.every(p => Number.isInteger(p.tint) && p.tint >= 0 && p.tint <= 0xffffff)).toBe(true);
       expect(t.water.some(p => Math.abs(p.x-5200)<1 && Math.abs(p.y-2200)<1)).toBe(true);
     }
+  });
+
+  it('has gentle western rises and a higher canyon plateau reached by the side trail', () => {
+    const terrain = generateTerrain(7);
+    expect(terrain.heightAt(5200, 1500) - terrain.heightAt(6250, 5480)).toBeGreaterThan(120);
+    const [junction, entry, top] = terrain.sideTrails[0];
+    expect(terrain.heightAt(top.x, top.y) - terrain.heightAt(junction.x, junction.y)).toBeGreaterThan(240);
+    expect(terrain.traversable(junction, entry)).toBe(true);
+    expect(terrain.traversable(entry, top)).toBe(true);
   });
 
   it('keeps props and scenery away from towns and the trail', () => {

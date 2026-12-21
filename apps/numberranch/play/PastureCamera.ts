@@ -17,7 +17,7 @@ export class PastureCamera {
   /** True when the rider pair is approaching the hard shared-span limit. */
   regroup = false;
 
-  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed }: CameraSettings): void {
+  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed }: CameraSettings, ground = 0): void {
     if (riders.length === 0) return;
     const { camera, viewport } = this;
     const bounds = riders.reduce((b, r) => ({
@@ -52,9 +52,9 @@ export class PastureCamera {
     camera.right = halfSpan * aspect;
     camera.top = halfSpan * sinTilt;
     camera.bottom = -camera.top;
-    camera.position.set(x, sinTilt * VIEW.cameraDistance, z + cosTilt * VIEW.cameraDistance);
+    camera.position.set(x, ground + sinTilt * VIEW.cameraDistance, z + cosTilt * VIEW.cameraDistance);
     camera.up.set(0, cosTilt, -sinTilt);
-    camera.lookAt(x, 0, z);
+    camera.lookAt(x, ground, z);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }

@@ -1,16 +1,16 @@
 import { readShared, writeShared } from '../../../shared/storage';
+import { emptyHerdLedger, type HerdLedger } from './habitatHerd';
 
 /** Checkpoint and herd data belong to one generated world, independently of town progression. */
 export interface WorldProgress {
   checkpoint: 'scrubland' | 'canyonlands';
-  herd: Record<string, { generation: number; readyAt: number }>;
+  herd: HerdLedger;
 }
 
 const WORLD_VERSION = 1;
 const IDENTITY_KEY = 'numberranch.worldIdentity.v1';
 const PROGRESS_KEY = 'numberranch.worldProgress.v1';
 const LEGACY_PASTURE_KEY = 'numberranch.pasture.v1';
-const EMPTY_PROGRESS: WorldProgress = { checkpoint: 'scrubland', herd: {} };
 
 function validSeed(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
@@ -57,15 +57,16 @@ function progressKey(profileId: string, seed: number): string {
 
 function isWorldProgress(value: unknown): value is WorldProgress {
   if (!isRecord(value) || (value.checkpoint !== 'scrubland' && value.checkpoint !== 'canyonlands') || !isRecord(value.herd)) return false;
-  return Object.values(value.herd).every(entry => isRecord(entry)
+  if (!Number.isFinite(value.herd.elapsed) || (value.herd.elapsed as number) < 0 || !isRecord(value.herd.slots)) return false;
+  return Object.values(value.herd.slots).every(entry => isRecord(entry)
     && Number.isSafeInteger(entry.generation) && (entry.generation as number) >= 0
     && Number.isFinite(entry.readyAt) && (entry.readyAt as number) >= 0);
 }
 
 export function loadWorldProgress(profileId: string, seed: number): WorldProgress {
   const saved: unknown = readShared<unknown>(progressKey(profileId, seed), null);
-  if (!isWorldProgress(saved)) return { checkpoint: EMPTY_PROGRESS.checkpoint, herd: {} };
-  return { checkpoint: saved.checkpoint, herd: { ...saved.herd } };
+  if (!isWorldProgress(saved)) return { checkpoint: 'scrubland', herd: emptyHerdLedger() };
+  return { checkpoint: saved.checkpoint, herd: saved.herd };
 }
 
 export function saveWorldProgress(profileId: string, seed: number, progress: WorldProgress): void {
