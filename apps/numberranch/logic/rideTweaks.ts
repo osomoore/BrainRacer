@@ -9,6 +9,12 @@ export interface RideTweaks {
   normalSpeedPercent: number;
   wildGallopPercent: number;
   riderAccel: number;
+  riderBrake: number;
+  turnRateRad: number;
+  cornerSpeedFloorPercent: number;
+  gallopDurationSec: number;
+  staminaRecoverySec: number;
+  wildGallopResumePercent: number;
   jerkCost: number;
   zoomAtRest: number;
   zoomAtSpeed: number;
@@ -22,6 +28,12 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   normalSpeedPercent: RIDE.normalSpeedPercent,
   wildGallopPercent: PROCEDURAL_HORSE.wildGallopPercent,
   riderAccel: RIDE.accel,
+  riderBrake: RIDE.stopDecel,
+  turnRateRad: RIDE.turnRateRad,
+  cornerSpeedFloorPercent: RIDE.cornerSpeedFloorPercent,
+  gallopDurationSec: RIDE.gallopDurationSec,
+  staminaRecoverySec: RIDE.staminaRecoverySec,
+  wildGallopResumePercent: PROCEDURAL_HORSE.resumeGallopStamina * 100,
   jerkCost: LASSO.jerkCost,
   zoomAtRest: PASTURE_VIEW.zoomAtRest,
   zoomAtSpeed: PASTURE_VIEW.zoomAtSpeed,
@@ -50,8 +62,15 @@ export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
     format: value => `${value}%` },
   wildGallopPercent: { label: 'Wild horse gallop speed (%)', min: 50, max: 150, step: 1,
     format: value => `${value}%` },
-  riderAccel: { label: 'Mount acceleration', min: 300, max: 3200, step: 50,
+  riderAccel: { label: 'Horse acceleration', min: 300, max: 3200, step: 50,
     format: value => `${value} px/s²` },
+  riderBrake: { label: 'Horse braking', min: 500, max: 3600, step: 50, format: value => `${value} px/s²` },
+  turnRateRad: { label: 'Horse turning rate', min: 1.5, max: 9.5, step: 0.1, format: value => `${value.toFixed(1)} rad/s` },
+  cornerSpeedFloorPercent: { label: 'Speed through sharp turns (%)', min: 10, max: 70, step: 5, format: value => `${value}%` },
+  gallopDurationSec: { label: 'Full stamina gallop time', min: 2, max: 24, step: 0.25, format: value => `${value} s` },
+  staminaRecoverySec: { label: 'Full stamina recovery time', min: 1, max: 20, step: 0.25, format: value => `${value} s` },
+  wildGallopResumePercent: { label: 'Wild gallop restart stamina (%)', min: 10, max: 90, step: 5,
+    format: value => `${value}%` },
   jerkCost: { label: 'Pull bar cost', min: 0, max: 0.75, step: 0.05,
     format: value => `${Math.round(value * 100)}%` },
   zoomAtRest: { label: 'Zoom at rest', min: 5, max: 50, step: 1, format: lengths },

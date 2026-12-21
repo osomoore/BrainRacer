@@ -593,6 +593,26 @@ describe('Number Ranch procedural world integration', () => {
     expect(ranch.horses.some(horse => horse.number === 17 && horse.supplyFor === 0)).toBe(true);
   });
 
+  it('lets a flanking rider intercept a horse beyond the pursuing rider?s reach', () => {
+    const terrain = generateTerrain(seed);
+    const town = terrain.towns[0];
+    const ranch = new Ranch({ ...terrain, spawns: [...town.spawns] }, seed, [ADD, ADD], 5, 0, DEFAULT_RIDE_TWEAKS, [],
+      { terrain, progress: { checkpoint: town.id, herd: emptyHerdLedger() } });
+    const [pursuer, flanker] = ranch.riders;
+    const horse = ambient(ranch, 30);
+    Object.assign(pursuer.state, { x: town.x - 550, y: town.y, angle: 0 });
+    Object.assign(flanker.state, { x: town.x + 300, y: town.y, angle: Math.PI });
+    Object.assign(horse, { x: town.x, y: town.y, tx: town.x + 1500, ty: town.y, mode: 'escape',
+      timer: 4, speed: 280, vx: 280, angle: 0 });
+    ranch.step([IDLE, IDLE], views(ranch), DT);
+    expect(ranch.canLasso(0, horse)).toBe(false);
+    expect(ranch.canLasso(1, horse)).toBe(true);
+    ranch.step([{ ...IDLE, lasso: true }, { ...IDLE, lasso: true }], views(ranch), DT);
+    for (let frame = 0; frame < 16 && !flanker.tug; frame++) ranch.step([IDLE, IDLE], views(ranch), DT);
+    expect(pursuer.tug).toBeNull();
+    expect(flanker.tug?.horseId).toBe(horse.id);
+  });
+
   it('allows any seat to rope a supplied horse before answering, and only needed numbers while answering', () => {
     const terrain = generateTerrain(seed);
     const [town] = terrain.towns;

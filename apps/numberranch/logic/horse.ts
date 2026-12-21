@@ -3,7 +3,8 @@ import { catalogHorse } from '../catalog/catalog';
 import { CATALOG_HORSE_MOVEMENT, CATALOG_SIZE_SCALE, RIDE } from '../config';
 import type { Rng } from '../../../src/core/rng';
 import { SpatialGrid } from './collision';
-import type { RiderState } from './rider';
+import { catalogGallopScale, catalogLocomotion, stepLocomotion, stepStamina,
+  type EnduranceTuning, type LocomotionTuning, type RiderState } from './rider';
 import type { MovingCircle, Vec2 } from './types';
 
 export type HorseMode = 'graze' | 'walk' | 'flee' | 'escape' | 'roped';
@@ -16,8 +17,10 @@ export interface HorseTuning {
   wanderReach: number; fleeSec: number; threatRadius: number;
   catalogCruiseScale?: number;
   catalogReferenceSpeed?: number;
-  partnerBlockRange?: number;
-  partnerEscapeScale?: number;
+  endurance?: EnduranceTuning;
+  normalSpeedPercent?: number;
+  resumeGallopStamina?: number;
+  cornerSpeedFloorPercent?: number;
   pursuitRadius?: number;
   cutRange?: readonly [number, number];
   cutAngle?: readonly [number, number];
@@ -42,6 +45,8 @@ export interface Horse extends MovingCircle {
   mode: HorseMode;
   cutCooldown: number;
   cutTime: number;
+  stamina: number;
+  winded: boolean;
   escapeLane?: { angle: number; time: number; detour: boolean };
   timer: number;
   tx: number;
@@ -74,12 +79,6 @@ export function radiusForHorse(number: number, cfg: HorseTuning): number {
   return Math.min(cfg.maxRadius, radius);
 }
 
-export function catalogGallopScale(number: number, speedStat: number): number {
-  const curve = CATALOG_HORSE_MOVEMENT;
-  return curve.gallopBase + Math.min(100, Math.max(1, number)) * curve.gallopPerNumber
-    + Math.min(curve.mountedMaxStat, speedStat) * curve.gallopPerSpeedStat;
-}
-
 export function speedForHorse(number: number, cfg: HorseTuning): number {
   const speed = catalogHorse(number)?.stats.speed;
   if (cfg.catalogCruiseScale !== undefined) {
@@ -101,7 +100,7 @@ export function createHorse(rng: Rng, id: number, number: number, position: Vec2
     id, number, supplyFor, x: position.x, y: position.y, vx: 0, vy: 0,
     radius: radiusForHorse(number, cfg), mass, angle: rng.range(-Math.PI, Math.PI), speed: 0,
     frameX: position.x, frameY: position.y,
-    mode: 'graze', cutCooldown: 0, cutTime: 0, timer: rng.range(0, 2), tx: position.x, ty: position.y,
+    mode: 'graze', cutCooldown: 0, cutTime: 0, stamina: 1, winded: false, timer: rng.range(0, 2), tx: position.x, ty: position.y,
     targetable: true, ropeOwner: null, jerking: false,
   };
   return h;
@@ -173,45 +172,55 @@ function escapeHeading(horse: Horse, desired: number, targetSpeed: number, dt: n
   return horse.escapeLane.angle;
 }
 
-function steer(horse: Horse, desired: number, turnRate: number, dt: number): number {
-  const difference = wrap(desired - horse.angle);
-  horse.angle = wrap(horse.angle + clamp(difference, -turnRate * dt, turnRate * dt));
-  return Math.max(.35, Math.cos(difference));
+function gallopAvailable(horse: Horse, requested: boolean, dt: number, factor: number, cfg: HorseTuning): boolean {
+  if (cfg.catalogCruiseScale === undefined) return requested;
+  const galloping = requested && !horse.winded;
+  horse.stamina = stepStamina(horse.stamina, galloping, Math.hypot(horse.vx, horse.vy) > 1, dt, factor, cfg.endurance ?? RIDE);
+  if (horse.stamina === 0) horse.winded = true;
+  else if (horse.stamina >= (cfg.resumeGallopStamina ?? .35)) horse.winded = false;
+  return requested && !horse.winded;
 }
 
 /** Advance one horse. Rebuild `horseGrid` before stepping a batch to get deterministic separation. */
 export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepContext, cfg: HorseTuning): void {
   if (dt <= 0) return;
   const stats = catalogHorse(h.number)?.stats;
-  const acceleration = stats ? cfg.accel * statScale(stats.acceleration, CATALOG_HORSE_MOVEMENT.acceleration) : cfg.accel;
-  const turnRate = stats ? cfg.turnRateRad * statScale(stats.turning, CATALOG_HORSE_MOVEMENT.turning) : cfg.turnRateRad;
+  const sharedLocomotion = cfg.catalogCruiseScale !== undefined;
+  const natural = sharedLocomotion && stats ? catalogLocomotion(h.number, stats) : undefined;
+  const motion: LocomotionTuning = {
+    accel: cfg.accel * (natural?.acceleration ?? (stats ? statScale(stats.acceleration, CATALOG_HORSE_MOVEMENT.acceleration) : 1)),
+    turnRateRad: cfg.turnRateRad * (natural?.turning ?? (stats ? statScale(stats.turning, CATALOG_HORSE_MOVEMENT.turning) : 1)),
+    stopDecel: cfg.stopDecel,
+    cornerSpeedFloorPercent: cfg.cornerSpeedFloorPercent,
+  };
+  const normalPace = (cfg.normalSpeedPercent ?? RIDE.normalSpeedPercent) / 100;
+  const cruiseSpeed = speedForHorse(h.number, cfg);
+  const fleeSpeed = cruiseSpeed * cfg.fleeSpeedMult;
+  const endurance = natural?.stamina ?? 1;
+
+  const brake = () => {
+    gallopAvailable(h, false, dt, endurance, cfg);
+    Object.assign(h, stepLocomotion(h, h.angle, 0, dt, motion));
+  };
+
   h.frameX = h.x; h.frameY = h.y;
   if (h.ropeOwner !== null) h.mode = 'roped';
   if (h.mode === 'roped') {
     const owner = context.riders[h.ropeOwner ?? -1];
-    // While a jerk is actively dragging this horse in, it goes slack instead of fleeing, so the
-    // drag alone decides the horse's motion for those frames (docs/NUMBER_RANCH.md, decision 21).
+    // The rope owner is the threat. A timed jerk still supplies the entire drag.
     if (owner && !h.jerking) {
-      const ax = h.x - owner.x;
-      const ay = h.y - owner.y;
-      const away = Math.atan2(ay, ax);
-      const blockRange = cfg.partnerBlockRange ?? 0;
-      const blocked = blockRange > 0 && context.riders.some(rider => {
-        if (rider === owner) return false;
-        const dx = rider.x - h.x;
-        const dy = rider.y - h.y;
-        const distance = Math.hypot(dx, dy);
-        return distance <= blockRange && ax * dx + ay * dy > 0.6 * Math.hypot(ax, ay) * distance;
-      });
-      const pace = blocked ? cfg.partnerEscapeScale ?? 1 : 1;
-      const speed = speedForHorse(h.number, cfg) * cfg.fleeSpeedMult * pace;
+      const away = Math.atan2(h.y - owner.y, h.x - owner.x);
+      const gallop = gallopAvailable(h, true, dt, endurance, cfg);
+      const speed = fleeSpeed * (gallop ? 1 : normalPace);
       const heading = escapeHeading(h, away, speed, dt, context, cfg);
-      if (context.openEscapePath) steer(h, heading, turnRate, dt);
-      else h.angle = heading;
-      h.speed = moveToward(h.speed, speed, acceleration * dt);
-      h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
-      h.x += h.vx * dt; h.y += h.vy * dt;
-    } else { h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; }
+      if (!sharedLocomotion) h.angle = heading;
+      Object.assign(h, stepLocomotion(h, heading, speed, dt, motion, sharedLocomotion));
+    } else {
+      gallopAvailable(h, false, dt, endurance, cfg);
+      h.speed = moveToward(h.speed, 0, motion.stopDecel * dt);
+      h.vx = 0;
+      h.vy = 0;
+    }
     return;
   }
 
@@ -260,19 +269,19 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
   if (h.mode === 'graze') {
     h.timer -= dt;
     if (h.timer <= 0) beginWalk(rng, h, cfg);
-    h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+    brake(); return;
   }
   if (h.mode === 'walk' || h.mode === 'flee' || h.mode === 'escape') {
     h.timer -= dt;
     if (h.timer <= 0) {
       if (h.mode === 'escape') h.targetable = true;
       beginGraze(rng, h, cfg);
-      h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+      brake(); return;
     }
     let dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (d < 5) {
       if (h.mode === 'escape') h.targetable = true;
-      beginGraze(rng, h, cfg); h.speed = moveToward(h.speed, 0, cfg.stopDecel * dt); h.vx = 0; h.vy = 0; return;
+      beginGraze(rng, h, cfg); brake(); return;
     }
     let ax = dx / d, ay = dy / d;
     // Gentle separation steering; no position push between loose herd members.
@@ -290,13 +299,10 @@ export function stepHorse(rng: Rng, h: Horse, dt: number, context: HorseStepCont
     const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
     const want = Math.atan2(ay, ax);
     const fast = h.mode === 'flee' || h.mode === 'escape';
-    const targetSpeed = speedForHorse(h.number, cfg) * (fast ? cfg.fleeSpeedMult : 1);
+    const gallop = gallopAvailable(h, fast, dt, endurance, cfg);
+    const targetSpeed = fast ? fleeSpeed * (gallop ? 1 : normalPace) : cruiseSpeed;
     const heading = fast ? escapeHeading(h, want, targetSpeed, dt, context, cfg) : want;
-    const turnPace = steer(h, heading, turnRate, dt);
-    // On an obstacle detour, collect the gait during the turn and gallop once aligned.
-    h.speed = moveToward(h.speed, targetSpeed * (h.escapeLane?.detour ? turnPace : 1), acceleration * dt);
-    h.vx = Math.cos(h.angle) * h.speed; h.vy = Math.sin(h.angle) * h.speed;
-    h.x += h.vx * dt; h.y += h.vy * dt;
+    Object.assign(h, stepLocomotion(h, heading, targetSpeed, dt, motion, sharedLocomotion));
     h.x = clamp(h.x, h.radius, Math.max(h.radius, context.worldWidth - h.radius));
     h.y = clamp(h.y, h.radius, Math.max(h.radius, context.worldHeight - h.radius));
   }

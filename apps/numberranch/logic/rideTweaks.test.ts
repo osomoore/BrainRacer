@@ -14,8 +14,13 @@ test('persists edited ride tweaks and keeps defaults intact', () => {
   tweaks.normalSpeedPercent = 80;
   tweaks.riderMaxSpeed = 750;
   tweaks.riderAccel = 950;
+  tweaks.riderBrake = 2000;
+  tweaks.gallopDurationSec = 10;
+  tweaks.staminaRecoverySec = 5;
   saveRideTweaks(tweaks);
   expect(loadRideTweaks()).toEqual(tweaks);
+  expect(DEFAULT_RIDE_TWEAKS.gallopDurationSec).toBe(8);
+  expect(DEFAULT_RIDE_TWEAKS.staminaRecoverySec).toBe(6.25);
   expect(DEFAULT_RIDE_TWEAKS.riderMaxSpeed).toBe(620);
 });
 

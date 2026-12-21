@@ -31,6 +31,30 @@ export const CATALOG_HORSE_MOVEMENT = {
   mountedMaxStat: 111,
 } as const;
 
+/** Shared horse movement and endurance defaults. */
+export const RIDE = {
+  /** Reference gallop speed (px/s). */
+  maxSpeed: 620,
+  /** Retained for the low-level legacy steer-and-throttle simulation. */
+  maxReverseSpeed: 200,
+  /** Acceleration toward the requested screen-relative speed (px/s^2). */
+  accel: 1200,
+  /** Braking when direction is released (px/s^2). */
+  stopDecel: 1650,
+  /** Maximum directional turn rate; gives a much tighter radius than the old broad steering arc. */
+  turnRateRad: 5.4,
+  /** Collision radius (px) and mass (collision foundation). */
+  radius: 42,
+  mass: 3,
+  normalSpeedPercent: 70,
+  gallopDurationSec: 8,
+  staminaRecoverySec: 6.25,
+  cornerSpeedFloorPercent: 20,
+  /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
+  lariatSpinRad: 14,
+  lariatRadius: 52,
+} as const;
+
 export const HORSE = {
   radiusBase: 47,
   radiusPerNumber: 0.25,
@@ -69,10 +93,13 @@ export const HORSE = {
 
 export const PROCEDURAL_HORSE = {
   ...HORSE,
+  accel: RIDE.accel,
+  stopDecel: RIDE.stopDecel,
+  turnRateRad: RIDE.turnRateRad,
+  cornerSpeedFloorPercent: RIDE.cornerSpeedFloorPercent,
   catalogCruiseScale: 0.72,
   fleeSpeedMult: 0.90 / 0.72,
-  partnerBlockRange: 235,
-  partnerEscapeScale: 0.60,
+  resumeGallopStamina: 0.35,
   wildGallopPercent: 90,
   pursuitRadius: 620,
   cutRange: [390, 510] as const,
@@ -187,29 +214,6 @@ export const OPS: readonly Op[] = ['add', 'subtract', 'multiply'];
 export const DIFFICULTIES: readonly RideDifficulty[] = ['easy', 'medium', 'hard'];
 export const OP_LABEL: Readonly<Record<Op, string>> = { add: 'Adding', subtract: 'Subtracting', multiply: 'Multiplying' };
 export const DIFFICULTY_LABEL: Readonly<Record<RideDifficulty, string>> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-
-/** Rider movement: screen-relative travel direction, gradual speed and quick smooth turns. */
-export const RIDE = {
-  /** Reference gallop speed (px/s). */
-  maxSpeed: 620,
-  /** Retained for the low-level legacy steer-and-throttle simulation. */
-  maxReverseSpeed: 200,
-  /** Acceleration toward the requested screen-relative speed (px/s^2). */
-  accel: 1200,
-  /** Braking when direction is released (px/s^2). */
-  stopDecel: 1650,
-  /** Maximum directional turn rate; gives a much tighter radius than the old broad steering arc. */
-  turnRateRad: 5.4,
-  /** Collision radius (px) and mass (collision foundation). */
-  radius: 42,
-  mass: 3,
-  normalSpeedPercent: 70,
-  gallopStaminaDrain: 1 / 8,
-  staminaRecovery: 0.16,
-  /** Rope/lariat loop: spin rate while riding (rad/s) and orbit radius (px, placeholder art). */
-  lariatSpinRad: 14,
-  lariatRadius: 52,
-} as const;
 
 /**
  * Arithmetic: operand ranges per difficulty and operation (decision 9), scoring bands (decision 8),

@@ -8,7 +8,7 @@ import { createHorse, radiusForHorse, startEscape, stepHorse, type Horse, type H
 import { ambientPosition, riderCircles, supplyPosition, validPosition } from './horseSupply';
 import { castThrow, inThrowRange, nearestOnThrow, pullHorse, stepTugBar, type RopeThrow, type Tug } from './lasso';
 import { resolveRideCollisions } from './rideCollisions';
-import { stepRider, stepRiderDirection, type RideCommand, type RiderState } from './rider';
+import { stepRider, stepRiderDirection, stepStamina, type RideCommand, type RiderState } from './rider';
 import type { CaughtMount } from './progression';
 import type { PlayerSetup } from './save';
 import type { Circle, Segment, Vec2 } from './types';
@@ -219,23 +219,16 @@ export class Ranch {
       }
       const mods = this.modifiers[i];
       const moving = Math.hypot(before.vx, before.vy) > 1;
-      if (rider.galloping && moving) {
-        rider.stamina = Math.max(0, rider.stamina - dt * RIDE.gallopStaminaDrain / Math.max(0.65, mods.stamina));
-        if (rider.stamina <= 1e-9) {
-          rider.stamina = 0;
-          rider.galloping = false;
-        }
-      } else if (!rider.galloping) {
-        rider.stamina = Math.min(1, rider.stamina + dt * RIDE.staminaRecovery);
-      }
+      rider.stamina = stepStamina(rider.stamina, rider.galloping, moving, dt, mods.stamina, this.rideTweaks);
+      if (rider.stamina === 0) rider.galloping = false;
       const magnitude = direction && Math.hypot(direction.x, direction.y);
       if (rider.galloping && !rider.touchControl && direction && magnitude) {
         direction = { x: direction.x / magnitude, y: direction.y / magnitude };
       }
       const pace = rider.galloping ? 1 : this.rideTweaks.normalSpeedPercent / 100;
       const tuning = { ...RIDE, maxSpeed: this.mountGallopSpeed(i) * pace,
-        accel: this.rideTweaks.riderAccel * mods.acceleration, turnRateRad: RIDE.turnRateRad * mods.turning,
-        stopDecel: RIDE.stopDecel * mods.braking };
+        accel: this.rideTweaks.riderAccel * mods.acceleration, turnRateRad: this.rideTweaks.turnRateRad * mods.turning,
+        stopDecel: this.rideTweaks.riderBrake * mods.braking, cornerSpeedFloorPercent: this.rideTweaks.cornerSpeedFloorPercent };
       const candidate = direction ? stepRiderDirection(before, direction, dt, tuning) : stepRider(before, move, dt, tuning);
       const displacement = { x: candidate.x - before.x, y: candidate.y - before.y };
       const limited = limitMove?.(this.riders.map((r) => r.state), i, displacement) ?? displacement;
@@ -928,7 +921,11 @@ export class Ranch {
     const escapeScale = this.rideTweaks.wildGallopPercent / 100;
     const catalogCruiseScale = Math.min(PROCEDURAL_HORSE.catalogCruiseScale, escapeScale);
     return { ...PROCEDURAL_HORSE, catalogReferenceSpeed: this.rideTweaks.riderMaxSpeed,
-      catalogCruiseScale, fleeSpeedMult: escapeScale / catalogCruiseScale };
+      catalogCruiseScale, fleeSpeedMult: escapeScale / catalogCruiseScale,
+      accel: this.rideTweaks.riderAccel, stopDecel: this.rideTweaks.riderBrake,
+      turnRateRad: this.rideTweaks.turnRateRad, cornerSpeedFloorPercent: this.rideTweaks.cornerSpeedFloorPercent,
+      normalSpeedPercent: this.rideTweaks.normalSpeedPercent, endurance: this.rideTweaks,
+      resumeGallopStamina: this.rideTweaks.wildGallopResumePercent / 100 };
   }
 
   private reachableSupply(from: Vec2, to: Vec2): boolean {

@@ -4,6 +4,7 @@ import { CYCLES_PER_SECOND, GAITS, liftForGait } from '../../../shared/horse-ren
 export interface RidePose { phase: number; frame: number; lift: number; gait: number }
 
 const HYSTERESIS = 14;
+const gaitMargin = (boundary: number): number => Math.min(HYSTERESIS, boundary / 2);
 
 /** Advance a baked gait from realized world motion, keeping threshold changes from flickering. */
 export function advanceRidePose(pose: RidePose, vx: number, vy: number, heading: number,
@@ -11,8 +12,8 @@ export function advanceRidePose(pose: RidePose, vx: number, vy: number, heading:
   const speed = Math.hypot(vx, vy);
   const [walk, trot, gallop] = thresholds;
   const boundaries = [walk, trot, gallop] as const;
-  while (pose.gait < 3 && speed >= boundaries[pose.gait] + HYSTERESIS) pose.gait++;
-  while (pose.gait > 0 && speed < boundaries[pose.gait - 1] - HYSTERESIS) pose.gait--;
+  while (pose.gait < 3 && speed >= boundaries[pose.gait] + gaitMargin(boundaries[pose.gait])) pose.gait++;
+  while (pose.gait > 0 && speed < boundaries[pose.gait - 1] - gaitMargin(boundaries[pose.gait - 1])) pose.gait--;
 
   const gait = GAITS[pose.gait];
   const forward = vx * Math.cos(heading) + vy * Math.sin(heading);

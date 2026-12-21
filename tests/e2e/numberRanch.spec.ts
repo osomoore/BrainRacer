@@ -108,6 +108,13 @@ test('phone sidebar ropes a moving horse and banks the catch at the corral', asy
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/\?\+\?=\?.*0\/5/);
     await page.getByRole('button', { name: 'Graphics' }).tap();
     await page.getByRole('tab', { name: 'Tweaks' }).tap();
+    const braking = page.getByRole('slider', { name: 'Horse braking' });
+    const endurance = page.getByRole('slider', { name: 'Full stamina gallop time' });
+    await braking.fill('2300');
+    await endurance.fill('10');
+    await page.getByRole('button', { name: 'Reset ride tweaks' }).tap();
+    await expect(braking).toHaveValue('1650');
+    await expect(endurance).toHaveValue('8');
     const lassoWidth = page.getByRole('slider', { name: 'Lasso width' });
     const normalSpeed = page.getByRole('slider', { name: 'Normal riding speed (%)' });
     const wildSpeed = page.getByRole('slider', { name: 'Wild horse gallop speed (%)' });

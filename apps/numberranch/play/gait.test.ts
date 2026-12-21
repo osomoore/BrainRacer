@@ -35,8 +35,11 @@ describe('ride gait animation', () => {
 
   it('returns to the standing gait at a stop and keeps its idle animation', () => {
     const stopped = pose();
+    advanceRidePose(stopped, 450, 0, 0, thresholds, 0.1);
+    expect(stopped.gait).toBe(3);
+    const movingPhase = stopped.phase;
     advanceRidePose(stopped, 0, 0, Math.PI, thresholds, 0.2);
     expect(stopped.gait).toBe(0);
-    expect(stopped.phase).toBeCloseTo(0.14);
+    expect(stopped.phase).toBeCloseTo(movingPhase + 0.14);
   });
 });

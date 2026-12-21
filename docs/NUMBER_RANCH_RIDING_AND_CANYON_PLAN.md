@@ -27,6 +27,10 @@ Show a star in the Lasso popup when the rider has yet to catch that number. The 
 
 Gallop is available on L3, the left or right Shift key for the corresponding keyboard layout, and the touch **Gallop** button. Both riders default to #1. The shared live herd is weighted toward each mount?s next ten numbers, and the Ride Settings herd-size field remains available for tuning. The catch rules and per-profile star history are wired into the shared ride.
 
+Ridden and wild horses use the same acceleration, braking, steering, cornering and stamina calculations. Training and tack affect the ridden horse's stats. A winded wild horse falls back to its normal pace until it recovers enough stamina for another burst. In Ride Settings, Tweaks, adjust horse acceleration, braking, turning rate, speed through sharp turns, gallop time, recovery time, and how much stamina a wild horse waits for before galloping again. **Reset ride tweaks** restores the defaults.
+
+A free horse flees one nearby threat at a time. A roped horse pulls away from the rope owner. A rider who approaches from the side or ahead gains a better throw through positioning.
+
 A #1 mount gallops at about 345 units/s. It barely gains on a fleeing #8 at 340 and loses ground to a fleeing #11 at 356. Cut faster horses off, or have a second rider block the way ahead while the rope owner closes the gap. Pad and keyboard throws sweep forward along the original aim so a running horse can meet the loop in flight.
 
 After a catch, the rider stops while the horse comes alongside. The result card identifies the horse, shows a new or repeat catch, and shows equation points when earned. Enter either corral to deliver all caught horses even during an unfinished equation. Completed equations still award points, and an incomplete equation clears without scoring.

@@ -1,4 +1,5 @@
-/** Rider physics shared by directional input and the low-level turn and throttle step. */
+/** Shared horse locomotion, with adapters for rider controls. */
+import { CATALOG_HORSE_MOVEMENT, RIDE } from '../config';
 import type { Vec2 } from './types';
 
 export interface RiderState {
@@ -28,12 +29,45 @@ export interface RideCommand {
   throttle: number;
 }
 
-export interface RiderTuning {
-  maxSpeed: number;
-  maxReverseSpeed: number;
+export interface LocomotionTuning {
   accel: number;
   stopDecel: number;
   turnRateRad: number;
+  cornerSpeedFloorPercent?: number;
+}
+
+export interface RiderTuning extends LocomotionTuning {
+  maxSpeed: number;
+  maxReverseSpeed: number;
+}
+
+export interface EnduranceTuning {
+  gallopDurationSec: number;
+  staminaRecoverySec: number;
+}
+
+export function catalogGallopScale(number: number, speedStat: number): number {
+  const curve = CATALOG_HORSE_MOVEMENT;
+  return curve.gallopBase + Math.min(100, Math.max(1, number)) * curve.gallopPerNumber
+    + Math.min(curve.mountedMaxStat, speedStat) * curve.gallopPerSpeedStat;
+}
+
+export function catalogLocomotion(number: number, stats: { speed: number; acceleration: number; turning: number; stamina: number }) {
+  const curve = CATALOG_HORSE_MOVEMENT;
+  return {
+    speed: catalogGallopScale(number, stats.speed),
+    acceleration: curve.accelerationBase + curve.accelerationPerNumber * number + curve.accelerationPerStat * stats.acceleration,
+    turning: curve.mountedBase + Math.max(0, Math.min(curve.mountedMaxStat, stats.turning)) * curve.mountedPerPoint,
+    stamina: curve.staminaBase + curve.staminaPerStat * stats.stamina,
+  };
+}
+
+export function stepStamina(stamina: number, galloping: boolean, moving: boolean, dt: number,
+  endurance: number, tuning: EnduranceTuning): number {
+  if (!galloping) return Math.min(1, stamina + dt / tuning.staminaRecoverySec);
+  if (!moving) return stamina;
+  const remaining = stamina - dt / (tuning.gallopDurationSec * Math.max(.65, endurance));
+  return remaining > 1e-9 ? remaining : 0;
 }
 
 const TAU = Math.PI * 2;
@@ -59,17 +93,9 @@ export function stepRider(s: RiderState, input: RideCommand, dtSec: number, cfg:
   const turn = clamp1(input.turn);
   const throttle = clamp1(input.throttle);
 
-  const angle = wrapAngle(s.angle + turn * cfg.turnRateRad * dtSec);
-  const hx = Math.cos(angle);
-  const hy = Math.sin(angle);
-
+  const angle = s.angle + turn * cfg.turnRateRad * dtSec;
   const target = throttle >= 0 ? throttle * cfg.maxSpeed : throttle * cfg.maxReverseSpeed;
-  const rate = Math.abs(throttle) > 1e-4 ? cfg.accel : cfg.stopDecel;
-  const speed = moveToward(s.speed, target, rate * dtSec);
-
-  const vx = hx * speed;
-  const vy = hy * speed;
-  return { x: s.x + vx * dtSec, y: s.y + vy * dtSec, angle, speed, vx, vy };
+  return stepLocomotion(s, angle, target, dtSec, cfg, false);
 }
 
 /** Accelerate toward a screen-relative direction while smoothly steering the horse into it. */
@@ -77,14 +103,22 @@ export function stepRiderDirection(s: RiderState, input: Vec2 | undefined, dtSec
   cfg: RiderTuning): RiderState {
   const { x, y } = input ?? { x: 0, y: 0 };
   const magnitude = Math.min(1, Math.hypot(x, y));
-  const turnError = magnitude > 1e-4 ? wrapAngle(Math.atan2(y, x) - s.angle) : 0;
+  return stepLocomotion(s, magnitude > 1e-4 ? Math.atan2(y, x) : s.angle, magnitude * cfg.maxSpeed, dtSec, cfg);
+}
+
+/** Advance a horse toward the requested heading and pace before resolving collisions. */
+export function stepLocomotion(s: RiderState, desiredHeading: number, desiredSpeed: number, dtSec: number,
+  cfg: LocomotionTuning, slowForTurn = true): RiderState {
+  const turnError = wrapAngle(desiredHeading - s.angle);
   const maxTurn = cfg.turnRateRad * dtSec;
   const turn = Math.max(-maxTurn, Math.min(maxTurn, turnError));
   const angle = wrapAngle(s.angle + turn);
   // Slow down in sharp corners so a reversal stays within a tight arc.
-  const turnSpeed = 0.2 + 0.8 * Math.max(0, Math.cos(turnError));
-  const targetSpeed = magnitude * cfg.maxSpeed * turnSpeed;
-  const rate = targetSpeed > s.speed ? cfg.accel : cfg.stopDecel;
+  const floor = (cfg.cornerSpeedFloorPercent ?? RIDE.cornerSpeedFloorPercent) / 100;
+  const turnSpeed = slowForTurn ? floor + (1 - floor) * Math.max(0, Math.cos(turnError)) : 1;
+  const targetSpeed = desiredSpeed * turnSpeed;
+  const accelerating = Math.abs(targetSpeed) > Math.abs(s.speed) && s.speed * targetSpeed >= 0;
+  const rate = accelerating ? cfg.accel : cfg.stopDecel;
   const speed = moveToward(s.speed, targetSpeed, rate * dtSec);
   const vx = Math.cos(angle) * speed;
   const vy = Math.sin(angle) * speed;
