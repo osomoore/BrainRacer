@@ -53,6 +53,14 @@ export function gearEffects(gear: Gear, level: number): GearEffects {
 const stats: readonly StatKey[] = ['speed', 'acceleration', 'turning', 'stamina'];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const gearById = (id: string) => GEAR.find(g => g.id === id);
+function applyCatalogMovement(out: { speed: number; acceleration: number; turning: number; stamina: number }, values: Record<StatKey, number>) {
+  const { mountedBase, mountedPerPoint, mountedMaxStat } = CATALOG_HORSE_MOVEMENT;
+  const scale = (value: number) => mountedBase + clamp(value, 0, mountedMaxStat) * mountedPerPoint;
+  out.speed = scale(values.speed);
+  out.acceleration = scale(values.acceleration);
+  out.turning = scale(values.turning);
+  out.stamina = scale(values.stamina);
+}
 export function upgradePrice(gear: Gear, currentLevel: number): number { return gear.price * (currentLevel + 1); }
 
 function derivedStats(baseStats: Record<StatKey, number>, bonuses: Record<StatKey, number>, number: number) {
@@ -177,22 +185,20 @@ export function reduceTownProgress(progress: TownProgress, action: TownAction): 
     }
   }
 }
-export function mountModifiers(progress: TownProgress): { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number } {
+export function mountModifiers(progress: TownProgress, starterNumber?: number): { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number } {
   const out: { speed: number; acceleration: number; turning: number; stamina: number; braking: number; reach: number; grip: number; loop?: number; throwSpeed?: number; dexterity?: number } = { speed: 1, acceleration: 1, turning: 1, stamina: 1, braking: 1, reach: 1, grip: 1 };
   const active = progress.stable.find(m => m.id === progress.mountId);
-  if (active) {
-    if (catalogHorse(active.number)) {
-      const { mountedBase, mountedPerPoint, mountedMaxStat } = CATALOG_HORSE_MOVEMENT;
-      const scale = (value: number) => mountedBase + clamp(value, 0, mountedMaxStat) * mountedPerPoint;
-      out.speed = scale(active.stats.speed);
-      out.acceleration = scale(active.stats.acceleration);
-      out.turning = scale(active.stats.turning);
-      out.stamina = scale(active.stats.stamina);
-    } else {
+  const natural = !active && starterNumber !== undefined ? catalogHorse(starterNumber)?.stats : undefined;
+  if (active || natural) {
+    if (active && catalogHorse(active.number)) {
+      applyCatalogMovement(out, active.stats);
+    } else if (active) {
       out.speed = 1 + (active.stats.speed - 6) * 0.025;
       out.acceleration = 1 + (active.stats.acceleration - 6) * 0.025;
       out.turning = 1 + (active.stats.turning - 6) * 0.025;
       out.stamina = 1 + (active.stats.stamina - 6) * 0.04;
+    } else if (natural) {
+      applyCatalogMovement(out, natural);
     }
   }
   // Dexterity is the mount's natural/trained turning multiplier; saddle turning is layered on top.

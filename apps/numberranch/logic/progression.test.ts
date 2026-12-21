@@ -77,4 +77,12 @@ describe('town progression', () => {
     expect(gearEffects(GEAR.find(g => g.id === 'wide-loop')!, 2).loop).toBe(1.16);
     expect(gearEffects(GEAR.find(g => g.id === 'blue-blanket')!, 1)).toEqual({ loop: 1, throwSpeed: 1, reach: 1, grip: 1, saddleTurning: 1 });
   });
+  it('scales a starter horse like a collected catalog mount and keeps dexterity pre-saddle', () => {
+    const starter = mountModifiers(emptyTownProgress(), 21);
+    const geared = mountModifiers({ ...emptyTownProgress(), gear: { 'trail-saddle': 2 }, equipped: { saddle: 'trail-saddle' } }, 21);
+    expect(starter.turning).toBeGreaterThan(1);
+    expect(geared.dexterity).toBe(starter.turning);
+    expect(geared.turning).toBeCloseTo(starter.turning * 1.08);
+    expect(geared.speed).toBe(starter.speed);
+  });
 });

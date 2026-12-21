@@ -66,11 +66,11 @@ function readProfile(profileId: string): { file: TownFile; progress: TownProgres
     if (progress !== saved) writeShared(TOWN_KEY, { ...file, [profileId]: progress });
     return { file, progress };
   }
-  // Legacy score is copied into lifetime score and wallet once, on the first town read.
+  // Legacy score is lifetime history only; do not convert it into spendable currency.
   const rawLegacy: unknown = readShared<unknown>(NUMBERRANCH.scoreKey, {});
   const legacy = rawLegacy && typeof rawLegacy === 'object' && !Array.isArray(rawLegacy) ? rawLegacy as LegacyScoreFile : {};
   const score = Number.isSafeInteger(legacy?.[profileId]) && (legacy[profileId] ?? -1) >= 0 ? legacy[profileId] : 0;
-  const progress = { ...emptyTownProgress(), score, points: score };
+  const progress = { ...emptyTownProgress(), score, points: 0 };
   file[profileId] = progress;
   writeShared(TOWN_KEY, file);
   return { file, progress };

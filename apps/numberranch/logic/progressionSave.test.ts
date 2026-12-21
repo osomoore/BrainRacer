@@ -10,11 +10,11 @@ describe('town persistence', () => {
     const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); }, clear: () => data.clear(), key: (i: number) => [...data.keys()][i] ?? null, get length() { return data.size; } } as Storage;
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   });
-  it('migrates an existing legacy score into lifetime score and wallet once', () => {
+  it('migrates an existing legacy score into lifetime score without minting wallet coins', () => {
     globalThis.localStorage.setItem(key, JSON.stringify({ p1: 17 }));
-    expect(loadTownProgress('p1')).toMatchObject({ score: 17, points: 17, stable: [], mountId: null });
+    expect(loadTownProgress('p1')).toMatchObject({ score: 17, points: 0, stable: [], mountId: null });
     globalThis.localStorage.setItem(key, JSON.stringify({ p1: 99 }));
-    expect(loadTownProgress('p1').points).toBe(17);
+    expect(loadTownProgress('p1').points).toBe(0);
   });
   it('persists the wallet and automatically banked stable capture in one profile record', () => {
     updateTownProgress('p2', { type: 'deposit', points: 3, horses: [{ number: 4, lookId: 1, seed: 10 }] });
