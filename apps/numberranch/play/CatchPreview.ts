@@ -10,6 +10,7 @@ import type { Horse } from '../logic/horse';
 export interface CatchPreview {
   setModel(asset: BakedHorse, model: ModelId): void;
   show(player: number, horse: Horse, firstCatch: boolean): void;
+  showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean }): void;
   draw(dt: number): readonly DOMRect[];
   readonly bytes: number;
   dispose(): void;
@@ -18,6 +19,7 @@ export interface CatchPreview {
 let speechOwner: CatchPreview | undefined;
 const TROT_FIRST_FRAME = GAITS.indexOf('trot') * FRAME_STEPS;
 const PREVIEW_MS = 4600;
+const CAUGHT_MS = 2400;
 
 /**
  * Uses the pasture renderer and scissor viewports. Its batch owns a small geometry clone and
@@ -40,6 +42,8 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     const panel = document.createElement('section');
     panel.className = `nr-catch-preview nr-catch-preview-${index}`;
     panel.hidden = true;
+    panel.setAttribute('aria-live', 'polite');
+    panel.setAttribute('aria-atomic', 'true');
     const visual = document.createElement('div');
     visual.className = 'nr-catch-preview-visual';
     visual.setAttribute('aria-hidden', 'true');
@@ -56,10 +60,11 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     numberRow.append(number, star);
     const name = document.createElement('div'); name.className = 'nr-catch-preview-name';
     const type = document.createElement('div'); type.className = 'nr-catch-preview-type';
-    copy.append(numberRow, name, type);
+    const reward = document.createElement('div'); reward.className = 'nr-catch-preview-reward';
+    copy.append(numberRow, name, type, reward);
     panel.append(visual, copy);
     field.append(panel);
-    return { panel, visual, number, star, name, type, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
+    return { panel, visual, number, star, name, type, reward, look: undefined as ReturnType<typeof wildHorseLook> | undefined,
       closeTimer: undefined as ReturnType<typeof setTimeout> | undefined };
   });
 
@@ -85,9 +90,11 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     const look = wildHorseLook(horse.number);
     const name = horseName(horse.number);
     panel.number.textContent = String(horse.number);
+    panel.panel.classList.remove('nr-catch-preview-success');
     panel.star.hidden = !firstCatch;
     panel.name.textContent = name;
     panel.type.textContent = look.description;
+    panel.reward.textContent = '';
     panel.look = look;
     panel.panel.hidden = false;
     panel.panel.classList.add('nr-catch-preview-open');
@@ -103,6 +110,30 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
       // SpeechSynthesis queues simultaneous catches from both players.
       window.speechSynthesis.speak(new SpeechSynthesisUtterance(`${name}, ${look.description}`));
     }
+  }
+
+  function showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean }): void {
+    if (disposed) return;
+    const panel = panels[player];
+    if (!panel) return;
+    const name = horseName(horse.number);
+    if (panel.closeTimer) clearTimeout(panel.closeTimer);
+    panel.number.textContent = String(horse.number);
+    panel.star.hidden = !details.firstCatch;
+    panel.name.textContent = `You caught ${name}`;
+    panel.type.textContent = details.firstCatch ? 'New horse' : 'Repeat catch';
+    panel.reward.textContent = details.points > 0
+      ? `+${details.points} points${details.partner ? ' for your partner' : ''}`
+      : '';
+    panel.look = wildHorseLook(horse.number);
+    panel.panel.classList.add('nr-catch-preview-success', 'nr-catch-preview-open');
+    panel.panel.hidden = false;
+    panel.closeTimer = setTimeout(() => {
+      panel.closeTimer = undefined;
+      panel.panel.classList.remove('nr-catch-preview-open', 'nr-catch-preview-success');
+      panel.panel.hidden = true;
+      panel.look = undefined;
+    }, CAUGHT_MS);
   }
 
   function draw(dt: number): readonly DOMRect[] {
@@ -152,6 +183,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
   const api: CatchPreview = {
     setModel,
     show,
+    showCaught,
     draw,
     get bytes() { return batch?.bytes ?? 0; },
     dispose() {
