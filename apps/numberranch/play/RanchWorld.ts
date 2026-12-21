@@ -181,7 +181,6 @@ export function addRanchWorld(scene: Scene, world: WorldLayout, town: Vec2, ride
   return {
     pasture,
     bytes,
-    setTownHorses(numbers: readonly number[]) { townDistrict.setTownHorses(numbers); },
     setRiderTack(index: number, tack: RiderTack) {
       const { hat, saddle, blanket, rope } = riderViews[index];
       hat.material.color.setHex(tack.hat ?? 0x68432f);
