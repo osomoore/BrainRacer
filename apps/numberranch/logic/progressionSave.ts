@@ -46,8 +46,22 @@ function readProfile(profileId: string): { file: TownFile; progress: TownProgres
       }
       points = Math.min(Number.MAX_SAFE_INTEGER, points + Math.ceil(mount.number / 10));
     }
-    const pending = saved.pending.map(trip => trip.map(migrate));
-    const progress = points !== saved.points || stable.length !== saved.stable.length || stable.some((m, i) => m !== saved.stable[i]) || pending.some((trip, i) => trip.some((m, j) => m !== saved.pending[i][j]))
+    const migratedPending = saved.pending.map(trip => trip.map(migrate));
+    // Old town batches were already paid for when deposited. Resolve only their catalog horses
+    // here; retain out-of-range records so legacy arithmetic mounts remain available to callers.
+    const owned = new Set(stable.filter(m => m.number >= 1 && m.number <= 100).map(m => m.number));
+    const pending: TownProgress['pending'] = [];
+    for (const trip of migratedPending) {
+      const remaining: typeof trip = [];
+      for (const mount of trip) {
+        if (mount.number < 1 || mount.number > 100) { remaining.push(mount); continue; }
+        if (owned.has(mount.number)) points = Math.min(Number.MAX_SAFE_INTEGER, points + Math.ceil(mount.number / 10));
+        else { owned.add(mount.number); stable.push(mount); }
+      }
+      if (remaining.length) pending.push(remaining);
+    }
+    const progress = points !== saved.points || stable.length !== saved.stable.length || stable.some((m, i) => m !== saved.stable[i])
+      || pending.length !== saved.pending.length || pending.some((trip, i) => trip.length !== saved.pending[i]?.length || trip.some((m, j) => m !== saved.pending[i]?.[j]))
       ? { ...saved, points, stable, pending } : saved;
     if (progress !== saved) writeShared(TOWN_KEY, { ...file, [profileId]: progress });
     return { file, progress };

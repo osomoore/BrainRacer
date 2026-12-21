@@ -21,12 +21,16 @@ describe('town persistence', () => {
     expect(loadTownProgress('p2')).toMatchObject({ score: 3, points: 0, stable: [{ id: 'mount-1', number: 4 }], pending: [] });
     expect(JSON.parse(globalThis.localStorage.getItem(townKey) ?? '{}').p2.points).toBe(0);
   });
-  it('leaves legacy wallet, gear and credits intact and resolves a pending duplicate once', () => {
+  it('resolves legacy catalog pending catches during migration and preserves out-of-range catches', () => {
     const base = { id: 'mount-4', number: 21, lookId: 9, seed: 14, stats: { speed: 9, acceleration: 8, turning: 8, stamina: 9 }, maxStats: { speed: 12, acceleration: 12, turning: 12, stamina: 12 }, training: 2, trainingDistance: 1400 };
-    globalThis.localStorage.setItem(townKey, JSON.stringify({ p4: { score: 44, points: 12, stable: [base], mountId: 'mount-4', gear: { 'trail-saddle': 2 }, equipped: { saddle: 'trail-saddle' }, pending: [[{ ...base, id: 'mount-5' }]], nextId: 6 } }));
-    const resolved = updateTownProgress('p4', { type: 'keep', id: 'mount-5' });
-    expect(resolved).toMatchObject({ score: 44, points: 15, stable: [{ id: 'mount-4' }], pending: [], mountId: 'mount-4', gear: { 'trail-saddle': 2 } });
-    expect(updateTownProgress('p4', { type: 'keep', id: 'mount-5' })).toEqual(resolved);
+    const legacy = { ...base, id: 'mount-5' };
+    const overflow = { ...base, id: 'mount-6', number: 144 };
+    globalThis.localStorage.setItem(townKey, JSON.stringify({ p4: { score: 44, points: 12, stable: [base], mountId: 'mount-4', gear: { 'trail-saddle': 2 }, equipped: { saddle: 'trail-saddle' }, pending: [[legacy, { ...legacy, id: 'mount-7' }, overflow]], nextId: 8 } }));
+    const migrated = loadTownProgress('p4');
+    expect(migrated).toMatchObject({ score: 44, points: 18, stable: [{ id: 'mount-4' }], pending: [[{ id: 'mount-6', number: 144 }]], mountId: 'mount-4', gear: { 'trail-saddle': 2 } });
+    expect(loadTownProgress('p4')).toEqual(migrated);
+    expect(updateTownProgress('p4', { type: 'buy', id: 'blue-blanket' }).points).toBe(16);
+    expect(loadTownProgress('p4').points).toBe(16);
   });
   it('migrates saved mounts once without changing profile progress or queued legacy catches', () => {
     const oldMount = { id: 'mount-4', number: 21, lookId: 9, seed: 14, stats: { speed: 9, acceleration: 8, turning: 8, stamina: 9 }, maxStats: { speed: 12, acceleration: 12, turning: 12, stamina: 12 }, training: 2, trainingDistance: 1400 };
