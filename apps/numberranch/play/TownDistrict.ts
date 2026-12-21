@@ -1,4 +1,5 @@
 import { BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, type BufferGeometry, type Scene } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PASTURE_VIEW } from '../config';
 import { TOWN_LAYOUT } from '../logic/townLayout';
 import type { Vec2 } from '../logic/types';
@@ -28,6 +29,29 @@ function sign(parent: Group, x: number, z: number, label: string, color: string)
 function post(parent: Group, x: number, z: number, height = 0.40) {
   const mesh = new Mesh(new BoxGeometry(0.08,height,0.08), wooden);
   mesh.position.set(x, height/2, z); parent.add(mesh);
+}
+function batchStaticProps(root: Group) {
+  root.updateMatrixWorld(true);
+  const buckets = new Map<number, BufferGeometry[]>();
+  const sourceGeometries = new Set<BufferGeometry>();
+  const sourceMaterials = new Set<MeshLambertMaterial>();
+  const staticMeshes: Mesh[] = [];
+  root.traverse(object => {
+    if (!(object instanceof Mesh) || !(object.material instanceof MeshLambertMaterial) || object.material.map) return;
+    const color = object.material.color.getHex();
+    const geometry = object.geometry.clone(); geometry.applyMatrix4(object.matrixWorld);
+    const pieces = buckets.get(color) ?? []; pieces.push(geometry); buckets.set(color, pieces);
+    sourceGeometries.add(object.geometry); sourceMaterials.add(object.material); staticMeshes.push(object);
+  });
+  for (const mesh of staticMeshes) mesh.removeFromParent();
+  for (const [color, pieces] of buckets) {
+    const geometry = mergeGeometries(pieces, false);
+    pieces.forEach(piece => piece.dispose());
+    if (!geometry) continue;
+    root.add(new Mesh(geometry, new MeshLambertMaterial({ color })));
+  }
+  sourceGeometries.forEach(geometry => geometry.dispose());
+  sourceMaterials.forEach(material => material.dispose());
 }
 
 export class TownDistrict {
@@ -69,11 +93,12 @@ export class TownDistrict {
     const shop=TOWN_LAYOUT.saloon, o=at(shop.x,shop.y), saloon=new Group(); saloon.position.set(o.x,0,o.z);this.group.add(saloon);
     woodBox(saloon,0,0,shop.width,210,shop.depth,0xb76f43);
     const roof2=new Mesh(new ConeGeometry(2.4,0.9,4),new MeshLambertMaterial({color:0x603b31})); roof2.scale.set(1,1,0.55);roof2.position.y=2.05;roof2.rotation.y=Math.PI/4;saloon.add(roof2);
-    const awning=new Mesh(new BoxGeometry(4.2,0.28,0.7),new MeshLambertMaterial({color:0x9c332a})); awning.position.set(0,1.45,shop.depth/(2*U)+0.22);saloon.add(awning);
+    const awning=new Mesh(new BoxGeometry(4.2,0.28,0.7),new MeshLambertMaterial({color:0x9c332a})); awning.position.set(0,1.45,-shop.depth/(2*U)-0.22);saloon.add(awning);
     sign(saloon,0,shop.depth/(2*U)+0.34,'OUTFITTER','#603729');
-    // Hitch rail on the south facing porch.
-    for(const x of [-1.1,1.1]) {const p=new Mesh(new CylinderGeometry(0.05,0.07,0.8,6),wooden);p.position.set(x,0.4,1.7);saloon.add(p);}
-    const rail=new Mesh(new CylinderGeometry(0.045,0.045,2.2,6),wooden);rail.rotation.z=Math.PI/2;rail.position.set(0,0.58,1.7);saloon.add(rail);
+    // Hitch rail and awning face north toward the street entry zone.
+    for(const x of [-1.1,1.1]) {const p=new Mesh(new CylinderGeometry(0.05,0.07,0.8,6),wooden);p.position.set(x,0.4,-1.7);saloon.add(p);}
+    const rail=new Mesh(new CylinderGeometry(0.045,0.045,2.2,6),wooden);rail.rotation.z=Math.PI/2;rail.position.set(0,0.58,-1.7);saloon.add(rail);
+    batchStaticProps(this.group);
   }
   dispose() {
     const geometries=new Set<BufferGeometry>(); const materials=new Set<MeshLambertMaterial|MeshBasicMaterial>();

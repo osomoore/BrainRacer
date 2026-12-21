@@ -18,6 +18,7 @@ describe('town interaction layout', () => {
     expect(barriers).toContainEqual({ ax: center.x - 660, ay: center.y - 180, bx: center.x - 440, by: center.y - 180 });
     expect(barriers).toContainEqual({ ax: center.x - 260, ay: center.y - 180, bx: center.x - 40, by: center.y - 180 });
     expect(barriers).toContainEqual({ ax: center.x - 500 - 190, ay: center.y + 390 + 125, bx: center.x - 500 + 190, by: center.y + 390 + 125 });
+    expect(barriers).toContainEqual({ ax: center.x - 455 - 85, ay: center.y - 435 + 62.5, bx: center.x - 455 + 85, by: center.y - 435 + 62.5 });
   });
   it('marks street and district footprints for scenery exclusion', () => {
     expect(townGroundContains(center,{x:center.x,y:center.y+70})).toBe(true);

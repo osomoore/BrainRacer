@@ -44,6 +44,9 @@ export function townBarriers(center: Vec2): Segment[] {
     ...rectEdges(TOWN_LAYOUT.saloon),
     {ax:center.x+TOWN_LAYOUT.saloon.x-TOWN_LAYOUT.saloon.width/2,ay:center.y+TOWN_LAYOUT.saloon.y+TOWN_LAYOUT.saloon.depth/2,
       bx:center.x+TOWN_LAYOUT.saloon.x+TOWN_LAYOUT.saloon.width/2,by:center.y+TOWN_LAYOUT.saloon.y+TOWN_LAYOUT.saloon.depth/2},
+    ...rectEdges(TOWN_LAYOUT.barn),
+    {ax:center.x+TOWN_LAYOUT.barn.x-TOWN_LAYOUT.barn.width/2,ay:center.y+TOWN_LAYOUT.barn.y+TOWN_LAYOUT.barn.depth/2,
+      bx:center.x+TOWN_LAYOUT.barn.x+TOWN_LAYOUT.barn.width/2,by:center.y+TOWN_LAYOUT.barn.y+TOWN_LAYOUT.barn.depth/2},
   ];
 }
 
