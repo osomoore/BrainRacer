@@ -127,8 +127,9 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
     for (let x = -MARGIN; x < terrain.width + MARGIN; x += CHUNK) {
       const width = Math.min(CHUNK, terrain.width + MARGIN - x);
       const height = Math.min(CHUNK, terrain.height + MARGIN - y);
-      const mesh = new PlaneGeometry(width / units, height / units, Math.ceil(width / STEP),
-        Math.ceil(height / STEP)).rotateX(-Math.PI / 2);
+      const columns = Math.ceil(width / STEP);
+      const rows = Math.ceil(height / STEP);
+      const mesh = new PlaneGeometry(width / units, height / units, columns, rows).rotateX(-Math.PI / 2);
       const positions = mesh.attributes.position;
       const colors = new Float32Array(positions.count * 3);
       for (let i = 0; i < positions.count; i++) {
@@ -146,6 +147,21 @@ export function addProceduralLandscape(scene: Scene, terrain: ProceduralTerrain)
       }
       mesh.setAttribute('color', new Float32BufferAttribute(colors, 3));
       mesh.computeVertexNormals();
+      // Reconstruct border normals from the shared height field. Otherwise each
+      // patch averages only the triangles on its own side of a cliff seam.
+      const normals = mesh.attributes.normal;
+      for (let row = 0; row <= rows; row++) {
+        const step = row === 0 || row === rows ? 1 : columns;
+        for (let col = 0; col <= columns; col += step) {
+          const index = row * (columns + 1) + col;
+          const wx = x + width / 2 + positions.getX(index) * units;
+          const wy = y + height / 2 + positions.getZ(index) * units;
+          const nx = terrain.heightAt(wx - STEP / 2, wy) - terrain.heightAt(wx + STEP / 2, wy);
+          const nz = terrain.heightAt(wx, wy - STEP / 2) - terrain.heightAt(wx, wy + STEP / 2);
+          const inverseLength = 1 / Math.hypot(nx, STEP, nz);
+          normals.setXYZ(index, nx * inverseLength, STEP * inverseLength, nz * inverseLength);
+        }
+      }
       mesh.computeBoundingSphere();
       const patch = new Mesh(mesh, material);
       patch.position.set((x + width / 2) / units, 0, (y + height / 2) / units);

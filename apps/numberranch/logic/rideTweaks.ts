@@ -38,7 +38,7 @@ export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
   jerkCost: LASSO.jerkCost,
   zoomAtRest: PASTURE_VIEW.zoomAtRest,
   zoomAtSpeed: PASTURE_VIEW.zoomAtSpeed,
-  steepTerrainCameraLiftPercent: 200 / 3,
+  steepTerrainCameraLiftPercent: PASTURE_VIEW.regionalLiftPercent,
 };
 
 interface TweakField {

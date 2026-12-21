@@ -8,6 +8,7 @@ type WorldDebug = {
   ranch: { riders: { state: RiderState }[] };
   landscape: { getObjectByName: (name: string) => { count: number; visible: boolean } | undefined };
   terrain: ProceduralTerrain;
+  effectiveCameraAngle: number;
   progress: { checkpoint: 'scrubland' | 'canyonlands'; herd: { elapsed: number } };
 };
 
@@ -24,6 +25,20 @@ async function startTwoPlayerRide(page: Page): Promise<void> {
   await tapPad(page, 0, 0);
   await expect(page.locator('.nr-hud')).toHaveCount(2);
   await page.waitForFunction(() => !!(window as DebugWindow).__numberRanchWorld);
+}
+
+async function startSoloRide(page: Page): Promise<void> {
+  await seedProfiles(page, { names: ['Robin'] });
+  await installGamepadMock(page, 1);
+  await page.addInitScript(() => {
+    localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 15 }));
+  });
+  await page.goto('/numberranch.html?mobile=0');
+  await page.waitForFunction(() => (window as Window & {
+    __numberranch?: { scene: { isActive: (key: string) => boolean } };
+  }).__numberranch?.scene.isActive('Title'));
+  for (let i = 0; i < 3; i++) await tapPad(page, 0, 0);
+  await page.waitForFunction(() => ((window as DebugWindow).__numberRanchWorld?.progress.herd.elapsed ?? 0) > .25);
 }
 
 test('Number Ranch expansion checkpoint is Player 1 owned and restores both riders on the same seed', async ({ page }) => {
@@ -112,17 +127,7 @@ test('Number Ranch climbs the upper canyon pass and backs away from a sheer wall
   page.on('console', message => {
     if (message.type() === 'error' && /WebGLProgram|Shader Error/i.test(message.text())) renderErrors.push(message.text());
   });
-  await seedProfiles(page, { names: ['Robin'] });
-  await installGamepadMock(page, 1);
-  await page.addInitScript(() => {
-    localStorage.setItem('hub.numberranch.pasture.v1', JSON.stringify({ seed: 7, herdSize: 15 }));
-  });
-  await page.goto('/numberranch.html?mobile=0');
-  await page.waitForFunction(() => (window as Window & {
-    __numberranch?: { scene: { isActive: (key: string) => boolean } };
-  }).__numberranch?.scene.isActive('Title'));
-  for (let i = 0; i < 3; i++) await tapPad(page, 0, 0);
-  await page.waitForFunction(() => ((window as DebugWindow).__numberRanchWorld?.progress.herd.elapsed ?? 0) > .25);
+  await startSoloRide(page);
 
   const ascent = await page.evaluate(async () => {
     const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
@@ -171,4 +176,38 @@ test('Number Ranch climbs the upper canyon pass and backs away from a sheer wall
   await expect.poll(riderY).toBeGreaterThan(stopY + 170);
   await setPad(page, 0, { axes: { 1: 0 } });
   expect(renderErrors).toEqual([]);
+});
+
+test('Number Ranch eases the camera into Canyonlands and honors the steep terrain tweak', async ({ page }) => {
+  await startSoloRide(page);
+  const angle = () => page.evaluate(() => (window as DebugWindow).__numberRanchWorld!.effectiveCameraAngle);
+  expect(await angle()).toBeCloseTo(55);
+
+  const positionOnTrail = (x: number, heading: number) => page.evaluate(({ x, heading }) => {
+    const { ranch, terrain } = (window as DebugWindow).__numberRanchWorld!;
+    Object.assign(ranch.riders[0].state, { x, y: terrain.trail[3].y, angle: heading, vx: 0, vy: 0, speed: 0 });
+  }, { x, heading });
+
+  await positionOnTrail(7100, 0);
+  await setPad(page, 0, { axes: { 0: 1 } });
+  await expect.poll(angle).toBeGreaterThan(67);
+  expect(await angle()).toBeLessThan(77);
+  await expect.poll(angle, { timeout: 10_000 }).toBeCloseTo(78.33, 1);
+  await setPad(page, 0, { axes: { 0: 0 } });
+
+  await tapPad(page, 0, 9);
+  await page.getByRole('tab', { name: 'Tweaks' }).click();
+  const lift = page.getByRole('slider', { name: 'Steep terrain camera lift' });
+  await expect(lift).toHaveAttribute('aria-valuetext', '67%');
+  await lift.press('Home');
+  await expect.poll(angle).toBeCloseTo(55, 1);
+  await page.getByRole('button', { name: 'Reset ride tweaks' }).click();
+  await expect.poll(angle).toBeCloseTo(78.33, 1);
+  await page.getByRole('button', { name: 'Resume' }).click();
+
+  await positionOnTrail(7300, Math.PI);
+  await setPad(page, 0, { axes: { 0: -1 } });
+  await expect.poll(angle).toBeLessThan(65);
+  await expect.poll(angle, { timeout: 10_000 }).toBeCloseTo(55, 1);
+  await setPad(page, 0, { axes: { 0: 0 } });
 });

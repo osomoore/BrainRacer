@@ -1,5 +1,5 @@
 import { OrthographicCamera } from 'three';
-import { NUMBERRANCH, PASTURE_VIEW as VIEW } from '../config';
+import { INITIAL_GRAPHICS, NUMBERRANCH, PASTURE_VIEW as VIEW } from '../config';
 import type { RiderState } from '../logic/rider';
 import type { Viewport } from '../logic/view';
 import { HARD_SHARED_ZOOM_MAX, requiredSharedZoom, USER_ZOOM_MAX } from './framing';
@@ -18,9 +18,10 @@ export class PastureCamera {
   regroup = false;
   private regionalWeight = 0;
   /** Current smoothed camera tilt, including regional lift. */
-  effectiveAngle = 55;
+  effectiveAngle: number = INITIAL_GRAPHICS.angle;
 
-  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed, mountGallopSpeeds, regionalWeight = 0, regionalLiftPercent = 200 / 3 }: CameraSettings, ground = 0): void {
+  update(riders: readonly RiderState[], aspect: number, dt: number, { angle, zoomAtRest, zoomAtSpeed, riderMaxSpeed,
+    mountGallopSpeeds, regionalWeight = 0, regionalLiftPercent = VIEW.regionalLiftPercent }: CameraSettings, ground = 0): void {
     if (riders.length === 0) return;
     const { camera, viewport } = this;
     const bounds = riders.reduce((b, r) => ({

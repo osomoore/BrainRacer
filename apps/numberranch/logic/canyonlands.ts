@@ -6,6 +6,7 @@ const START = 7000;
 const WALL = 245;
 const FLOOR = -160;
 export const CANYON_MAX_HEIGHT = 1450;
+const MAX_WALL_IRREGULARITY = 60;
 
 export function smoothStep(start: number, end: number, value: number): number {
   const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
@@ -71,19 +72,41 @@ export function buildCanyonlands(seed: number, entranceY: number, town: Vec2, wi
     section(northEast.x - 150, northEast.y - 535, 300), northEast]);
   const routes = [main, north, south, northCut, southCut, box, pocket, upper];
 
+  // Rim elevation is shared geology on both sides of a route. Width belongs to
+  // the channel spline and never feeds the height of a neighboring mesa.
+  const erosion = new Rng(seed).fork(57);
+  const lowReach = (route: Section[], fraction: number) => {
+    const i = Math.round((route.length - 1) * (fraction + erosion.range(-.025, .025)));
+    const center = route[i];
+    const dx = route[i + 1].x - route[i - 1].x;
+    const dy = route[i + 1].y - route[i - 1].y;
+    const length = Math.hypot(dx, dy);
+    return { x: center.x, y: center.y, tx: dx / length, ty: dy / length,
+      along: erosion.range(800, 1100), across: erosion.range(1450, 1700), depth: erosion.range(490, 640) };
+  };
+  const lowerRims = [lowReach(main, .40), lowReach(north, .56), lowReach(south, .68)];
+
   const columns = 1 + Math.ceil((width - START) / GRID);
   const rows = 1 + Math.ceil(height / GRID);
   const field = new Float32Array(columns * rows);
   const floor = new Float32Array(field.length).fill(Infinity);
   const lowerBank = new Float32Array(field.length).fill(1200);
   const bank = new Float32Array(field.length);
+  const irregularity = new Int8Array(field.length);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const x = START + col * GRID, y = row * GRID;
+      irregularity[row * columns + col] = Math.round(MAX_WALL_IRREGULARITY
+        * (.68 * noise(x, y, 312) + .32 * noise(x, y, 109)));
+    }
+  }
   for (const route of routes) {
     bank.fill(Infinity);
     for (let i = 1; i < route.length; i++) {
       const a = route[i - 1], b = route[i];
       const dx = b.x - a.x, dy = b.y - a.y;
       const lengthSq = dx * dx + dy * dy;
-      const padding = Math.max(a.width, b.width) + (route === upper ? WALL + 40 : 1240);
+      const padding = Math.max(a.width, b.width) + (route === upper ? WALL + MAX_WALL_IRREGULARITY : 1240);
       const left = Math.max(0, Math.floor((Math.min(a.x, b.x) - START - padding) / GRID));
       const right = Math.min(columns - 1, Math.ceil((Math.max(a.x, b.x) - START + padding) / GRID));
       const top = Math.max(0, Math.floor((Math.min(a.y, b.y) - padding) / GRID));
@@ -102,12 +125,16 @@ export function buildCanyonlands(seed: number, entranceY: number, town: Vec2, wi
       // Rise away from the banks of the lower canyons. This gives the saddle two
       // grades that meet the low routes at floor height, even when the seed moves a fork.
       const lift = route === upper ? Math.min(585, .50 * Math.max(0, lowerBank[i])) : 0;
-      if (bank[i] < WALL) floor[i] = Math.min(floor[i], FLOOR + 1450 * smoothStep(0, WALL, bank[i]) + lift);
+      if (bank[i] < WALL + MAX_WALL_IRREGULARITY) {
+        const wall = bank[i] + irregularity[i] * smoothStep(45, WALL, bank[i]);
+        const cut = FLOOR + (CANYON_MAX_HEIGHT - FLOOR) * smoothStep(0, WALL, wall) + lift;
+        floor[i] = Math.min(floor[i], cut);
+      }
       lowerBank[i] = Math.min(lowerBank[i], bank[i]);
     }
   }
 
-  const cliffTop = rng.range(930, 1110);
+  const cliffTop = rng.range(1040, 1190);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
       const x = START + col * GRID, y = row * GRID;
@@ -116,9 +143,17 @@ export function buildCanyonlands(seed: number, entranceY: number, town: Vec2, wi
       const mass = smoothStep(7450, 8620, x + warp) * (1 - smoothStep(13750, 14850, x + warp))
         * smoothStep(70, 430, y + warp) * (1 - smoothStep(7210, 7800, y + warp));
       const streetBasin = Math.hypot((x - town.x) / 1410, (y - town.y) / 1260);
-      const townFloor = FLOOR + (cliffTop - FLOOR) * smoothStep(.93, 1.19, streetBasin);
-      const strata = cliffTop + 160 * noise(x, y, 1450) + 66 * noise(x, y, 510);
-      const rock = -60 + mass * (strata + 60);
+      const townFloor = FLOOR + (CANYON_MAX_HEIGHT - FLOOR) * smoothStep(.93, 1.19, streetBasin);
+      let loss = 0;
+      for (const rim of lowerRims) {
+        const dx = x - rim.x, dy = y - rim.y;
+        const along = Math.abs(dx * rim.tx + dy * rim.ty) / rim.along;
+        const across = Math.abs(dy * rim.tx - dx * rim.ty) / rim.across;
+        loss = Math.max(loss, rim.depth * (1 - smoothStep(.28, 1, along)) * (1 - smoothStep(.57, 1, across)));
+      }
+      const ridge = cliffTop + 145 * noise(x, y, 2080) + 85 * noise(x, y, 780) + 48 * noise(x, y, 220);
+      const rimHeight = Math.max(570, Math.min(CANYON_MAX_HEIGHT - 30, ridge - loss));
+      const rock = -60 + mass * (rimHeight + 60);
       const grit = 19 * noise(x, y, 520) + 10 * noise(x, y, 180);
       field[index] = Math.min(rock, townFloor, floor[index]) + grit;
     }

@@ -113,8 +113,8 @@ describe('procedural Number Ranch terrain', () => {
   it('blocks steep cliff crossings from both sides and allows backing away', () => {
     for (const seed of [7, 42, 77, 2026]) {
       const t = generateTerrain(seed);
-      const floor = { x: 9450, y: 4340 };
-      const rim = { x: 9450, y: 3340 };
+      const floor = { x: 9280, y: 4350 };
+      const rim = { x: 9280, y: 3240 };
       expect(t.heightAt(rim.x, rim.y) - t.heightAt(floor.x, floor.y)).toBeGreaterThan(660);
       expect(t.traversable(floor, rim)).toBe(false);
       for (const [from, to] of [[floor, rim], [rim, floor]]) {
@@ -127,6 +127,33 @@ describe('procedural Number Ranch terrain', () => {
       const east = t.width - 80 - HORSE.maxRadius;
       expect(t.resolveMove({ x: east - 100, y: 4100 }, { x: t.width + 100, y: 4100 }, HORSE.maxRadius))
         .toEqual({ x: east, y: 4100 });
+    }
+  });
+
+  it('varies opposing rim heights while keeping tall cliffs dominant', () => {
+    for (const seed of [7, 42, 77, 2026]) {
+      const terrain = generateTerrain(seed);
+      const pairs: [number, number][] = [];
+      for (const route of [terrain.trail, ...terrain.sideTrails.slice(0, 4)]) {
+        for (let i = 2; i < route.length - 2; i += 2) {
+          const center = route[i];
+          if (center.x < 8950 || center.x > 13600) continue;
+          const dx = route[i + 1].x - route[i - 1].x;
+          const dy = route[i + 1].y - route[i - 1].y;
+          const length = Math.hypot(dx, dy);
+          const base = terrain.heightAt(center.x, center.y);
+          const rim = (side: number) => Math.max(...[450, 550, 650, 750, 850, 950, 1050].map(offset =>
+            terrain.heightAt(center.x - side * offset * dy / length, center.y + side * offset * dx / length) - base));
+          const pair: [number, number] = [rim(1), rim(-1)];
+          // Open basins and junctions can lack a cliff on one or both sides.
+          if (Math.min(...pair) > 525) pairs.push(pair);
+        }
+      }
+      const walls = pairs.flat();
+      expect(walls.filter(height => height > 1000).length, `seed ${seed}`).toBeGreaterThan(walls.length / 2);
+      expect(pairs.some(([left, right]) => Math.max(left, right) < 970), `seed ${seed}`).toBe(true);
+      expect(pairs.filter(([left, right]) => Math.abs(left - right) < 240).length, `seed ${seed}`)
+        .toBeGreaterThan(pairs.length / 2);
     }
   });
 
