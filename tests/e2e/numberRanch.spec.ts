@@ -84,13 +84,22 @@ test('Number Ranch joins two controllers into one pasture with compact number ba
   await expect(page.getByRole('slider', { name: 'Zoom at top speed' })).toHaveValue('24');
   await expect(page.getByRole('slider', { name: 'Pull bar cost' })).toHaveValue('0.3');
   const radius = page.getByRole('slider', { name: 'Terrain streaming radius' });
+  const separate = page.getByRole('checkbox', { name: 'Separate screens' });
   await tapPad(page, 0, 13); // Down to the first tweak.
+  await expect(separate).toBeFocused();
+  await tapPad(page, 0, 0);
+  await expect(separate).toBeChecked();
+  await expect(page.locator('.nr-split .nr-region-label')).toHaveText([/\S/, /\S/]);
+  await tapPad(page, 0, 0);
+  await expect(separate).not.toBeChecked();
+  await expect(page.locator('.nr-split')).toHaveCount(0);
+  await tapPad(page, 0, 13);
   await expect(radius).toBeFocused();
   await tapPad(page, 0, 15);
   await expect(radius).toHaveValue('4');
 });
 
-test('phone sidebar ropes a moving horse and banks the catch at the corral', async ({ browser, baseURL }) => {
+test('phone sidebar ropes a moving horse and keeps the unfinished equation at the corral', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   try {
     const page = await context.newPage();
@@ -179,7 +188,7 @@ test('phone sidebar ropes a moving horse and banks the catch at the corral', asy
     // From lasso range the rider can follow the roped horse to finish the catch.
     await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+[+−×]/, { timeout: 25000 });
     await expect(page.getByText(`You caught ${name}`, { exact: true })).toBeVisible();
-    await expect(page.getByText('New horse', { exact: true })).toBeVisible();
+    await expect(page.getByText('Added to your math', { exact: true })).toBeVisible();
     await page.evaluate(corral => {
       const { ranch, terrain } = (window as Window & { __numberRanchWorld?: {
         ranch: { riders: { state: { x: number; y: number } }[] };
@@ -188,9 +197,12 @@ test('phone sidebar ropes a moving horse and banks the catch at the corral', asy
       const town = terrain.towns[0];
       Object.assign(ranch.riders[0].state, { x: town.x + corral.x, y: town.y + corral.y + 70 });
     }, TOWN_LAYOUT.corral);
-    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^\?\+\?=\?.*0\/5/);
     await page.getByRole('button', { name: 'Open Corral', exact: true }).tap();
-    await expect(page.locator('.nr-town-owned-card').getByRole('heading', { name: new RegExp(name) })).toBeVisible();
+    // Only completed equations send horses to the stable.
+    await expect(page.locator('.nr-town-panel')).toBeVisible();
+    await expect(page.locator('.nr-town-owned-card')).toHaveCount(0);
+    await page.locator('.nr-town-close').tap();
+    await expect(sidebar.locator('.nr-hud-line')).toHaveText(/^[0-9]+\+\?=\?.*0\/5/);
   } finally {
     await context.close();
   }

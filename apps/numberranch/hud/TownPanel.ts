@@ -177,7 +177,7 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
       training.append(bars, el('p', `${mount.training} legacy training credit${mount.training === 1 ? '' : 's'} available`));
       card.append(training); content.append(card);
     }
-    if (!stable.length) content.append(el('p', 'No horses yet. Ride to the Corral after your next trip to start your stable.'));
+    if (!stable.length) content.append(el('p', 'No horses yet. Complete an equation to bring its horses home.'));
     const starter = el('article'); starter.className = 'nr-town-card nr-town-starter-card';
     starter.append(el('h3', 'Starter horse'), el('p', stable.length ? 'Your original horse is always ready to ride.' : 'Ride the starter while you collect your first catalog horse.'));
     starter.append(actionButton(progress!.mountId === null ? 'Mounted starter horse' : 'Ride starter horse', 'ride:starter', { type: 'mount', id: null }, progress!.mountId === null));
