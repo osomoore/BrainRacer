@@ -13,7 +13,7 @@ stays >= 40 px and high contrast.
 Ride out -> target a wild horse -> throw the lasso -> **follow it close while a tug bar
 fills** -> the tamed horse drops into your corral bar as a number -> the first two catches
 become operands -> the game spawns the answer horse somewhere findable -> catch it to
-complete the equation and bank points -> corral fills -> return to town to unload.
+complete the equation -> open Town from anywhere to bank completed equations. Unfinished equations stay with the rider.
 
 ## Decisions (user, 2026-12-19)
 
@@ -54,15 +54,15 @@ complete the equation and bank points -> corral fills -> return to town to unloa
    | Medium | 1-20 | 1-10 x 1-10 |
    | Hard | 1-50 | 1-12 x 1-12 |
    Subtraction auto-orders per decision 5, so answers are never negative. Hard multiply tops
-   out at 144, which is the largest number a horse can carry.
+   out at 144 for its supplied operand range; wild operands can produce answers up to 10,000.
 10. **Horse numbers are global, drawn from the union of both players' operand ranges.** Two
    players on different operations and difficulties share one world, so a given horse shows
    the same number to everyone — per-player labels on the same horse would wreck the "look at
    that big one" appeal that makes high numbers aspirational. Each player's specific answer
-   needs are met by the on-demand spawning in decision 2, not by the ambient population.
+   needs are met by on-demand spawning. In the expansion world, any caught horse can fill an operand slot; difficulty controls nearby operand supply.
 11. **Corral holds 5 completed equations before a town trip, and that is an admin slider.**
    Default 5 for an expedition feel; exposed in the admin screen so pacing can be retuned per
-   kid without a rebuild. Stage 1 only has a debug overlay, so stage 2 adds the admin screen
+   kid without a rebuild. A full corral blocks new equations, while partner answers remain catchable. Stage 1 only has a debug overlay, so stage 2 adds the admin screen
    that hosts the slider.
 12. **All art is drawn top-down, except that every horse also gets a matching profile view.**
    This is an overhead game, so terrain, rocks, cactus, cliffs, the rider, props and the

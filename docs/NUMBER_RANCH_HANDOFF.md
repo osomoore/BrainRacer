@@ -34,7 +34,7 @@ Edit the [catalog CSV](../apps/numberranch/catalog/horse_catalog.csv) to tune co
 
 Ride into the depot circle with a full trip to bank the equations. Equation points increase **Score**. A duplicate catalog catch pays `ceil(number / 10)` coins into the **Wallet**. Each rider has their own stable, gear, and wallet.
 
-Ride into the fenced **Corral** or onto the street in front of the **Outfitter**. In either area, use the lasso action to open its menu. Each rider parks while their own menu is open, and the other rider can continue playing.
+Open **Town** from anywhere with Y, 1 or 0, or the HUD button. The panel opens on Corral and banks completed equations without moving the rider. Ride into the fenced **Corral** or onto the street in front of the **Outfitter** and use the lasso action to open that section. Switch sections using the panel header. Unfinished equations stay with the rider. Each rider parks while their own menu is open, and the other rider can continue playing.
 
 In the **Corral**, scroll through owned horses to see their side portraits, attributes, and breed notes, then choose a horse to ride or train. The **Collection Book** shows progress across all 100 horses. Training costs rise independently for each stat. For #21, the first three tiers cost 6, 12, and 18 coins.
 
@@ -56,7 +56,7 @@ Open **Tweaks** for terrain streaming radius, chunk builds per frame, wild horse
 
 The 100 Quaternius side portraits share the game rig. The large side views use a dedicated texture for short coat fibers, long mane strands, and muzzle grain. Dapple and Appaloosa markings vary in size, placement, and edge softness. Standing profiles separate the legs for a readable silhouette. Riding uses the instanced pasture material. See [Smithsonian's Przewalski's horse photos](https://nationalzoo.si.edu/animals/przewalskis-horse), the [Clydesdale Horse Society gallery](https://clydesdalehorsesociety.com/chs-information/gallery), the [Norwegian Fjord breed standard](https://www.nfhr.com/catalog/breedstandard.pdf#page=3), the [Australian Appaloosa pattern guide](https://appaloosa.org.au/colours/), and [horse coat details photographed by Shelby Phillips](https://www.shelbyphillipsphotography.com/equineportraits/).
 
-Wild habitat slots keep their horse numbers across reloads and replenish after active riding time. Riding settings still control the seed and herd budget. Wild numbers can fall outside a rider's operand range. Those horses can become eligible as answers, such as #100 in Hard Addition after catching two #50 horses.
+Wild habitat slots keep their horse numbers across reloads and replenish after active riding time. Riding settings still control the seed and herd budget. Any wild horse can fill an operand slot, regardless of difficulty. A full corral prevents starting another equation, but a rider can still catch an answer for their partner. Only completed equations deposit horses.
 
 ## Work ahead
 

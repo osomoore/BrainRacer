@@ -7,6 +7,7 @@ import './TownPanel.css';
 export interface TownPanelCallbacks {
   dispatch: (action: TownAction) => TownProgress;
   close: () => void;
+  enterCorral?: () => TownProgress;
   preview?: (gear: Gear | null) => void;
   portrait?: (number: number, silhouette?: boolean) => string | undefined;
   detailPortrait?: (number: number) => string | undefined;
@@ -115,7 +116,15 @@ export function makeTownPanel(parent: HTMLElement, playerName: string, callbacks
     const balances = el('div'); balances.className = 'nr-town-balances';
     balances.append(el('span', `Wallet: ${progress.points} coins`), el('span', `Score: ${progress.score}`));
     const close = el('button', 'Close'); close.className = 'nr-town-close'; close.type = 'button'; close.dataset.key = 'close'; close.addEventListener('click', callbacks.close);
-    head.append(title, balances, close); root.append(head);
+    const sections = el('nav'); sections.className = 'nr-town-gear-tabs'; sections.setAttribute('aria-label', 'Town sections');
+    for (const section of ['corral', 'outfitter'] as const) {
+      const button = el('button', section === 'corral' ? 'Corral' : 'Outfitter');
+      button.type = 'button'; button.dataset.key = `section:${section}`;
+      button.setAttribute('aria-pressed', String(place === section));
+      button.addEventListener('click', () => { if (section === 'corral' && place !== section) progress = callbacks.enterCorral?.() ?? progress; place = section; bookOpen = false; focusKey = button.dataset.key!; previewId = null; callbacks.preview?.(null); render(); });
+      sections.append(button);
+    }
+    head.append(title, balances, sections, close); root.append(head);
 
     const content = el('div'); content.className = 'nr-town-grid'; content.dataset.section = `${place}:${bookOpen}:${gearTab}`; root.append(content);
 

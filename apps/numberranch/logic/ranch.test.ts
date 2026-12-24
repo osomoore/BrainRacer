@@ -13,7 +13,6 @@ import { createExpandedTerrain } from './expandedTerrain';
 import { generateTerrain } from './proceduralTerrain';
 import type { WorldProgress } from './worldSave';
 import { TOWN_LAYOUT } from './townLayout';
-import { emptyTownProgress, reduceTownProgress } from './progression';
 
 const WORLD: WorldLayout = {
   width: 6000, height: 6000, rocks: [], cacti: [], cliffs: [],
@@ -540,34 +539,42 @@ describe('Number Ranch procedural world integration', () => {
     return { ranch, terrain, progress };
   }
 
-  it('allows an out-of-range catch without using it as an operand and banks #100 through 50 + 50', () => {
-    const { ranch, terrain } = newWorld('hard', 1, 0);
-    const rider = ranch.riders[0];
-    const { x, y } = terrain.towns[0];
-    Object.assign(rider.state, { x, y });
-    const high = ambient(ranch, 100);
-    approach(ranch, high, 0);
-    catchInRange(ranch, high);
-    expect(rider.equation.a).toBeNull();
-    expect(ranch.horses.includes(high)).toBe(false);
+  it('puts an out-of-range horse into the next operand slot', () => {
+    const { ranch } = newWorld('easy', 5, 0);
+    catchInRange(ranch, ambient(ranch, 100));
+    expect(ranch.riders[0].equation.a).toBe(100);
+  });
 
+  it('cannot start another equation with a full corral', () => {
+    const { ranch } = newWorld('easy', 1, 0);
+    const rider = ranch.riders[0];
+    rider.equation = { ...rider.equation, banked: [{ a: 1, b: 2, answer: 3, points: 1 }] };
+    const horse = ambient(ranch, 100);
+    approach(ranch, horse, 0);
+    step(ranch, 0, { ...IDLE, touch: { targetId: horse.id } });
+    expect(rider.targetId).toBeNull();
+  });
+
+  it('banks completed horses away from town and preserves and releases unfinished catches', () => {
+    const { ranch } = newWorld('hard', 5, 0);
+    const rider = ranch.riders[0];
     catchInRange(ranch, ambient(ranch, 50));
-    expect(rider.equation.a).toBe(50);
-    const second = ranch.horses.find(horse => horse.number === 50 && horse.supplyFor === 0);
-    expect(second).toBeDefined();
-    catchInRange(ranch, second!);
-    expect(rider.equation.answer).toBe(100);
-    const answer = ranch.horses.find(horse => horse.supplyFor === 0 && horse.number === 100);
-    expect(answer).toBeDefined();
-    // Finish the chase away from the depot; returning is what commits the collection.
-    rider.state.x = x + 220;
-    catchInRange(ranch, answer!);
-    Object.assign(rider.state, { x, y, speed: 0, vx: 0, vy: 0 });
-    const [deposit] = step(ranch);
-    expect(deposit.horses.map(horse => horse.number)).toEqual([50, 50, 100, 100]);
-    const banked = reduceTownProgress(emptyTownProgress(),
-      { type: 'deposit', points: deposit.points, horses: deposit.horses });
-    expect(banked.stable.map(horse => horse.number)).toEqual([50, 100]);
+    catchInRange(ranch, ambient(ranch, 50));
+    catchInRange(ranch, ranch.horses.find(horse => horse.supplyFor === 0 && horse.number === 100)!);
+    catchInRange(ranch, ambient(ranch, 99));
+    catchInRange(ranch, ambient(ranch, 100));
+    const equation = rider.equation;
+    const supply = ranch.horses.find(horse => horse.supplyFor === 0 && horse.number === 199);
+    expect(supply).toBeDefined();
+    const position = { x: rider.state.x, y: rider.state.y };
+    const deposit = ranch.depositCompleted(0)!;
+    expect(deposit.horses.map(horse => horse.number)).toEqual([50, 50, 100]);
+    expect(rider.equation).toEqual({ ...equation, banked: [] });
+    expect(rider.caughtNumbers).toEqual([99, 100]);
+    expect(ranch.horses).toContain(supply);
+    expect(rider.state).toMatchObject(position);
+    step(ranch, 0, { ...IDLE, drop: true });
+    expect(rider.equation).toMatchObject({ a: 99, b: null, answer: null });
   });
 
   it('credits the older request when either rider ropes a shared answer', () => {
@@ -634,7 +641,7 @@ describe('Number Ranch procedural world integration', () => {
     expect(ranch.canTarget(0, shared)).toBe(true);
   });
 
-  it('stops the catcher, brings the horse alongside, and unloads a partial trip in the corral', () => {
+  it('stops the catcher and preserves a partial trip in the corral', () => {
     const { ranch, terrain } = newWorld('easy', 5, 0);
     const rider = ranch.riders[0];
     const town = terrain.towns[0];
@@ -650,8 +657,8 @@ describe('Number Ranch procedural world integration', () => {
     expect(horse).toMatchObject({ ...stop.beside, vx: 0, vy: 0 });
     expect(Math.hypot(horse.x - stopped.x, horse.y - stopped.y)).toBeLessThan(130);
     Object.assign(rider.state, { x: town.x + TOWN_LAYOUT.corral.x, y: town.y + TOWN_LAYOUT.corral.y + 70 });
-    expect(step(ranch)[0]).toMatchObject({ rider: 0, points: 0, horses: [{ number: 6 }] });
-    expect(rider.equation).toMatchObject({ a: null, b: null, banked: [] });
+    expect(step(ranch)).toEqual([]);
+    expect(rider.equation).toMatchObject({ a: 6, b: null, banked: [] });
     expect(step(ranch)).toEqual([]);
   });
 

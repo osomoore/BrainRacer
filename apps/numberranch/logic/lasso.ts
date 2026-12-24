@@ -86,7 +86,7 @@ export function inThrowRange(rider: Vec2, horse: Circle, reach = 1): boolean {
  */
 export function stepTugBar(distance: number, horseNumber: number, progress: number, dt: number, grip = 1): number {
   const stamina = catalogHorse(horseNumber)?.stats.stamina;
-  const strength = stamina === undefined ? horseNumber / MATH.maxHorseNumber
+  const strength = stamina === undefined ? Math.min(1, horseNumber / MATH.maxHorseNumber)
     : stamina / 100 * CATALOG_HORSE_MOVEMENT.maxTugStrength;
   const scale = ([low, high]: readonly [number, number]) => low + (high - low) * strength;
   const fillDistanceScale = 0.35 + 0.65 * Math.max(0, 1 - distance / LASSO.fillRangePx);

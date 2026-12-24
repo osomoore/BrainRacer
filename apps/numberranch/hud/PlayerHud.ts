@@ -1,4 +1,4 @@
-import type { EquationState } from '../logic/equation';
+import { corralFull, type EquationState } from '../logic/equation';
 import type { RanchRider } from '../logic/ranch';
 import type { Horse } from '../logic/horse';
 import type { RidePlayer } from '../shell/types';
@@ -17,6 +17,8 @@ function ensureStyle(): void {
     .nr-hud-name { font-size:calc(28px * var(--nr-scale,1)); line-height:1.1; white-space:nowrap; }
     .nr-graphics-button.nr-hud-gear { pointer-events:auto; display:block; margin:0; padding:0; background:none; border:none; color:#fff8df; opacity:.35; font-size:calc(30px * var(--nr-scale,1)); line-height:1; cursor:pointer; text-shadow:0 2px 2px #17334a; }
     .nr-graphics-button.nr-hud-gear:hover, .nr-graphics-button.nr-hud-gear:focus-visible { opacity:.7; }
+    .nr-hud-town-button { pointer-events:auto; padding:6px 12px; border:2px solid #e8c884; border-radius:9px; background:#26392c; color:#fff8df; font:inherit; font-size:calc(24px * var(--nr-scale,1)); cursor:pointer; }
+    .nr-touch .nr-hud-town-button { font-size:18px; min-height:44px; }
     .nr-hud-bottom { box-sizing:border-box; align-self:flex-start; display:flex; align-items:center; gap:calc(10px * var(--nr-scale,1)); }
     .nr-hud-line { box-sizing:border-box; padding:calc(3px * var(--nr-scale,1)) calc(8px * var(--nr-scale,1)); border-radius:calc(8px * var(--nr-scale,1)); background:rgba(21,52,77,.55); font-size:calc(40px * var(--nr-scale,1)); white-space:nowrap; }
     .nr-tug[hidden], .nr-town[hidden], .nr-award[hidden] { display:none; }
@@ -72,7 +74,7 @@ export interface PlayerHud {
 export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
   touch?: { action: (action: 'lasso' | 'pull' | 'release' | 'gallop') => void },
   onOpenGraphics?: () => void,
-  portrait?: (number: number) => string | undefined): PlayerHud {
+  portrait?: (number: number) => string | undefined, onTown?: () => void): PlayerHud {
   ensureStyle();
   const root = node('section', 'nr-hud');
   root.setAttribute('aria-label', `${player.profile.name} game status`);
@@ -90,6 +92,16 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
     gear.addEventListener('click', () => onOpenGraphics());
     top.append(gear);
   }
+  const townButton = document.createElement('button');
+  townButton.type = 'button';
+  townButton.className = 'nr-hud-town-button';
+  townButton.textContent = touch ? 'Town' : `Town (${player.device.kind === 'pad' ? 'Y' : player.device.kind === 'kb' && player.device.layout === 2 ? '0' : '1'})`;
+  townButton.addEventListener('click', () => {
+    // A focused button would swallow the keyboard rider's controls.
+    townButton.blur();
+    onTown?.();
+  });
+  top.append(townButton);
   const bottom = node('div', 'nr-hud-bottom');
   const stamina = node('div', 'nr-stamina');
   stamina.setAttribute('aria-label', 'Horse stamina');
@@ -209,6 +221,8 @@ export function makePlayerHud(parent: HTMLElement, player: RidePlayer,
         if (lassoButton.disabled === canLassoNow) lassoButton.disabled = !canLassoNow;
 
       }
+      const townLabel = corralFull(rider.equation, capacity) ? 'CORRAL FULL \u00b7 TOWN' : 'TOWN';
+      if (townText.textContent !== townLabel) townText.textContent = townLabel;
       const eq: EquationState = rider.equation;
       const equationChanged = eq !== lastEquation;
       const awardId = rider.award?.id ?? null;

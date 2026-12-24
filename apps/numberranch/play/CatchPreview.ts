@@ -1,5 +1,5 @@
 import './CatchPreview.css';
-import { Color, OrthographicCamera, Scene, Vector4, type WebGLRenderer } from 'three';
+import { OrthographicCamera, Scene, Vector4, type WebGLRenderer } from 'three';
 import { FRAME_STEPS, type BakedHorse } from '../../../shared/horse-renderer/horseAssets';
 import { makeHorseBatch } from '../../../shared/horse-renderer/horseBatch';
 import { CYCLES_PER_SECOND, GAITS } from '../../../shared/horse-renderer/poses';
@@ -10,8 +10,8 @@ import type { Horse } from '../logic/horse';
 export interface CatchPreview {
   setModel(asset: BakedHorse, model: ModelId): void;
   show(player: number, horse: Horse, firstCatch: boolean): void;
-  showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; collectionOnly: boolean }): void;
-  draw(dt: number): readonly DOMRect[];
+  showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; completed: boolean; partnerName?: string }): void;
+  draw(dt: number): void;
   readonly bytes: number;
   dispose(): void;
 }
@@ -29,13 +29,11 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
   let disposed = false;
   let phase = 0;
   const scene = new Scene();
-  scene.background = new Color(0x26392c);
   const camera = new OrthographicCamera(-1, 1, .75, -.75, .1, 20);
   camera.position.set(3.7, 1.15, 0.9);
   camera.lookAt(0, .48, 0);
   const previousViewport = new Vector4();
   const previousScissor = new Vector4();
-  const covered: DOMRect[] = [];
   let batch: ReturnType<typeof makeHorseBatch> | undefined;
   let horseHeight = 1;
   const panels = Array.from({ length: playerCount }, (_, index) => {
@@ -112,7 +110,7 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     }
   }
 
-  function showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; collectionOnly: boolean }): void {
+  function showCaught(player: number, horse: Horse, details: { firstCatch: boolean; points: number; partner: boolean; completed: boolean; partnerName?: string }): void {
     if (disposed) return;
     const panel = panels[player];
     if (!panel) return;
@@ -121,8 +119,8 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     panel.number.textContent = String(horse.number);
     panel.star.hidden = !details.firstCatch;
     panel.name.textContent = `You caught ${name}`;
-    const status = details.firstCatch ? 'New horse' : 'Repeat catch';
-    panel.type.textContent = details.collectionOnly ? `${status}. Bring it to the corral.` : status;
+    panel.type.textContent = details.completed ? 'Equation complete!'
+      : details.partner ? `Added to ${details.partnerName ?? 'your partner'}\'s math` : 'Added to your math';
     panel.reward.textContent = details.points > 0
       ? `+${details.points} ${details.points === 1 ? 'point' : 'points'}${details.partner ? ' for your partner' : ''}`
       : '';
@@ -137,11 +135,10 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     }, CAUGHT_MS);
   }
 
-  function draw(dt: number): readonly DOMRect[] {
-    covered.length = 0;
-    if (disposed || !batch || !panels.some(({ look }) => look)) return covered;
+  function draw(dt: number): void {
+    if (disposed || !batch || !panels.some(({ look }) => look)) return;
     const canvasRect = renderer.domElement.getBoundingClientRect();
-    if (!canvasRect.width || !canvasRect.height) return covered;
+    if (!canvasRect.width || !canvasRect.height) return;
     phase = (phase + dt * CYCLES_PER_SECOND.trot) % 1;
     const pose = TROT_FIRST_FRAME + Math.floor(phase * FRAME_STEPS);
     const sx = renderer.domElement.width / canvasRect.width;
@@ -149,8 +146,11 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
     renderer.getViewport(previousViewport);
     renderer.getScissor(previousScissor);
     const hadScissor = renderer.getScissorTest();
+    const autoClear = renderer.autoClear;
+    // The horse is drawn over the live pasture, so riders can still see what is behind the card.
+    renderer.autoClear = false;
     renderer.setScissorTest(true);
-    for (const { panel, visual, look } of panels) {
+    for (const { visual, look } of panels) {
       if (!look) continue;
       const rect = visual.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
@@ -172,13 +172,13 @@ export function makeCatchPreview(renderer: WebGLRenderer, field: HTMLElement, pl
       batch.finish(1, false);
       renderer.setViewport(x, y, width, height);
       renderer.setScissor(x, y, width, height);
+      renderer.clearDepth();
       renderer.render(scene, camera);
-      covered.push(panel.getBoundingClientRect());
     }
+    renderer.autoClear = autoClear;
     renderer.setScissor(previousScissor);
     renderer.setScissorTest(hadScissor);
     renderer.setViewport(previousViewport);
-    return covered;
   }
 
   const api: CatchPreview = {

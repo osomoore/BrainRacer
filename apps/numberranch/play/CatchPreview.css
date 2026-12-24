@@ -31,8 +31,8 @@
   flex-direction: column;
   justify-content: center;
   padding: 8px 12px;
-  background: linear-gradient(115deg, rgba(25,39,30,.97), rgba(48,67,42,.94));
-  text-shadow: 0 2px 2px #142319;
+  background: linear-gradient(115deg, rgba(25,39,30,.35), rgba(48,67,42,.35));
+  text-shadow: 0 0 3px #142319, 0 2px 4px #142319;
 }
 .nr-catch-preview-name { font: 800 clamp(18px, 2.2vw, 34px)/1.05 system-ui, sans-serif; }
 .nr-catch-preview-number { font: 900 clamp(26px, 2.8vw, 42px)/.95 system-ui, sans-serif; color:#ffe36e; }

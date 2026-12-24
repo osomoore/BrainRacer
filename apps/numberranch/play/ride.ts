@@ -162,8 +162,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     const hud = index === touchIndex
       ? makePlayerHud(sidebar, player, { action: action => {
         if (action !== 'lasso' || !openTown(index)) nextTouch.action = action;
-      } }, () => openGraphics(), number => portraits?.portrait(number))
-      : makePlayerHud(pane, player, undefined, () => openGraphics());
+      } }, () => openGraphics(), number => portraits?.portrait(number), () => toggleTown(index))
+      : makePlayerHud(pane, player, undefined, () => openGraphics(), undefined, () => toggleTown(index));
     const townHost = document.createElement('div');
     townHost.className = 'nr-town-host';
     if (index === 1) townHost.classList.add('nr-town-host-right');
@@ -183,6 +183,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       },
       preview: gear => showRiderTack(index, gear),
       close: () => closeTown(index),
+      enterCorral: () => bankCompleted(index),
     });
     return { hud, town, entry, closingTown: false, loopRadius: tweaks.loopRadius, input: new RideInput(player.device), pose: { phase: index / 2, frame: 0, lift: 0, gait: 0 },
       look: riderHorseLooks[index], lastTug: null as Tug | null, lastCatch: null as CatchStop | null, releaseProgress: 0 };
@@ -264,19 +265,33 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     return saved;
   }
 
-  function openTown(index: number): boolean {
-    const rider = riders[index];
-    const place = townPlaceAt(ranch.nearestTown(ranch.riders[index].state), ranch.riders[index].state);
-    if (rider.town.open || menu.open || !place || ranch.riders[index].catchStop) return false;
-    if (index === touchIndex) nextTouch = {};
-    const deposit = place === 'corral' && ranch.depositAtCorral(index);
+  function bankCompleted(index: number): TownProgress {
+    const deposit = ranch.depositCompleted(index);
     progress[index] = deposit
       ? updateTownProgress(data.players[index].profile.id, { type: 'deposit', points: deposit.points, horses: deposit.horses })
       : loadTownProgress(data.players[index].profile.id);
     applyTownProgress(index);
+    return progress[index];
+  }
+
+  function toggleTown(index: number): void {
+    if (riders[index].town.open) closeTown(index);
+    else openTown(index, 'corral');
+  }
+
+  function openTown(index: number, section?: 'corral' | 'outfitter'): boolean {
+    const rider = riders[index];
+    const place = townPlaceAt(ranch.nearestTown(ranch.riders[index].state), ranch.riders[index].state);
+    const current = ranch.riders[index];
+    if (rider.town.open || menu.open || (!section && !place) || current.catchStop || current.tug || current.throwing) return false;
+    if (index === touchIndex) nextTouch = {};
+    const selectedPlace = section ?? place!;
+    if (selectedPlace === 'corral') bankCompleted(index);
+    else progress[index] = loadTownProgress(data.players[index].profile.id);
+    applyTownProgress(index);
     rider.entry.hidden = true;
     rider.hud.setHidden(true);
-    rider.town.show(progress[index], place);
+    rider.town.show(progress[index], selectedPlace);
     return true;
   }
 
@@ -299,10 +314,11 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       if (index >= 0) {
         const { town } = riders[index];
         if (town.open) {
-          if (event.action === 'menu' || event.action === 'back') closeTown(index);
+          if (event.action === 'menu' || event.action === 'back' || event.action === 'topFace') closeTown(index);
           else town.handle(event);
           return;
         }
+        if (event.action === 'topFace') { toggleTown(index); return; }
         if (event.action === 'confirm' && openTown(index)) return;
       }
     }
@@ -455,7 +471,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
       const horse = selected[index];
       if (tug && tug !== rider.lastTug && horse) catchPreview.show(index, horse, !hasCaughtNumber(progress[index], horse.number));
       if (catchStop && catchStop !== rider.lastCatch && catchStop.elapsed >= LASSO.catchPullUpSec) {
-        catchPreview.showCaught(index, catchStop.horse, catchStop);
+        catchPreview.showCaught(index, catchStop.horse, { ...catchStop, partnerName: data.players.find((_, i) => i !== index)?.profile.name });
         rider.lastCatch = catchStop;
       } else if (!catchStop) rider.lastCatch = null;
       rider.lastTug = tug;
@@ -507,8 +523,8 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
     if (regroup.hidden === view.regroup) regroup.hidden = !view.regroup;
     renderer.setViewport(0, 0, canvas.width, canvas.height);
     renderer.render(scene, view.camera);
-    const covered = catchPreview.draw(dt);
-    labels.draw(view.camera, ranch.horses, modelHeight, selected, graphics.labels && !!batch, covered, terrain.heightAt, horseInView, mobile ? horse => ranch.canTarget(touchIndex, horse) : undefined);
+    catchPreview.draw(dt);
+    labels.draw(view.camera, ranch.horses, modelHeight, selected, graphics.labels && !!batch, terrain.heightAt, horseInView, mobile ? horse => ranch.canTarget(touchIndex, horse) : undefined);
 
     riders.forEach(({ hud, entry, town: townPanel }, index) => {
       const rider = ranch.riders[index];
@@ -631,6 +647,7 @@ export function startRide(stage: HTMLElement, data: RideSceneData, onReturn: () 
         handleDevice({ type: 'action', device: { kind: 'kb', layout: key.layout }, action: key.action });
         return;
       }
+      if (key?.action === 'topFace') { event.preventDefault(); toggleTown(index); return; }
       if ((event.code === 'KeyE' || key?.action === 'confirm') && openTown(index)) {
         event.preventDefault();
         return;

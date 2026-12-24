@@ -1,6 +1,5 @@
 /** Pure town progression rules. No rendering or storage dependencies. */
 import { catalogHorse } from '../catalog/catalog';
-import { MATH } from '../config';
 import { catalogLocomotion } from './rider';
 export type StatKey = 'speed' | 'acceleration' | 'turning' | 'stamina';
 export type GearSlot = 'saddle' | 'lasso' | 'blanket' | 'hat';
@@ -132,7 +131,7 @@ export function hasCaughtNumber(progress: TownProgress, number: number): boolean
 export function reduceTownProgress(progress: TownProgress, action: TownAction): TownProgress {
   switch (action.type) {
     case 'recordCatch':
-      if (!Number.isInteger(action.number) || action.number < 0 || action.number > MATH.maxHorseNumber
+      if (!Number.isInteger(action.number) || action.number < 0 || action.number > 10000
         || hasCaughtNumber(progress, action.number)) return progress;
       return { ...progress, caughtNumbers: [...(Array.isArray(progress.caughtNumbers) ? progress.caughtNumbers : []), action.number] };
     case 'deposit': {

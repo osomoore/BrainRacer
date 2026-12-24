@@ -3,7 +3,7 @@ import { Rng } from '../../../src/core/rng';
 import { COLLISION, DEXTERITY_JUMP, HORSE, LASSO, MATH, MAX_FRAME_SEC, PASTURE_VIEW, PROCEDURAL_HORSE, RIDE, STARTER_HORSE_NUMBER, TOUCH, TOWN, WORLD, WORLD_STREAM } from '../config';
 import { decoysFor, operandPool, unionPools } from './arithmetic';
 import { closestPointOnSegment, SpatialGrid } from './collision';
-import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, type EquationState } from './equation';
+import { bankedPoints, catchHorse, corralFull, emptyEquation, releaseLast, unloadCorral, type EquationState } from './equation';
 import { createHorse, radiusForHorse, startEscape, stepHorse, type Horse, type HorseStepContext, type HorseTuning } from './horse';
 import { ambientPosition, riderCircles, supplyPosition, validPosition } from './horseSupply';
 import { castThrow, inThrowRange, nearestOnThrow, pullHorse, stepTugBar, type RopeThrow, type Tug } from './lasso';
@@ -66,7 +66,7 @@ export interface CatchStop {
   points: number;
   firstCatch: boolean;
   partner: boolean;
-  collectionOnly: boolean;
+  completed: boolean;
 }
 
 export interface RanchRider {
@@ -154,7 +154,6 @@ export class Ranch {
   }
   private readonly modifiers: MountModifiers[];
   private readonly trips: CaughtMount[][];
-  private readonly extraCatches: CaughtMount[][];
   private readonly mountNumbers: number[];
   private readonly answerOrder: number[];
   private nextAnswerOrder = 0;
@@ -176,7 +175,6 @@ export class Ranch {
     }));
     this.modifiers = this.riders.map(() => BASE_MOUNT);
     this.trips = this.riders.map(() => []);
-    this.extraCatches = this.riders.map(() => []);
     this.mountNumbers = setups.map(({ mountNumber }) => mountNumber ?? STARTER_HORSE_NUMBER);
     this.answerOrder = setups.map(() => 0);
     this.heldSlots = this.riders.map(() => []);
@@ -291,8 +289,8 @@ export class Ranch {
       }
       this.advanceTug(rider, i, dt);
       this.advanceThrow(rider, i, dt);
-      const deposit = this.depositAtCorral(i) ?? (this.atTown(i)
-        ? this.unload(i, corralFull(rider.equation, this.capacity)) : undefined);
+      const deposit = this.depositAtCorral(i) ?? (this.atTown(i) && corralFull(rider.equation, this.capacity)
+        ? this.unload(i) : undefined);
       if (deposit) deposits.push(deposit);
       if (!deposit && !rider.catchStop) this.ensureSupply(rider, i, views[i]);
     });
@@ -332,28 +330,22 @@ export class Ranch {
 
   depositAtCorral(index: number): TownDeposit | undefined {
     const { state } = this.riders[index];
-    if (this.expansion && townPlaceAt(this.nearestTown(state), state) === 'corral') return this.unload(index, true);
+    if (this.expansion && townPlaceAt(this.nearestTown(state), state) === 'corral') return this.unload(index);
   }
 
-  private unload(index: number, all: boolean): TownDeposit | undefined {
+  depositCompleted(index: number): TownDeposit | undefined {
+    return this.unload(index);
+  }
+
+  private unload(index: number): TownDeposit | undefined {
     const rider = this.riders[index];
-    const horses = this.extraCatches[index];
     const trip = this.trips[index];
-    const points = all ? bankedPoints(rider.equation) : 0;
-    if (!horses.length && points === 0 && (!all || !trip.length)) return;
-    const deposited = all ? [...trip.splice(0), ...horses.splice(0)] : horses.splice(0);
-    if (all) {
-      rider.equation = emptyEquation(rider.equation.op);
-      rider.caughtNumbers.length = 0;
-      rider.award = null;
-      this.answerOrder[index] = 0;
-      this.clearSupply(index);
-      if (this.expansion) this.consumeHeldSlots(index);
-    }
+    const points = bankedPoints(rider.equation);
+    if (!rider.equation.banked.length) return;
+    const deposited = trip.splice(0, trip.length - rider.caughtNumbers.length);
+    rider.equation = unloadCorral(rider.equation);
+    rider.award = null;
     rider.score += points;
-    rider.targetId = null;
-    rider.destination = null;
-    Object.assign(rider.state, { speed: 0, vx: 0, vy: 0 });
     return { rider: index, points, horses: deposited.filter(horse => catalogHorse(horse.number)) };
   }
 
@@ -444,9 +436,8 @@ export class Ranch {
   }
 
   townDirection(rider: RanchRider, view: Viewport): Vec2 | null {
-    const index = this.riders.indexOf(rider);
     const full = corralFull(rider.equation, this.capacity);
-    if (!full && (!this.expansion || (!this.trips[index].length && !this.extraCatches[index].length))) return null;
+    if (!full && (!this.expansion || !rider.equation.banked.length)) return null;
     const origin = project(view, rider.state);
     const nearest = this.nearestTown(rider.state);
     const stream = this.expansion?.stream;
@@ -576,7 +567,7 @@ export class Ranch {
   private canRope(rider: RanchRider, horse: Horse): boolean {
     if (horse.ropeOwner !== null || !horse.targetable || this.retiredSupply.has(horse.id)) return false;
     if (!this.expansion) return rider.equation.answer !== null || rider.operandNumbers.has(horse.number);
-    return rider.equation.answer === null || this.answerRecipient(horse.number) !== undefined;
+    return (!corralFull(rider.equation, this.capacity) && rider.equation.answer === null) || this.answerRecipient(horse.number) !== undefined;
   }
 
   private advanceThrow(rider: RanchRider, index: number, dt: number): void {
@@ -749,24 +740,13 @@ export class Ranch {
     const recipientIndex = this.expansion ? this.answerRecipient(horse.number) ?? index : index;
     const recipient = this.riders[recipientIndex];
     const full = corralFull(recipient.equation, this.capacity);
-    if (progress === 0 || (!this.expansion && full) || this.retiredSupply.has(horse.id)) {
+    if (progress === 0 || full || this.retiredSupply.has(horse.id)) {
       this.escapeHorse(horse, rider.state);
       return;
     }
     const slot = this.slotFor.get(horse);
     const mount = { number: horse.number, lookId: horse.appearanceId ?? horse.id,
       seed: horse.potentialSeed ?? (this.worldSeed ^ Math.imul(horse.id, 0x9e3779b1)) >>> 0 };
-    if (recipient.equation.answer === null && (full || !recipient.operandNumbers.has(horse.number))) {
-      if (!this.expansion || !catalogHorse(horse.number)) {
-        this.escapeHorse(horse, rider.state);
-        return;
-      }
-      if (slot) this.expansion.progress.herd = consumeHabitatSlot(this.expansion.progress.herd, slot.id, RESPAWN_BASE_SEC, this.expansion.stream ? WORLD_STREAM.maxSavedVacancies : undefined);
-      this.removeHorse(horse);
-      this.extraCatches[index].push(mount);
-      this.beginCatchStop(index, index, horse, 0, true);
-      return;
-    }
     const outcome = catchHorse(recipient.equation, horse.number, MATH.scoreBand);
     if (outcome.kind === 'bounced') {
       this.escapeHorse(horse, rider.state);
@@ -777,7 +757,7 @@ export class Ranch {
     if (this.expansion) this.heldSlots[recipientIndex].push(slot);
     this.removeHorse(horse);
     this.trips[recipientIndex].push(mount);
-    if (this.expansion) this.beginCatchStop(index, recipientIndex, horse, outcome.kind === 'completed' ? outcome.banked.points : 0);
+    if (this.expansion) this.beginCatchStop(index, recipientIndex, horse, outcome.kind === 'completed' ? outcome.banked.points : 0, outcome.kind === 'completed');
     if (outcome.kind === 'completed') {
       if (this.expansion) this.consumeHeldSlots(recipientIndex);
       this.answerOrder[recipientIndex] = 0;
@@ -798,7 +778,7 @@ export class Ranch {
     this.heldSlots[index].length = 0;
   }
 
-  private beginCatchStop(index: number, recipient: number, horse: Horse, points: number, collectionOnly = false): void {
+  private beginCatchStop(index: number, recipient: number, horse: Horse, points: number, completed: boolean): void {
     const rider = this.riders[index];
     const state = rider.state;
     const start = { x: horse.x, y: horse.y };
@@ -812,7 +792,7 @@ export class Ranch {
       && this.ropePath(state, point) && this.ropePath(start, point)) ?? start;
     const firstCatch = this.expansion?.onCatch?.(index, horse.number) === true;
     if (recipient !== index) this.expansion?.onCatch?.(recipient, horse.number);
-    rider.catchStop = { horse, start, beside, elapsed: 0, points, firstCatch, partner: recipient !== index, collectionOnly };
+    rider.catchStop = { horse, start, beside, elapsed: 0, points, firstCatch, partner: recipient !== index, completed };
     rider.targetId = null;
     rider.destination = null;
     rider.jumpTime = 0;
