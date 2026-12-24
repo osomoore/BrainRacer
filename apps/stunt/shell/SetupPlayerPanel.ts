@@ -7,7 +7,7 @@ import { FocusGroup } from '../../workshop/ui/FocusGroup';
 import { ProfileMenuButton } from '../../workshop/ui/ProfileMenuButton';
 import { checkName, NAME_MESSAGES } from '../../workshop/ui/profileName';
 import { playerMenuColor } from '../../workshop/ui/profileMenu';
-import { actionBadge } from '../hud/badges';
+import { actionLabel } from '../hud/badges';
 
 const PER_PAGE = 6;
 const NO_INPUT = { navX: 0, navY: 0, confirm: false, back: false };
@@ -101,7 +101,7 @@ export class SetupPlayerPanel extends Phaser.GameObjects.Container {
     if (this.profile) {
       this.label(498, this.profile.name, 66);
       this.label(615, 'READY!', 78);
-      const back = actionBadge(this.device, 'back');
+      const back = actionLabel(this.device, 'back');
       this.button(0, 780, 350, back ? `Change (${back})` : 'Change', this.callbacks.change);
       return;
     }

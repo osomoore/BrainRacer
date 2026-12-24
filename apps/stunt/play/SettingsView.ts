@@ -11,6 +11,7 @@ import { Button } from '../../workshop/ui/Button';
 import { COLORS, makeText } from '../../workshop/ui/style';
 import { STUNT_SETTINGS } from '../config';
 import type { FreestyleOp, StuntPlayerSave } from '../core/types';
+import type { PromptChip } from '../../workshop/ui/input';
 import { actionBadge } from '../hud/badges';
 import { FREESTYLE_OPS, withSettings } from '../logic/save';
 
@@ -101,7 +102,7 @@ export class SettingsView {
     const s = this.save.settings;
     const cx = x + w / 2;
     const focus = (r: Row): boolean => ROWS[this.cursor] === r;
-    const confirmBadge = (r: Row): string | null => (this.o.device && focus(r) ? actionBadge(this.o.device, r === 'back' ? 'back' : 'confirm') : null);
+    const confirmBadge = (r: Row): PromptChip | null => (this.o.device && focus(r) ? actionBadge(this.o.device, r === 'back' ? 'back' : 'confirm') : null);
     const bw = Math.min(w - 100, 900);
     const dep = <T extends Phaser.GameObjects.GameObject & { setDepth(v: number): T }>(g: T, extra = 1): T => g.setDepth(d + extra);
 

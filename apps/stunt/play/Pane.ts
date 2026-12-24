@@ -19,7 +19,7 @@ import { type CarState, type EntryAction, type FreestyleSetup, type LevelId, typ
 import { startGateOf } from '../logic/geometry';
 import { AIM_PAN_SETTLED, aimNeedsPan, aimPan, carHalfLen, carModel, finishTrack, frameAim, frameFollow, generateTrack, loadStuntSave, panelGeometry, PROBLEM_KINDS, saveStuntSave, simulate, starsForTrack, rewardRows } from '../logic';
 import { GarageView, label as partLabel } from '../garage';
-import { actionBadge } from '../hud/badges';
+import { actionBadge, actionLabel } from '../hud/badges';
 import { setButtonBadge } from '../hud/badgeAttach';
 import { AnswerHud, type ResultFrom, type ResultPoint } from '../hud/AnswerHud';
 import { ColumnCalc } from '../hud/ColumnCalc';
@@ -132,7 +132,7 @@ export class Pane {
       onRunAll: () => this.go('all'),
       onMenu: () => this.openPick(),
     });
-    this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h, actionBadge(o.device, 'confirm'));
+    this.calc = new ColumnCalc(scene, this.hudX, this.hudY, rect.w, rect.h, actionLabel(o.device, 'confirm'));
     this.hud.setStars(this.save.stars);
     this.car = createStuntCar(scene, { model: carModel(this.save), fitHeight: STUNT.carFitUnits * STUNT.unitPx });
     this.car.root.setVisible(false).setY(this.groundY); // start in this pane's world band so camera routing picks this pane

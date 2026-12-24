@@ -38,8 +38,6 @@ interface Column { up: Button; down: Button }
 
 const MINUS = '−';
 
-/** Badge text for the confirm button on this device (null on touch). */
-export function goBadge(device: DeviceId): string | null { return actionBadge(device, 'confirm'); }
 
 export class AnswerHud {
   private readonly root: Phaser.GameObjects.Container;
@@ -100,7 +98,7 @@ export class AnswerHud {
     this.gate = scene.add.container(0, h - this.L.bandH / 2);
     if (this.mobile) this.gate.setY(h - STUNT_HUD.strip.h / 2);
     this.go = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'GO!', fontSize: this.L.goFont,
-      color: STUNT_HUD.goColor, badge: goBadge(device), onClick: () => handlers.onGo() });
+      color: STUNT_HUD.goColor, badge: actionBadge(device, 'confirm'), onClick: () => handlers.onGo() });
     this.runAll = new Button(scene, { x: 0, y: 0, w: this.L.goW, h: this.L.goH, label: 'Run all', fontSize: Math.round(this.L.goFont * 0.62),
       color: STUNT_HUD.runAllColor, badge: actionBadge(device, 'topFace'),
       onClick: () => handlers.onRunAll() }).setVisible(false);

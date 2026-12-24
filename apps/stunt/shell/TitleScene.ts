@@ -13,6 +13,7 @@ import { menuBackground, playerMenuColor } from '../../workshop/ui/profileMenu';
 import { getStuntMusic, preloadStuntMusic } from '../audio/music';
 import { STUNT, STUNT_MUSIC } from '../config';
 import type { StuntSelection } from '../core/runtime';
+import { deviceFamily } from '../hud/badges';
 import { SetupPlayerPanel } from './SetupPlayerPanel';
 import { quickStartPlayers, type QuickStart } from './quickStart';
 import type { StuntSceneData } from './StuntScene';
@@ -24,6 +25,7 @@ const SIDE_OFFSET = 425;
 export class TitleScene extends Phaser.Scene {
   private players: SetupPlayerPanel[] = [];
   private joinCards: { card: JoinCard; tap: Phaser.GameObjects.Zone }[] = [];
+  private joinPrompt?: ConfirmPrompt;
   private play!: ProfileMenuButton;
   private leaving = false;
 
@@ -43,6 +45,7 @@ export class TitleScene extends Phaser.Scene {
     this.leaving = false;
     this.players = [];
     this.joinCards = [];
+    this.joinPrompt = undefined;
     getStuntMusic(this.game).play(STUNT_MUSIC.menu);
     familySync.start();
     menuBackground(this, STUNT.width, STUNT.height);
@@ -67,11 +70,12 @@ export class TitleScene extends Phaser.Scene {
 
   private buildJoinCard(slot: number): void {
     const visual = this.add.container(0, 0, [this.add.image(0, 0, carIconTexture(this)).setScale(0.65)]);
+    if (slot === 1) this.joinPrompt = new ConfirmPrompt(this, 0, 0, 'to join', 44);
     const card = new JoinCard(this, CENTER, 531, slot, `#${playerMenuColor(slot).toString(16)}`, {
       visual,
       keyboardHint: this.mobile ? 'Tap to join' : slot === 0 ? 'Press a button or tap to join' : 'Space / Enter or tap',
       showConfirmPrompt: slot === 1,
-      confirmPrompt: slot === 1 ? new ConfirmPrompt(this, 0, 0, 'to join', 44) : undefined,
+      confirmPrompt: slot === 1 ? this.joinPrompt : undefined,
     });
     const tap = this.add.zone(CENTER, card.y, card.cardW, card.cardH).setInteractive({ useHandCursor: true });
     tap.on('pointerdown', () => this.join({ kind: 'touch' }));
@@ -131,7 +135,7 @@ export class TitleScene extends Phaser.Scene {
     });
     const leader = this.players[0]?.device;
     const ready = !!leader && this.players.every(player => player.profile);
-    const label = leader?.kind === 'touch' ? 'PLAY' : `Press ${goButtonLabel(leader)} to play`;
+    const label = leader?.kind === 'touch' ? 'PLAY' : `Press ${goButtonLabel(leader, deviceFamily(leader))} to play`;
     this.play.setLabel(label);
     this.play.setVisible(ready).setEnabled(ready);
   }
@@ -161,6 +165,9 @@ export class TitleScene extends Phaser.Scene {
   override update(): void {
     const events = this.devices.poll();
     if (this.leaving) return;
+    // The second card names the button of the pad that can still join.
+    const free = this.devices.pads().find(index => !this.playerFor({ kind: 'pad', index }));
+    this.joinPrompt?.setFamily(free === undefined ? 'other' : deviceFamily({ kind: 'pad', index: free }));
     // Tap events on the letter grid report Done during the next update.
     this.players.forEach(player => player.updateName());
     for (const event of events) {
