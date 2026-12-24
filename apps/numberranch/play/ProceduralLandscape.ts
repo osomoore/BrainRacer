@@ -150,7 +150,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
   type Shadow = { x: number; y: number; h: number; angle: number; scale: number; tree: boolean };
   const chunks = new Map<string, { group: Group; ground: Mesh; optionalFence: Group; anchors: Shadow[];
     detail: { mesh: InstancedMesh; count: number }[]; bytes: number; meshes: number }>();
-  const maxShadows = (2 * WORLD_STREAM.maxRenderRadius + 1) ** 2 * 40;
+  const maxShadows = (2 * WORLD_STREAM.maxRenderRadius + 1) ** 2 * 40 * 2;
   const contactShadows = addPastureShadows(scene, maxShadows, .28);
   let shadowDirty = true;
   let queue: { x: number; y: number }[] = [];
@@ -360,25 +360,30 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
     group.remove(chunk.group);
   }
 
-  function update(x: number, y: number, options: { budget: number; fences: boolean; radius: number }): void {
+  function update(centres: readonly { x: number; y: number }[], options: { budget: number; fences: boolean; radius: number }): void {
     if (options.fences !== fences) {
       fences = options.fences;
       for (const chunk of chunks.values()) chunk.optionalFence.visible = fences;
     }
     const radius = options.radius;
-    const cx = Math.floor(x / chunkSize), cy = Math.floor(y / chunkSize);
-    const key = `${cx},${cy},${radius}`;
+    const windows = centres.map(({ x, y }) => ({ cx: Math.floor(x / chunkSize), cy: Math.floor(y / chunkSize) }));
+    const { cx, cy } = windows[0];
+    const key = `${windows.map(w => `${w.cx},${w.cy}`).join(';')},${radius}`;
     if (key !== windowKey) {
       windowKey = key;
       queue = [];
       shadowDirty = true;
-      for (let oy = -radius; oy <= radius; oy++) for (let ox = -radius; ox <= radius; ox++) {
-        if (!chunks.has(keyAt(cx + ox, cy + oy))) queue.push({ x: cx + ox, y: cy + oy });
+      const wanted = new Map<string, { x: number; y: number }>();
+      for (const w of windows) for (let oy = -radius; oy <= radius; oy++) for (let ox = -radius; ox <= radius; ox++) {
+        const x = w.cx + ox, y = w.cy + oy;
+        if (!chunks.has(keyAt(x, y))) wanted.set(keyAt(x, y), { x, y });
       }
-      queue.sort((a, b) => (a.x - cx) ** 2 + (a.y - cy) ** 2 - (b.x - cx) ** 2 - (b.y - cy) ** 2);
+      queue = [...wanted.values()];
+      const distance = (p: { x: number; y: number }) => Math.min(...windows.map(w => (p.x - w.cx) ** 2 + (p.y - w.cy) ** 2));
+      queue.sort((a, b) => distance(a) - distance(b));
       for (const [key, chunk] of chunks) {
         const [qx, qy] = key.split(',').map(Number);
-        if (Math.abs(qx - cx) > radius || Math.abs(qy - cy) > radius) {
+        if (windows.every(w => Math.abs(qx - w.cx) > radius || Math.abs(qy - w.cy) > radius)) {
           disposeChunk(chunk);
           chunks.delete(key);
         }
@@ -397,6 +402,7 @@ export function addProceduralLandscape(scene: Scene, terrain: ExpandedTerrain) {
         let trees = 0;
         for (const anchor of anchors) {
           if (anchor.tree && trees++ >= treeCount) continue;
+          if (index >= maxShadows) break;
           contactShadows.moveShadow(index++, (anchor.x - originX) / units, (anchor.y - originY) / units,
             anchor.angle, anchor.scale * 2.4, anchor.scale * 1.5, anchor.h);
         }

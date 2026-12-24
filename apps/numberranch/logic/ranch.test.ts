@@ -734,3 +734,20 @@ it('uses mount stamina while swimming and lets an exhausted mount paddle out', (
   expect(rider.state.x).toBeGreaterThan(before);
   expect(rider.stamina).toBe(0);
 });
+
+it('regroups the second rider in an open spot and releases their rope without changing their equation', () => {
+  const ranch = new Ranch(WORLD, 1, [ADD, ADD], 5, 0);
+  const rider = ranch.riders[1];
+  const equation = rider.equation;
+  const horse = createHorse(new Rng(1), 999, 3, { x: rider.state.x + 100, y: rider.state.y }, HORSE);
+  horse.ropeOwner = 1;
+  horse.jerking = true;
+  ranch.horses.push(horse);
+  rider.tug = { horseId: horse.id, progress: .5, pullRequested: false, jerkTimeLeft: 0, jerkRemainingPx: 0 };
+  ranch.regroupRider();
+  expect(Math.hypot(rider.state.x - ranch.riders[0].state.x, rider.state.y - ranch.riders[0].state.y)).toBeLessThan(500);
+  expect(rider.equation).toBe(equation);
+  expect(rider.tug).toBeNull();
+  expect(horse.ropeOwner).toBeNull();
+  expect(horse.jerking).toBe(false);
+});

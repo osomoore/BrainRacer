@@ -148,6 +148,31 @@ export class Ranch {
   private physicsWindow = '';
   private physicsChunks = 0;
 
+  /** Bring the second rider back beside the first, releasing their rope. */
+  regroupRider(): void {
+    const first = this.riders[0], rider = this.riders[1];
+    if (!first || !rider) return;
+    const occupied = [...this.horses, { ...first.state, radius: RIDE.radius }];
+    // With no open ground (mid-lake, say) stand alongside and let collision separate the pair.
+    let spot: Vec2 = { x: first.state.x + 2 * RIDE.radius, y: first.state.y };
+    search: for (let ring = 1; ring <= 20; ring++) for (let spoke = 0; spoke < 16; spoke++) {
+      const angle = spoke * Math.PI / 8;
+      const distance = 2 * RIDE.radius + HORSE.spawnClear + ring * RIDE.radius;
+      const point = { x: first.state.x + Math.cos(angle) * distance, y: first.state.y + Math.sin(angle) * distance };
+      if (!validPosition(this.world, point, RIDE.radius, occupied)
+        || !this.escapePathOpen(first.state, point, RIDE.radius)) continue;
+      spot = point;
+      break search;
+    }
+    const horse = this.horses.find(h => h.id === rider.tug?.horseId);
+    if (horse) { horse.ropeOwner = null; horse.jerking = false; this.escapeHorse(horse, rider.state); }
+    rider.tug = null;
+    rider.throwing = null;
+    rider.targetId = null;
+    rider.destination = null;
+    Object.assign(rider.state, spot, { speed: 0, vx: 0, vy: 0 });
+  }
+
   get streamDiagnostics() {
     return { physicsChunks: this.physicsChunks, horses: this.horses.length,
       savedSlots: Object.keys(this.expansion?.progress.herd.slots ?? {}).length };

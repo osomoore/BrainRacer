@@ -8,7 +8,7 @@ import './rideTweaksMenu.css';
 
 export function makeGraphicsMenu(
   parent: HTMLElement, settings: RenderSettings, change: (key: keyof RenderSettings) => void, leave: () => void,
-  nextPasture: Required<NextPasture>, restart: () => void, tweaks: RideTweaks, selectSeed: (seed: number) => void,
+  nextPasture: Required<NextPasture>, restart: () => void, tweaks: RideTweaks, selectSeed: (seed: number) => void, playerCount: number,
 ) {
   // The menu's open button now lives per-player, under each non-pad player's name in their HUD
   // (docs/NUMBER_RANCH.md decision 20) — PlayerHud.ts builds it and calls menu.toggle() below.
@@ -45,6 +45,14 @@ export function makeGraphicsMenu(
   const tweaksPage = makeTab('tweaks', 'Tweaks', 'nr-tweaks-panel');
   graphicsPage.panel.append(fields);
 
+  const separateLabel = document.createElement('label');
+  separateLabel.className = 'nr-tweaks-field';
+  const separateInput = document.createElement('input');
+  separateInput.type = 'checkbox';
+  separateInput.checked = tweaks.separateScreens;
+  separateLabel.append('Separate screens', separateInput);
+  if (playerCount > 1) tweaksPage.panel.append(separateLabel);
+  separateInput.addEventListener('change', () => { tweaks.separateScreens = separateInput.checked; saveRideTweaks(tweaks); });
   const worldStats = document.createElement('p');
   worldStats.className = 'nr-graphics-stats';
   worldStats.setAttribute('aria-label', 'World streaming metrics');
@@ -54,9 +62,9 @@ export function makeGraphicsMenu(
   const legendGeography = document.createElement('legend');
   legendGeography.textContent = 'World geography · applies after Restart ride';
   geography.append(legendGeography);
-  const geographyKeys = new Set<keyof RideTweaks>(['regionAreaPercent', 'riverWidth', 'waterCoverage']);
-  const streamingKeys = new Set<keyof RideTweaks>(['renderRadius', 'buildsPerFrame', 'horseRange']);
-  const ridingKeys = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof RideTweaks)[])
+  const geographyKeys = new Set<keyof typeof RIDE_TWEAK_FIELDS>(['regionAreaPercent', 'riverWidth', 'waterCoverage']);
+  const streamingKeys = new Set<keyof typeof RIDE_TWEAK_FIELDS>(['renderRadius', 'buildsPerFrame', 'horseRange']);
+  const ridingKeys = (Object.keys(RIDE_TWEAK_FIELDS) as (keyof typeof RIDE_TWEAK_FIELDS)[])
     .filter(key => !streamingKeys.has(key) && !geographyKeys.has(key));
   const tweakFields = [...streamingKeys, ...geographyKeys, ...ridingKeys].map(key => {
     const { label: title, min, max, step, format } = RIDE_TWEAK_FIELDS[key];
@@ -96,6 +104,7 @@ export function makeGraphicsMenu(
     return { input, refresh };
   });
   function refreshTweaks(): void {
+    separateInput.checked = tweaks.separateScreens;
     tweakFields.forEach(({ refresh }) => refresh());
     saveRideTweaks(tweaks);
   }
@@ -194,7 +203,7 @@ export function makeGraphicsMenu(
   };
   actions.append(resume, restartRide, title);
   const controlsForTab = () => [activePage.tab, ...(activePage === graphicsPage
-    ? [...inputs, seed] : [...tweakFields.map(({ input }) => input), herdSize, resetTweaks]),
+    ? [...inputs, seed] : [...(playerCount > 1 ? [separateInput] : []), ...tweakFields.map(({ input }) => input), herdSize, resetTweaks]),
     resume, restartRide, title];
   tweaksPage.panel.append(stats);
   dialog.append(tabs, graphicsPage.panel, tweaksPage.panel, message, actions);

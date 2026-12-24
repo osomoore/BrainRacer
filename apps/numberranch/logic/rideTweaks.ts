@@ -2,6 +2,7 @@ import { readShared, writeShared } from '../../../shared/storage';
 import { LASSO, PASTURE_VIEW, PROCEDURAL_HORSE, RIDE, WORLD_STREAM } from '../config';
 
 export interface RideTweaks {
+  separateScreens: boolean;
   throwDurationSec: number;
   spinRad: number;
   loopRadius: number;
@@ -30,6 +31,7 @@ export interface RideTweaks {
 }
 
 export const DEFAULT_RIDE_TWEAKS: Readonly<RideTweaks> = {
+  separateScreens: false,
   throwDurationSec: LASSO.throwDurationSec,
   spinRad: RIDE.lariatSpinRad,
   loopRadius: LASSO.loopRadius,
@@ -67,7 +69,7 @@ interface TweakField {
 
 const lengths = (value: number) => `${value} horse lengths`;
 
-export const RIDE_TWEAK_FIELDS: Record<keyof RideTweaks, TweakField> = {
+export const RIDE_TWEAK_FIELDS: Record<Exclude<keyof RideTweaks, 'separateScreens'>, TweakField> = {
   throwDurationSec: { label: 'Lasso toss duration', min: 0.15, max: 1.25, step: 0.05,
     format: value => `${value.toFixed(2)} s` },
   spinRad: { label: 'Lasso whirl speed', min: 0, max: 30, step: 1,
@@ -121,6 +123,7 @@ export function loadRideTweaks(): RideTweaks {
       tweaks[key] = Math.min(max, Math.max(min, value));
     }
   }
+  if (typeof saved?.separateScreens === 'boolean') tweaks.separateScreens = saved.separateScreens;
   tweaks.renderRadius = Math.round(tweaks.renderRadius);
   tweaks.buildsPerFrame = Math.round(tweaks.buildsPerFrame);
   tweaks.zoomAtSpeed = Math.max(tweaks.zoomAtRest, tweaks.zoomAtSpeed);

@@ -4,7 +4,7 @@ import { PASTURE_VIEW } from '../config';
 import type { Horse } from '../logic/horse';
 
 type Rect = { x: number; y: number; width: number; height: number };
-type HorseHit = { horse: Horse; x: number; y: number; radius: number; badge?: Rect };
+type HorseHit = { horse: Horse; x: number; y: number; radius: number; pane?: Rect; badge?: Rect };
 
 export class HorseLabels {
   private readonly paint: CanvasRenderingContext2D | null;
@@ -19,15 +19,17 @@ export class HorseLabels {
 
   draw(camera: OrthographicCamera, horses: readonly Horse[], modelHeight: number,
     selected: readonly (Horse | undefined)[], show: boolean, groundAt?: (x: number, y: number) => number,
-    visible?: (horse: Horse) => boolean, eligible?: (horse: Horse) => boolean): void {
+    visible?: (horse: Horse) => boolean, eligible?: (horse: Horse) => boolean,
+    pane: Rect = { x: 0, y: 0, width: this.canvas.width, height: this.canvas.height }, first = true): void {
     const { canvas, paint, point, hits, occupied } = this;
-    const { width, height } = canvas;
+    const { width, height } = pane;
     const font = this.mobile ? 14 : 17;
     const badgeHeight = font + 4;
     const pixelsPerUnit = width / (camera.right - camera.left) / PASTURE_VIEW.units;
-    paint?.clearRect(0, 0, width, height);
+    if (first) { paint?.clearRect(0, 0, canvas.width, canvas.height); hits.length = 0; }
     occupied.length = 0;
-    let count = 0;
+    let count = hits.length;
+    const start = count;
     for (const horse of horses) {
       if (visible && !visible(horse)) continue;
       const i = count++;
@@ -35,19 +37,22 @@ export class HorseLabels {
       point.set(horse.x / PASTURE_VIEW.units, (groundAt?.(horse.x, horse.y) ?? 0) / PASTURE_VIEW.units + horseHeight * 0.55, horse.y / PASTURE_VIEW.units).project(camera);
       const hit = hits[i] ?? (hits[i] = { horse, x: 0, y: 0, radius: 0 });
       hit.horse = horse;
-      hit.x = (point.x + 1) * width / 2;
-      hit.y = (1 - point.y) * height / 2;
+      hit.pane = pane;
+      hit.x = pane.x + (point.x + 1) * width / 2;
+      hit.y = pane.y + (1 - point.y) * height / 2;
       hit.radius = horse.radius * pixelsPerUnit;
       hit.badge = undefined;
     }
     hits.length = count;
     if (!show || !paint) return;
+    paint.save();
+    paint.beginPath(); paint.rect(pane.x, pane.y, width, height); paint.clip();
     paint.font = 'bold ' + font + 'px system-ui';
     paint.textAlign = 'center';
     paint.textBaseline = 'middle';
     const paintBadge = (hit: HorseHit, player: number) => {
       const { horse, x, y, radius } = hit;
-      if (x < 0 || x > width || y < 0 || y > height) return;
+      if (x < pane.x || x > pane.x + width || y < pane.y || y > pane.y + height) return;
       let badgeWidth = this.widths.get(horse.number);
       const text = String(horse.number);
       if (badgeWidth === undefined) {
@@ -57,7 +62,7 @@ export class HorseLabels {
       const above = y - radius - badgeHeight - 2;
       const badge = { x: x - badgeWidth / 2, y: above >= 1 ? above : y + radius + 2,
         width: badgeWidth, height: badgeHeight };
-      if (badge.x < 0 || badge.x + badge.width > width || badge.y + badge.height > height) return;
+      if (badge.x < pane.x || badge.x + badge.width > pane.x + width || badge.y + badge.height > pane.y + height) return;
       if (occupied.some(other => badge.x < other.x + other.width + 2 && badge.x + badge.width + 2 > other.x
         && badge.y < other.y + other.height + 2 && badge.y + badge.height + 2 > other.y)) return;
       occupied.push(badge);
@@ -70,16 +75,18 @@ export class HorseLabels {
       paint.fillText(text, x, badge.y + badge.height / 2);
     };
     selected.forEach((horse, player) => {
-      const hit = horse && hits.find(entry => entry.horse === horse);
+      const hit = horse && hits.slice(start).find(entry => entry.horse === horse);
       if (hit && !hit.badge) paintBadge(hit, player);
     });
-    for (const hit of hits) if (!selected.includes(hit.horse)) paintBadge(hit, -1);
+    for (const hit of hits.slice(start)) if (!selected.includes(hit.horse)) paintBadge(hit, -1);
+    paint.restore();
   }
 
   pick(x: number, y: number): Horse | undefined {
     let nearest: Horse | undefined;
     let distance = Infinity;
     for (const hit of this.hits) {
+      if (hit.pane && (x < hit.pane.x || x >= hit.pane.x + hit.pane.width || y < hit.pane.y || y >= hit.pane.y + hit.pane.height)) continue;
       const badge = hit.badge;
       if (badge && x >= badge.x && x <= badge.x + badge.width && y >= badge.y && y <= badge.y + badge.height) {
         return hit.horse;

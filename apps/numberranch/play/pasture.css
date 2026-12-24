@@ -177,3 +177,12 @@
   pointer-events: auto;
   font-size: clamp(19px, 2vw, 32px);
 }
+
+.nr-divider { display: none; }
+.nr-split .nr-divider { display: block; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #19271e; pointer-events: none; }
+.nr-split .nr-region-label { left: 25%; }
+.nr-split .nr-region-label-right { left: 75%; }
+.nr-split .nr-views { display: block; }
+.nr-split .nr-view { position: absolute; top: 0; bottom: 0; width: 50%; }
+.nr-split .nr-view[data-player="0"] { left: 0; }
+.nr-split .nr-view[data-player="1"] { left: 50%; }

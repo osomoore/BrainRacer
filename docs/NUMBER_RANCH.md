@@ -99,7 +99,7 @@ capture. *(Aiming and the bar's exact thresholds were reworked 2026-12-20 — se
 - **Controller:** left stick moves in screen directions, A throws the rope straight ahead and then pulls on each further tap, and X releases the last horse from the unfinished equation. The right stick is unused since targeting was removed (decision 21).
 - **Touch:** tap a numbered horse to chase, then tap **Lasso** in range. Tap **Pull** repeatedly while the rider follows. Tap open ground to ride there. The sidebar shows the selected horse, current equation, corral and score.
 - **Graphics** applies angle, model and render settings live. Herd size and numeric seed apply on the next ride or **Restart ride**.
-- **Tweaks** saves lasso toss duration, whirl speed, width, pull bar cost, mount speed and acceleration, and the two camera spans. Resting and top-speed zoom default to 20 and 24 horse lengths. The shared camera can widen further for two riders.
+- **Tweaks** saves lasso toss duration, whirl speed, width, pull bar cost, mount speed and acceleration, and the two camera spans. Resting and top-speed zoom default to 20 and 24 horse lengths. The shared camera can widen further for two riders. In two-player rides, Separate screens gives each rider an independent view and can be changed live.
 - **Quaternius** is the default horse model. Lower-cost models are available in Graphics. Phones default to 15 Hz animation.
 - When the rope lands, the rider?s side shows a close-up of the same horse trotting in place, with its name and coat. Supported browsers also read the name and coat aloud.
 - The rider visibly spins a lariat while riding.
