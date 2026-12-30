@@ -64,6 +64,8 @@ test('one online visit prepares the launcher and both games for offline play', a
   for (const path of ['./dinosaur-escape/index.html', './dinosaur-escape/']) {
     expect((await page.goto(path))?.fromServiceWorker(), path).toBe(true);
     await expect(page.getByText('More Games')).toBeVisible({ timeout: 30_000 });
+    // Without its baked island the game still opens, only much slower.
+    expect(await page.evaluate(async () => (await fetch('island.bin')).ok)).toBe(true);
   }
   for (const path of ['./stunt.html', './numberranch.html']) {
     expect((await page.goto(path))?.fromServiceWorker(), path).toBe(true);
