@@ -1,15 +1,17 @@
 /**
  * Game registry + navigation between the launcher and the games.
  *
- * Each game is a separate page (separate Vite entry, separate code). Pages sit next to each other
- * at the site root so relative asset paths keep working (the site may be served from a sub-path,
- * e.g. GitHub Pages `/BrainRacer/`). Navigation is a plain page load, so games never share
+ * Each game is a separate page (separate code). This repo's pages sit next to each other at the site
+ * root (separate Vite entries); Dinosaur Escape is a finished build from its own project, in the
+ * `dinosaur-escape/` folder (public/, see scripts/import-dinosaur-escape.mjs), whose More Games
+ * button leads to `../`. All links are relative so the site may be served from a sub-path,
+ * e.g. GitHub Pages `/BrainRacer/`. Navigation is a plain page load, so games never share
  * runtime state: only `shared/storage.ts` data carries over.
  */
 import { workshopName } from './brand';
 import { readShared, writeShared } from './storage';
 
-export type GameId = 'racer' | 'workshop' | 'world' | 'stunt' | 'garden' | 'numberranch';
+export type GameId = 'racer' | 'workshop' | 'world' | 'stunt' | 'garden' | 'numberranch' | 'dinoescape';
 
 export interface GameInfo {
   id: GameId;
@@ -21,6 +23,8 @@ export interface GameInfo {
   ready: boolean;
   /** True = launcher shows a "BETA" ribbon (public test, progress may be lost). */
   beta?: true;
+  /** True = no touch controls: on phones the tile says so instead of BETA. */
+  needsController?: true;
 }
 
 export const GAMES: readonly GameInfo[] = [
@@ -30,6 +34,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'stunt', title: 'Math Stunt Racer', page: 'stunt.html', ready: true },
   { id: 'garden', title: 'JBQ Garden', page: 'garden.html', ready: true, beta: true },
   { id: 'numberranch', title: 'Number Ranch', page: 'numberranch.html', ready: true, beta: true },
+  { id: 'dinoescape', title: 'Dinosaur Escape', page: 'dinosaur-escape/index.html', ready: true, beta: true, needsController: true },
 ];
 
 /** Launcher page, relative to the site root. */
@@ -51,7 +56,7 @@ export function lastGame(): GameId | null {
 
 export function setLastGame(id: GameId): void { writeShared(LAST_GAME_KEY, id); }
 
-/** URL of a game page, relative to the current page (all pages share one directory). */
+/** URL of a game page, relative to a page at the site root (only those pages call this). */
 export function gameUrl(id: GameId, search = ''): string {
   return gameInfo(id).page + search;
 }

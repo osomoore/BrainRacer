@@ -1,8 +1,13 @@
 // Workbox imports this before adding its cache-first precache route.
 const scope = self.registration.scope;
-const htmlByPath = new Map(['', 'index.html', 'racer.html', 'workshop.html', 'world.html', 'garden.html'].map((path) => [
+const pages = [
+  '', 'index.html', 'racer.html', 'workshop.html', 'world.html', 'stunt.html', 'garden.html', 'numberranch.html',
+  'dinosaur-escape/', 'dinosaur-escape/index.html',
+];
+const htmlByPath = new Map(pages.map((path) => [
   new URL(path, scope).pathname,
-  new URL(path || 'index.html', scope).href,
+  // A folder address is precached under its index.html.
+  new URL(path === '' || path.endsWith('/') ? `${path}index.html` : path, scope).href,
 ]));
 
 self.addEventListener('fetch', (event) => {

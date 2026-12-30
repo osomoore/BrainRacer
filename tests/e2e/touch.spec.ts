@@ -43,3 +43,17 @@ test('launcher tiles respond to taps', async ({ page }) => {
   await page.touchscreen.tap(...(await page.locator('.tile[data-game="workshop"]').boundingBox().then((b) => [b!.x + b!.width / 2, b!.y + b!.height / 2] as [number, number])));
   await page.waitForURL(/workshop\.html/);
 });
+
+test('on a phone Dinosaur Escape says it needs a controller and the hidden garden still opens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.tile[data-game="dinoescape"] .ribbon')).toHaveText('Needs a controller');
+  const garden = page.locator('.tile[data-game="garden"]');
+  await expect(garden).toHaveCSS('opacity', '0');
+  await garden.scrollIntoViewIfNeeded();
+  const box = (await garden.boundingBox())!;
+  expect(box.width).toBeGreaterThan(380);
+  expect(box.y + box.height).toBeGreaterThan(840);
+  await page.touchscreen.tap(box.x + 40, box.y + box.height / 2);
+  await page.waitForURL(/garden\.html/);
+});

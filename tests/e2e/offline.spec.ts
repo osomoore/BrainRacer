@@ -60,6 +60,17 @@ test('one online visit prepares the launcher and both games for offline play', a
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
   await workshopTitle();
 
+  // Never visited while online: its page and script come from the precache.
+  for (const path of ['./dinosaur-escape/index.html', './dinosaur-escape/']) {
+    expect((await page.goto(path))?.fromServiceWorker(), path).toBe(true);
+    await expect(page.getByText('More Games')).toBeVisible({ timeout: 30_000 });
+  }
+  for (const path of ['./stunt.html', './numberranch.html']) {
+    expect((await page.goto(path))?.fromServiceWorker(), path).toBe(true);
+  }
+  await page.goto('./workshop.html');
+  await workshopTitle();
+
   const manifestUrl = new URL('audio/manifest.json', page.url()).href;
   const manifestResponse = page.waitForResponse(manifestUrl);
   const manifest = await page.evaluate(async (url) => {
