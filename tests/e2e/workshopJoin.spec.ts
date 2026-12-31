@@ -78,7 +78,10 @@ test('gamepad: create a profile with the letter grid and reach the workshop pick
   await screens(page).toBe('welcome');
   await tapPad(page, 0, 0);
   await screens(page).toBe('pickWorkshop');
-  expect(await profileTexts(page)).toEqual(expect.arrayContaining(['Faery Tale Beta', 'Save data may be lost.']));
+  const labels = await profileTexts(page);
+  expect(labels).toContain('Faery Tale');
+  expect(labels).not.toContain('Faery Tale Beta');
+  expect(labels).not.toContain('Save data may be lost.');
   await tapPad(page, 0, 15);
   await tapPad(page, 0, 15);
   await tapPad(page, 0, 0);

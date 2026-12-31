@@ -31,6 +31,8 @@ export function requireParentalGate(): Promise<boolean> {
     let focus = 0;
     let raf = 0;
     const question = makeStoreGateQuestion();
+    // Older Fire tablet WebViews discard declarations that use dvh.
+    const viewportHeight = CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
     const root = document.createElement('div');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -41,7 +43,7 @@ export function requireParentalGate(): Promise<boolean> {
       font: 'bold 44px Arial, sans-serif', textAlign: 'center',
     });
     const panel = document.createElement('div');
-    Object.assign(panel.style, { width: 'min(100%, 920px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(4px, 1.2dvh, 12px)', margin: 'auto' });
+    Object.assign(panel.style, { width: 'min(100%, 920px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: `clamp(4px, 1.2${viewportHeight}, 12px)`, margin: 'auto' });
     root.append(panel);
     document.body.append(root);
 
@@ -58,24 +60,24 @@ export function requireParentalGate(): Promise<boolean> {
     const title = document.createElement('div');
     title.textContent = 'Grown-ups only!';
     title.style.color = '#ffd43b';
-    title.style.fontSize = 'clamp(24px, 7dvh, 52px)';
+    title.style.fontSize = `clamp(24px, 7${viewportHeight}, 52px)`;
     const prompt = document.createElement('div');
     prompt.textContent = `${question.a} × ${question.b} = ?`;
-    prompt.style.fontSize = 'clamp(28px, 8dvh, 64px)';
+    prompt.style.fontSize = `clamp(28px, 8${viewportHeight}, 64px)`;
     const answer = document.createElement('div');
     answer.setAttribute('aria-live', 'polite');
-    Object.assign(answer.style, { width: 'min(100%, 320px)', minHeight: 'clamp(42px, 12dvh, 90px)', padding: '4px 16px', boxSizing: 'border-box', background: '#fff', color: '#14213d', borderRadius: '14px', fontSize: 'clamp(28px, 8dvh, 64px)' });
+    Object.assign(answer.style, { width: 'min(100%, 320px)', minHeight: `clamp(42px, 12${viewportHeight}, 90px)`, padding: '4px 16px', boxSizing: 'border-box', background: '#fff', color: '#14213d', borderRadius: '14px', fontSize: prompt.style.fontSize });
     panel.append(title, prompt, answer);
 
     const controls: HTMLButtonElement[] = [];
     const grid = document.createElement('div');
-    const keypadStyle = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'clamp(4px, 1dvh, 10px)', width: 'min(100%, 600px)' };
+    const keypadStyle = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: `clamp(4px, 1${viewportHeight}, 10px)`, width: 'min(100%, 600px)' };
     Object.assign(grid.style, keypadStyle);
     panel.append(grid);
     const styleButton = (button: HTMLButtonElement): void => {
       Object.assign(button.style, {
-        minHeight: 'clamp(44px, 9dvh, 64px)', border: '4px solid #fff', borderRadius: '12px', background: '#ffd43b', color: '#14213d',
-        font: 'bold clamp(22px, 6dvh, 44px) Arial, sans-serif', cursor: 'pointer', touchAction: 'manipulation',
+        minHeight: `clamp(44px, 9${viewportHeight}, 64px)`, border: '4px solid #fff', borderRadius: '12px', background: '#ffd43b', color: '#14213d',
+        font: `bold clamp(22px, 6${viewportHeight}, 44px) Arial, sans-serif`, cursor: 'pointer', touchAction: 'manipulation',
       });
     };
     const addButton = (label: string, run: () => void, parent: HTMLElement = grid): HTMLButtonElement => {

@@ -72,8 +72,15 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   expect(outsideRequests).toEqual([]);
 });
 
-test('store settings gate fits its last button in a short window', async ({ page }) => {
+test('store settings gate fits a short window without dynamic viewport units', async ({ page }) => {
   await page.setViewportSize({ width: 780, height: 390 });
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...args: [string] | [string, string]) => {
+      if (args[0] === 'height' && args[1] === '1dvh') return false;
+      return args.length === 1 ? supports(args[0]) : supports(args[0], args[1]);
+    };
+  });
   await page.goto('/');
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
@@ -85,6 +92,8 @@ test('store settings gate fits its last button in a short window', async ({ page
   }).toPass({ timeout: 15_000 });
   const cancel = gate.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeInViewport({ ratio: 1 });
+  expect(await cancel.evaluate(button => button.style.minHeight)).toContain('9vh');
+  await expect(cancel).toHaveCSS('min-height', '44px');
   await cancel.click();
   await expect(gate).toBeHidden();
 });
@@ -135,6 +144,7 @@ for (const viewport of [{ width: 1024, height: 640 }, { width: 844, height: 390 
       await drawn('Welcome, builder!');
       await tap(960, 886);
       await drawn('Where do you want to work?');
+      await drawn('Faery Tale');
 
       await page.reload();
       await drawn('Tap to play');
