@@ -88,3 +88,65 @@ test('store settings gate fits its last button in a short window', async ({ page
   await cancel.click();
   await expect(gate).toBeHidden();
 });
+
+for (const viewport of [{ width: 1024, height: 640 }, { width: 844, height: 390 }]) {
+  test.describe(`store touch at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test('creates and reopens a profile with older WebView APIs', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(() => {
+        // Amazon's Chromium 87 WebView lacks these built-ins.
+        Reflect.deleteProperty(Object, 'hasOwn');
+        Reflect.deleteProperty(Array.prototype, 'at');
+        const labels = new Set<string>();
+        Object.defineProperty(window, '__storeDrawnLabels', { value: labels });
+        const fillText = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth?) {
+          labels.add(text);
+          if (maxWidth === undefined) fillText.call(this, text, x, y);
+          else fillText.call(this, text, x, y, maxWidth);
+        };
+      });
+      const drawn = (label: string) => expect.poll(() => page.evaluate(
+        text => (window as Window & { __storeDrawnLabels?: Set<string> }).__storeDrawnLabels?.has(text), label,
+      ), { message: `Canvas draws "${label}"`, timeout: 15_000 }).toBe(true);
+      const tap = async (x: number, y: number) => {
+        const canvas = page.locator('canvas').first();
+        await expect(canvas).toBeVisible();
+        const box = (await canvas.boundingBox())!;
+        await page.touchscreen.tap(box.x + x * box.width / 1920, box.y + y * box.height / 1080);
+      };
+
+      await page.goto('/');
+      await drawn('Tap to play');
+      await tap(960, 615);
+      await drawn('+ New');
+      await tap(960, 560);
+      await drawn("WHAT'S YOUR NAME?");
+      // Letter grid: S, A, M, Done.
+      await tap(1088, 642);
+      await tap(576, 386);
+      await tap(1216, 514);
+      await tap(1216, 898);
+      await drawn('New Reader');
+      await tap(400, 560);
+      await drawn('Welcome, builder!');
+      await tap(960, 886);
+      await drawn('Where do you want to work?');
+
+      await page.reload();
+      await drawn('Tap to play');
+      await tap(960, 615);
+      await drawn('Sam');
+      await tap(765, 560);
+      await drawn('Where do you want to work?');
+      const saves = await page.evaluate(() => Object.values(JSON.parse(
+        localStorage.getItem('workshop.players.v1') ?? '{}',
+      )));
+      expect(saves).toEqual([expect.objectContaining({ reading: 1, welcomeSeen: true })]);
+      expect(errors).toEqual([]);
+    });
+  });
+}

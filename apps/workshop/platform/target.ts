@@ -30,6 +30,25 @@ export let platform: Platform = {
 };
 
 export async function initStorePlatform(): Promise<void> {
+  // Fire OS 7 can ship Chromium 87. Install the built-ins used by store games before launch.
+  if (!Object.hasOwn) {
+    Object.defineProperty(Object, 'hasOwn', {
+      configurable: true,
+      writable: true,
+      value: (object: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(object, key),
+    });
+  }
+  if (!Array.prototype.at) {
+    Object.defineProperty(Array.prototype, 'at', {
+      configurable: true,
+      writable: true,
+      value<T>(this: T[], index: number): T | undefined {
+        const offset = Math.trunc(index) || 0;
+        const i = offset < 0 ? this.length + offset : offset;
+        return i >= 0 && i < this.length ? this[i] : undefined;
+      },
+    });
+  }
   const { initNativePlatform } = await import('./native');
   const native = await initNativePlatform(isStore);
   if (native) platform = native;

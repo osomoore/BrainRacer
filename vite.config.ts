@@ -102,6 +102,7 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
     outDir: quizCruisers ? 'dist-quiz-cruisers' : storeBuild ? 'dist-store' : 'dist',
     copyPublicDir: !storeBuild && !quizCruisers,
     ...(quizCruisers ? { target: 'chrome88' } : {}),
+    ...(storeBuild ? { target: 'chrome87' } : {}),
     rolldownOptions: { input: quizCruisers ? { index: page('quiz-cruisers.html') } : storeBuild
       ? { index: page('workshop.html') }
       : { index: page('index.html'), racer: page('racer.html'), workshop: page('workshop.html'), world: page('world.html'), stunt: page('stunt.html'), garden: page('garden.html'), numberranch: page('numberranch.html'), horseSandbox: page('horse-sandbox.html') },
