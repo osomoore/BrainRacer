@@ -149,7 +149,7 @@ export async function runStoreBuildAudit(): Promise<void> {
   });
   const publicPaths = filterStoreAssetPaths(await filesBelow(publicDir));
   const publicRoots = (await readdir(publicDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
-  for (const rel of publicPaths) {
+  for (const rel of publicPaths.filter((file) => !file.startsWith('art/workshop/'))) {
     const destination = path.join(output, rel);
     await mkdir(path.dirname(destination), { recursive: true });
     await cp(path.join(publicDir, rel), destination);
@@ -201,7 +201,15 @@ export async function runStoreBuildAudit(): Promise<void> {
   }
   const changedImages = imageDecisions.filter((decision) => decision.converted);
   const savedImageBytes = changedImages.reduce((saved, decision) => saved + decision.sourceBytes - decision.outputBytes, 0);
+  const compactImages = imageDecisions.flatMap((decision) => decision.compact ? [decision.compact] : []);
+  const quality90 = compactImages.filter((image) => image.codec === 'quality-90');
+  const losslessCompact = compactImages.filter((image) => image.codec === 'lossless');
   console.log(`Store art: ${changedImages.length}/${imageDecisions.length} PNGs replaced by lossless WebP; saved ${savedImageBytes.toLocaleString()} bytes.`);
+  if (compactImages.length) {
+    const minimumEncoded = quality90.length ? `${Math.min(...quality90.map((image) => image.encodedPsnrDb)).toFixed(2)} dB` : 'n/a';
+    const minimumResize = Math.min(...compactImages.map((image) => image.psnrDb));
+    console.log(`Room compact art: ${compactImages.length} 768x432 files (${quality90.length} quality-90, ${losslessCompact.length} lossless fallback), ${compactImages.reduce((sum, image) => sum + image.bytes, 0).toLocaleString()} bytes; min encoded PSNR ${minimumEncoded}, min resize PSNR ${minimumResize.toFixed(2)} dB.`);
+  }
   console.log(`Store build size: ${(totalBytes / (1024 * 1024)).toFixed(2)} MiB (${totalBytes.toLocaleString()} bytes)`);
 }
 
