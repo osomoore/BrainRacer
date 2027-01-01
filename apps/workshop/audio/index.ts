@@ -60,64 +60,97 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
   for (const e of events) window.addEventListener(e, tryResume, true);
 
   const clips = new Map<string, Clip>();
-  const loading = new Map<string, Promise<Clip | null>>();
-  const controllers = new Map<string, AbortController>();
+  interface Load { token: number; promise: Promise<Clip | null>; controller?: AbortController }
+  const loading = new Map<string, Load>();
+  const loadTokens = new Map<string, number>();
+  const effectKeys = new Set<string>();
+  let effectBytes = 0;
+  const MAX_EFFECT_BYTES = 8 * 1024 * 1024;
   let disposed = false;
   let wantedMusic: WsMusic | null = null;
   let musicRequest = 0;
   const getEntry = (key: string): WsAudioEntry | undefined => manifest.files[key];
-  const isMusic = (entry: WsAudioEntry): boolean => entry.kind === 'music';
-  const trimMusic = (keep: string): void => {
-    const musicKeys = [...clips].filter(([, clip]) => isMusic(clip.entry)).map(([key]) => key);
-    for (const key of musicKeys) {
-      if (key !== keep && key !== wsAudioKey('music', currentMusic ?? '')) clips.delete(key);
+  const effectSize = (clip: Clip): number => clip.buffer.length * clip.buffer.numberOfChannels * 4;
+  const remember = (key: string, clip: Clip): void => {
+    if (clip.entry.kind === 'music') {
+      clips.set(key, clip);
+      trimMusic();
+      return;
     }
-    // Keep only current, outgoing, and one most recently requested useful next track.
-    const retained = [...clips.keys()].filter((key) => key.startsWith('music:'));
-    while (retained.length > 3) {
-      const key = retained.shift()!;
-      if (key !== keep && key !== wsAudioKey('music', currentMusic ?? '')) clips.delete(key);
+    const bytes = effectSize(clip);
+    if (bytes > MAX_EFFECT_BYTES) return;
+    const old = clips.get(key);
+    if (old && effectKeys.has(key)) {
+      effectBytes -= effectSize(old);
+      effectKeys.delete(key);
+    }
+    while (effectBytes + bytes > MAX_EFFECT_BYTES) {
+      const oldest = effectKeys.values().next().value as string | undefined;
+      if (!oldest) break;
+      const removed = clips.get(oldest);
+      if (removed) effectBytes -= effectSize(removed);
+      clips.delete(oldest);
+      effectKeys.delete(oldest);
+    }
+    clips.set(key, clip);
+    effectKeys.add(key);
+    effectBytes += bytes;
+  };
+  const touch = (key: string, clip: Clip): Clip => {
+    if (effectKeys.has(key)) {
+      effectKeys.delete(key);
+      effectKeys.add(key);
+    }
+    return clip;
+  };
+  function trimMusic(): void {
+    const keep = new Set<string>();
+    if (currentMusic) keep.add(wsAudioKey('music', currentMusic));
+    if (wantedMusic) keep.add(wsAudioKey('music', wantedMusic));
+    for (const [key, clip] of clips) {
+      if (clip.entry.kind === 'music' && !keep.has(key)) clips.delete(key);
     }
   };
-  const decode = async (key: string, entry: WsAudioEntry, raw: ArrayBuffer): Promise<Clip | null> => {
+  const decode = async (key: string, entry: WsAudioEntry, raw: ArrayBuffer, token: number): Promise<Clip | null> => {
     try {
-      const buffer = await ctx.decodeAudioData(raw.slice(0));
+      const buffer = await ctx.decodeAudioData(raw);
       if (disposed) return null;
       const clip = { buffer, entry };
-      if (isMusic(entry) && (key === wsAudioKey('music', 'title') && wantedMusic === null || key === wsAudioKey('music', wantedMusic ?? ''))) {
-        clips.set(key, clip);
-        trimMusic(key);
-      }
+      if (loadTokens.get(key) === token && (entry.kind !== 'music' || key === wsAudioKey('music', wantedMusic ?? 'title'))) remember(key, clip);
       return clip;
     } catch { return null; }
   };
   const getClip = (key: string): Promise<Clip | null> => {
     if (disposed) return Promise.resolve(null);
     const cached = clips.get(key);
-    if (cached) return Promise.resolve(cached);
+    if (cached) return Promise.resolve(touch(key, cached));
     const pending = loading.get(key);
-    if (pending) return pending;
+    if (pending) return pending.promise;
     const entry = getEntry(key);
     if (!entry) return Promise.resolve(null);
     const [kind, name] = key.split(':') as [WsAudioKind, string];
     const cacheKey = binKey(kind, name);
     const cachedRaw = game.cache.binary.get(cacheKey) as ArrayBuffer | undefined;
+    const token = (loadTokens.get(key) ?? 0) + 1;
+    loadTokens.set(key, token);
+    const load: Load = { token, promise: Promise.resolve(null) };
+    loading.set(key, load);
     if (cachedRaw) {
       game.cache.binary.remove(cacheKey);
-      const promise = decode(key, entry, cachedRaw);
-      loading.set(key, promise);
-      void promise.finally(() => loading.delete(key));
-      return promise;
+      load.promise = decode(key, entry, cachedRaw, token).finally(() => {
+        if (loading.get(key) === load) loading.delete(key);
+      });
+      return load.promise;
     }
     const controller = new AbortController();
-    controllers.set(key, controller);
+    load.controller = controller;
     const promise = fetch(`${BASE}${entry.file}`, { signal: controller.signal })
       .then((response) => response.ok ? response.arrayBuffer() : null)
-      .then((raw) => raw ? decode(key, entry, raw) : null)
+      .then((raw) => raw ? decode(key, entry, raw, token) : null)
       .catch(() => null)
-      .finally(() => { loading.delete(key); controllers.delete(key); });
-    loading.set(key, promise);
-    return promise;
+      .finally(() => { if (loading.get(key) === load) loading.delete(key); });
+    load.promise = promise;
+    return load.promise;
   };
 
   // Decode the small Phaser-preloaded set; release compressed cache buffers as soon as decode begins.
@@ -164,7 +197,7 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     if (musicNow) fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec);
     currentMusic = track;
     musicNow = play(clip, musicBus, { loop: true, fadeIn: WS_AUDIO.musicFadeSec });
-    trimMusic(wsAudioKey('music', track));
+    trimMusic();
   }
   function requestMusic(track: WsMusic): void {
     const request = ++musicRequest;
@@ -216,20 +249,26 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
   }
   const onDestroy = (): void => {
     disposed = true; musicRequest++;
-    for (const controller of controllers.values()) controller.abort();
-    controllers.clear(); loading.clear(); clips.clear(); detach();
+    for (const load of loading.values()) load.controller?.abort();
+    loading.clear(); clips.clear(); effectKeys.clear(); effectBytes = 0; detach();
   };
   game.events.once('destroy', onDestroy);
   return {
     music(track) {
       if (track === wantedMusic && (track === null || track === currentMusic || loading.has(wsAudioKey('music', track)))) return;
       wantedMusic = track; musicRequest++;
-      for (const [key, controller] of controllers) if (key.startsWith('music:') && key !== (track ? wsAudioKey('music', track) : '')) { controller.abort(); controllers.delete(key); loading.delete(key); }
+      for (const [key, load] of loading) {
+        if (key.startsWith('music:') && key !== (track ? wsAudioKey('music', track) : '')) {
+          load.controller?.abort();
+          loading.delete(key);
+          loadTokens.set(key, load.token + 1);
+        }
+      }
       if (track === null) {
         if (musicNow) fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec);
-        musicNow = null; currentMusic = null; return;
+        musicNow = null; currentMusic = null; trimMusic(); return;
       }
-      if (currentMusic !== track && musicNow) { fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec); musicNow = null; currentMusic = null; }
+      if (currentMusic === track && musicNow) return;
       requestMusic(track);
     },
     sfx(name, opts) { playSfx(name, opts ?? {}); },
