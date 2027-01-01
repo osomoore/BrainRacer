@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
+import { paintedImageEntry } from '../paint/painted';
 import { loadBirthdayImage } from './birthdayTextures';
 
+/** The store build can repack the prince as WebP, so his file name comes from the art manifest. */
 export function birthdayCastArtUrl(role: string): string {
   return import.meta.env.BASE_URL + 'art/workshop/' +
-    (role === 'prince' ? 'faery_supplied_prince.png' : `birthdays/${role}-cast.webp`);
+    (role === 'prince' ? paintedImageEntry('wsr:faery:newStory:prince')?.file ?? 'faery_supplied_prince.png' : `birthdays/${role}-cast.webp`);
 }
 
 /** Install the painted cast over its baked stand-in, keeping the actor's floor origin. */

@@ -33,6 +33,8 @@ export function createWorkshopGame(parent: HTMLElement): Phaser.Game {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1400 }, fixedStep: true, fps: WS_RUN.physicsHz } },
     input: { gamepad: false },
+    // Workshop uses no Phaser FX. Their startup render targets hold about 180 MB of GPU memory that low-memory tablets cannot spare.
+    disablePreFX: true, disablePostFX: true,
     scene: [new BootScene(), new TitleScene(), ...panes, new OverlayScene(), new AdminScene()],
   });
   const unbindLifecycle = bindWorkshopLifecycle(game);
