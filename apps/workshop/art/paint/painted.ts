@@ -43,6 +43,7 @@ export function skipPaintedArt(skip: ((key: string) => boolean) | null): void { 
 
 export function paintedManifest(): PaintedManifest | null { return manifest; }
 export function paintedImageCrop(key: string): PaintedEntry['crop'] | undefined { return manifest?.entries[key]?.crop; }
+export function paintedImageEntry(key: string): PaintedEntry | undefined { return manifest?.entries[key]; }
 
 /** Release the strong source reference after a caller has copied it into a scene texture. */
 export function releasePaintedImage(key: string, image: HTMLImageElement): void {
@@ -53,12 +54,15 @@ export function releasePaintedImage(key: string, image: HTMLImageElement): void 
 function applyPainted(g: CanvasRenderingContext2D, img: HTMLImageElement, finishPaint?: FinishPaint, entry?: PaintedEntry): boolean {
   const c = g.canvas;
   const crop = entry?.crop;
-  const sw = crop?.w ?? img.naturalWidth;
-  const sh = crop?.h ?? img.naturalHeight;
-  if ((crop ? crop.x + sw <= img.naturalWidth && crop.y + sh <= img.naturalHeight : img.naturalWidth === c.width && img.naturalHeight === c.height)
-    && sw === c.width && sh === c.height) {
+  const canvasW = entry?.w ?? c.width;
+  const canvasH = entry?.h ?? c.height;
+  const imageMatches = crop
+    ? img.naturalWidth === crop.w && img.naturalHeight === crop.h
+      && crop.x >= 0 && crop.y >= 0 && crop.x + crop.w <= canvasW && crop.y + crop.h <= canvasH
+    : img.naturalWidth === canvasW && img.naturalHeight === canvasH;
+  if (c.width === canvasW && c.height === canvasH && imageMatches) {
     g.clearRect(0, 0, c.width, c.height);
-    if (crop) g.drawImage(img, crop.x, crop.y, sw, sh, 0, 0, c.width, c.height);
+    if (crop) g.drawImage(img, crop.x, crop.y);
     else g.drawImage(img, 0, 0);
     finishPaint?.(g);
     return true;
@@ -121,14 +125,14 @@ function fetchPaintedImage(key: string, entry: PaintedEntry): Promise<HTMLImageE
 async function loadKeyAndNotify(key: string): Promise<HTMLImageElement | null> {
   if (!manifest) await startPaintedArt();
   const entry = manifest?.entries[key];
-  if (!entry) return null;
+  if (!entry) { watching.delete(key); return null; }
   const image = images.get(key) ?? await fetchPaintedImage(key, entry);
   if (image) {
     for (const apply of watching.get(key) ?? []) {
       try { apply(image); } catch { /* texture gone */ }
     }
     watching.delete(key);
-  }
+  } else watching.delete(key);
   return image;
 }
 
@@ -156,7 +160,7 @@ export function startPaintedArt(): Promise<void> {
     } catch { /* offline or no art: code shapes */ }
     finally {
       finished = true;
-      watching.clear();
+      if (!storeMode) watching.clear();
     }
   })();
   return started;
@@ -180,8 +184,11 @@ export function ensurePaintedTexture(scene: Phaser.Scene, key: string): string |
   if (scene.textures.exists(key)) return key;
   const im = images.get(key);
   if (!im) {
+    const textureManager = scene.textures;
     void loadPaintedImage(key).then((loaded) => {
-      if (loaded && !scene.textures.exists(key)) scene.textures.addImage(key, loaded);
+      if (loaded && scene.textures === textureManager && scene.sys?.isActive?.() !== false && !textureManager.exists(key)) {
+        textureManager.addImage(key, loaded);
+      }
     });
     return null;
   }

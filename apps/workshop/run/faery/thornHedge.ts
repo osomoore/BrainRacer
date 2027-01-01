@@ -6,7 +6,7 @@ import { facetPlays, playsUntilGag } from '../common/plan';
 import { P } from '../common/props';
 import { SideStage } from '../common/side';
 import { bramble, MEADOW_DEPTH, meadowPath } from './kit/hedgeArt';
-import { ensurePaintedTexture } from '../../art/paint/painted';
+import { ensurePaintedTexture, loadPaintedImage } from '../../art/paint/painted';
 
 const T = WS_RUN.thornHedge;
 const OVER = 'thornHedge.over';
@@ -18,6 +18,9 @@ const thornHedge: ScenarioPlayer = {
   scenario: 'thornHedge',
   async play(ctx) {
     const reached = playsUntilGag(facetPlays(ctx.stage, ctx.result, ctx.requirements));
+    const paintedBramble = bramble(410, 255, 71);
+    await loadPaintedImage(paintedBramble.key);
+    const hasPaintedBramble = ensurePaintedTexture(ctx.scene, paintedBramble.key) !== null;
     const airborne = reached.some((play) => play.facet === OVER);
     const worldW = FIRST_HEDGE + (reached.length - 1) * HEDGE_SPACING + 1250;
     const stage = new SideStage(ctx, {
@@ -51,8 +54,6 @@ const thornHedge: ScenarioPlayer = {
         stage.put('front', P.flower(ctx.rng.pick(['#f4a8bf', '#ffdd8c', '#f2dedb'])), x + ctx.rng.range(-95, 95), ctx.rng.range(46, 110), ctx.rng.range(0.6, 1.2));
       }
     }
-    const paintedBramble = bramble(410, 255, 71);
-    const hasPaintedBramble = ensurePaintedTexture(ctx.scene, paintedBramble.key) !== null;
     const putBramble = (width: number, height: number, seed: number, x: number) => {
       if (!hasPaintedBramble) return stage.put('front', bramble(width, height, seed), x, 4);
       const hedge = stage.put('front', paintedBramble, x, 4);

@@ -4,7 +4,7 @@ import { along, shake } from '../common/fx';
 import { P } from '../common/props';
 import { SideStage } from '../common/side';
 import { doorway, frostedArch, iceSeal, SNOW_DEPTH, snowPath, woodenDoor } from './kit/frozenDoorArt';
-import { ensurePaintedTexture } from '../../art/paint/painted';
+import { ensurePaintedTexture, loadPaintedImage } from '../../art/paint/painted';
 import { castWand, walkFaery } from './kit/wandStage';
 
 const T = WS_RUN.faeryWand.frozenDoor;
@@ -16,6 +16,9 @@ const frozenDoor: ScenarioPlayer = {
   scenario: 'frozenDoor',
   async play(ctx) {
     const level = Math.max(1, Math.min(T.iceWidth.length, ctx.stage.params[LEVEL] ?? 1)) - 1;
+    const baseSeal = iceSeal(T.iceWidth[0], T.iceHeight[0]);
+    await loadPaintedImage(baseSeal.key);
+    const paintedSeal = ensurePaintedTexture(ctx.scene, baseSeal.key) !== null;
     const stage = new SideStage(ctx, {
       worldW: 2380,
       sky: ['#8fbadd', '#ece6f0'],
@@ -43,8 +46,6 @@ const frozenDoor: ScenarioPlayer = {
     const opening = stage.put('back', doorway(), DOOR, 0).setName('faery-doorway').setVisible(false);
     const wood = stage.put('front', woodenDoor(), DOOR - 115, 0);
     const puddle = stage.add('back', ctx.scene.add.ellipse(DOOR, 13, 256, 33, 0x6bb8d9, 0).setScale(0.2, 0.5));
-    const baseSeal = iceSeal(T.iceWidth[0], T.iceHeight[0]);
-    const paintedSeal = ensurePaintedTexture(ctx.scene, baseSeal.key) !== null;
     const ice = stage.put('front', paintedSeal ? baseSeal : iceSeal(T.iceWidth[level], T.iceHeight[level]), DOOR, 1)
       .setName('faery-frozen-ice');
     if (paintedSeal) ice.setScale(ice.scaleX * T.iceWidth[level] / T.iceWidth[0], ice.scaleY * T.iceHeight[level] / T.iceHeight[0]);

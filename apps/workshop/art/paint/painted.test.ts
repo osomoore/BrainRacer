@@ -124,13 +124,13 @@ it.each(['paint first', 'shape first', 'forced shapes', 'wrong-sized paint'])('u
 it('store mode loads only requested art and applies manifest crop into the original canvas', async () => {
   vi.resetModules();
   vi.stubGlobal('location', { search: '' });
-  const entry = { file: 'wide.png', w: 20, h: 10, specHash: 'x', crop: { x: 5, y: 5, w: 20, h: 10 } };
+  const entry = { file: 'wide.png', w: 40, h: 30, specHash: 'x', crop: { x: 5, y: 5, w: 20, h: 10 } };
   const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ version: 1, entries: { 'ws:crop': entry } }) }));
   vi.stubGlobal('fetch', fetch);
   let loaded = 0;
   class FakeImage {
-    naturalWidth = 40;
-    naturalHeight = 20;
+    naturalWidth = 20;
+    naturalHeight = 10;
     onload?: () => void;
     onerror?: () => void;
     set src(_url: string) { loaded++; queueMicrotask(() => this.onload?.()); }
@@ -140,12 +140,40 @@ it('store mode loads only requested art and applies manifest crop into the origi
   configureStorePaintedArt();
   await startPaintedArt();
   expect(loaded).toBe(0);
-  const canvas = { width: 20, height: 10 } as HTMLCanvasElement;
+  const canvas = { width: 40, height: 30 } as HTMLCanvasElement;
   const g = { canvas, clearRect: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
   const refresh = vi.fn();
   expect(paintTexture('ws:crop', g, refresh)).toBe(false);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(loaded).toBe(1);
-  expect((g.drawImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(expect.any(FakeImage), 5, 5, 20, 10, 0, 0, 20, 10);
+  expect((g.drawImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(expect.any(FakeImage), 5, 5);
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it('keeps store watchers registered while the manifest request is pending, then paints their cold key', async () => {
+  vi.resetModules();
+  vi.stubGlobal('location', { search: '' });
+  let resolveManifest!: (value: { ok: boolean; json: () => Promise<unknown> }) => void;
+  const fetch = vi.fn(() => new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => { resolveManifest = resolve; }));
+  vi.stubGlobal('fetch', fetch);
+  class FakeImage {
+    naturalWidth = 40;
+    naturalHeight = 30;
+    onload?: () => void;
+    onerror?: () => void;
+    set src(_url: string) { queueMicrotask(() => this.onload?.()); }
+  }
+  vi.stubGlobal('Image', FakeImage);
+  const { configureStorePaintedArt, paintTexture } = await import('./painted');
+  configureStorePaintedArt();
+  const canvas = { width: 40, height: 30 } as HTMLCanvasElement;
+  const g = { canvas, clearRect: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
+  const refresh = vi.fn();
+  expect(paintTexture('ws:cold', g, refresh)).toBe(false);
+  await Promise.resolve();
+  expect(fetch).toHaveBeenCalledOnce();
+  resolveManifest({ ok: true, json: async () => ({ version: 1, entries: { 'ws:cold': { file: 'cold.png', w: 40, h: 30, specHash: 'cold' } } }) });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(g.drawImage).toHaveBeenCalledOnce();
   expect(refresh).toHaveBeenCalledOnce();
 });

@@ -5,7 +5,7 @@ import { bakeCanvas } from '../../art/bake';
 import {
   DEFAULT_FAERY_ROOM_SCENE, FAERY_ROOM_SCENES, faeryRoomSceneKey, type FaeryRoomScene,
 } from '../../art/faery/roomScenes';
-import { loadPaintedImage, paintedEnabled, paintedImageCrop, releasePaintedImage } from '../../art/paint/painted';
+import { loadPaintedImage, paintedEnabled, paintedImageEntry, releasePaintedImage } from '../../art/paint/painted';
 import { Rng } from '../../core/rng';
 
 type Size = { w: number; h: number };
@@ -99,18 +99,20 @@ export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, background
   void loadPaintedImage(key).then((source) => {
     if (!source || !layer.scene) return;
     const { naturalWidth, naturalHeight } = source;
-    const crop = paintedImageCrop(key);
+    const entry = paintedImageEntry(key);
+    const crop = entry?.crop;
+    const logicalW = entry?.w ?? naturalWidth;
+    const logicalH = entry?.h ?? naturalHeight;
     const sourceX = crop?.x ?? 0;
     const sourceY = crop?.y ?? 0;
-    const sourceW = crop?.w ?? naturalWidth;
-    const sourceH = crop?.h ?? naturalHeight;
-    const cropWidth = Math.min(sourceW, Math.round(sourceH * size.w / size.h));
+    const cropWidth = Math.min(logicalW, Math.round(logicalH * size.w / size.h));
     const cropKey = `${key}:${cropWidth}`;
     let texture: Phaser.Textures.Texture | undefined = scene.textures.exists(cropKey) ? scene.textures.get(cropKey) : undefined;
     if (!scene.textures.exists(cropKey)) {
-      texture = bakeCanvas(scene, cropKey, cropWidth, sourceH, (g) => {
-        const left = sourceX + (sourceW - cropWidth) / 2;
-        g.drawImage(source, left, sourceY, cropWidth, sourceH, 0, 0, cropWidth, sourceH);
+      texture = bakeCanvas(scene, cropKey, cropWidth, logicalH, (g) => {
+        const left = (logicalW - cropWidth) / 2;
+        if (crop) g.drawImage(source, sourceX - left, sourceY);
+        else g.drawImage(source, -left, 0);
       }) ?? undefined;
     }
     releasePaintedImage(key, source);
