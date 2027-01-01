@@ -1,14 +1,8 @@
-/**
- * Adventure Workshop audio runtime: plays the pre-rendered Ogg Opus files in public/audio/workshop (no live synthesis,
- * so weak TV boxes cope). `preloadWorkshopAudio` queues the manifest and files through Phaser's loader (as raw binary,
- * so Phaser's own codec sniffing never blocks Opus); `createWorkshopAudio` decodes them with the game's WebAudio
- * context and returns the `WorkshopAudio` the panes use. Everything degrades to silence when audio is locked or missing.
- */
 import type Phaser from 'phaser';
 import { WS_AUDIO } from '../config';
 import type { WorkshopAudio, WsMusic, WsSfx } from '../core/runtime';
 import {
-  WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES, copyStartSec, wsAudioKey,
+  copyStartSec, wsAudioKey,
   type WsAudioEntry, type WsAudioExtras, type WsAudioKind, type WsAudioManifest, type WsAudioSting,
 } from './manifest';
 
@@ -18,43 +12,45 @@ export { SONG_CUE_BY_VARIANT, songCueName, playSongCue, SongCueGate, resetSongCu
 const BASE = 'audio/workshop/';
 const MANIFEST_KEY = 'ws-audio-manifest';
 const binKey = (kind: WsAudioKind, name: string): string => `ws-audio-${kind}-${name}`;
+const STARTUP_FILES = [wsAudioKey('music', 'title'), ...(['click', 'select', 'back'] as const).map((n) => wsAudioKey('sfx', n))];
 
+/** Boot only needs the title loop and the tiny sounds used by title and navigation menus. */
 export function preloadWorkshopAudio(scene: Phaser.Scene): void {
   const load = scene.load;
   const prev = load.path;
   load.setPath('');
   load.json(MANIFEST_KEY, `${BASE}manifest.json`);
-  const files: [WsAudioKind, readonly string[]][] = [['music', WS_MUSIC_NAMES], ['sting', WS_STING_NAMES], ['sfx', WS_SFX_NAMES]];
-  for (const [kind, names] of files) for (const n of names) load.binary(binKey(kind, n), `${BASE}${kind}/${n}.ogg`);
+  for (const key of STARTUP_FILES) {
+    const split = key.indexOf(':');
+    const kind = key.slice(0, split) as WsAudioKind;
+    const name = key.slice(split + 1);
+    load.binary(binKey(kind, name), `${BASE}${kind}/${name}.ogg`);
+  }
   load.setPath(prev);
 }
 
 const silent: WorkshopAudio & WsAudioExtras = { music() {}, sfx() {}, sting() {}, stingAt() {}, loop: () => () => {} };
 
 interface Clip { buffer: AudioBuffer; entry: WsAudioEntry }
-
 interface Playing { src: AudioBufferSourceNode; gain: GainNode }
-
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioExtras {
   const sm = game.sound as unknown as { context?: AudioContext; masterVolumeNode?: GainNode };
   const ctx = sm.context;
   if (!ctx || typeof ctx.createGain !== 'function') return silent;
-
   const manifest = game.cache.json.get(MANIFEST_KEY) as WsAudioManifest | undefined;
   if (!manifest || manifest.version !== 1) return silent;
 
-  const out = ctx.createGain();
+  const out = ctx!.createGain();
   out.connect(sm.masterVolumeNode ?? ctx.destination);
-  const musicBus = ctx.createGain();
+  const musicBus = ctx!.createGain();
   musicBus.gain.value = WS_AUDIO.musicVolume;
   musicBus.connect(out);
-  const sfxBus = ctx.createGain();
+  const sfxBus = ctx!.createGain();
   sfxBus.gain.value = WS_AUDIO.sfxVolume;
   sfxBus.connect(out);
 
-  // ---- unlock on the first gesture (mobile browsers keep the context suspended until then)
   const events = ['pointerup', 'touchend', 'keydown', 'mouseup'] as const;
   const tryResume = (): void => {
     if (ctx.state === 'running') { detach(); return; }
@@ -63,35 +59,78 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
   const detach = (): void => { for (const e of events) window.removeEventListener(e, tryResume, true); };
   for (const e of events) window.addEventListener(e, tryResume, true);
 
-  // ---- decode every file in the background; playback requests for files not ready yet are simply dropped (music is remembered)
   const clips = new Map<string, Clip>();
+  const loading = new Map<string, Promise<Clip | null>>();
+  const controllers = new Map<string, AbortController>();
+  let disposed = false;
   let wantedMusic: WsMusic | null = null;
-  const decodeAll = async (): Promise<void> => {
-    for (const [key, entry] of Object.entries(manifest.files)) {
-      const raw = game.cache.binary.get(binKey(entry.kind, key.slice(key.indexOf(':') + 1))) as ArrayBuffer | undefined;
-      if (!raw) continue;
-      try {
-        const buffer = await ctx.decodeAudioData(raw.slice(0));
-        clips.set(key, { buffer, entry });
-        if (entry.kind === 'music' && key === wsAudioKey('music', wantedMusic ?? '')) startMusic(wantedMusic!);
-      } catch { /* unsupported codec: that sound stays silent */ }
+  let musicRequest = 0;
+  const getEntry = (key: string): WsAudioEntry | undefined => manifest.files[key];
+  const isMusic = (entry: WsAudioEntry): boolean => entry.kind === 'music';
+  const trimMusic = (keep: string): void => {
+    const musicKeys = [...clips].filter(([, clip]) => isMusic(clip.entry)).map(([key]) => key);
+    for (const key of musicKeys) {
+      if (key !== keep && key !== wsAudioKey('music', currentMusic ?? '')) clips.delete(key);
+    }
+    // Keep only current, outgoing, and one most recently requested useful next track.
+    const retained = [...clips.keys()].filter((key) => key.startsWith('music:'));
+    while (retained.length > 3) {
+      const key = retained.shift()!;
+      if (key !== keep && key !== wsAudioKey('music', currentMusic ?? '')) clips.delete(key);
     }
   };
-  void decodeAll();
+  const decode = async (key: string, entry: WsAudioEntry, raw: ArrayBuffer): Promise<Clip | null> => {
+    try {
+      const buffer = await ctx.decodeAudioData(raw.slice(0));
+      if (disposed) return null;
+      const clip = { buffer, entry };
+      if (isMusic(entry) && (key === wsAudioKey('music', 'title') && wantedMusic === null || key === wsAudioKey('music', wantedMusic ?? ''))) {
+        clips.set(key, clip);
+        trimMusic(key);
+      }
+      return clip;
+    } catch { return null; }
+  };
+  const getClip = (key: string): Promise<Clip | null> => {
+    if (disposed) return Promise.resolve(null);
+    const cached = clips.get(key);
+    if (cached) return Promise.resolve(cached);
+    const pending = loading.get(key);
+    if (pending) return pending;
+    const entry = getEntry(key);
+    if (!entry) return Promise.resolve(null);
+    const [kind, name] = key.split(':') as [WsAudioKind, string];
+    const cacheKey = binKey(kind, name);
+    const cachedRaw = game.cache.binary.get(cacheKey) as ArrayBuffer | undefined;
+    if (cachedRaw) {
+      game.cache.binary.remove(cacheKey);
+      const promise = decode(key, entry, cachedRaw);
+      loading.set(key, promise);
+      void promise.finally(() => loading.delete(key));
+      return promise;
+    }
+    const controller = new AbortController();
+    controllers.set(key, controller);
+    const promise = fetch(`${BASE}${entry.file}`, { signal: controller.signal })
+      .then((response) => response.ok ? response.arrayBuffer() : null)
+      .then((raw) => raw ? decode(key, entry, raw) : null)
+      .catch(() => null)
+      .finally(() => { loading.delete(key); controllers.delete(key); });
+    loading.set(key, promise);
+    return promise;
+  };
 
-  const now = (): number => ctx.currentTime;
+  // Decode the small Phaser-preloaded set; release compressed cache buffers as soon as decode begins.
+  for (const key of STARTUP_FILES) void getClip(key);
 
+  const now = (): number => ctx!.currentTime;
   function play(clip: Clip, dest: AudioNode, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean; fadeIn?: number }): Playing {
     const src = ctx!.createBufferSource();
     src.buffer = clip.buffer;
     src.playbackRate.value = clamp(opts.rate ?? 1, 0.25, 4);
     const start = copyStartSec(clip.entry);
     const secs = clip.entry.seconds;
-    if (opts.loop) {
-      src.loop = true;
-      src.loopStart = start;
-      src.loopEnd = start + secs;
-    }
+    if (opts.loop) { src.loop = true; src.loopStart = start; src.loopEnd = start + secs; }
     const gain = ctx!.createGain();
     const vol = clamp(opts.volume ?? 1, 0, 2);
     if (opts.fadeIn) {
@@ -101,22 +140,16 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     src.connect(gain);
     let tail: AudioNode = gain;
     if (opts.pan && typeof ctx!.createStereoPanner === 'function') {
-      const p = ctx!.createStereoPanner();
-      p.pan.value = clamp(opts.pan, -1, 1);
-      gain.connect(p);
-      tail = p;
+      const p = ctx!.createStereoPanner(); p.pan.value = clamp(opts.pan, -1, 1); gain.connect(p); tail = p;
     }
     tail.connect(dest);
-    if (opts.loop) src.start(0, start);
-    else src.start(0, start, secs);
+    if (opts.loop) src.start(0, start); else src.start(0, start, secs);
     src.onended = () => { try { src.disconnect(); gain.disconnect(); tail.disconnect(); } catch { /* gone */ } };
     return { src, gain };
   }
 
-  // ---- music
   let currentMusic: WsMusic | null = null;
   let musicNow: Playing | null = null;
-
   function fadeOutAndStop(p: Playing, sec: number): void {
     const t = now();
     try {
@@ -126,23 +159,23 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
       p.src.stop(t + sec + 0.05);
     } catch { /* already stopped */ }
   }
-
-  function startMusic(track: WsMusic): void {
-    const clip = clips.get(wsAudioKey('music', track));
-    if (!clip) return;
+  function startMusic(track: WsMusic, clip: Clip): void {
+    if (disposed || track !== wantedMusic) return;
     if (musicNow) fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec);
     currentMusic = track;
     musicNow = play(clip, musicBus, { loop: true, fadeIn: WS_AUDIO.musicFadeSec });
+    trimMusic(wsAudioKey('music', track));
   }
-
-  // ---- sfx voices
+  function requestMusic(track: WsMusic): void {
+    const request = ++musicRequest;
+    void getClip(wsAudioKey('music', track)).then((clip) => {
+      if (clip && request === musicRequest && wantedMusic === track) startMusic(track, clip);
+    });
+  }
   const active = new Map<string, number>();
   const lastStart = new Map<string, number>();
   let activeTotal = 0;
-
-  function playSfx(name: WsSfx, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean }): Playing | null {
-    const clip = clips.get(wsAudioKey('sfx', name));
-    if (!clip) return null;
+  function playSfxClip(name: WsSfx, clip: Clip, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean }): Playing | null {
     const t = now();
     if (!opts.loop) {
       if (t - (lastStart.get(name) ?? -1) < WS_AUDIO.minReplayGapSec) return null;
@@ -150,8 +183,7 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     }
     lastStart.set(name, t);
     const p = play(clip, sfxBus, opts);
-    active.set(name, (active.get(name) ?? 0) + 1);
-    activeTotal++;
+    active.set(name, (active.get(name) ?? 0) + 1); activeTotal++;
     const prevEnd = p.src.onended;
     p.src.onended = (ev) => {
       active.set(name, Math.max(0, (active.get(name) ?? 1) - 1));
@@ -160,55 +192,59 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     };
     return p;
   }
-
-  // ---- sting ducking
+  function playSfx(name: WsSfx, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean }): Playing | null {
+    const key = wsAudioKey('sfx', name);
+    const cached = clips.get(key);
+    if (cached) return playSfxClip(name, cached, opts);
+    const generation = musicRequest;
+    void getClip(key).then((clip) => { if (clip && !disposed && generation === musicRequest) playSfxClip(name, clip, opts); });
+    return null;
+  }
   function duck(seconds: number): void {
-    const t = now();
-    const g = musicBus.gain;
-    const full = WS_AUDIO.musicVolume;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
+    const t = now(); const g = musicBus.gain; const full = WS_AUDIO.musicVolume;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(full * WS_AUDIO.duckLevel, t + WS_AUDIO.duckAttackSec);
     g.setValueAtTime(full * WS_AUDIO.duckLevel, t + seconds);
     g.linearRampToValueAtTime(full, t + seconds + WS_AUDIO.duckReleaseSec);
   }
-
   function playSting(name: WsAudioSting, volume: number): void {
-    const clip = clips.get(wsAudioKey('sting', name));
-    if (!clip) return;
-    duck(clip.entry.seconds);
-    play(clip, sfxBus, { volume });
+    const generation = musicRequest;
+    void getClip(wsAudioKey('sting', name)).then((clip) => {
+      if (!clip || disposed || generation !== musicRequest) return;
+      duck(clip.entry.seconds); play(clip, sfxBus, { volume });
+    });
   }
-
+  const onDestroy = (): void => {
+    disposed = true; musicRequest++;
+    for (const controller of controllers.values()) controller.abort();
+    controllers.clear(); loading.clear(); clips.clear(); detach();
+  };
+  game.events.once('destroy', onDestroy);
   return {
     music(track) {
-      if (track === currentMusic && (track === null || musicNow)) { wantedMusic = track; return; }
-      wantedMusic = track;
+      if (track === wantedMusic && (track === null || track === currentMusic || loading.has(wsAudioKey('music', track)))) return;
+      wantedMusic = track; musicRequest++;
+      for (const [key, controller] of controllers) if (key.startsWith('music:') && key !== (track ? wsAudioKey('music', track) : '')) { controller.abort(); controllers.delete(key); loading.delete(key); }
       if (track === null) {
         if (musicNow) fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec);
-        musicNow = null;
-        currentMusic = null;
-        return;
+        musicNow = null; currentMusic = null; return;
       }
-      if (clips.has(wsAudioKey('music', track))) startMusic(track);
-      else { currentMusic = null; if (musicNow) { fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec); musicNow = null; } }
+      if (currentMusic !== track && musicNow) { fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec); musicNow = null; currentMusic = null; }
+      requestMusic(track);
     },
-    sfx(name, opts) {
-      playSfx(name, opts ?? {});
-    },
-    sting(name) {
-      playSting(name, 1);
-    },
+    sfx(name, opts) { playSfx(name, opts ?? {}); },
+    sting(name) { playSting(name, 1); },
     stingAt: playSting,
     loop(name, opts) {
-      const p = playSfx(name, { ...opts, loop: true });
-      if (!p) return () => {};
       let stopped = false;
-      return () => {
-        if (stopped) return;
-        stopped = true;
-        fadeOutAndStop(p, 0.06);
-      };
+      let p: Playing | null = null;
+      const generation = musicRequest;
+      const cached = clips.get(wsAudioKey('sfx', name));
+      if (cached) p = playSfxClip(name, cached, { ...opts, loop: true });
+      else void getClip(wsAudioKey('sfx', name)).then((clip) => {
+        if (clip && !stopped && !disposed && generation === musicRequest) p = playSfxClip(name, clip, { ...opts, loop: true });
+      });
+      return () => { if (stopped) return; stopped = true; if (p) fadeOutAndStop(p, 0.06); };
     },
   };
 }
