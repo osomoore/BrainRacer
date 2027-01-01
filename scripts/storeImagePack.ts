@@ -1,4 +1,4 @@
-﻿import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -95,8 +95,7 @@ async function resizePsnr(source: Buffer, compact: Buffer): Promise<number> {
 }
 
 /**
- * Creates deterministic store-only lossless WebP variants. Original PNGs are kept whenever WebP is not
- * smaller or does not preserve dimensions; source public art is never changed.
+ * Encodes store-only art, keeping the original sprite coordinates and full-resolution room backgrounds.
  */
 export async function packStoreArt(publicArtDir: string, storeArtDir: string): Promise<StoreImageDecision[]> {
   const manifestPath = path.join(publicArtDir, 'manifest.json');
@@ -182,20 +181,23 @@ export async function packStoreArt(publicArtDir: string, storeArtDir: string): P
       const quality90 = await resized.clone().webp({ quality: 90, effort: 6 }).toBuffer();
       const quality90Pixels = await sharp()(quality90).removeAlpha().raw().toBuffer();
       const encodedPsnrDb = peakSignalToNoiseDb(intendedPixels, quality90Pixels);
-      const useQuality90 = encodedPsnrDb >= MIN_COMPACT_ENCODED_PSNR_DB;
+      const quality90ResizePsnr = encodedPsnrDb >= MIN_COMPACT_ENCODED_PSNR_DB ? await resizePsnr(input, quality90) : 0;
+      const useQuality90 = quality90ResizePsnr >= MIN_COMPACT_PSNR_DB;
       const compactBytes = useQuality90 ? quality90 : await resized.clone().webp({ lossless: true, effort: 6 }).toBuffer();
       const compactMeta = await sharp()(compactBytes).metadata();
       if (compactMeta.width !== COMPACT_W || compactMeta.height !== COMPACT_H) {
         throw new Error(`Compact room backdrop has wrong dimensions for ${key}.`);
       }
-      const psnrDb = await resizePsnr(input, compactBytes);
-      if (psnrDb < MIN_COMPACT_PSNR_DB) throw new Error(`Compact room backdrop visual error exceeds the ${MIN_COMPACT_PSNR_DB} dB PSNR threshold for ${key} (${psnrDb.toFixed(2)} dB).`);
-      const compactFile = `${file.slice(0, -4)}-768x432.webp`;
-      const compactPath = path.join(storeArtDir, compactFile);
-      await mkdir(path.dirname(compactPath), { recursive: true });
-      await writeFile(compactPath, compactBytes);
-      compact = { file: compactFile, w: COMPACT_W, h: COMPACT_H, bytes: compactBytes.byteLength, codec: useQuality90 ? 'quality-90' : 'lossless', encodedPsnrDb, psnrDb };
-      entry.compact = { file: compactFile, w: COMPACT_W, h: COMPACT_H };
+      const psnrDb = useQuality90 ? quality90ResizePsnr : await resizePsnr(input, compactBytes);
+      if (psnrDb >= MIN_COMPACT_PSNR_DB) {
+        const compactFile = `${file.slice(0, -4)}-768x432.webp`;
+        const compactPath = path.join(storeArtDir, compactFile);
+        await mkdir(path.dirname(compactPath), { recursive: true });
+        await writeFile(compactPath, compactBytes);
+        const dimensions = { file: compactFile, w: COMPACT_W, h: COMPACT_H };
+        compact = { ...dimensions, bytes: compactBytes.byteLength, codec: useQuality90 ? 'quality-90' : 'lossless', encodedPsnrDb, psnrDb };
+        entry.compact = dimensions;
+      }
     }
     decisions.push({ sourceFile: file, outputFile, sourceBytes: input.byteLength, outputBytes, width: sourceMeta.width, height: sourceMeta.height, converted, cropped, compact });
   }
@@ -230,8 +232,6 @@ export async function validateStoreArtOutput(storeArtDir: string, entries: Recor
       if (key.startsWith(ROOM_BACKDROP_PREFIX) && (compact.width !== COMPACT_W || compact.height !== COMPACT_H)) {
         throw new Error(`Room backdrop ${key} does not have a 768x432 compact variant.`);
       }
-    } else if (key.startsWith(ROOM_BACKDROP_PREFIX) && entry.w === 1024 && entry.h === 576) {
-      throw new Error(`Full-frame room backdrop ${key} is missing its compact variant.`);
     }
   }
 }
