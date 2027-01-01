@@ -20,6 +20,8 @@ import { createScreen } from './screenRegistry';
 import { shell } from './shell';
 import { resolveActiveProfileId } from '../../../shared/profiles';
 import { ActiveChallengeAttribution, activeTimeTracker } from '../logic/activeTime';
+import { isStore } from '../platform/target';
+import { releaseRunTextures, releaseWorkshopTextures } from '../art/releaseWorkshopTextures';
 
 interface HistoryEntry { id: string; data: ScreenData }
 const selectedChallenges = new Map<string, string>();
@@ -246,6 +248,10 @@ export class PaneScene extends Phaser.Scene {
 
   private mount(id: string, data: ScreenData): void {
     this.unmount();
+    if (isStore && shell.count === 1) {
+      if (id === 'pickWorkshop' && this.workshopId !== undefined) releaseWorkshopTextures(this.textures);
+      else if (this.current.id === 'run' && id !== 'run') releaseRunTextures(this.textures);
+    }
     this.current = { id, data };
     if (id !== '__waiting') this.exited = false;
     const screen = id === '__waiting' ? waitingScreen() : createScreen(id);

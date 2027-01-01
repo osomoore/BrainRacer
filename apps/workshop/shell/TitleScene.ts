@@ -18,6 +18,7 @@ import { shell } from './shell';
 import { consumeFamilyJoinCode, openFamilySyncPanel } from '../../../shared/sync/panel';
 import { familySync } from '../../../shared/sync/runtime';
 import { isStore, platform } from '../platform/target';
+import { releaseWorkshopTextures } from '../art/releaseWorkshopTextures';
 
 export class TitleScene extends Phaser.Scene {
   private join: JoinState = emptyJoin;
@@ -43,7 +44,10 @@ export class TitleScene extends Phaser.Scene {
     this.join = emptyJoin;
     this.leaving = false;
     this.cards = [];
-    if (isStore) shell.adminGearFocused = false;
+    if (isStore) {
+      shell.adminGearFocused = false;
+      releaseWorkshopTextures(this.textures);
+    }
     this.cameras.main.setViewport(0, 0, STAGE.w, STAGE.h);
     menuBackground(this, STAGE.w, STAGE.h);
     bigText(this, STAGE.w / 2, shell.mobile ? 230 : 125, workshopName, 126, MENU.yellow, { font: FONT_HEAD, stroke: 16 }).setDepth(1);

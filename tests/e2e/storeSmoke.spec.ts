@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { workshopName } from '../../shared/brand';
 
@@ -8,6 +8,7 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   const badResponses: string[] = [];
   const outsideRequests: string[] = [];
   const consoleErrors: string[] = [];
+  const requestedAssets = new Set<string>();
   await page.route('**/*', async route => {
     const url = route.request().url();
     if (url.startsWith('http') && new URL(url).origin !== origin) {
@@ -22,6 +23,7 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
     const url = new URL(response.url());
     if (url.origin === origin) {
       const pathname = decodeURIComponent(url.pathname);
+      requestedAssets.add(pathname);
       const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
       const file = resolve('dist-store', relative);
       const root = resolve('dist-store') + sep;
@@ -57,6 +59,11 @@ test('store build opens the Workshop title at 1920x1080 with local assets only',
   expect(drawnText.some(text => text.includes('(Beta)'))).toBe(false);
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
+  await expect.poll(() => [...requestedAssets].filter(path => path.includes('/audio/workshop/music/'))).toEqual([
+    '/audio/workshop/music/title.ogg',
+  ]);
+  expect([...requestedAssets].filter(path => path.startsWith('/art/workshop/') && !path.endsWith('/manifest.json'))).toEqual([]);
+  expect([...requestedAssets].filter(path => /\/assets\/(front|side)-[^/]+\.png$/.test(path))).toEqual([]);
 
   expect(outsideRequests).toEqual([]);
   expect(badResponses).toEqual([]);
@@ -104,7 +111,11 @@ for (const viewport of [{ width: 1024, height: 640 }, { width: 844, height: 390 
 
     test('creates and reopens a profile with older WebView APIs', async ({ page }) => {
       const errors: string[] = [];
+      const requestedAssets = new Set<string>();
       page.on('pageerror', error => errors.push(error.message));
+      page.on('response', response => {
+        if (response.ok()) requestedAssets.add(new URL(response.url()).pathname);
+      });
       await page.addInitScript(() => {
         // Amazon's Chromium 87 WebView lacks these built-ins.
         Reflect.deleteProperty(Object, 'hasOwn');
@@ -156,6 +167,37 @@ for (const viewport of [{ width: 1024, height: 640 }, { width: 844, height: 390 
         localStorage.getItem('workshop.players.v1') ?? '{}',
       )));
       expect(saves).toEqual([expect.objectContaining({ reading: 1, welcomeSeen: true })]);
+
+      if (viewport.width === 1024) {
+        await tap(376, 560);
+        await drawn('Wheels');
+        await expect.poll(() => requestedAssets.has('/audio/workshop/music/raceShop.ogg')).toBe(true);
+        expect(requestedAssets.has('/audio/workshop/music/dinoLab.ogg')).toBe(false);
+        expect([...requestedAssets].some(path => /\/art\/workshop\/[^/]*faery/.test(path))).toBe(false);
+
+        const drawNext = async (x: number, y: number, label: string) => {
+          await page.evaluate(() => (window as Window & { __storeDrawnLabels?: Set<string> }).__storeDrawnLabels?.clear());
+          await tap(x, y);
+          await drawn(label);
+        };
+        await drawNext(92, 68, 'Where do you want to work?');
+        await drawNext(960, 560, 'Teeth');
+        await expect.poll(() => requestedAssets.has('/audio/workshop/music/dinoLab.ogg')).toBe(true);
+        await drawNext(92, 68, 'Where do you want to work?');
+        await drawNext(1544, 560, 'Wings');
+        const { entries } = JSON.parse(readFileSync('dist-store/art/workshop/manifest.json', 'utf8')) as {
+          entries: Record<string, { file: string; compact?: { file: string; w: number; h: number } }>;
+        };
+        const lanternBridge = entries['ws:bg:faery-room:lantern-bridge'];
+        expect(lanternBridge.compact).toMatchObject({ w: 768, h: 432 });
+        await expect.poll(() => requestedAssets.has(`/art/workshop/${lanternBridge.compact!.file}`)).toBe(true);
+        expect(requestedAssets.has(`/art/workshop/${lanternBridge.file}`)).toBe(false);
+        await expect.poll(() => [...requestedAssets].some(path => /\/assets\/front-[^/]+\.png$/.test(path))).toBe(true);
+        await drawNext(92, 68, 'Where do you want to work?');
+        await drawNext(1544, 560, 'Wings');
+        expect(requestedAssets.has('/audio/workshop/music/raceRun.ogg')).toBe(false);
+        expect(requestedAssets.has('/audio/workshop/music/dinoRun.ogg')).toBe(false);
+      }
       expect(errors).toEqual([]);
     });
   });

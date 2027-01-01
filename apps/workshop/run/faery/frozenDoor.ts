@@ -18,6 +18,7 @@ const frozenDoor: ScenarioPlayer = {
     const level = Math.max(1, Math.min(T.iceWidth.length, ctx.stage.params[LEVEL] ?? 1)) - 1;
     const baseSeal = iceSeal(T.iceWidth[0], T.iceHeight[0]);
     await loadPaintedImage(baseSeal.key);
+    if (!ctx.layer.scene) return;
     const paintedSeal = ensurePaintedTexture(ctx.scene, baseSeal.key) !== null;
     const stage = new SideStage(ctx, {
       worldW: 2380,

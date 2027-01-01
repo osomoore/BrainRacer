@@ -23,9 +23,32 @@ const PARTS = { front: faeryWardrobe('front'), side: faeryWardrobe('side') };
 const headKey = (view: FaeryView): string => `faery:head:${view}`;
 const HEAD_SCALE = 0.32;
 const HEAD_NECK_Y = 380;
+const pendingHeads = new WeakMap<Phaser.Textures.TextureManager, Map<FaeryView, Promise<boolean>>>();
 
 export function preloadFaeryHeads(scene: Phaser.Scene): void {
   for (const view of FAERY_VIEWS) scene.load.image(headKey(view), HEADS[view].url);
+}
+
+function loadFaeryHead(textures: Phaser.Textures.TextureManager, view: FaeryView): Promise<boolean> {
+  let pending = pendingHeads.get(textures);
+  if (!pending) {
+    pending = new Map();
+    pendingHeads.set(textures, pending);
+  }
+  const existing = pending.get(view);
+  if (existing) return existing;
+  const requests = pending;
+  const image = new Image();
+  const request = new Promise<boolean>((resolve) => {
+    image.onload = () => {
+      if (textures.game && !textures.exists(headKey(view))) textures.addImage(headKey(view), image);
+      resolve(Boolean(textures.game));
+    };
+    image.onerror = () => resolve(false);
+    image.src = HEADS[view].url;
+  }).finally(() => requests.delete(view));
+  requests.set(view, request);
+  return request;
 }
 
 /** Where `HatFit.sideHairCurve`'s piecewise-linear `cut` value lands as a head-texture crop row. */
@@ -114,19 +137,25 @@ function addHead(scene: Phaser.Scene, root: Phaser.GameObjects.Container, view: 
   const { width, neckX } = HEADS[view];
   const fit = HAT_FIT[hatId];
   const curve = view === 'side' && hat ? fit?.sideHairCurve : undefined;
-  const headTexKey = curve ? curvedHeadTexture(scene, view, hatId, curve) : headKey(view);
-  const head = scene.add.image(0, 0, headTexKey).setOrigin(neckX / width, HEAD_NECK_Y / 396).setScale(HEAD_SCALE);
+  const head = scene.add.image(0, 0, '__DEFAULT').setScale(HEAD_SCALE).setVisible(false);
+  const applyHead = () => {
+    if (!head.scene) return;
+    const key = curve ? curvedHeadTexture(scene, view, hatId, curve) : headKey(view);
+    head.setTexture(key).setOrigin(neckX / width, HEAD_NECK_Y / 396).setVisible(true);
+    if (fit && hat && !curve) {
+      const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
+      const cutY = Math.round(HEAD_NECK_Y + (hairCut + HAT_DROP) / HEAD_SCALE);
+      head.setCrop(0, cutY, width, 396 - cutY);
+    }
+  };
+  if (scene.textures.exists(headKey(view))) applyHead();
+  else void loadFaeryHead(scene.textures, view).then(loaded => { if (loaded) applyHead(); });
   const blinkLids = blink ? addBlinkLids(scene, view) : undefined;
   const headLayers = blinkLids ? [head, blinkLids] : [head];
   if (!fit || !hat) {
     headRig.add(headLayers);
     root.add(headRig);
     return { headRig, blinkLids };
-  }
-  if (!curve) {
-    const hairCut = view === 'side' ? (fit.sideHairCut ?? fit.hairCut) : fit.hairCut;
-    const cutY = Math.round(HEAD_NECK_Y + (hairCut + HAT_DROP) / HEAD_SCALE);
-    head.setCrop(0, cutY, width, 396 - cutY);
   }
   const seatY = fit.seatY * (1 - fit.scale) + HAT_DROP + (fit.drop ?? 0);
   const seatX = view === 'side' ? (fit.sideX ?? 0) : 0;

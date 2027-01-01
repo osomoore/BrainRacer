@@ -42,7 +42,6 @@ let skipKey: ((key: string) => boolean) | null = null;
 export function skipPaintedArt(skip: ((key: string) => boolean) | null): void { skipKey = skip; }
 
 export function paintedManifest(): PaintedManifest | null { return manifest; }
-export function paintedImageCrop(key: string): PaintedEntry['crop'] | undefined { return manifest?.entries[key]?.crop; }
 export function paintedImageEntry(key: string): PaintedEntry | undefined { return manifest?.entries[key]; }
 
 /** Release the strong source reference after a caller has copied it into a scene texture. */
@@ -73,12 +72,16 @@ function applyPainted(g: CanvasRenderingContext2D, img: HTMLImageElement, finish
 /** Paint a baked texture by its registered key. Return false when the baker should draw the fallback now. */
 export function paintTexture(key: string, g: CanvasRenderingContext2D, refresh: () => void, finishPaint?: FinishPaint): boolean {
   if (!paintedEnabled() || skipKey?.(key)) return false;
+  const paint = (image: HTMLImageElement): boolean => {
+    const applied = applyPainted(g, image, finishPaint, manifest?.entries[key]);
+    if (storeMode && applied) releasePaintedImage(key, image);
+    return applied;
+  };
   const im = images.get(key);
-  const entry = manifest?.entries[key];
-  if (im) return applyPainted(g, im, finishPaint, entry);
-  if ((!storeMode && finished) || (manifest && !entry)) return false;
+  if (im) return paint(im);
+  if ((!storeMode && finished) || (manifest && !manifest.entries[key])) return false;
   const list = watching.get(key) ?? [];
-  list.push((img) => { if (applyPainted(g, img, finishPaint, manifest?.entries[key])) refresh(); });
+  list.push((image) => { if (paint(image)) refresh(); });
   watching.set(key, list);
   void loadKeyAndNotify(key);
   return false;

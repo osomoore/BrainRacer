@@ -4,14 +4,21 @@ import { birthdayArtUrl } from './birthdayArt';
 import type { FaeryView } from './lineupParts';
 
 const pendingImages = new Map<string, Promise<HTMLImageElement | null>>();
+const cachedImages = new Map<string, HTMLImageElement>();
 const MAX_BIRTHDAY_SOURCES = 8;
 const MAX_BIRTHDAY_DECODES = 3;
 let activeBirthdayDecodes = 0;
 const birthdayDecodeQueue: (() => void)[] = [];
 
 export function loadBirthdayImage(url: string): Promise<HTMLImageElement | null> {
-  const cached = pendingImages.get(url);
-  if (cached) return cached;
+  const cached = cachedImages.get(url);
+  if (cached) {
+    cachedImages.delete(url);
+    cachedImages.set(url, cached);
+    return Promise.resolve(cached);
+  }
+  const pending = pendingImages.get(url);
+  if (pending) return pending;
   const request = new Promise<HTMLImageElement | null>((resolve) => {
     const begin = () => {
       activeBirthdayDecodes++;
@@ -28,11 +35,10 @@ export function loadBirthdayImage(url: string): Promise<HTMLImageElement | null>
     if (activeBirthdayDecodes < MAX_BIRTHDAY_DECODES) begin();
     else birthdayDecodeQueue.push(begin);
   }).then((image) => {
-    if (!image) pendingImages.delete(url);
-    else {
-      pendingImages.delete(url);
-      pendingImages.set(url, Promise.resolve(image));
-      while (pendingImages.size > MAX_BIRTHDAY_SOURCES) pendingImages.delete(pendingImages.keys().next().value!);
+    pendingImages.delete(url);
+    if (image) {
+      cachedImages.set(url, image);
+      if (cachedImages.size > MAX_BIRTHDAY_SOURCES) cachedImages.delete(cachedImages.keys().next().value!);
     }
     return image;
   });
@@ -56,6 +62,7 @@ export function birthdayWearable(scene: Phaser.Scene, spec: PartSpec, story: str
       context.clearRect(0, 0, target.width, target.height);
       context.drawImage(source, 0, 0);
       texture.source[0]?.update();
+      if (cachedImages.get(url) === source) cachedImages.delete(url);
     });
   }
   return { ...spec, key };

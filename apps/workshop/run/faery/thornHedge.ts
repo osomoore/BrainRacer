@@ -20,6 +20,7 @@ const thornHedge: ScenarioPlayer = {
     const reached = playsUntilGag(facetPlays(ctx.stage, ctx.result, ctx.requirements));
     const paintedBramble = bramble(410, 255, 71);
     await loadPaintedImage(paintedBramble.key);
+    if (!ctx.layer.scene) return;
     const hasPaintedBramble = ensurePaintedTexture(ctx.scene, paintedBramble.key) !== null;
     const airborne = reached.some((play) => play.facet === OVER);
     const worldW = FIRST_HEDGE + (reached.length - 1) * HEDGE_SPACING + 1250;

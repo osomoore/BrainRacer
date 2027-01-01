@@ -101,8 +101,8 @@ export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, background
     const { naturalWidth, naturalHeight } = source;
     const entry = paintedImageEntry(key);
     const crop = entry?.crop;
-    const logicalW = entry?.w ?? naturalWidth;
-    const logicalH = entry?.h ?? naturalHeight;
+    const logicalW = entry && crop ? entry.w : naturalWidth;
+    const logicalH = entry && crop ? entry.h : naturalHeight;
     const sourceX = crop?.x ?? 0;
     const sourceY = crop?.y ?? 0;
     const cropWidth = Math.min(logicalW, Math.round(logicalH * size.w / size.h));

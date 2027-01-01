@@ -42,12 +42,12 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
   const manifest = game.cache.json.get(MANIFEST_KEY) as WsAudioManifest | undefined;
   if (!manifest || manifest.version !== 1) return silent;
 
-  const out = ctx!.createGain();
+  const out = ctx.createGain();
   out.connect(sm.masterVolumeNode ?? ctx.destination);
-  const musicBus = ctx!.createGain();
+  const musicBus = ctx.createGain();
   musicBus.gain.value = WS_AUDIO.musicVolume;
   musicBus.connect(out);
-  const sfxBus = ctx!.createGain();
+  const sfxBus = ctx.createGain();
   sfxBus.gain.value = WS_AUDIO.sfxVolume;
   sfxBus.connect(out);
 
@@ -116,7 +116,7 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
       const buffer = await ctx.decodeAudioData(raw);
       if (disposed) return null;
       const clip = { buffer, entry };
-      if (loadTokens.get(key) === token && (entry.kind !== 'music' || key === wsAudioKey('music', wantedMusic ?? 'title'))) remember(key, clip);
+      if (loadTokens.get(key) === token && (entry.kind !== 'music' || key === wsAudioKey('music', wantedMusic ?? ''))) remember(key, clip);
       return clip;
     } catch { return null; }
   };
@@ -153,8 +153,8 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     return load.promise;
   };
 
-  // Decode the small Phaser-preloaded set; release compressed cache buffers as soon as decode begins.
-  for (const key of STARTUP_FILES) void getClip(key);
+  // Keep menu effects ready. Decode the preloaded title track once a scene requests it.
+  for (const key of STARTUP_FILES) if (key.startsWith('sfx:')) void getClip(key);
 
   const now = (): number => ctx!.currentTime;
   function play(clip: Clip, dest: AudioNode, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean; fadeIn?: number }): Playing {
@@ -200,7 +200,7 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     trimMusic();
   }
   function requestMusic(track: WsMusic): void {
-    const request = ++musicRequest;
+    const request = musicRequest;
     void getClip(wsAudioKey('music', track)).then((clip) => {
       if (clip && request === musicRequest && wantedMusic === track) startMusic(track, clip);
     });
@@ -216,7 +216,8 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     }
     lastStart.set(name, t);
     const p = play(clip, sfxBus, opts);
-    active.set(name, (active.get(name) ?? 0) + 1); activeTotal++;
+    active.set(name, (active.get(name) ?? 0) + 1);
+    activeTotal++;
     const prevEnd = p.src.onended;
     p.src.onended = (ev) => {
       active.set(name, Math.max(0, (active.get(name) ?? 1) - 1));
@@ -228,14 +229,17 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
   function playSfx(name: WsSfx, opts: { volume?: number; rate?: number; pan?: number; loop?: boolean }): Playing | null {
     const key = wsAudioKey('sfx', name);
     const cached = clips.get(key);
-    if (cached) return playSfxClip(name, cached, opts);
+    if (cached) return playSfxClip(name, touch(key, cached), opts);
     const generation = musicRequest;
     void getClip(key).then((clip) => { if (clip && !disposed && generation === musicRequest) playSfxClip(name, clip, opts); });
     return null;
   }
   function duck(seconds: number): void {
-    const t = now(); const g = musicBus.gain; const full = WS_AUDIO.musicVolume;
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    const t = now();
+    const g = musicBus.gain;
+    const full = WS_AUDIO.musicVolume;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(full * WS_AUDIO.duckLevel, t + WS_AUDIO.duckAttackSec);
     g.setValueAtTime(full * WS_AUDIO.duckLevel, t + seconds);
     g.linearRampToValueAtTime(full, t + seconds + WS_AUDIO.duckReleaseSec);
@@ -244,19 +248,27 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
     const generation = musicRequest;
     void getClip(wsAudioKey('sting', name)).then((clip) => {
       if (!clip || disposed || generation !== musicRequest) return;
-      duck(clip.entry.seconds); play(clip, sfxBus, { volume });
+      duck(clip.entry.seconds);
+      play(clip, sfxBus, { volume });
     });
   }
   const onDestroy = (): void => {
-    disposed = true; musicRequest++;
+    disposed = true;
+    musicRequest++;
     for (const load of loading.values()) load.controller?.abort();
-    loading.clear(); clips.clear(); effectKeys.clear(); effectBytes = 0; detach();
+    loading.clear();
+    loadTokens.clear();
+    clips.clear();
+    effectKeys.clear();
+    effectBytes = 0;
+    detach();
   };
   game.events.once('destroy', onDestroy);
   return {
     music(track) {
       if (track === wantedMusic && (track === null || track === currentMusic || loading.has(wsAudioKey('music', track)))) return;
-      wantedMusic = track; musicRequest++;
+      wantedMusic = track;
+      musicRequest++;
       for (const [key, load] of loading) {
         if (key.startsWith('music:') && key !== (track ? wsAudioKey('music', track) : '')) {
           load.controller?.abort();
@@ -266,7 +278,10 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
       }
       if (track === null) {
         if (musicNow) fadeOutAndStop(musicNow, WS_AUDIO.musicFadeSec);
-        musicNow = null; currentMusic = null; trimMusic(); return;
+        musicNow = null;
+        currentMusic = null;
+        trimMusic();
+        return;
       }
       if (currentMusic === track && musicNow) return;
       requestMusic(track);
@@ -278,12 +293,17 @@ export function createWorkshopAudio(game: Phaser.Game): WorkshopAudio & WsAudioE
       let stopped = false;
       let p: Playing | null = null;
       const generation = musicRequest;
-      const cached = clips.get(wsAudioKey('sfx', name));
-      if (cached) p = playSfxClip(name, cached, { ...opts, loop: true });
-      else void getClip(wsAudioKey('sfx', name)).then((clip) => {
+      const key = wsAudioKey('sfx', name);
+      const cached = clips.get(key);
+      if (cached) p = playSfxClip(name, touch(key, cached), { ...opts, loop: true });
+      else void getClip(key).then((clip) => {
         if (clip && !stopped && !disposed && generation === musicRequest) p = playSfxClip(name, clip, { ...opts, loop: true });
       });
-      return () => { if (stopped) return; stopped = true; if (p) fadeOutAndStop(p, 0.06); };
+      return () => {
+        if (stopped) return;
+        stopped = true;
+        if (p) fadeOutAndStop(p, 0.06);
+      };
     },
   };
 }
