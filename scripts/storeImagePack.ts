@@ -246,4 +246,3 @@ async function listFiles(dir: string, relative = ''): Promise<string[]> {
   }
   return files;
 }
-
