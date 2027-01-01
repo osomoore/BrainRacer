@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WS_MUSIC_NAMES, WS_SFX_NAMES, WS_STING_NAMES } from '../apps/workshop/audio/manifest';
 import { workshopName, workshopNameHtml } from '../shared/brand';
+import { packStoreArt, type StoreArtEntry } from './storeImagePack';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist-store');
@@ -19,6 +20,42 @@ export function filterStoreAssetPaths(paths: readonly string[]): string[] {
 /** Built files whose contents are text, so string guards can read them. */
 export function isTextAsset(rel: string): boolean {
   return /\.(?:html|js|css|json|txt|svg)$/i.test(rel);
+}
+
+export interface StoreArtManifestEntry extends StoreArtEntry {
+  crop?: { x: number; y: number; w: number; h: number };
+  compact?: { file: string; w: number; h: number };
+}
+
+/** Validate every asset reference and optional geometry carried by the Workshop art manifest. */
+export function storeArtManifestFiles(entries: Record<string, StoreArtManifestEntry>): string[] {
+  const files: string[] = [];
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!entry || !Number.isInteger(entry.w) || entry.w <= 0 || !Number.isInteger(entry.h) || entry.h <= 0) {
+      throw new Error(`Workshop art manifest has invalid dimensions for ${key}.`);
+    }
+    const addFile = (file: string, context: string) => {
+      if (typeof file !== 'string' || !file || file.startsWith('/') || file.split(/[\\/]/).some((part) => part === '..' || part === '.')) {
+        throw new Error(`Workshop art manifest contains an unsafe ${context} path for ${key}.`);
+      }
+      files.push(file);
+    };
+    addFile(entry.file, 'public asset');
+    if (entry.crop) {
+      const { x, y, w, h } = entry.crop;
+      if (![x, y, w, h].every(Number.isInteger) || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > entry.w || y + h > entry.h) {
+        throw new Error(`Workshop art manifest has an out-of-bounds crop for ${key}.`);
+      }
+    }
+    if (entry.compact) {
+      const { file, w, h } = entry.compact;
+      addFile(file, 'compact public asset');
+      if (!Number.isInteger(w) || w <= 0 || !Number.isInteger(h) || h <= 0 || w > entry.w || h > entry.h) {
+        throw new Error(`Workshop art manifest has invalid compact dimensions for ${key}.`);
+      }
+    }
+  }
+  return [...new Set(files)];
 }
 
 /**
@@ -98,9 +135,7 @@ export async function runStoreBuildAudit(): Promise<void> {
   await rename(path.join(output, 'workshop.html'), path.join(output, 'index.html'));
 
   const audioPath = path.join(publicDir, 'audio/workshop/manifest.json');
-  const artPath = path.join(publicDir, 'art/workshop/manifest.json');
   const audio = JSON.parse(await readFile(audioPath, 'utf8')) as { files?: Record<string, { file?: string }> };
-  const art = JSON.parse(await readFile(artPath, 'utf8')) as { entries?: Record<string, { file?: string }> };
   const audioKeys = [
     ...WS_MUSIC_NAMES.map((n) => `music:${n}`),
     ...WS_STING_NAMES.map((n) => `sting:${n}`),
@@ -112,16 +147,6 @@ export async function runStoreBuildAudit(): Promise<void> {
     if (audio.files?.[key]?.file !== expected) throw new Error(`Workshop audio manifest path mismatch at audio/workshop/${expected}`);
     return expected;
   });
-  const artFiles = Object.values(art.entries ?? {}).map((entry) => entry.file).filter((p): p is string => Boolean(p));
-  if (artFiles.length !== Object.keys(art.entries ?? {}).length) throw new Error('Workshop art manifest contains an empty file reference.');
-  if (artFiles.some((file) => file.startsWith('/') || file.split(/[\\/]/).includes('..'))) {
-    throw new Error('Workshop art manifest contains an unsafe public asset path.');
-  }
-  await requireFiles([
-    'audio/workshop/manifest.json', ...audioFiles.map((p) => `audio/workshop/${p}`),
-    'art/workshop/manifest.json', ...artFiles.map((p) => `art/workshop/${p}`),
-  ], 'referenced');
-
   const publicPaths = filterStoreAssetPaths(await filesBelow(publicDir));
   const publicRoots = (await readdir(publicDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
   for (const rel of publicPaths) {
@@ -130,8 +155,18 @@ export async function runStoreBuildAudit(): Promise<void> {
     await cp(path.join(publicDir, rel), destination);
   }
 
+  const imageDecisions = await packStoreArt(path.join(publicDir, 'art/workshop'), path.join(output, 'art/workshop'));
+  const art = JSON.parse(await readFile(path.join(output, 'art/workshop/manifest.json'), 'utf8')) as { entries?: Record<string, StoreArtManifestEntry> };
+  const artFiles = storeArtManifestFiles(art.entries ?? {});
+  await requireFiles([
+    'audio/workshop/manifest.json', ...audioFiles.map((p) => `audio/workshop/${p}`),
+  ], 'referenced');
   const builtFiles = await filesBelow(output);
   const builtPathSet = new Set(builtFiles.map((p) => p.replaceAll('\\', '/')));
+  const missingArt = ['art/workshop/manifest.json', ...artFiles.map((p) => `art/workshop/${p}`)]
+    .filter((rel) => !builtPathSet.has(rel));
+  if (missingArt.length) throw new Error(`Store output is missing art manifest assets: ${missingArt.join(', ')}`);
+
   const requiredStorePaths = [
     'audio/workshop/manifest.json', ...audioFiles.map((p) => `audio/workshop/${p}`),
     'art/workshop/manifest.json', ...artFiles.map((p) => `art/workshop/${p}`),
@@ -164,6 +199,9 @@ export async function runStoreBuildAudit(): Promise<void> {
       throw new Error('Store build contains a prohibited legacy profile name.');
     }
   }
+  const changedImages = imageDecisions.filter((decision) => decision.converted);
+  const savedImageBytes = changedImages.reduce((saved, decision) => saved + decision.sourceBytes - decision.outputBytes, 0);
+  console.log(`Store art: ${changedImages.length}/${imageDecisions.length} PNGs replaced by lossless WebP; saved ${savedImageBytes.toLocaleString()} bytes.`);
   console.log(`Store build size: ${(totalBytes / (1024 * 1024)).toFixed(2)} MiB (${totalBytes.toLocaleString()} bytes)`);
 }
 

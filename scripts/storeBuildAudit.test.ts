@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { workshopName } from '../shared/brand';
-import { containsLegacyProfileName, filterStoreAssetPaths, findMissingPublicReferences, isTextAsset } from './storeBuildAudit';
+import { containsLegacyProfileName, filterStoreAssetPaths, findMissingPublicReferences, isTextAsset, storeArtManifestFiles } from './storeBuildAudit';
 
 describe('store build asset filtering', () => {
   it('keeps only Workshop runtime public assets and normalizes separators', () => {
@@ -8,6 +8,21 @@ describe('store build asset filtering', () => {
       'audio/workshop/manifest.json', 'art\\workshop\\manifest.json',
       'audio/music/title.ogg', 'icons/icon-192.png', 'scenes/scene_001.png',
     ])).toEqual(['art/workshop/manifest.json', 'audio/workshop/manifest.json']);
+  });
+});
+
+describe('Workshop art manifest geometry', () => {
+  it('validates original, cropped, and compact references while retaining original dimensions', () => {
+    expect(storeArtManifestFiles({
+      baked: { file: 'baked.webp', w: 100, h: 80, crop: { x: 4, y: 7, w: 90, h: 60 } },
+      backdrop: { file: 'room.webp', w: 1024, h: 576, compact: { file: 'room-768.webp', w: 768, h: 432 } },
+    })).toEqual(['baked.webp', 'room.webp', 'room-768.webp']);
+  });
+
+  it('rejects unsafe references and crop or compact bounds that exceed the original', () => {
+    expect(() => storeArtManifestFiles({ bad: { file: '../outside.png', w: 100, h: 80 } })).toThrow(/unsafe/);
+    expect(() => storeArtManifestFiles({ bad: { file: 'image.png', w: 100, h: 80, crop: { x: 90, y: 0, w: 20, h: 10 } } })).toThrow(/crop/);
+    expect(() => storeArtManifestFiles({ bad: { file: 'image.png', w: 100, h: 80, compact: { file: 'small.webp', w: 101, h: 20 } } })).toThrow(/compact/);
   });
 });
 
