@@ -43,7 +43,9 @@ export function ensureTexture(scene: Phaser.Scene, spec: PartSpec): void {
   if (scene.textures.exists(spec.key)) return;
   const { finishPaint } = spec;
   const tex = bakeCanvas(scene, spec.key, spec.w * Q, spec.h * Q, (g) => {
-    if (paintTexture(spec.key, g, () => tex?.source[0]?.update(), finishPaint && ((g) => {
+    if (paintTexture(spec.key, g, () => {
+      if (tex && scene.textures.exists(spec.key) && scene.textures.get(spec.key) === tex) tex.source[0]?.update();
+    }, finishPaint && ((g) => {
       g.save();
       g.scale(Q, Q);
       g.translate(spec.ox, spec.oy);

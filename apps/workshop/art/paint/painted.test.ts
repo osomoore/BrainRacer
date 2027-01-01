@@ -40,6 +40,7 @@ function fakeScene() {
   const scene = {
     textures: {
       exists: (key: string) => textures.has(key),
+      get: (key: string) => textures.get(key),
       create,
     },
     add: { image: makeImage },
@@ -118,4 +119,33 @@ it.each(['paint first', 'shape first', 'forced shapes', 'wrong-sized paint'])('u
   expect(raceProp(scene, null, T.cone(), 0, 0).texture).toBe(race.texture);
   expect(create).toHaveBeenCalledTimes(3);
   expect(fetch).toHaveBeenCalledTimes(order === 'forced shapes' ? 0 : 1);
+});
+
+it('store mode loads only requested art and applies manifest crop into the original canvas', async () => {
+  vi.resetModules();
+  vi.stubGlobal('location', { search: '' });
+  const entry = { file: 'wide.png', w: 20, h: 10, specHash: 'x', crop: { x: 5, y: 5, w: 20, h: 10 } };
+  const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ version: 1, entries: { 'ws:crop': entry } }) }));
+  vi.stubGlobal('fetch', fetch);
+  let loaded = 0;
+  class FakeImage {
+    naturalWidth = 40;
+    naturalHeight = 20;
+    onload?: () => void;
+    onerror?: () => void;
+    set src(_url: string) { loaded++; queueMicrotask(() => this.onload?.()); }
+  }
+  vi.stubGlobal('Image', FakeImage);
+  const { configureStorePaintedArt, startPaintedArt, paintTexture } = await import('./painted');
+  configureStorePaintedArt();
+  await startPaintedArt();
+  expect(loaded).toBe(0);
+  const canvas = { width: 20, height: 10 } as HTMLCanvasElement;
+  const g = { canvas, clearRect: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
+  const refresh = vi.fn();
+  expect(paintTexture('ws:crop', g, refresh)).toBe(false);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(loaded).toBe(1);
+  expect((g.drawImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(expect.any(FakeImage), 5, 5, 20, 10, 0, 0, 20, 10);
+  expect(refresh).toHaveBeenCalledOnce();
 });

@@ -6,17 +6,30 @@
  */
 import type Phaser from 'phaser';
 
-export interface PaintedEntry { file: string; w: number; h: number; specHash: string; srcHash?: string; shapeHash?: string; model?: string; seed?: number }
+export interface PaintedCompact { file: string; w: number; h: number }
+export interface PaintedEntry { file: string; w: number; h: number; specHash: string; srcHash?: string; shapeHash?: string; model?: string; seed?: number; crop?: { x: number; y: number; w: number; h: number }; compact?: PaintedCompact }
 export interface PaintedManifest { version: 1; model?: string; entries: Record<string, PaintedEntry> }
 
 const BASE = 'art/workshop/';
 const images = new Map<string, HTMLImageElement>();
 const pendingImages = new Map<string, Promise<HTMLImageElement | null>>();
+const MAX_CACHED_IMAGES = 8;
+const MAX_CONCURRENT_DECODE = 4;
+let activeDecodes = 0;
+const decodeQueue: (() => void)[] = [];
 type FinishPaint = (g: CanvasRenderingContext2D) => void;
 const watching = new Map<string, ((image: HTMLImageElement) => void)[]>();
 let started: Promise<void> | null = null;
 let manifest: PaintedManifest | null = null;
 let finished = false;
+let storeMode = false;
+let preferCompactBackgrounds = false;
+
+/** Opt into demand loading for the store. Call before preloadPaintedArt/startPaintedArt. */
+export function configureStorePaintedArt(options: { preferCompactBackgrounds?: boolean } = {}): void {
+  storeMode = true;
+  preferCompactBackgrounds = options.preferCompactBackgrounds ?? false;
+}
 
 /** `?art=shapes` forces the code-drawn shapes (to compare with the painted look). */
 export function paintedEnabled(): boolean {
@@ -29,49 +42,94 @@ let skipKey: ((key: string) => boolean) | null = null;
 export function skipPaintedArt(skip: ((key: string) => boolean) | null): void { skipKey = skip; }
 
 export function paintedManifest(): PaintedManifest | null { return manifest; }
+export function paintedImageCrop(key: string): PaintedEntry['crop'] | undefined { return manifest?.entries[key]?.crop; }
+
+/** Release the strong source reference after a caller has copied it into a scene texture. */
+export function releasePaintedImage(key: string, image: HTMLImageElement): void {
+  if (images.get(key) === image) images.delete(key);
+}
 
 /** Replace a baked shape texture's pixels with the painted image (same size only). */
-function applyPainted(g: CanvasRenderingContext2D, img: HTMLImageElement, finishPaint?: FinishPaint): boolean {
+function applyPainted(g: CanvasRenderingContext2D, img: HTMLImageElement, finishPaint?: FinishPaint, entry?: PaintedEntry): boolean {
   const c = g.canvas;
-  if (img.naturalWidth !== c.width || img.naturalHeight !== c.height) return false;
-  g.clearRect(0, 0, c.width, c.height);
-  g.drawImage(img, 0, 0);
-  finishPaint?.(g);
-  return true;
+  const crop = entry?.crop;
+  const sw = crop?.w ?? img.naturalWidth;
+  const sh = crop?.h ?? img.naturalHeight;
+  if ((crop ? crop.x + sw <= img.naturalWidth && crop.y + sh <= img.naturalHeight : img.naturalWidth === c.width && img.naturalHeight === c.height)
+    && sw === c.width && sh === c.height) {
+    g.clearRect(0, 0, c.width, c.height);
+    if (crop) g.drawImage(img, crop.x, crop.y, sw, sh, 0, 0, c.width, c.height);
+    else g.drawImage(img, 0, 0);
+    finishPaint?.(g);
+    return true;
+  }
+  return false;
 }
 
 /** Paint a baked texture by its registered key. Return false when the baker should draw the fallback now. */
 export function paintTexture(key: string, g: CanvasRenderingContext2D, refresh: () => void, finishPaint?: FinishPaint): boolean {
   if (!paintedEnabled() || skipKey?.(key)) return false;
   const im = images.get(key);
-  if (im) return applyPainted(g, im, finishPaint);
-  if (finished || (manifest && !Object.hasOwn(manifest.entries, key))) return false;
+  const entry = manifest?.entries[key];
+  if (im) return applyPainted(g, im, finishPaint, entry);
+  if ((!storeMode && finished) || (manifest && !entry)) return false;
   const list = watching.get(key) ?? [];
-  list.push((img) => { if (applyPainted(g, img, finishPaint)) refresh(); });
+  list.push((img) => { if (applyPainted(g, img, finishPaint, manifest?.entries[key])) refresh(); });
   watching.set(key, list);
-  void startPaintedArt();
+  void loadKeyAndNotify(key);
   return false;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
-    const im = new Image();
-    im.onload = () => resolve(im);
-    im.onerror = () => resolve(null);
-    im.src = url;
+    const begin = () => {
+      activeDecodes++;
+      const im = new Image();
+      const done = (result: HTMLImageElement | null) => {
+        activeDecodes--;
+        decodeQueue.shift()?.();
+        resolve(result);
+      };
+      im.onload = () => done(im);
+      im.onerror = () => done(null);
+      im.src = url;
+    };
+    if (activeDecodes < MAX_CONCURRENT_DECODE) begin();
+    else decodeQueue.push(begin);
   });
+}
+
+function selectedFile(entry: PaintedEntry): string { return storeMode && preferCompactBackgrounds && entry.compact ? entry.compact.file : entry.file; }
+function remember(key: string, im: HTMLImageElement): void {
+  images.delete(key);
+  images.set(key, im);
+  while (storeMode && images.size > MAX_CACHED_IMAGES) images.delete(images.keys().next().value!);
 }
 
 function fetchPaintedImage(key: string, entry: PaintedEntry): Promise<HTMLImageElement | null> {
   const existing = pendingImages.get(key);
   if (existing) return existing;
-  const pending = loadImage(`${BASE}${entry.file}`).then((im) => {
+  const pending = loadImage(`${BASE}${selectedFile(entry)}`).then((im) => {
     pendingImages.delete(key);
-    if (im) images.set(key, im);
+    if (im) remember(key, im);
     return im;
   });
   pendingImages.set(key, pending);
   return pending;
+}
+
+async function loadKeyAndNotify(key: string): Promise<HTMLImageElement | null> {
+  if (!manifest) await startPaintedArt();
+  const entry = manifest?.entries[key];
+  if (!entry) return null;
+  const image = images.get(key) ?? await fetchPaintedImage(key, entry);
+  if (image) {
+    for (const apply of watching.get(key) ?? []) {
+      try { apply(image); } catch { /* texture gone */ }
+    }
+    watching.delete(key);
+  }
+  return image;
 }
 
 /** Fetches the manifest and eagerly used PNGs. The Faery room requests its chosen painting on entry. */
@@ -85,6 +143,7 @@ export function startPaintedArt(): Promise<void> {
       const m = (await res.json()) as PaintedManifest;
       if (m?.version !== 1 || !m.entries) return;
       manifest = m;
+      if (storeMode) return;
       await Promise.all(Object.entries(m.entries).map(async ([key, e]) => {
         if (key.startsWith('ws:bg:faery-room:')) return;
         const im = await fetchPaintedImage(key, e);
@@ -112,9 +171,7 @@ export function paintedReady(timeoutMs = 4000): Promise<void> {
 /** Load a backdrop on demand and share the image between room panes. */
 export async function loadPaintedImage(key: string): Promise<HTMLImageElement | null> {
   if (!paintedEnabled()) return null;
-  if (!manifest) await startPaintedArt();
-  const entry = manifest?.entries[key];
-  return images.get(key) ?? (entry ? fetchPaintedImage(key, entry) : null);
+  return loadKeyAndNotify(key);
 }
 
 /** Painted texture key for prompt-only art (backdrops, textures): the key itself when its image is loaded into the scene. */
@@ -122,7 +179,12 @@ export function ensurePaintedTexture(scene: Phaser.Scene, key: string): string |
   if (!paintedEnabled()) return null;
   if (scene.textures.exists(key)) return key;
   const im = images.get(key);
-  if (!im) return null;
+  if (!im) {
+    void loadPaintedImage(key).then((loaded) => {
+      if (loaded && !scene.textures.exists(key)) scene.textures.addImage(key, loaded);
+    });
+    return null;
+  }
   scene.textures.addImage(key, im);
   return key;
 }

@@ -5,7 +5,7 @@ import { bakeCanvas } from '../../art/bake';
 import {
   DEFAULT_FAERY_ROOM_SCENE, FAERY_ROOM_SCENES, faeryRoomSceneKey, type FaeryRoomScene,
 } from '../../art/faery/roomScenes';
-import { loadPaintedImage, paintedEnabled } from '../../art/paint/painted';
+import { loadPaintedImage, paintedEnabled, paintedImageCrop, releasePaintedImage } from '../../art/paint/painted';
 import { Rng } from '../../core/rng';
 
 type Size = { w: number; h: number };
@@ -99,14 +99,22 @@ export function addFaeryRoomPainting(scene: Phaser.Scene, size: Size, background
   void loadPaintedImage(key).then((source) => {
     if (!source || !layer.scene) return;
     const { naturalWidth, naturalHeight } = source;
-    const cropWidth = Math.min(naturalWidth, Math.round(naturalHeight * size.w / size.h));
+    const crop = paintedImageCrop(key);
+    const sourceX = crop?.x ?? 0;
+    const sourceY = crop?.y ?? 0;
+    const sourceW = crop?.w ?? naturalWidth;
+    const sourceH = crop?.h ?? naturalHeight;
+    const cropWidth = Math.min(sourceW, Math.round(sourceH * size.w / size.h));
     const cropKey = `${key}:${cropWidth}`;
+    let texture: Phaser.Textures.Texture | undefined = scene.textures.exists(cropKey) ? scene.textures.get(cropKey) : undefined;
     if (!scene.textures.exists(cropKey)) {
-      bakeCanvas(scene, cropKey, cropWidth, naturalHeight, (g) => {
-        const left = (naturalWidth - cropWidth) / 2;
-        g.drawImage(source, left, 0, cropWidth, naturalHeight, 0, 0, cropWidth, naturalHeight);
-      });
+      texture = bakeCanvas(scene, cropKey, cropWidth, sourceH, (g) => {
+        const left = sourceX + (sourceW - cropWidth) / 2;
+        g.drawImage(source, left, sourceY, cropWidth, sourceH, 0, 0, cropWidth, sourceH);
+      }) ?? undefined;
     }
+    releasePaintedImage(key, source);
+    if (!texture || !layer.scene || scene.textures.get(cropKey) !== texture) return;
     layer.add(scene.add.image(0, 0, cropKey).setOrigin(0).setDisplaySize(size.w, size.h));
     startAtmosphere(layer, size, choice.effect);
   });
